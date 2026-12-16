@@ -3,6 +3,7 @@
 // Both have flat bottoms so they can peek up from the edge of a card or the screen.
 
 export const MOODS = [
+  { key: 'neutral', label: 'Neutral' },
   { key: 'happy', label: 'Happy' },
   { key: 'excited', label: 'Excited' },
   { key: 'horny', label: 'Horny' },
@@ -33,8 +34,8 @@ const box = (x1, y1, x2, y2) => `M${x1} ${y1} V${y2} H${x2} V${y1} Z`;
 export function headPath(kind, wide = false) {
   if (kind === 'cloud') {
     return wide
-      ? box(0, 124, 200, 200) + circ(20, 136, 40) + circ(72, 96, 46) + circ(132, 88, 46) + circ(182, 128, 40)
-      : box(36, 130, 164, 200) + circ(40, 166, 34) + circ(160, 168, 32) + circ(56, 128, 28) + circ(92, 100, 42) + circ(142, 108, 36) + circ(114, 140, 30);
+      ? box(0, 124, 200, 200) + circ(18, 132, 36) + circ(66, 94, 40) + circ(134, 84, 44) + circ(186, 124, 36) + circ(100, 120, 22)
+      : box(36, 130, 164, 200) + circ(40, 166, 34) + circ(160, 168, 32) + circ(54, 128, 26) + circ(86, 102, 38) + circ(140, 104, 34) + circ(114, 140, 30);
   }
   return wide
     ? 'M0 200 V112 C0 56 44 26 100 26 C156 26 200 56 200 112 V200 Z'

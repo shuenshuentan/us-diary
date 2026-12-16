@@ -19,7 +19,9 @@ const ICON = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   home: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
-  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  heart: '<path stroke-linejoin="miter" stroke-miterlimit="12" d="M12 20.5C9 18.4 3.5 14.6 3.5 9.2 3.5 6.4 5.6 4.3 8.1 4.3c1.8 0 3.3 1.6 3.9 4.6.6-3 2.1-4.6 3.9-4.6 2.5 0 4.6 2.1 4.6 4.9 0 5.4-5.5 9.2-8.5 11.3z"/>',
+  jar: '<path d="M8.5 3h7M9.5 3v2.6L6.4 8.4A2 2 0 0 0 6 9.6V19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9.6a2 2 0 0 0-.4-1.2L14.5 5.6V3"/><path d="M6 13h12"/>',
+  pin: '<path d="M12 21s-6.5-5.9-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.1 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   menu: '<path d="M5 9h14M5 15h14"/>',
@@ -34,10 +36,12 @@ const sb = configured
   ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } })
   : null;
 
-const initialTab = location.hash.slice(1);
+const [initialTab, initialSeg] = location.hash.slice(1).split('/');
+const PLAN_SEGS = ['coming', 'jar', 'been', 'reminders'];
 const state = {
   user: null,
   tab: TABS.includes(initialTab) ? initialTab : 'diary',
+  seg: PLAN_SEGS.includes(initialSeg) ? initialSeg : 'coming',
   profiles: {},
   entries: [],
   replies: {},
@@ -67,7 +71,9 @@ const state = {
 
 // ── helpers ─────────────────────────────────────────────────────
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const nameOf = (id) => state.profiles[id]?.name || 'Someone';
+// The other person, from config, so their name and character show even before they first sign in.
+const otherPerson = () => PEOPLE[1 - personIndex(state.user?.id)] || { name: 'your person', character: 'cloud' };
+const nameOf = (id) => (id ? state.profiles[id]?.name : otherPerson().name) || 'Someone';
 const isMe = (id) => state.user && id === state.user.id;
 const partnerId = () => Object.keys(state.profiles).find((id) => id !== state.user?.id);
 const initial = (id) => (nameOf(id)[0] || '?').toUpperCase();
@@ -203,8 +209,28 @@ async function boot() {
     if (document.visibilityState === 'visible' && state.user) { scheduleReload(); navigator.clearAppBadge?.(); }
   });
   window.addEventListener('scroll', () => { if (state.reactFor) { state.reactFor = null; render(); } }, { passive: true });
+  // Keep the writing page sized to the part of the screen above the keyboard.
+  const vv = window.visualViewport;
+  if (vv) {
+    const fit = () => {
+      document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
+      document.documentElement.style.setProperty('--vvt', `${vv.offsetTop}px`);
+    };
+    vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+  }
+  // While typing anywhere else, hide the bottom bar and bring the box into view above the keyboard.
+  document.addEventListener('focusin', (ev) => {
+    const el = ev.target;
+    if (!el.matches('input:not([type=date]):not([type=radio]), textarea') || el.closest('.compose')) return;
+    document.body.classList.add('typing');
+    setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+  });
+  document.addEventListener('focusout', () => setTimeout(() => {
+    if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
+  }, 100));
   window.addEventListener('hashchange', () => {
-    const t = location.hash.slice(1);
+    const [t, seg] = location.hash.slice(1).split('/');
+    if (PLAN_SEGS.includes(seg)) state.seg = seg;
     if (TABS.includes(t) && t !== state.tab) { state.tab = t; state.reactFor = null; render(); window.scrollTo(0, 0); }
   });
 }
@@ -262,18 +288,49 @@ function render() {
       ${state.message ? `<div class="toast" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
-    ${nav()}
+    ${state.composing || state.moodSheet ? '' : nav()}
     ${state.composing ? composeSheet() : ''}
     ${state.moodSheet ? moodSheet() : ''}
     ${state.reactFor ? reactBar() : ''}`;
+  document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   restoreInputs(kept);
   window.scrollTo(0, scrollY);
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
   if (state.customReact) app.querySelector('[data-keep="custom-react"]')?.focus();
 }
 
+// A short message that floats at the top and goes away by itself.
+let flashTimer;
+function flash(msg) {
+  state.message = msg; render();
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, 2600);
+}
+
+// Little hearts that float up from whatever was tapped.
+function floatHearts(from) {
+  const r = from.getBoundingClientRect();
+  const layer = document.createElement('div');
+  layer.className = 'hearts';
+  const colors = ['#F98DCB', '#FF5FA2', '#E0482F', '#F98DCB', '#FFB3DB'];
+  for (let i = 0; i < 12; i++) {
+    const h = document.createElement('span');
+    const size = 14 + Math.random() * 18;
+    h.style.cssText = `left:${r.left + r.width / 2 + (Math.random() - .5) * r.width * .6}px;top:${r.top + r.height / 2}px;width:${size}px;height:${size}px;` +
+      `--dx:${(Math.random() - .5) * 120}px;--rise:${160 + Math.random() * 200}px;--r:${(Math.random() - .5) * 50}deg;animation-delay:${i * 45}ms;color:${colors[i % colors.length]}`;
+    h.innerHTML = '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20.5C9 18.4 3.5 14.6 3.5 9.2 3.5 6.4 5.6 4.3 8.1 4.3c1.8 0 3.3 1.6 3.9 4.6.6-3 2.1-4.6 3.9-4.6 2.5 0 4.6 2.1 4.6 4.9 0 5.4-5.5 9.2-8.5 11.3z"/></svg>';
+    layer.appendChild(h);
+  }
+  document.body.appendChild(layer);
+  navigator.vibrate?.(20);
+  setTimeout(() => layer.remove(), 2200);
+}
+
 // ── people, characters, moods ───────────────────────────────────
 function personIndex(id) {
+  const email = (id && id === state.user?.id ? state.user.email : '') || '';
+  const byEmail = PEOPLE.findIndex((p) => p.email.toLowerCase() === email.toLowerCase());
+  if (byEmail >= 0) return byEmail;
   const name = (state.profiles[id]?.name || '').toLowerCase();
   const i = PEOPLE.findIndex((p) => p.name.toLowerCase() === name);
   return i >= 0 ? i : (isMe(id) ? 0 : 1);
@@ -281,7 +338,7 @@ function personIndex(id) {
 const kindOf = (id) => PEOPLE[personIndex(id)]?.character || (personIndex(id) ? 'cloud' : 'arch');
 const colorOf = (id) => COLORS[kindOf(id)];
 const todayMood = (id) => state.moods.find((m) => m.user_id === id && m.day === dateKey())?.mood || null;
-const charFor = (id, mood = todayMood(id)) => character(kindOf(id), mood, { label: nameOf(id) });
+const charFor = (id, mood = todayMood(id)) => id ? character(kindOf(id), mood, { label: nameOf(id) }) : character(otherPerson().character, mood || 'none', { label: otherPerson().name });
 const mini = (id, mood) => `<span class="mini" style="--c:${colorOf(id)}">${charFor(id, mood)}</span>`;
 
 function nav() {
@@ -346,18 +403,42 @@ function cover() {
     ${headline(`${greeting()}<br>${esc(nameOf(me))}`)}
     <section class="panel">
       <div class="panel-top">
-        <p class="panel-name">${p ? esc(nameOf(p)) : 'Just you'}</p>
-        <p class="panel-sub">${p ? (herMood ? `Feeling ${herMood.label.toLowerCase()} today` : 'Hasn’t checked in yet') : 'Waiting for your person'}</p>
-        ${p ? `<span class="panel-char">${charFor(p)}</span>` : ''}
+        <p class="panel-name">${esc(nameOf(p))}</p>
+        <p class="panel-sub">${p ? (herMood ? `Feeling ${herMood.label.toLowerCase()} today` : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
+        <span class="panel-char">${charFor(p)}</span>
       </div>
       <div class="tiles">
         <button data-action="compose">${icon('pen')}<span>Write a page</span></button>
         <button data-action="nudge">${icon('heart')}<span>Send a besito</span></button>
-        <button data-action="open-mood"><span class="tile-face">${charFor(me)}</span><span>${myMood ? `You · ${myMood.label}` : 'Your mood'}</span></button>
+        <button data-action="open-mood"><span class="mini tile-mini">${charFor(me)}</span><span>${myMood ? `You · ${myMood.label}` : 'Your mood'}</span></button>
       </div>
     </section>
     ${cds.length ? `${sec('Coming up')}<div class="nums">${cds.map((c, i) => `
-      <button class="num ${i === 0 ? 'hot' : ''}" data-action="tab" data-tab="plans"><span>${esc(c.title)}</span><b>${cdDays(c) === 0 ? 'Today' : cdDays(c)}</b><small>${cdDays(c) === 0 ? '' : cdDays(c) === 1 ? 'day to go' : 'days to go'}</small></button>`).join('')}</div>` : ''}`;
+      <button class="num ${i === 0 ? 'hot' : ''}" data-action="go" data-go="plans/coming"><span>${esc(c.title)}</span><b>${cdDays(c) === 0 ? 'Today' : cdDays(c)}</b><small>${cdDays(c) === 0 ? '' : cdDays(c) === 1 ? 'day to go' : 'days to go'}</small></button>`).join('')}</div>` : ''}
+    ${places()}
+    ${sec('Pages')}`;
+}
+
+// Links to every part of the app, so nothing is hidden behind a tab.
+function places() {
+  const p = partnerId();
+  const loves = state.loveItems.filter((i) => i.for_user === (p || '')).length;
+  const ideas = state.ideas.filter((i) => !i.done_at).length;
+  const been = state.ideas.filter((i) => i.done_at).length;
+  const todo = state.reminders.filter((r) => !r.done).length;
+  const answered = state.answers.some((a) => a.question_date === dateKey() && isMe(a.author));
+  const go = (cls, to, title, note, art) => `
+    <button class="go ${cls}" data-action="go" data-go="${to}">
+      <span class="go-t">${title}</span><span class="go-n">${note}</span>${art}
+    </button>`;
+  return `${sec('Our places')}
+    <div class="gos">
+      ${go('go-love', 'loved', `${esc(nameOf(p))} feels loved when…`, loves ? `${loves} thing${loves === 1 ? '' : 's'}` : 'Start the list', `<span class="go-char">${charFor(p, 'cuddly')}</span>`)}
+      ${go('go-q', 'question', 'Today’s question', answered ? 'Answered' : 'Waiting for you', `<span class="go-ic">${icon('question')}</span>`)}
+      ${go('go-jar', 'plans/jar', 'Date jar', `${ideas} idea${ideas === 1 ? '' : 's'}`, `<span class="go-ic">${icon('jar')}</span>`)}
+      ${go('go-been', 'plans/been', 'Dates we’ve been on', `${been} so far`, `<span class="go-ic">${icon('pin')}</span>`)}
+      ${go('go-rem', 'plans/reminders', 'Reminders', todo ? `${todo} to do` : 'All done', `<span class="go-ic">${icon('bell')}</span>`)}
+    </div>`;
 }
 
 function dayHeader(day) {
@@ -512,17 +593,20 @@ function reactBar() {
 }
 
 function composeSheet() {
+  const m = moodOf(todayMood(state.user.id));
   return `
-    <div class="sheet-backdrop" data-action="close-compose"></div>
-    <form class="sheet" data-form="entry">
-      <div class="sheet-head">
-        <button type="button" data-action="close-compose">Cancel</button>
+    <form class="compose" data-form="entry">
+      <div class="compose-head">
+        <button type="button" class="menu" data-action="close-compose" aria-label="Cancel">${icon('close')}</button>
         <span>${esc(prettyDate(dateKey()))}</span>
-        <button class="strong" ${state.busy ? 'disabled' : ''}>Save</button>
+        <button class="btn small" ${state.busy ? 'disabled' : ''}>Save</button>
       </div>
-      <div class="compose-who"><span class="mini">${charFor(state.user.id)}</span><span>${moodOf(todayMood(state.user.id)) ? `Feeling ${moodOf(todayMood(state.user.id)).label.toLowerCase()}` : 'No mood yet today'}</span></div>
-      <textarea id="entry-body" name="body" data-keep="entry-body" placeholder="Dear ${esc(nameOf(partnerId()) || 'diary')}," maxlength="20000"></textarea>
-      <label class="seal-row"><span>Keep it sealed until</span><input type="date" name="open_on" data-keep="open-on" min="${dateKey(new Date(Date.now() + 86400000))}"></label>
+      <div class="compose-who">
+        <span class="mini">${charFor(state.user.id)}</span>
+        <span>${m ? `Feeling ${m.label.toLowerCase()}` : 'No mood yet today'}</span>
+        <label class="seal-chip">${icon('lock')}<span>Seal until</span><input type="date" name="open_on" data-keep="open-on" min="${dateKey(new Date(Date.now() + 86400000))}" aria-label="Keep it sealed until"></label>
+      </div>
+      <textarea id="entry-body" name="body" data-keep="entry-body" placeholder="Dear ${esc(nameOf(partnerId()))}," maxlength="20000"></textarea>
     </form>`;
 }
 
@@ -578,8 +662,10 @@ function plansView() {
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <p class="sub">Everything coming up, and every date you’ve been on.</p>
-
+    <div class="seg seg-wide">${[['coming', 'Coming up'], ['jar', 'Date jar'], ['been', 'Been on'], ['reminders', 'Reminders']].map(([k, l]) =>
+      `<button class="${state.seg === k ? 'on' : ''}" data-action="go" data-go="plans/${k}">${l}</button>`).join('')}</div>
+    ${state.seg === 'coming' ? `
+    <section class="part">
     ${sec('Coming up', cds.length ? String(cds.length) : '')}
     <div class="cd-grid">${cds.map((c, i) => countdownCard(c, i)).join('') || '<p class="empty">Nothing planned yet.</p>'}</div>
     <form class="inline-form" data-form="countdown">
@@ -592,7 +678,9 @@ function plansView() {
       <span><b>Show these in iPhone Calendar</b><small>Updates by itself when either of you adds one</small></span>
       ${icon('arrow')}
     </button>
-
+    </section>` : ''}
+    ${state.seg === 'jar' ? `
+    <section class="part">
     ${sec('Date jar', `${ideas.length} idea${ideas.length === 1 ? '' : 's'} inside`)}
     <div class="jar ${pick ? 'picked' : ''}">
       ${pick ? `
@@ -619,7 +707,9 @@ function plansView() {
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
         </div>`).join('')}
     </details>` : ''}
-
+    </section>` : ''}
+    ${state.seg === 'been' ? `
+    <section class="part">
     ${sec('Dates we’ve been on', been.length ? String(been.length) : '')}
     <form class="inline-form log-form" data-form="log-date">
       <input name="title" data-keep="log-title" placeholder="Where did you go?" maxlength="120" autocomplete="off" required>
@@ -634,8 +724,8 @@ function plansView() {
           <span class="been-t">${esc(i.title)}</span>
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
         </div>`).join('')}`).join('') : '<p class="empty">Your first one goes here.</p>'}
-
-    ${remindersSection()}`;
+    </section>` : ''}
+    ${state.seg === 'reminders' ? `<section class="part">${remindersSection()}</section>` : ''}`;
 }
 
 function remindersSection() {
@@ -813,6 +903,13 @@ app.addEventListener('click', async (ev) => {
         render(); window.scrollTo(0, 0);
         break;
       case 'compose': state.composing = true; render(); break;
+      case 'go': {
+        const [t, seg] = el.dataset.go.split('/');
+        state.tab = t; if (seg) state.seg = seg; state.message = ''; state.reactFor = null;
+        history.replaceState(null, '', `#${el.dataset.go}`);
+        render(); window.scrollTo(0, 0);
+        break;
+      }
       case 'focus-reminder': window.scrollTo(0, 0); app.querySelector('#rem-title')?.focus(); break;
       case 'close-compose': state.composing = false; render(); break;
       case 'open-mood': state.moodSheet = true; state.draftMoodKey = todayMood(state.user.id); render(); break;
@@ -872,11 +969,11 @@ app.addEventListener('click', async (ev) => {
         break;
       case 'who': state.who = el.dataset.i === '' ? null : Number(el.dataset.i); state.message = ''; render(); break;
       case 'nudge': {
+        floatHearts(el);
         const { data: row, error } = await sb.from('nudges').insert({}).select().single();
         if (error) throw error;
         state.nudges.unshift(row);
-        state.message = `Sent to ${nameOf(partnerId())} ✈︎`;
-        render();
+        flash(`Besito sent to ${nameOf(partnerId())}`);
         notify('nudge', row.id);
         break;
       }

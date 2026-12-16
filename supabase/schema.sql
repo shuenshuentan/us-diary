@@ -99,7 +99,7 @@ create table if not exists public.date_ideas (     -- the date jar
 create table if not exists public.daily_moods (    -- one check-in per person per day
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   day date not null,
-  mood text not null check (mood in ('happy','excited','horny','tired','stressed','sad','missing','cuddly','hangry','space','busy','grumpy','sick')),
+  mood text not null check (mood in ('neutral','happy','excited','horny','tired','stressed','sad','missing','cuddly','hangry','space','busy','grumpy','sick')),
   updated_at timestamptz not null default now(),
   primary key (user_id, day)
 );
