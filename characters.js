@@ -33,9 +33,10 @@ const box = (x1, y1, x2, y2) => `M${x1} ${y1} V${y2} H${x2} V${y1} Z`;
 // `wide` versions fill the full width so they can run edge to edge on a page.
 export function headPath(kind, wide = false) {
   if (kind === 'cloud') {
+    // Smooth outlines: round bumps joined by small rounded dips (made with cloudgen/gen.py).
     return wide
-      ? box(0, 124, 200, 200) + circ(18, 132, 36) + circ(66, 94, 40) + circ(134, 84, 44) + circ(186, 124, 36) + circ(100, 120, 22)
-      : box(40, 140, 160, 200) + circ(40, 166, 34) + circ(160, 168, 32) + circ(54, 128, 26) + circ(86, 102, 38) + circ(140, 104, 34) + circ(114, 140, 30);
+      ? 'M-32 200 L-32 132 A42 42 0 0 1 12.6 90.1 A12 12 0 0 0 25 80.7 A42 42 0 0 1 84.9 52.5 A12 12 0 0 0 99.4 49.7 A46 46 0 0 1 179.3 72.1 A12 12 0 0 0 191.3 82 A40 40 0 0 1 232 122 L232 200 Z'
+      : 'M26 200 A16 16 0 0 1 10 184 L10 158 A32 32 0 0 1 35.4 126.7 A11 11 0 0 0 44.1 115.1 A40 40 0 0 1 104.5 77.6 A11 11 0 0 0 116.6 77 A36 36 0 0 1 172.2 117.3 A11 11 0 0 0 177.9 130.7 A28 28 0 0 1 194 156 L194 184 A16 16 0 0 1 178 200 Z';
   }
   return wide
     ? 'M0 200 V112 C0 56 44 26 100 26 C156 26 200 56 200 112 V200 Z'
@@ -102,7 +103,7 @@ export function mark() {
 }
 
 // Just the eyes, for placing on a big character body.
-export const BEING_VIEW = { cloud: '0 38 200 162', arch: '0 22 200 178' };
+export const BEING_VIEW = { cloud: '0 30 200 150', arch: '0 20 200 152' };
 export function eyesOnly(kind, mood, viewBox = '0 0 200 200') {
   return `<svg class="ch-eyes-only" viewBox="${viewBox}" aria-hidden="true"><g class="ch-eyes">${eyes(kind, mood)}</g></svg>`;
 }

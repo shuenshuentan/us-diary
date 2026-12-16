@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS,
 import { character, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 
-const TABS = ['diary', 'loved', 'question', 'plans', 'me'];
+const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me'];
 
 const ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
@@ -37,7 +37,7 @@ const sb = configured
   : null;
 
 const [initialTab, initialSeg] = location.hash.slice(1).split('/');
-const PLAN_SEGS = ['coming', 'jar', 'been'];
+const PLAN_SEGS = ['coming', 'been'];
 const state = {
   user: null,
   tab: TABS.includes(initialTab) ? initialTab : 'diary',
@@ -289,7 +289,7 @@ function render() {
 
   const kept = captureInputs();
   const scrollY = window.scrollY;
-  const views = { diary: diaryView, loved: lovedView, question: questionView, plans: plansView, me: meView };
+  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
   app.innerHTML = `
     <main class="view view-${state.tab}">
       ${state.message ? `<div class="toast" data-action="dismiss">${esc(state.message)}</div>` : ''}
@@ -358,10 +358,10 @@ const charFor = (id, mood = todayMood(id)) => id ? character(kindOf(id), mood, {
 const mini = (id, mood) => `<span class="mini" style="--c:${colorOf(id)}">${charFor(id, mood)}</span>`;
 
 function nav() {
-  const b = (id, ic, lbl) => `<button class="nav-b ${state.tab === id ? 'on' : ''}" data-action="tab" data-tab="${id}">${icon(ic)}<span>${lbl}</span></button>`;
+  const b = (id, ic, lbl, also = false) => `<button class="nav-b ${state.tab === id || also ? 'on' : ''}" data-action="tab" data-tab="${id}">${icon(ic)}<span>${lbl}</span></button>`;
   return `
     <nav class="nav">
-      ${b('diary', 'home', 'Home')}${b('loved', 'heart', 'Loved')}
+      ${b('diary', 'home', 'Home', state.tab === 'loved')}${b('jar', 'jar', 'Date jar')}
       <button class="nav-b nav-plus" data-action="compose">${icon('pen')}<span>Write</span></button>
       ${b('question', 'question', 'Question')}${b('plans', 'calendar', 'Dates')}
     </nav>`;
@@ -431,6 +431,7 @@ function cover() {
         <button data-action="open-mood"><span class="mini tile-mini">${charFor(me)}</span><span>${myMood ? `You · ${myMood.label}` : 'Your mood'}</span></button>
       </div>
     </section>
+    ${lovedTile()}
     ${cds.length ? `${sec('Coming up')}<div class="nums">${cds.map((c, i) => `
       <button class="num ${i === 0 ? 'hot' : ''}" data-action="go" data-go="plans/coming"><span>${esc(c.title)}</span><b>${cdDays(c) === 0 ? 'Today' : cdDays(c)}</b><small>${cdDays(c) === 0 ? '' : cdDays(c) === 1 ? 'day to go' : 'days to go'}</small></button>`).join('')}</div>` : ''}
     ${places()}
@@ -438,24 +439,32 @@ function cover() {
 }
 
 // Links to every part of the app, so nothing is hidden behind a tab.
-function places() {
+function lovedTile() {
   const p = partnerId();
   const loves = state.loveItems.filter((i) => i.for_user === (p || '')).length;
+  return `
+    <button class="go go-love" data-action="tab" data-tab="loved">
+      <span class="go-ic">${icon('heart')}</span>
+      <span class="go-t">${esc(nameOf(p))} feels loved when…</span>
+      <span class="go-n">${loves ? `${loves} thing${loves === 1 ? '' : 's'} on her list` : 'Start her list'}</span>
+      <span class="go-char">${charFor(p, 'cuddly')}</span>
+    </button>`;
+}
+function places() {
   const ideas = state.ideas.filter((i) => !i.done_at).length;
   const been = state.ideas.filter((i) => i.done_at).length;
   const cds = upcomingCountdowns().length;
   const answered = state.answers.some((a) => a.question_date === dateKey() && isMe(a.author));
-  const go = (cls, to, ic, title, note, art = '') => `
+  const go = (cls, to, ic, title, note) => `
     <button class="go ${cls}" data-action="go" data-go="${to}">
       <span class="go-ic">${icon(ic)}</span>
-      <span class="go-t">${title}</span><span class="go-n">${note}</span>${art}
+      <span class="go-t">${title}</span><span class="go-n">${note}</span>
     </button>`;
-  return `${sec('Our places')}
+  return `${sec('Jump to')}
     <div class="gos">
-      ${go('go-love', 'loved', 'heart', `${esc(nameOf(p))} feels loved when…`, loves ? `${loves} thing${loves === 1 ? '' : 's'} on her list` : 'Start her list', `<span class="go-char">${charFor(p, 'cuddly')}</span>`)}
       ${go('go-q', 'question', 'question', 'Today’s question', answered ? 'Answered' : 'Waiting for you')}
+      ${go('go-jar', 'jar', 'jar', 'Date jar', `${ideas} idea${ideas === 1 ? '' : 's'} inside`)}
       ${go('go-cd', 'plans/coming', 'calendar', 'Countdowns', cds ? `${cds} coming up` : 'Add one')}
-      ${go('go-jar', 'plans/jar', 'jar', 'Date jar', `${ideas} idea${ideas === 1 ? '' : 's'} inside`)}
       ${go('go-been', 'plans/been', 'pin', 'Dates we’ve been on', `${been} so far`)}
     </div>`;
 }
@@ -556,14 +565,19 @@ function lovedView() {
   const name = isMe(who) ? 'You' : esc(nameOf(who));
   return `
     ${topbar()}
-    <div class="seg">
-      ${[p, state.user.id].filter(Boolean).map((id) => `<button class="${id === who ? 'on' : ''}" data-action="loved-for" data-id="${id}">${isMe(id) ? 'Me' : esc(nameOf(id))}</button>`).join('')}
-    </div>
+    ${p ? `<div class="seg">
+      ${[p, state.user.id].map((id) => `<button class="${id === who ? 'on' : ''}" data-action="loved-for" data-id="${id}">${isMe(id) ? 'Me' : esc(nameOf(id))}</button>`).join('')}
+    </div>` : ''}
     ${headline(`${name} feel${isMe(who) ? '' : 's'} loved when…`)}
     <section class="being being-${kind}" style="--c:${COLORS[kind]}">
       <svg class="being-head" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, true)}" fill="${COLORS[kind]}"/></svg>
       <div class="being-eyes">${eyesOnly(kind, 'loved', BEING_VIEW[kind])}</div>
       <div class="being-body">
+        <form class="thing add" data-form="love" data-for="${who}">
+          <div class="add-line"><input name="title" data-keep="love-title" placeholder="${isMe(who) ? 'I feel loved when…' : `Add something ${esc(nameOf(who))} loves`}" maxlength="140" autocomplete="off" required><button class="btn">Add</button></div>
+          <div class="chips">${LOVE_KINDS.map((k, i) => `<label class="chip"><input type="radio" name="kind" value="${k.key}" ${i === 0 ? 'checked' : ''}><span>${k.label}</span></label>`).join('')}</div>
+          
+        </form>
         ${items.map((it) => {
           const doneToday = it.last_done_at && dateKey(new Date(it.last_done_at)) === dateKey();
           return `
@@ -577,11 +591,6 @@ function lovedView() {
             ${isMe(it.added_by) ? `<button class="x" data-action="delete-love" data-id="${it.id}" aria-label="Delete">${icon('close')}</button>` : ''}
           </div>`;
         }).join('') || `<p class="being-empty">Nothing in here yet.</p>`}
-        <form class="thing add" data-form="love" data-for="${who}">
-          <input name="title" data-keep="love-title" placeholder="${isMe(who) ? 'I feel loved when…' : `Add something ${esc(nameOf(who))} loves`}" maxlength="140" autocomplete="off" required>
-          <div class="chips">${LOVE_KINDS.map((k, i) => `<label class="chip"><input type="radio" name="kind" value="${k.key}" ${i === 0 ? 'checked' : ''}><span>${k.label}</span></label>`).join('')}</div>
-          <button class="btn">Add</button>
-        </form>
       </div>
     </section>`;
 }
@@ -671,6 +680,64 @@ function questionView() {
       </section>`).join('')}`;
 }
 
+// Date jar: a jar full of paper slips, one per idea ─
+const SLIP_COLORS = ['#F98DCB', '#8FA8BE', '#C9D38E', '#F4C9A6', '#C9B8EE', '#F6DD8A'];
+function seeded(id, n) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % n; }
+function jarArt(ideas) {
+  // Slips stack from the bottom of the jar up, a few per row, each tilted a little differently.
+  const slips = ideas.slice(0, 18).map((it, i) => {
+    const row = Math.floor(i / 3), col = i % 3;
+    const x = 62 + col * 30 + (row % 2 ? 14 : 0) + (seeded(it.id, 9) - 4);
+    const y = 214 - row * 17 - seeded(it.id + 'y', 6);
+    const rot = seeded(it.id + 'r', 60) - 30;
+    return `<rect x="${x}" y="${y}" width="30" height="13" rx="3" fill="${SLIP_COLORS[seeded(it.id, SLIP_COLORS.length)]}" transform="rotate(${rot} ${x + 15} ${y + 6})"/>`;
+  }).join('');
+  return `<svg class="jar-art" viewBox="0 0 220 250" aria-hidden="true">
+    <defs><clipPath id="jar-in"><path d="M58 70 C40 84 34 100 34 122 V214 C34 230 46 240 62 240 H158 C174 240 186 230 186 214 V122 C186 100 180 84 162 70 Z"/></clipPath></defs>
+    <path d="M58 70 C40 84 34 100 34 122 V214 C34 230 46 240 62 240 H158 C174 240 186 230 186 214 V122 C186 100 180 84 162 70 Z" fill="rgba(255,255,255,.55)"/>
+    <g clip-path="url(#jar-in)">${slips}</g>
+    <path d="M58 70 C40 84 34 100 34 122 V214 C34 230 46 240 62 240 H158 C174 240 186 230 186 214 V122 C186 100 180 84 162 70" fill="none" stroke="#1E1E1E" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="52" y="54" width="116" height="18" rx="7" fill="#fff" stroke="#1E1E1E" stroke-width="5"/>
+    <rect x="62" y="22" width="96" height="34" rx="10" fill="#8E9C4C" stroke="#1E1E1E" stroke-width="5"/>
+    <path d="M52 110 Q50 150 56 190" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".8"/>
+  </svg>`;
+}
+function jarView() {
+  const ideas = state.ideas.filter((i) => !i.done_at);
+  const pick = state.ideas.find((i) => i.id === state.jarPick);
+  return `
+    ${topbar()}
+    ${headline('Date jar.')}
+    <section class="jar-stage">
+      ${pick ? `
+        <div class="slip-out" style="--slip:${SLIP_COLORS[seeded(pick.id, SLIP_COLORS.length)]}">
+          <p class="lab">Tonight’s pick</p>
+          <p class="jar-pick">${esc(pick.title)}</p>
+          <p class="jar-by">Added by ${label(pick.added_by)}</p>
+        </div>` : `<p class="jar-count"><b>${ideas.length}</b> idea${ideas.length === 1 ? '' : 's'} inside</p>`}
+      ${jarArt(ideas.filter((i) => i.id !== state.jarPick))}
+      <div class="jar-actions">
+        ${pick ? `
+          <button class="btn" data-action="jar-done" data-id="${pick.id}">We did it</button>
+          <button class="btn white" data-action="jar-pick">Pick another</button>` : `
+          <button class="btn" data-action="jar-pick" ${ideas.length ? '' : 'disabled'}>Pick one for us</button>`}
+      </div>
+    </section>
+    <form class="inline-form" data-form="idea">
+      <input name="title" data-keep="idea" placeholder="Add a date idea" maxlength="120" autocomplete="off" required>
+      <button class="btn">Add</button>
+    </form>
+    ${ideas.length ? `<details class="idea-list">
+      <summary>See all ${ideas.length} ideas</summary>
+      ${ideas.map((i) => `
+        <div class="idea">
+          <span>${esc(i.title)}</span>
+          <span class="soft">${label(i.added_by)}</span>
+          <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
+        </div>`).join('')}
+    </details>` : ''}`;
+}
+
 // Dates: what's coming, the jar, and every date you've been on ─
 function plansView() {
   const cds = upcomingCountdowns();
@@ -681,7 +748,7 @@ function plansView() {
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <div class="seg seg-wide">${[['coming', 'Coming up'], ['jar', 'Date jar'], ['been', 'Been on']].map(([k, l]) =>
+    <div class="seg seg-wide">${[['coming', 'Coming up'], ['been', 'Dates we’ve been on']].map(([k, l]) =>
       `<button class="${state.seg === k ? 'on' : ''}" data-action="go" data-go="plans/${k}">${l}</button>`).join('')}</div>
     ${state.seg === 'coming' ? `
     <section class="part">
@@ -697,35 +764,6 @@ function plansView() {
       <span><b>Show these in iPhone Calendar</b><small>Updates by itself when either of you adds one</small></span>
       ${icon('arrow')}
     </button>
-    </section>` : ''}
-    ${state.seg === 'jar' ? `
-    <section class="part">
-    ${sec('Date jar', `${ideas.length} idea${ideas.length === 1 ? '' : 's'} inside`)}
-    <div class="jar ${pick ? 'picked' : ''}">
-      ${pick ? `
-        <p class="lab">Tonight’s pick</p>
-        <p class="jar-pick">${esc(pick.title)}</p>
-        <p class="jar-by">Added by ${label(pick.added_by)}</p>
-        <div class="jar-actions">
-          <button class="btn" data-action="jar-done" data-id="${pick.id}">We did it</button>
-          <button class="btn ghost" data-action="jar-pick">Pick another</button>
-        </div>` : `
-        <p class="jar-empty">${ideas.length ? `${ideas.length} ideas in the jar.` : 'The jar is empty.'}</p>
-        <button class="btn" data-action="jar-pick" ${ideas.length ? '' : 'disabled'}>Pick one for us</button>`}
-    </div>
-    <form class="inline-form" data-form="idea">
-      <input name="title" data-keep="idea" placeholder="Add a date idea" maxlength="120" autocomplete="off" required>
-      <button class="btn">Add</button>
-    </form>
-    ${ideas.length ? `<details class="idea-list">
-      <summary>All ${ideas.length} ideas</summary>
-      ${ideas.map((i) => `
-        <div class="idea">
-          <span>${esc(i.title)}</span>
-          <span class="soft">${label(i.added_by)}</span>
-          <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
-        </div>`).join('')}
-    </details>` : ''}
     </section>` : ''}
     ${state.seg === 'been' ? `
     <section class="part">

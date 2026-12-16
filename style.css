@@ -77,10 +77,10 @@ h1, h2, h3, p { margin: 0; }
 
 /* today: a box with boxes inside it, and Claudia peeking up from the edge */
 .panel { background: var(--box); border-radius: var(--r); overflow: hidden; }
-.panel-top { position: relative; height: 196px; padding: 20px 22px; overflow: hidden; }
+.panel-top { position: relative; height: 214px; padding: 20px 22px; overflow: hidden; }
 .panel-name { font-size: 28px; font-weight: 800; letter-spacing: -.03em; line-height: 1.05; }
-.panel-sub { font-size: 15px; color: var(--mid); margin-top: 4px; max-width: 48%; }
-.panel-char { position: absolute; right: 10px; bottom: 6px; width: 180px; }
+.panel-sub { font-size: 15px; color: var(--mid); margin-top: 4px; max-width: 40%; }
+.panel-char { position: absolute; right: -44px; bottom: -34px; width: 270px; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; border-top: 2px solid var(--bg); background: var(--bg); }
 .tiles button { display: grid; justify-items: center; align-content: center; gap: 8px; min-height: 92px; padding: 10px 4px; background: var(--box); font-size: 13px; font-weight: 600; text-align: center; }
 .tiles button:active { background: var(--box2); }
@@ -142,8 +142,8 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outli
 .seg button.on { background: var(--ink); color: #fff; }
 .being { position: relative; margin: 0 -20px; }
 .being-head, .being-eyes { display: block; width: 100%; height: auto; }
-.being-cloud .being-head, .being-cloud .being-eyes { aspect-ratio: 200 / 162; }
-.being-arch .being-head, .being-arch .being-eyes { aspect-ratio: 200 / 178; }
+.being-cloud .being-head, .being-cloud .being-eyes { aspect-ratio: 200 / 150; }
+.being-arch .being-head, .being-arch .being-eyes { aspect-ratio: 200 / 152; }
 .being-eyes { position: absolute; top: 0; left: 0; }
 .being-eyes svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .being-body { background: var(--c); margin-top: -2px; padding: 0 20px calc(env(safe-area-inset-bottom) + 130px); display: grid; gap: 10px; min-height: 40vh; }
@@ -333,9 +333,9 @@ body.typing .view { padding-bottom: 50vh; }
 .go-ic .ic { width: 19px; height: 19px; }
 .go-t { font-size: 17px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
 .go-n { font-size: 13px; font-weight: 600; color: rgba(30,30,30,.55); }
-.go-love { grid-column: 1 / -1; min-height: 160px; background: #FCD6EC; }
+.go-love { width: 100%; margin-top: 10px; min-height: 168px; background: #FCD6EC; }
 .go-love .go-t { font-size: 24px; max-width: 6.5em; }
-.go-char { position: absolute; right: 12px; bottom: -2px; width: 150px; }
+.go-char { position: absolute; right: -26px; bottom: -30px; width: 210px; }
 .go-q { background: var(--blue); }
 .go-cd { background: #E9E2F4; }
 .go-jar { background: #DDE3BE; }
@@ -348,3 +348,23 @@ body.typing .view { padding-bottom: 50vh; }
 
 /* keep the top icons clear of the phone's status bar */
 .top { padding-top: 4px; }
+
+/* loved: the add box comes first, right under the face */
+.add-line { display: flex; gap: 8px; }
+.add-line input { flex: 1; }
+.add-line .btn { background: var(--ink); color: #fff; min-height: 50px; }
+.thing.add .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 0 4px; }
+.thing.add .chips::-webkit-scrollbar { display: none; }
+
+/* date jar */
+.jar-stage { position: relative; display: grid; justify-items: center; gap: 6px; padding: 22px 20px 24px; background: #DDE3BE; border-radius: var(--r); text-align: center; overflow: hidden; }
+.jar-count { font-size: 16px; font-weight: 600; color: rgba(30,30,30,.6); }
+.jar-count b { display: block; font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -.04em; color: var(--ink); }
+.jar-art { width: min(64vw, 250px); height: auto; display: block; }
+.jar-stage .jar-actions { justify-content: center; margin-top: 6px; }
+.jar-stage .btn { background: var(--ink); color: #fff; }
+.jar-stage .btn.white { background: #fff; color: var(--ink); }
+.slip-out { position: relative; z-index: 1; width: 100%; padding: 18px 20px; margin-bottom: -40px; background: var(--slip); border-radius: 16px; box-shadow: 0 14px 30px -16px rgba(0,0,0,.35); transform: rotate(-2deg); animation: slip .6s cubic-bezier(.2,.9,.3,1.2); }
+.slip-out .jar-pick { margin: 6px auto; max-width: none; }
+.slip-out .jar-by { margin: 0; color: rgba(30,30,30,.6); }
+@keyframes slip { from { opacity: 0; transform: translateY(120px) rotate(8deg) scale(.4); } }
