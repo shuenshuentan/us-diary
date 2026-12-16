@@ -25,6 +25,7 @@ const ICON = {
   calendar: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   menu: '<path d="M5 9h14M5 15h14"/>',
+  gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
@@ -282,6 +283,7 @@ function restoreInputs({ vals, focus }) {
   }
 }
 
+let lastTab = null;
 function render() {
   if (!configured) return renderSetupNeeded();
   if (!state.user) return renderAuth();
@@ -291,7 +293,7 @@ function render() {
   const scrollY = window.scrollY;
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
   app.innerHTML = `
-    <main class="view view-${state.tab}">
+    <main class="view view-${state.tab} ${state.tab !== lastTab ? 'enter' : ''}">
       ${state.message ? `<div class="toast" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
@@ -300,6 +302,7 @@ function render() {
     ${state.moodSheet ? moodSheet() : ''}
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
+  lastTab = state.tab;
   restoreInputs(kept);
   window.scrollTo(0, scrollY);
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
@@ -322,6 +325,36 @@ function flash(msg) {
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, 2600);
 }
+
+// A besito: one heart flies from the button into her cloud, and she blushes.
+function kissFly(from) {
+  const target = document.querySelector('.panel-char');
+  const r = from.getBoundingClientRect();
+  const sx = r.left + r.width / 2, sy = r.top + r.height / 2;
+  let tx = sx, ty = sy - 260;
+  if (target) { const t = target.getBoundingClientRect(); tx = t.left + t.width * .42; ty = t.top + t.height * .66; }
+  const h = document.createElement('div');
+  h.className = 'kiss';
+  h.style.cssText = `left:${sx}px;top:${sy}px`;
+  h.innerHTML = `<svg viewBox="0 0 24 24"><path fill="#FF5FA2" d="${HEART_D}"/></svg>`;
+  document.body.appendChild(h);
+  navigator.vibrate?.(15);
+  const dx = tx - sx, dy = ty - sy;
+  const mv = (x, y, s, rot = 0) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${s}) rotate(${rot}deg)`;
+  const anim = h.animate([
+    { transform: mv(0, 0, .3), opacity: 0 },
+    { transform: mv(0, -14, 1.35), opacity: 1, offset: .22 },
+    { transform: mv(dx * .45, dy * .55 - 50, 1.1, -14), opacity: 1, offset: .62 },
+    { transform: mv(dx, dy, .35, 6), opacity: .3 },
+  ], { duration: 950, easing: 'cubic-bezier(.35,.6,.35,1)' });
+  anim.onfinish = () => {
+    h.remove();
+    if (!target) return;
+    state.kissed = true; render();
+    setTimeout(() => { state.kissed = false; render(); }, 1800);
+  };
+}
+const HEART_D = 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z';
 
 // Little hearts that float up from whatever was tapped.
 function floatHearts(from) {
@@ -380,7 +413,7 @@ const topbar = () => `
     <button class="logo" data-action="tab" data-tab="diary" aria-label="${esc(APP_NAME)}">${mark()}</button>
     ${state.tab === 'me'
       ? `<button class="menu on" data-action="tab" data-tab="diary" aria-label="Close settings">${icon('close')}</button>`
-      : `<button class="menu" data-action="tab" data-tab="me" aria-label="Settings">${icon('menu')}</button>`}
+      : `<button class="menu" data-action="tab" data-tab="me" aria-label="Settings">${icon('gear')}</button>`}
   </header>`;
 
 function streak() {
@@ -423,12 +456,14 @@ function cover() {
       <div class="panel-top">
         <p class="panel-name">${esc(nameOf(p))}</p>
         <p class="panel-sub">${p ? (herMood ? `Feeling ${herMood.label.toLowerCase()} today` : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
-        <span class="panel-char">${charFor(p)}</span>
+        <span class="panel-char ${state.kissed ? 'kissed' : ''}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>
       </div>
-      <div class="tiles">
-        <button data-action="compose">${icon('pen')}<span>Write a page</span></button>
-        <button data-action="nudge">${icon('heart')}<span>Send a besito</span></button>
-        <button data-action="open-mood"><span class="mini tile-mini">${charFor(me)}</span><span>${myMood ? `You · ${myMood.label}` : 'Your mood'}</span></button>
+      <div class="tiles tiles-2">
+        <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Send a besito</span></button>
+        <button class="t-mood" data-action="open-mood">
+          <small>My mood</small><b>${myMood ? myMood.label : 'Tap to set'}</b>
+          <span class="t-char">${charFor(me)}</span>
+        </button>
       </div>
     </section>
     ${lovedTile()}
@@ -1030,7 +1065,7 @@ app.addEventListener('click', async (ev) => {
         break;
       case 'who': state.who = el.dataset.i === '' ? null : Number(el.dataset.i); state.message = ''; render(); break;
       case 'nudge': {
-        floatHearts(el);
+        kissFly(el);
         const { data: row, error } = await sb.from('nudges').insert({}).select().single();
         if (error) throw error;
         state.nudges.unshift(row);
