@@ -26,6 +26,7 @@ const ICON = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   menu: '<path d="M5 9h14M5 15h14"/>',
   gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  tv: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 2.5l4 3.5 4-3.5"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
@@ -38,7 +39,7 @@ const sb = configured
   : null;
 
 const [initialTab, initialSeg] = location.hash.slice(1).split('/');
-const PLAN_SEGS = ['coming', 'been'];
+const PLAN_SEGS = ['coming', 'been', 'watch'];
 const state = {
   user: null,
   tab: TABS.includes(initialTab) ? initialTab : 'diary',
@@ -65,6 +66,8 @@ const state = {
   nudges: [],
   countdowns: [],
   ideas: [],
+  watch: [],
+  watchPick: null,
   jarPick: null,
   message: '',
   busy: false,
@@ -112,7 +115,7 @@ function notify(kind, id) {
 
 // ── data ────────────────────────────────────────────────────────
 async function loadAll() {
-  const [p, e, r, x, a, m, n, c, j, dm, li] = await Promise.all([
+  const [p, e, r, x, a, m, n, c, j, dm, li, wl] = await Promise.all([
     sb.from('profiles').select('*'),
     sb.from('entries').select('*').order('created_at', { ascending: false }).limit(300),
     sb.from('replies').select('*').order('created_at', { ascending: true }),
@@ -124,8 +127,10 @@ async function loadAll() {
     sb.from('date_ideas').select('*').order('created_at', { ascending: false }),
     sb.from('daily_moods').select('*').gte('day', dateKey(new Date(Date.now() - 60 * 86400000))),
     sb.from('love_items').select('*').order('created_at', { ascending: true }),
+    sb.from('watch_items').select('*').order('created_at', { ascending: false }),
   ]);
   for (const res of [p, e, r, x, a, m, n, c, j, dm, li]) if (res.error) throw res.error;
+  state.watch = wl.error ? [] : wl.data;
   state.profiles = Object.fromEntries(p.data.map((row) => [row.id, row]));
   state.entries = e.data;
   state.replies = groupBy(r.data, 'entry_id');
@@ -150,7 +155,7 @@ let channel;
 function subscribe() {
   if (channel) return;
   channel = sb.channel('diary');
-  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items']) {
+  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
   }
   channel.subscribe();
@@ -482,7 +487,7 @@ function lovedTile() {
       <span class="go-ic">${icon('heart')}</span>
       <span class="go-t">${esc(nameOf(p))} feels loved when…</span>
       <span class="go-n">${loves ? `${loves} thing${loves === 1 ? '' : 's'} on her list` : 'Start her list'}</span>
-      <span class="go-char">${charFor(p, 'cuddly')}</span>
+      <span class="go-char">${charFor(p, 'peekup')}</span>
     </button>`;
 }
 function places() {
@@ -501,6 +506,7 @@ function places() {
       ${go('go-jar', 'jar', 'jar', 'Date jar', `${ideas} idea${ideas === 1 ? '' : 's'} inside`)}
       ${go('go-cd', 'plans/coming', 'calendar', 'Countdowns', cds ? `${cds} coming up` : 'Add one')}
       ${go('go-been', 'plans/been', 'pin', 'Dates we’ve been on', `${been} so far`)}
+      ${go('go-watch', 'plans/watch', 'tv', 'Watch list', `${state.watch.filter((w) => !w.watched_at).length} to watch`)}
     </div>`;
 }
 
@@ -715,6 +721,40 @@ function questionView() {
       </section>`).join('')}`;
 }
 
+// Watch list: movies and shows to watch together ─
+function watchSection() {
+  const todo = state.watch.filter((w) => !w.watched_at);
+  const done = state.watch.filter((w) => w.watched_at).sort((a, b) => new Date(b.watched_at) - new Date(a.watched_at));
+  const pick = todo.find((w) => w.id === state.watchPick);
+  return `
+    <section class="part">
+      ${sec('Watch list', todo.length ? `${todo.length} to watch` : '')}
+      <form class="inline-form watch-form" data-form="watch">
+        <input name="title" data-keep="watch-title" placeholder="A movie or show" maxlength="120" autocomplete="off" required>
+        <button class="btn">Add</button>
+        <div class="chips">${[['movie', 'Movie'], ['show', 'Show']].map(([k, l], i) => `<label class="chip"><input type="radio" name="kind" value="${k}" ${i ? '' : 'checked'}><span>${l}</span></label>`).join('')}</div>
+      </form>
+      ${todo.length ? `
+        <button class="watch-pick ${pick ? 'picked' : ''}" data-action="watch-pick">
+          <span class="wp-ic">${icon('tv')}</span>
+          ${pick ? `<b>${esc(pick.title)}</b><small>Tap for something else</small>` : `<b>What should we watch?</b><small>Tap and we’ll pick one</small>`}
+        </button>` : ''}
+      <div class="watch-list">${todo.map(watchRow).join('') || '<p class="empty">Add something you both want to see.</p>'}</div>
+      ${done.length ? `${sec('Watched', String(done.length))}<div class="watch-list">${done.map(watchRow).join('')}</div>` : ''}
+    </section>`;
+}
+function watchRow(w) {
+  return `
+    <div class="watch ${w.watched_at ? 'done' : ''}">
+      <button class="check" data-action="watch-toggle" data-id="${w.id}" aria-label="Watched">${icon('check')}</button>
+      <div class="watch-main">
+        <span class="watch-t">${esc(w.title)}</span>
+        <span class="watch-m">${w.kind === 'show' ? 'Show' : 'Movie'} · ${label(w.added_by)}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
+      </div>
+      <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
+    </div>`;
+}
+
 // Date jar: a jar full of paper slips, one per idea ─
 const SLIP_COLORS = ['#F98DCB', '#8FA8BE', '#C9D38E', '#F4C9A6', '#C9B8EE', '#F6DD8A'];
 function seeded(id, n) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % n; }
@@ -783,7 +823,7 @@ function plansView() {
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <div class="seg seg-wide">${[['coming', 'Coming up'], ['been', 'Dates we’ve been on']].map(([k, l]) =>
+    <div class="seg seg-wide">${[['coming', 'Coming up'], ['been', 'Been on'], ['watch', 'Watch list']].map(([k, l]) =>
       `<button class="${state.seg === k ? 'on' : ''}" data-action="go" data-go="plans/${k}">${l}</button>`).join('')}</div>
     ${state.seg === 'coming' ? `
     <section class="part">
@@ -817,6 +857,7 @@ function plansView() {
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
         </div>`).join('')}`).join('') : '<p class="empty">Your first one goes here.</p>'}
     </section>` : ''}
+    ${state.seg === 'watch' ? watchSection() : ''}
 `;
 }
 
@@ -1052,6 +1093,25 @@ app.addEventListener('click', async (ev) => {
         location.href = CALENDAR_FEED.replace(/^https:/, 'webcal:');
         break;
       }
+      case 'watch-pick': {
+        const pool = state.watch.filter((w) => !w.watched_at && w.id !== state.watchPick);
+        if (pool.length) state.watchPick = pool[Math.floor(Math.random() * pool.length)].id;
+        render();
+        break;
+      }
+      case 'watch-toggle': {
+        const w = state.watch.find((x) => x.id === id);
+        w.watched_at = w.watched_at ? null : new Date().toISOString();
+        if (state.watchPick === id) state.watchPick = null;
+        render();
+        const { error } = await sb.from('watch_items').update({ watched_at: w.watched_at }).eq('id', id);
+        if (error) throw error;
+        break;
+      }
+      case 'delete-watch':
+        state.watch = state.watch.filter((x) => x.id !== id); render();
+        { const { error } = await sb.from('watch_items').delete().eq('id', id); if (error) throw error; }
+        break;
       case 'jar-done': {
         const idea = state.ideas.find((i) => i.id === id);
         idea.done_at = new Date().toISOString(); state.jarPick = null; render();
@@ -1206,6 +1266,12 @@ app.addEventListener('submit', async (ev) => {
         const { data: row, error } = await sb.from('date_ideas').insert({ title: data.title.trim() }).select().single();
         if (error) throw error;
         form.reset(); state.ideas.unshift(row); render();
+        break;
+      }
+      case 'watch': {
+        const { data: row, error } = await sb.from('watch_items').insert({ title: data.title.trim(), kind: data.kind || 'movie' }).select().single();
+        if (error) throw error;
+        form.reset(); state.watch.unshift(row); render();
         break;
       }
       case 'log-date': {

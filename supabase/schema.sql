@@ -210,3 +210,21 @@ alter table public.app_secrets enable row level security;
 revoke all on public.app_secrets from anon, authenticated;
 grant usage on schema public to service_role;
 grant all on all tables in schema public to service_role;
+
+-- ── Movies and shows to watch together ──
+create table if not exists public.watch_items (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 120),
+  kind text not null default 'movie' check (kind in ('movie','show')),
+  added_by uuid not null default auth.uid() references auth.users on delete cascade,
+  watched_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.watch_items enable row level security;
+create policy "members read watch"   on public.watch_items for select to authenticated using (public.is_member());
+create policy "members add watch"    on public.watch_items for insert to authenticated with check (public.is_member() and added_by = auth.uid());
+create policy "members update watch" on public.watch_items for update to authenticated using (public.is_member()) with check (public.is_member());
+create policy "members delete watch" on public.watch_items for delete to authenticated using (public.is_member());
+grant select, insert, update, delete on public.watch_items to authenticated;
+grant all on public.watch_items to service_role;
+alter publication supabase_realtime add table public.watch_items;
