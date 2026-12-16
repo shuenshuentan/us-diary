@@ -1,0 +1,1043 @@
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE, CALENDAR_FEED } from './config.js';
+import { character, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, mark } from './characters.js';
+import { dateKey, questionFor } from './questions.js';
+
+const TABS = ['diary', 'loved', 'question', 'plans', 'me'];
+
+const ICON = {
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  diary: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+  question: '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/><path d="M9.6 9a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 2.2-2.4 2.2M12 15h.01"/>',
+  reminders: '<path d="M9 11l3 3L21 5"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8M9 9.5h.01M15 9.5h.01"/>',
+  reply: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5V20"/>',
+  undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  trash: '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  check: '<path d="M5 12.5 10 17 19 7"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  close: '<path d="M6 6l12 12M18 6 6 18"/>',
+  home: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  calendar: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  menu: '<path d="M5 9h14M5 15h14"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+};
+const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
+
+const app = document.getElementById('app');
+const configured = !SUPABASE_URL.includes('YOUR-PROJECT') && !SUPABASE_ANON_KEY.includes('YOUR-ANON');
+const pushConfigured = VAPID_PUBLIC_KEY && !VAPID_PUBLIC_KEY.startsWith('YOUR');
+const sb = configured
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } })
+  : null;
+
+const initialTab = location.hash.slice(1);
+const state = {
+  user: null,
+  tab: TABS.includes(initialTab) ? initialTab : 'diary',
+  profiles: {},
+  entries: [],
+  replies: {},
+  reactions: {},
+  answers: [],
+  reminders: [],
+  openReplies: new Set(),
+  composing: false,
+  moods: [],
+  loveItems: [],
+  lovedFor: null,
+  moodSheet: false,
+  draftMoodKey: null,
+  editingAnswer: false,
+  reactFor: null,      // { id, top }
+  customReact: false,
+  showDone: false,
+  push: 'unknown',
+  who: null,          // index into PEOPLE on the sign-in screen
+  nudges: [],
+  countdowns: [],
+  ideas: [],
+  jarPick: null,
+  message: '',
+  busy: false,
+};
+
+// ── helpers ─────────────────────────────────────────────────────
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nameOf = (id) => state.profiles[id]?.name || 'Someone';
+const isMe = (id) => state.user && id === state.user.id;
+const partnerId = () => Object.keys(state.profiles).find((id) => id !== state.user?.id);
+const initial = (id) => (nameOf(id)[0] || '?').toUpperCase();
+
+function when(ts) {
+  const d = new Date(ts);
+  const k = dateKey(d);
+  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  if (k === dateKey()) return `Today ${time}`;
+  if (k === dateKey(new Date(Date.now() - 86400000))) return `Yesterday ${time}`;
+  if (k === dateKey(new Date(Date.now() + 86400000))) return `Tomorrow ${time}`;
+  return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined }) + ` ${time}`;
+}
+function prettyDate(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+}
+function groupBy(rows, key) {
+  const out = {};
+  for (const r of rows) (out[r[key]] ||= []).push(r);
+  return out;
+}
+function fail(err) {
+  console.error(err);
+  state.message = err?.message || String(err);
+  state.busy = false;
+  render();
+}
+// Fire-and-forget push to your partner (needs the "notify" function; see README).
+function notify(kind, id) {
+  if (!pushConfigured) return;
+  sb.functions.invoke('notify', { body: { kind, id } }).catch(() => {});
+}
+
+
+// ── data ────────────────────────────────────────────────────────
+async function loadAll() {
+  const [p, e, r, x, a, m, n, c, j, dm, li] = await Promise.all([
+    sb.from('profiles').select('*'),
+    sb.from('entries').select('*').order('created_at', { ascending: false }).limit(300),
+    sb.from('replies').select('*').order('created_at', { ascending: true }),
+    sb.from('reactions').select('*'),
+    sb.from('answers').select('*').order('question_date', { ascending: false }).limit(120),
+    sb.from('reminders').select('*').order('created_at', { ascending: false }).limit(300),
+    sb.from('nudges').select('*').order('created_at', { ascending: false }).limit(100),
+    sb.from('countdowns').select('*').order('date', { ascending: true }),
+    sb.from('date_ideas').select('*').order('created_at', { ascending: false }),
+    sb.from('daily_moods').select('*').gte('day', dateKey(new Date(Date.now() - 60 * 86400000))),
+    sb.from('love_items').select('*').order('created_at', { ascending: true }),
+  ]);
+  for (const res of [p, e, r, x, a, m, n, c, j, dm, li]) if (res.error) throw res.error;
+  state.profiles = Object.fromEntries(p.data.map((row) => [row.id, row]));
+  state.entries = e.data;
+  state.replies = groupBy(r.data, 'entry_id');
+  state.reactions = groupBy(x.data, 'entry_id');
+  state.answers = a.data;
+  state.reminders = m.data;
+  state.nudges = n.data;
+  state.countdowns = c.data;
+  state.ideas = j.data;
+  state.moods = dm.data;
+  state.loveItems = li.data;
+}
+
+let reloadTimer;
+function scheduleReload() {
+  clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(async () => {
+    try { await loadAll(); render(); } catch (err) { console.error(err); }
+  }, 250);
+}
+let channel;
+function subscribe() {
+  if (channel) return;
+  channel = sb.channel('diary');
+  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items']) {
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
+  }
+  channel.subscribe();
+}
+
+// ── push notifications ──────────────────────────────────────────
+function b64ToBytes(b64) {
+  const pad64 = '='.repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad64).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+}
+async function checkPush() {
+  if (!pushConfigured) return (state.push = 'off-config');
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return (state.push = 'install-first');
+  if (Notification.permission === 'denied') return (state.push = 'denied');
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  state.push = sub ? 'on' : 'off';
+}
+async function enablePush() {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { state.push = 'denied'; return; }
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription())
+    || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }));
+  const j = sub.toJSON();
+  const { error } = await sb.from('push_subscriptions').upsert(
+    { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: state.user.id },
+    { onConflict: 'endpoint' }
+  );
+  if (error) throw error;
+  state.push = 'on';
+}
+async function disablePush() {
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  if (sub) {
+    await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+    await sub.unsubscribe();
+  }
+  state.push = 'off';
+}
+
+// ── boot ────────────────────────────────────────────────────────
+async function boot() {
+  document.title = APP_NAME;
+  if (!configured) return renderSetupNeeded();
+  const { data: { session } } = await sb.auth.getSession();
+  state.user = session?.user ?? null;
+  sb.auth.onAuthStateChange((_evt, s) => {
+    const was = state.user?.id;
+    state.user = s?.user ?? null;
+    if (state.user?.id !== was) start();
+  });
+  await start();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && state.user) { scheduleReload(); navigator.clearAppBadge?.(); }
+  });
+  window.addEventListener('scroll', () => { if (state.reactFor) { state.reactFor = null; render(); } }, { passive: true });
+  window.addEventListener('hashchange', () => {
+    const t = location.hash.slice(1);
+    if (TABS.includes(t) && t !== state.tab) { state.tab = t; state.reactFor = null; render(); window.scrollTo(0, 0); }
+  });
+}
+async function start() {
+  if (!state.user) { render(); return; }
+  try {
+    const { data: member, error } = await sb.rpc('is_member');
+    if (error) throw error;
+    if (!member) return renderNotMember();
+    await loadAll();
+    if (!state.profiles[state.user.id]) {
+      const me = PEOPLE.find((p) => p.email.toLowerCase() === (state.user.email || '').toLowerCase());
+      if (me) {
+        await sb.from('profiles').upsert({ id: state.user.id, name: me.name });
+        state.profiles[state.user.id] = { id: state.user.id, name: me.name };
+      }
+    }
+    await checkPush().catch(() => (state.push = 'off'));
+    navigator.clearAppBadge?.();
+    subscribe();
+    render();
+  } catch (err) { fail(err); }
+}
+
+// ── rendering ───────────────────────────────────────────────────
+// Keep whatever you're typing when live updates re-draw the screen.
+function captureInputs() {
+  const vals = {};
+  app.querySelectorAll('[data-keep]').forEach((el) => (vals[el.dataset.keep] = el.value));
+  const a = document.activeElement;
+  const focus = a?.dataset?.keep ? { k: a.dataset.keep, s: a.selectionStart, e: a.selectionEnd } : null;
+  return { vals, focus };
+}
+function restoreInputs({ vals, focus }) {
+  for (const [k, v] of Object.entries(vals)) {
+    const el = app.querySelector(`[data-keep="${CSS.escape(k)}"]`);
+    if (el && v && !el.value) el.value = v;
+  }
+  if (focus) {
+    const el = app.querySelector(`[data-keep="${CSS.escape(focus.k)}"]`);
+    if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(focus.s, focus.e); } catch {} }
+  }
+}
+
+function render() {
+  if (!configured) return renderSetupNeeded();
+  if (!state.user) return renderAuth();
+  if (!state.profiles[state.user.id]) return renderName();
+
+  const kept = captureInputs();
+  const scrollY = window.scrollY;
+  const views = { diary: diaryView, loved: lovedView, question: questionView, plans: plansView, me: meView };
+  app.innerHTML = `
+    <main class="view view-${state.tab}">
+      ${state.message ? `<div class="toast" data-action="dismiss">${esc(state.message)}</div>` : ''}
+      ${views[state.tab]()}
+    </main>
+    ${nav()}
+    ${state.composing ? composeSheet() : ''}
+    ${state.moodSheet ? moodSheet() : ''}
+    ${state.reactFor ? reactBar() : ''}`;
+  restoreInputs(kept);
+  window.scrollTo(0, scrollY);
+  if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
+  if (state.customReact) app.querySelector('[data-keep="custom-react"]')?.focus();
+}
+
+// ── people, characters, moods ───────────────────────────────────
+function personIndex(id) {
+  const name = (state.profiles[id]?.name || '').toLowerCase();
+  const i = PEOPLE.findIndex((p) => p.name.toLowerCase() === name);
+  return i >= 0 ? i : (isMe(id) ? 0 : 1);
+}
+const kindOf = (id) => PEOPLE[personIndex(id)]?.character || (personIndex(id) ? 'cloud' : 'arch');
+const colorOf = (id) => COLORS[kindOf(id)];
+const todayMood = (id) => state.moods.find((m) => m.user_id === id && m.day === dateKey())?.mood || null;
+const charFor = (id, mood = todayMood(id)) => character(kindOf(id), mood, { label: nameOf(id) });
+const mini = (id, mood) => `<span class="mini" style="--c:${colorOf(id)}">${charFor(id, mood)}</span>`;
+
+function nav() {
+  const b = (id, ic, lbl) => `<button class="nav-b ${state.tab === id ? 'on' : ''}" data-action="tab" data-tab="${id}" aria-label="${lbl}">${icon(ic)}${id === 'plans' && overdueCount() ? '<i class="dot"></i>' : ''}</button>`;
+  return `
+    <nav class="nav">
+      ${b('diary', 'home', 'Today')}${b('loved', 'heart', 'Loved')}
+      <button class="nav-plus" data-action="compose" aria-label="Write a page">${icon('plus')}</button>
+      ${b('question', 'question', 'Question')}${b('plans', 'calendar', 'Dates')}
+    </nav>`;
+}
+const overdueCount = () => state.reminders.filter((r) => !r.done && r.due_at && new Date(r.due_at) < Date.now() && (!r.assignee || isMe(r.assignee))).length;
+
+const headline = (text) => `<h1 class="hl">${text}</h1>`;
+const tag = (text) => `<span class="tag">${text}</span>`;
+const sec = (title, note = '', cls = '') => `<div class="sec ${cls}"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}</div>`;
+const label = (who) => esc(isMe(who) ? 'You' : nameOf(who));
+const hhmm = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+const daysUntil = (ts) => Math.max(0, Math.ceil((new Date(ts) - Date.now()) / 86400000));
+const isSealed = (e) => e.open_at && new Date(e.open_at) > Date.now();
+const topbar = () => `
+  <header class="top">
+    <button class="logo" data-action="tab" data-tab="diary" aria-label="${esc(APP_NAME)}">${mark()}</button>
+    <button class="menu" data-action="tab" data-tab="me" aria-label="Settings">${icon('menu')}</button>
+  </header>`;
+
+function streak() {
+  const days = new Set(state.entries.map((e) => dateKey(new Date(e.created_at))));
+  let n = 0, d = new Date();
+  if (!days.has(dateKey(d))) d = new Date(Date.now() - 86400000);
+  while (days.has(dateKey(d))) { n++; d = new Date(d.getTime() - 86400000); }
+  return n;
+}
+
+// Countdowns ──────────────────────
+const cdDate = (c) => { const [y, m, d] = c.date.split('-').map(Number); return new Date(y, m - 1, d); };
+const cdDays = (c) => { const t = new Date(); t.setHours(0, 0, 0, 0); return Math.round((cdDate(c) - t) / 86400000); };
+const upcomingCountdowns = () => state.countdowns.filter((c) => cdDays(c) >= 0).sort((a, b) => cdDays(a) - cdDays(b));
+const shortDay = (d) => d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+function countdownCard(c, i, removable = true) {
+  const n = cdDays(c);
+  return `
+    <div class="cd ${i === 0 ? 'first' : ''}">
+      ${tag(cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))}
+      <b>${n === 0 ? 'Today' : n}</b>
+      <span>${n === 0 ? '' : n === 1 ? 'day to ' : 'days to '}${esc(c.title)}</span>
+      ${removable ? `<button class="x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete">${icon('close')}</button>` : ''}
+    </div>`;
+}
+
+// Today ───────────────────────────
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? 'Buenas noches,' : h < 12 ? 'Buenos días,' : h < 20 ? 'Buenas tardes,' : 'Buenas noches,';
+}
+function cover() {
+  const me = state.user.id, p = partnerId();
+  const myMood = moodOf(todayMood(me)), herMood = p ? moodOf(todayMood(p)) : null;
+  const cds = upcomingCountdowns().slice(0, 2);
+  return `
+    ${topbar()}
+    ${headline(`${greeting()}<br>${esc(nameOf(me))}`)}
+    <section class="panel">
+      <div class="panel-top">
+        <p class="panel-name">${p ? esc(nameOf(p)) : 'Just you'}</p>
+        <p class="panel-sub">${p ? (herMood ? `Feeling ${herMood.label.toLowerCase()} today` : 'Hasn’t checked in yet') : 'Waiting for your person'}</p>
+        ${p ? `<span class="panel-char">${charFor(p)}</span>` : ''}
+      </div>
+      <div class="tiles">
+        <button data-action="compose">${icon('pen')}<span>Write a page</span></button>
+        <button data-action="nudge">${icon('heart')}<span>Send a besito</span></button>
+        <button data-action="open-mood"><span class="tile-face">${charFor(me)}</span><span>${myMood ? `You · ${myMood.label}` : 'Your mood'}</span></button>
+      </div>
+    </section>
+    ${cds.length ? `${sec('Coming up')}<div class="nums">${cds.map((c, i) => `
+      <button class="num ${i === 0 ? 'hot' : ''}" data-action="tab" data-tab="plans"><span>${esc(c.title)}</span><b>${cdDays(c) === 0 ? 'Today' : cdDays(c)}</b><small>${cdDays(c) === 0 ? '' : cdDays(c) === 1 ? 'day to go' : 'days to go'}</small></button>`).join('')}</div>` : ''}`;
+}
+
+function dayHeader(day) {
+  const rel = day === dateKey() ? 'Today' : day === dateKey(new Date(Date.now() - 86400000)) ? 'Yesterday' : '';
+  const [y, m, dd] = day.split('-').map(Number);
+  const dt = new Date(y, m - 1, dd);
+  return `<div class="day"><h2>${rel || dt.toLocaleDateString([], { weekday: 'long' })}</h2>${tag(shortDay(dt))}</div>`;
+}
+
+function diaryView() {
+  const items = [
+    ...state.entries.map((e) => ({ kind: 'entry', at: e.created_at, e })),
+    ...state.nudges.map((n) => ({ kind: 'nudge', at: n.created_at, n })),
+  ].sort((a, b) => new Date(b.at) - new Date(a.at));
+  if (!items.length) return cover() + `<p class="empty">Nothing here yet. Write the first page.</p>`;
+  let lastDay = '';
+  return cover() + `<div class="feed">` + items.map((it) => {
+    const day = dateKey(new Date(it.at));
+    const header = day !== lastDay ? dayHeader(day) : '';
+    lastDay = day;
+    return header + (it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
+  }).join('') + `</div>`;
+}
+
+function nudgeRow(n) {
+  const text = isMe(n.author) ? `You sent ${esc(nameOf(partnerId()))} a besito` : `${esc(nameOf(n.author))} sent you a besito`;
+  return `<div class="nudge-row">${mini(n.author, 'loved')}<span>${text}</span>${tag(hhmm(n.created_at))}</div>`;
+}
+
+function sealedRow(e) {
+  const to = isMe(e.author) ? esc(nameOf(partnerId())) : 'ti';
+  const days = daysUntil(e.open_at);
+  return `
+    <article class="card sealed" style="--c:${colorOf(e.author)}">
+      <div class="card-head">${mini(e.author, e.mood)}<b>${label(e.author)}</b>${tag(hhmm(e.created_at))}</div>
+      <p class="sealed-t">Una carta para ${to}.</p>
+      ${tag(`Opens ${new Date(e.open_at).toLocaleDateString([], { day: 'numeric', month: 'short' })} · ${days === 1 ? 'tomorrow' : `in ${days} days`}`)}
+      <span class="sealed-lock">${icon('lock')}</span>
+    </article>`;
+}
+
+function entryRow(e) {
+  const reacts = state.reactions[e.id] || [];
+  const replies = state.replies[e.id] || [];
+  const open = state.openReplies.has(e.id);
+  const emojis = [...new Set(reacts.map((r) => r.emoji))];
+  const m = moodOf(e.mood);
+  return `
+    <article class="card ${state.reactFor?.id === e.id ? 'lifted' : ''}" data-entry="${e.id}">
+      <div class="card-head">
+        ${mini(e.author, e.mood)}
+        <b>${label(e.author)}</b>
+        ${tag(`${hhmm(e.created_at)}${m ? ` · ${m.label}` : ''}${e.open_at ? ' · Letter' : ''}`)}
+      </div>
+      <div class="body">${esc(e.body)}</div>
+      ${replies.length ? `<div class="replies">${replies.map((r) => `
+        <div class="reply"><b>${label(r.author)}</b> ${esc(r.body)}
+          ${isMe(r.author) ? `<button class="x" data-action="delete-reply" data-id="${r.id}" aria-label="Delete reply">${icon('close')}</button>` : ''}</div>`).join('')}</div>` : ''}
+      <div class="actions">
+        ${reacts.length ? `<button class="reacts" data-action="open-react" data-id="${e.id}">${emojis.map(esc).join('')}${reacts.length > 1 ? `<span>${reacts.length}</span>` : ''}</button>` : `<button data-action="open-react" data-id="${e.id}">React</button>`}
+        <button data-action="toggle-replies" data-id="${e.id}">Reply${replies.length ? ` (${replies.length})` : ''}</button>
+      </div>
+      ${open ? `
+        <form class="line-form" data-form="reply" data-id="${e.id}">
+          <input name="body" data-keep="reply-${e.id}" placeholder="Write a reply" autocomplete="off" maxlength="5000">
+          <button class="btn small">Send</button>
+        </form>` : ''}
+    </article>`;
+}
+
+// Mood check-in ───────────────────
+function moodSheet() {
+  const key = state.draftMoodKey || todayMood(state.user.id) || 'happy';
+  return `
+    <div class="mood-sheet ms-${kindOf(state.user.id)}">
+      <header class="top"><span class="tag">${esc(new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }))}</span>
+        <button class="menu" data-action="close-mood" aria-label="Close">${icon('close')}</button></header>
+      ${headline('¿Cómo estás hoy?')}
+      <p class="ms-sub">How are you feeling?</p>
+      <div class="chips">${MOODS.map((x) => `<button class="chip ${x.key === key ? 'on' : ''}" data-action="draft-mood" data-mood="${x.key}">${x.label}</button>`).join('')}</div>
+      <div class="ms-char">${charFor(state.user.id, key)}</div>
+      <button class="btn white ms-save" data-action="save-mood">Save my mood</button>
+    </div>`;
+}
+
+// Loved: the character is the page, with the things inside it ─
+const LOVE_KINDS = [
+  { key: 'words', label: 'Words' }, { key: 'time', label: 'Time' }, { key: 'touch', label: 'Touch' },
+  { key: 'gifts', label: 'Gifts' }, { key: 'acts', label: 'Little things' },
+];
+function lovedView() {
+  const p = partnerId();
+  const who = state.lovedFor || p || state.user.id;
+  const items = state.loveItems.filter((i) => i.for_user === who);
+  const kind = kindOf(who);
+  const name = isMe(who) ? 'You' : esc(nameOf(who));
+  return `
+    ${topbar()}
+    <div class="seg">
+      ${[p, state.user.id].filter(Boolean).map((id) => `<button class="${id === who ? 'on' : ''}" data-action="loved-for" data-id="${id}">${isMe(id) ? 'Me' : esc(nameOf(id))}</button>`).join('')}
+    </div>
+    ${headline(`${name} feel${isMe(who) ? '' : 's'} loved when…`)}
+    <section class="being being-${kind}" style="--c:${COLORS[kind]}">
+      <svg class="being-head" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, true)}" fill="${COLORS[kind]}"/></svg>
+      <div class="being-eyes">${eyesOnly(kind, 'loved', BEING_VIEW[kind])}</div>
+      <div class="being-body">
+        ${items.map((it) => {
+          const doneToday = it.last_done_at && dateKey(new Date(it.last_done_at)) === dateKey();
+          return `
+          <div class="thing">
+            ${tag(LOVE_KINDS.find((k) => k.key === it.kind)?.label || 'Love')}
+            <p>${esc(it.title)}</p>
+            <div class="thing-foot">
+              <span>${it.done_count ? `${icon('heart')} ${it.done_count}` : ''}</span>
+              ${isMe(who) ? '' : `<button class="${doneToday ? 'done' : ''}" data-action="love-done" data-id="${it.id}">${doneToday ? 'Done today' : 'Did it today'}</button>`}
+            </div>
+            ${isMe(it.added_by) ? `<button class="x" data-action="delete-love" data-id="${it.id}" aria-label="Delete">${icon('close')}</button>` : ''}
+          </div>`;
+        }).join('') || `<p class="being-empty">Nothing in here yet.</p>`}
+        <form class="thing add" data-form="love" data-for="${who}">
+          <input name="title" data-keep="love-title" placeholder="${isMe(who) ? 'I feel loved when…' : `Add something ${esc(nameOf(who))} loves`}" maxlength="140" autocomplete="off" required>
+          <div class="chips">${LOVE_KINDS.map((k, i) => `<label class="chip"><input type="radio" name="kind" value="${k.key}" ${i === 0 ? 'checked' : ''}><span>${k.label}</span></label>`).join('')}</div>
+          <button class="btn">Add</button>
+        </form>
+      </div>
+    </section>`;
+}
+
+function reactBar() {
+  const { id, top } = state.reactFor;
+  const reacts = state.reactions[id] || [];
+  const mine = reacts.find((r) => isMe(r.author));
+  const own = state.entries.find((e) => e.id === id && isMe(e.author));
+  return `
+    <div class="scrim" data-action="close-react"></div>
+    <div class="react-bar" style="top:${top}px">
+      <div class="react-row">
+        ${REACTIONS.map((emo) => `<button class="rb ${mine?.emoji === emo ? 'on' : ''}" data-action="react" data-id="${id}" data-emoji="${esc(emo)}">${esc(emo)}</button>`).join('')}
+        <button class="rb plus" data-action="react-custom" aria-label="Other emoji">${icon('plus')}</button>
+      </div>
+      ${state.customReact ? `
+        <form class="custom line-form" data-form="custom-react" data-id="${id}">
+          <input name="emoji" data-keep="custom-react" placeholder="Any emoji" maxlength="16" autocomplete="off">
+          <button>React</button>
+        </form>` : ''}
+      ${reacts.length || own ? `
+        <div class="react-meta">
+          ${reacts.map((r) => `<span>${esc(r.emoji)} ${label(r.author)}</span>`).join('')}
+          ${own ? `<button class="danger" data-action="delete-entry" data-id="${id}">Delete page</button>` : ''}
+        </div>` : ''}
+    </div>`;
+}
+
+function composeSheet() {
+  return `
+    <div class="sheet-backdrop" data-action="close-compose"></div>
+    <form class="sheet" data-form="entry">
+      <div class="sheet-head">
+        <button type="button" data-action="close-compose">Cancel</button>
+        <span>${esc(prettyDate(dateKey()))}</span>
+        <button class="strong" ${state.busy ? 'disabled' : ''}>Save</button>
+      </div>
+      <div class="compose-who"><span class="mini">${charFor(state.user.id)}</span><span>${moodOf(todayMood(state.user.id)) ? `Feeling ${moodOf(todayMood(state.user.id)).label.toLowerCase()}` : 'No mood yet today'}</span></div>
+      <textarea id="entry-body" name="body" data-keep="entry-body" placeholder="Dear ${esc(nameOf(partnerId()) || 'diary')}," maxlength="20000"></textarea>
+      <label class="seal-row"><span>Keep it sealed until</span><input type="date" name="open_on" data-keep="open-on" min="${dateKey(new Date(Date.now() + 86400000))}"></label>
+    </form>`;
+}
+
+// Question ────────────────────────
+function questionView() {
+  const key = dateKey();
+  const q = questionFor(key);
+  const todays = state.answers.filter((a) => a.question_date === key);
+  const mine = todays.find((a) => isMe(a.author));
+  const theirs = todays.find((a) => !isMe(a.author));
+  const partner = partnerId() ? nameOf(partnerId()) : 'Your partner';
+  const past = Object.entries(groupBy(state.answers.filter((a) => a.question_date !== key), 'question_date'))
+    .sort(([a], [b]) => (a < b ? 1 : -1));
+  return `
+    ${topbar()}
+    <span class="side-peek">${charFor(partnerId() || state.user.id, 'peekup')}</span>
+    ${tag('Today’s question')}
+    <div class="q-hl">${headline(esc(q))}</div>
+    <section class="answers">
+      ${mine && !state.editingAnswer ? `
+        <div class="answer">
+          <div class="meta-row"><span class="who me">You</span><button class="link" data-action="edit-answer">Edit</button></div>
+          <p>${esc(mine.body)}</p>
+        </div>` : `
+        <form class="answer" data-form="answer">
+          <div class="meta-row"><span class="who me">You</span></div>
+          <textarea name="body" data-keep="answer" placeholder="Your answer" maxlength="5000">${esc(mine?.body || '')}</textarea>
+          <button class="btn" ${state.busy ? 'disabled' : ''}>${mine ? 'Update' : 'Answer'}</button>
+        </form>`}
+      <div class="answer">
+        <div class="meta-row"><span class="who">${esc(partner)}</span>${theirs && !mine ? '<span>Answer to reveal</span>' : ''}</div>
+        ${theirs
+          ? (mine ? `<p>${esc(theirs.body)}</p>` : `<p class="blur" aria-hidden="true">${esc(theirs.body)}</p>`)
+          : `<p class="soft">Not yet.</p>`}
+      </div>
+    </section>
+    ${past.length ? sec('Earlier', `${past.length} question${past.length === 1 ? '' : 's'}`) : ''}
+    ${past.map(([d, rows]) => `
+      <section class="past">
+        <div class="meta-row"><span>${esc(prettyDate(d))}</span></div>
+        <h3>${esc(questionFor(d))}</h3>
+        ${rows.map((a) => `<div class="past-answer"><span class="who ${isMe(a.author) ? 'me' : ''}">${label(a.author)}</span><p>${esc(a.body)}</p></div>`).join('')}
+      </section>`).join('')}`;
+}
+
+// Dates: what's coming, the jar, and every date you've been on ─
+function plansView() {
+  const cds = upcomingCountdowns();
+  const ideas = state.ideas.filter((i) => !i.done_at);
+  const been = state.ideas.filter((i) => i.done_at).sort((a, b) => new Date(b.done_at) - new Date(a.done_at));
+  const pick = state.ideas.find((i) => i.id === state.jarPick);
+  const byMonth = groupBy(been.map((i) => ({ ...i, month: new Date(i.done_at).toLocaleDateString([], { month: 'long', year: 'numeric' }) })), 'month');
+  return `
+    ${topbar()}
+    ${headline('Our dates.')}
+    <p class="sub">Everything coming up, and every date you’ve been on.</p>
+
+    ${sec('Coming up', cds.length ? String(cds.length) : '')}
+    <div class="cd-grid">${cds.map((c, i) => countdownCard(c, i)).join('') || '<p class="empty">Nothing planned yet.</p>'}</div>
+    <form class="inline-form" data-form="countdown">
+      <input name="title" data-keep="cd-title" placeholder="Tokyo, anniversary, her birthday…" maxlength="60" autocomplete="off" required>
+      <input name="date" type="date" data-keep="cd-date" min="${dateKey()}" required aria-label="Date">
+      <button class="btn">Add</button>
+    </form>
+    <button class="cal-row" data-action="calendar">
+      <span class="cal-ic">${icon('calendar')}</span>
+      <span><b>Show these in iPhone Calendar</b><small>Updates by itself when either of you adds one</small></span>
+      ${icon('arrow')}
+    </button>
+
+    ${sec('Date jar', `${ideas.length} idea${ideas.length === 1 ? '' : 's'} inside`)}
+    <div class="jar ${pick ? 'picked' : ''}">
+      ${pick ? `
+        <p class="lab">Tonight’s pick</p>
+        <p class="jar-pick">${esc(pick.title)}</p>
+        <p class="jar-by">Added by ${label(pick.added_by)}</p>
+        <div class="jar-actions">
+          <button class="btn" data-action="jar-done" data-id="${pick.id}">We did it</button>
+          <button class="btn ghost" data-action="jar-pick">Pick another</button>
+        </div>` : `
+        <p class="jar-empty">${ideas.length ? `${ideas.length} ideas in the jar.` : 'The jar is empty.'}</p>
+        <button class="btn" data-action="jar-pick" ${ideas.length ? '' : 'disabled'}>Pick one for us</button>`}
+    </div>
+    <form class="inline-form" data-form="idea">
+      <input name="title" data-keep="idea" placeholder="Add a date idea" maxlength="120" autocomplete="off" required>
+      <button class="btn">Add</button>
+    </form>
+    ${ideas.length ? `<details class="idea-list">
+      <summary>All ${ideas.length} ideas</summary>
+      ${ideas.map((i) => `
+        <div class="idea">
+          <span>${esc(i.title)}</span>
+          <span class="soft">${label(i.added_by)}</span>
+          <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
+        </div>`).join('')}
+    </details>` : ''}
+
+    ${sec('Dates we’ve been on', been.length ? String(been.length) : '')}
+    <form class="inline-form log-form" data-form="log-date">
+      <input name="title" data-keep="log-title" placeholder="Where did you go?" maxlength="120" autocomplete="off" required>
+      <input name="date" type="date" data-keep="log-date" max="${dateKey()}" value="${dateKey()}" required aria-label="Date">
+      <button class="btn">Add</button>
+    </form>
+    ${been.length ? Object.entries(byMonth).map(([m, rows]) => `
+      <div class="been-month">${tag(m)}</div>
+      ${rows.map((i) => `
+        <div class="been">
+          <span class="been-day"><b>${new Date(i.done_at).getDate()}</b>${new Date(i.done_at).toLocaleDateString([], { weekday: 'short' })}</span>
+          <span class="been-t">${esc(i.title)}</span>
+          <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
+        </div>`).join('')}`).join('') : '<p class="empty">Your first one goes here.</p>'}
+
+    ${remindersSection()}`;
+}
+
+function remindersSection() {
+  const p = partnerId();
+  const now = Date.now();
+  const open = state.reminders.filter((r) => !r.done);
+  const byDue = (a, b) => new Date(a.due_at) - new Date(b.due_at);
+  const late = open.filter((r) => r.due_at && new Date(r.due_at) < now).sort(byDue);
+  const soon = open.filter((r) => r.due_at && new Date(r.due_at) >= now).sort(byDue);
+  const someday = open.filter((r) => !r.due_at);
+  const done = state.reminders.filter((r) => r.done).sort((a, b) => new Date(b.done_at) - new Date(a.done_at)).slice(0, 30);
+  return `
+    ${sec('Reminders', late.length ? `${late.length} overdue` : `${open.length} open`, late.length ? 'late' : '')}
+    <form class="rem-form" data-form="reminder">
+      <input name="title" id="rem-title" data-keep="rem-title" placeholder="Add a reminder" maxlength="200" autocomplete="off" required>
+      <div class="rem-opts">
+        <input type="datetime-local" name="due" data-keep="rem-due" aria-label="When">
+        <select name="who" data-keep="rem-who" aria-label="For">
+          <option value="both">Both</option>
+          <option value="me">Me</option>
+          ${p ? `<option value="them">${esc(nameOf(p))}</option>` : ''}
+        </select>
+        <button class="btn">Add</button>
+      </div>
+    </form>
+    ${[...late, ...soon, ...someday].map(remItem).join('')}
+    ${done.length ? `<button class="toggle-done" data-action="toggle-done">Done · ${done.length} ${state.showDone ? '−' : '+'}</button>
+      ${state.showDone ? done.map(remItem).join('') : ''}` : ''}`;
+}
+
+function remItem(r) {
+  const late = !r.done && r.due_at && new Date(r.due_at) < Date.now();
+  const who = !r.assignee ? 'Both' : isMe(r.assignee) ? 'You' : nameOf(r.assignee);
+  return `
+    <div class="rem ${r.done ? 'done' : ''} ${late ? 'late' : ''}">
+      <button class="check" data-action="toggle-rem" data-id="${r.id}" aria-label="Done">${r.done ? icon('check') : ''}</button>
+      <div class="rem-main">
+        <div class="rem-title">${esc(r.title)}</div>
+        <div class="meta-row">${r.due_at ? `<span class="due">${esc(when(r.due_at))}</span>` : ''}<span>${esc(who)}</span></div>
+      </div>
+      <button class="x" data-action="delete-rem" data-id="${r.id}" aria-label="Delete">${icon('close')}</button>
+    </div>`;
+}
+
+// Me / settings ───────────────────
+function meView() {
+  const pushRow = {
+    'on': `<button class="btn ghost" data-action="push-off">Turn off</button>`,
+    'off': `<button class="btn" data-action="push-on">Turn on</button>`,
+    'denied': `<span class="soft">Blocked in iPhone Settings</span>`,
+    'install-first': `<span class="soft">Add to Home Screen first</span>`,
+    'off-config': `<span class="soft">Not set up yet</span>`,
+  }[state.push] || '';
+  return `
+    ${topbar()}
+    ${headline(esc(nameOf(state.user.id)))}
+    ${tag(esc(state.user.email))}
+    <form data-form="name" class="row">
+      <div class="row-label">Name</div>
+      <input name="name" data-keep="name" value="${esc(nameOf(state.user.id))}" maxlength="40" required>
+      <button class="btn">Save</button>
+    </form>
+    <div class="row">
+      <div class="row-label">Notifications</div>
+      <div class="row-text">New pages, replies, reactions, answers and reminders.</div>
+      ${pushRow}
+    </div>
+    <div class="row">
+      <div class="row-label">Install</div>
+      <div class="row-text">In Safari: Share → Add to Home Screen.</div>
+    </div>
+    <div class="row"><button class="link danger" data-action="signout">Sign out</button></div>`;
+}
+
+// Auth screens ────────────────────
+function renderAuth() {
+  const who = state.who != null ? PEOPLE[state.who] : null;
+  const kindAt = (i) => PEOPLE[i]?.character || (i ? 'cloud' : 'arch');
+  app.innerHTML = `
+    <div class="solo">
+      <div class="solo-art ${who ? 'one' : ''}">
+        ${who ? `<span class="sa sa-one">${character(kindAt(state.who), 'excited')}</span>` : `
+        <span class="sa sa-back">${character(kindAt(0), 'happy')}</span>
+        <span class="sa sa-front">${character(kindAt(1), 'loved')}</span>`}
+      </div>
+      ${headline(who ? `Hola, ${esc(who.name)}` : '¿Quién eres?')}
+      ${!who ? `
+        <div class="who-pick">${PEOPLE.map((p, i) => `<button class="who-card" data-action="who" data-i="${i}"><span class="mini">${character(kindAt(i), 'none')}</span>${esc(p.name)}</button>`).join('')}</div>` : `
+        <form class="solo-form" data-form="auth">
+          <input class="code" name="code" type="password" inputmode="numeric" pattern="[0-9]*" minlength="6" maxlength="6" autocomplete="current-password" placeholder="6-digit code" required autofocus>
+          <button class="btn big" ${state.busy ? 'disabled' : ''}>Open</button>
+          ${state.message ? `<p class="note">${esc(state.message)}</p>` : ''}
+          <button type="button" class="link" data-action="who" data-i="">Not ${esc(who.name)}?</button>
+        </form>`}
+    </div>`;
+}
+function renderName() {
+  app.innerHTML = `
+    <div class="solo">
+      ${headline('Welcome')}
+      <form class="solo-form" data-form="name">
+        <input name="name" placeholder="Your name" maxlength="40" required autofocus>
+        <button class="btn big">Continue</button>
+        ${state.message ? `<p class="note">${esc(state.message)}</p>` : ''}
+      </form>
+    </div>`;
+}
+function renderNotMember() {
+  app.innerHTML = `
+    <div class="solo">
+      ${headline('Private')}<p class="lab">${esc(state.user.email)} isn’t on the list for this diary.</p>
+      <button class="btn" data-action="signout">Sign out</button>
+    </div>`;
+}
+function renderSetupNeeded() {
+  app.innerHTML = `
+    <div class="solo">
+      ${headline('Almost there')}<p class="lab">Add your Supabase URL and key to config.js, then reload.</p>
+    </div>`;
+}
+
+// ── long-press to react (like WhatsApp) ─────────────────────────
+let pressTimer = null, pressStart = null;
+function openReact(id, card) {
+  const r = card.getBoundingClientRect();
+  const extra = (state.reactions[id] || []).length ? 40 : 0;
+  const top = Math.max(r.top - 66 - extra, 70);
+  state.reactFor = { id, top: Math.min(top, window.innerHeight - 220) };
+  state.customReact = false;
+  render();
+}
+app.addEventListener('pointerdown', (ev) => {
+  const card = ev.target.closest('.entry[data-entry]');
+  if (!card || ev.target.closest('button, input, textarea, a, form')) return;
+  pressStart = [ev.clientX, ev.clientY];
+  pressTimer = setTimeout(() => { pressTimer = null; openReact(card.dataset.entry, card); }, 420);
+});
+const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+app.addEventListener('pointerup', cancelPress);
+app.addEventListener('pointercancel', cancelPress);
+app.addEventListener('pointermove', (ev) => {
+  if (pressTimer && Math.hypot(ev.clientX - pressStart[0], ev.clientY - pressStart[1]) > 10) cancelPress();
+});
+app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('.entry[data-entry]')) ev.preventDefault(); });
+
+async function setReaction(id, emoji) {
+  const list = state.reactions[id] || [];
+  const mine = list.find((r) => isMe(r.author));
+  state.reactFor = null; state.customReact = false;
+  if (mine && mine.emoji === emoji) {
+    state.reactions[id] = list.filter((r) => r !== mine);
+    render();
+    const { error } = await sb.from('reactions').delete().match({ entry_id: id, author: state.user.id });
+    if (error) throw error;
+  } else {
+    state.reactions[id] = [...list.filter((r) => r !== mine), { entry_id: id, author: state.user.id, emoji }];
+    render();
+    const { error } = await sb.from('reactions').upsert({ entry_id: id, author: state.user.id, emoji }, { onConflict: 'entry_id,author' });
+    if (error) throw error;
+    const entry = state.entries.find((e) => e.id === id);
+    if (entry && !isMe(entry.author)) notify('reaction', id);
+  }
+}
+
+// ── actions ─────────────────────────────────────────────────────
+app.addEventListener('click', async (ev) => {
+  const el = ev.target.closest('[data-action]');
+  if (!el) return;
+  const { action, id } = el.dataset;
+  try {
+    switch (action) {
+      case 'tab':
+        state.tab = el.dataset.tab; state.message = ''; state.reactFor = null;
+        history.replaceState(null, '', `#${state.tab}`);
+        render(); window.scrollTo(0, 0);
+        break;
+      case 'compose': state.composing = true; render(); break;
+      case 'focus-reminder': window.scrollTo(0, 0); app.querySelector('#rem-title')?.focus(); break;
+      case 'close-compose': state.composing = false; render(); break;
+      case 'open-mood': state.moodSheet = true; state.draftMoodKey = todayMood(state.user.id); render(); break;
+      case 'close-mood': state.moodSheet = false; render(); break;
+      case 'draft-mood': state.draftMoodKey = el.dataset.mood; render(); break;
+      case 'save-mood': {
+        const mood = state.draftMoodKey || 'happy';
+        const row = { user_id: state.user.id, day: dateKey(), mood };
+        state.moods = [...state.moods.filter((x) => !(x.user_id === row.user_id && x.day === row.day)), row];
+        state.moodSheet = false; render();
+        const { error } = await sb.from('daily_moods').upsert(row, { onConflict: 'user_id,day' });
+        if (error) throw error;
+        notify('mood', mood);
+        break;
+      }
+      case 'loved-for': state.lovedFor = id; render(); break;
+      case 'love-done': {
+        const it = state.loveItems.find((x) => x.id === id);
+        if (it.last_done_at && dateKey(new Date(it.last_done_at)) === dateKey()) break;
+        it.done_count = (it.done_count || 0) + 1; it.last_done_at = new Date().toISOString(); render();
+        const { error } = await sb.from('love_items').update({ done_count: it.done_count, last_done_at: it.last_done_at }).eq('id', id);
+        if (error) throw error;
+        notify('love', id);
+        break;
+      }
+      case 'delete-love':
+        state.loveItems = state.loveItems.filter((x) => x.id !== id); render();
+        { const { error } = await sb.from('love_items').delete().eq('id', id); if (error) throw error; }
+        break;
+      case 'dismiss': state.message = ''; render(); break;
+      case 'delete-cd':
+        state.countdowns = state.countdowns.filter((c) => c.id !== id); render();
+        { const { error } = await sb.from('countdowns').delete().eq('id', id); if (error) throw error; }
+        break;
+      case 'jar-pick': {
+        const pool = state.ideas.filter((i) => !i.done_at && i.id !== state.jarPick);
+        const all = pool.length ? pool : state.ideas.filter((i) => !i.done_at);
+        state.jarPick = all.length ? all[Math.floor(Math.random() * all.length)].id : null;
+        render();
+        break;
+      }
+      case 'calendar': {
+        if (!CALENDAR_FEED) { state.message = 'The calendar link turns on once the app is set up.'; render(); break; }
+        location.href = CALENDAR_FEED.replace(/^https:/, 'webcal:');
+        break;
+      }
+      case 'jar-done': {
+        const idea = state.ideas.find((i) => i.id === id);
+        idea.done_at = new Date().toISOString(); state.jarPick = null; render();
+        const { error } = await sb.from('date_ideas').update({ done_at: idea.done_at }).eq('id', id);
+        if (error) throw error;
+        break;
+      }
+      case 'delete-idea':
+        state.ideas = state.ideas.filter((i) => i.id !== id); if (state.jarPick === id) state.jarPick = null; render();
+        { const { error } = await sb.from('date_ideas').delete().eq('id', id); if (error) throw error; }
+        break;
+      case 'who': state.who = el.dataset.i === '' ? null : Number(el.dataset.i); state.message = ''; render(); break;
+      case 'nudge': {
+        const { data: row, error } = await sb.from('nudges').insert({}).select().single();
+        if (error) throw error;
+        state.nudges.unshift(row);
+        state.message = `Sent to ${nameOf(partnerId())} ✈︎`;
+        render();
+        notify('nudge', row.id);
+        break;
+      }
+      case 'signout': await sb.auth.signOut(); state.profiles = {}; state.entries = []; render(); break;
+      case 'edit-answer': state.editingAnswer = true; render(); break;
+      case 'toggle-done': state.showDone = !state.showDone; render(); break;
+      case 'toggle-replies':
+        state.openReplies.has(id) ? state.openReplies.delete(id) : state.openReplies.add(id);
+        render();
+        break;
+      case 'open-react': openReact(id, el.closest('.entry')); break;
+      case 'close-react': state.reactFor = null; state.customReact = false; render(); break;
+      case 'react-custom': state.customReact = true; render(); break;
+      case 'react': await setReaction(id, el.dataset.emoji); break;
+      case 'delete-entry':
+        if (!confirm('Delete this page? This can’t be undone.')) return;
+        { const { error } = await sb.from('entries').delete().eq('id', id); if (error) throw error; }
+        state.entries = state.entries.filter((e) => e.id !== id);
+        state.reactFor = null;
+        render();
+        break;
+      case 'delete-reply':
+        { const { error } = await sb.from('replies').delete().eq('id', id); if (error) throw error; }
+        await loadAll(); render();
+        break;
+      case 'toggle-rem': {
+        const r = state.reminders.find((x) => x.id === id);
+        const done = !r.done;
+        Object.assign(r, { done, done_at: done ? new Date().toISOString() : null, done_by: done ? state.user.id : null });
+        render();
+        const { error } = await sb.from('reminders').update({ done, done_at: r.done_at, done_by: r.done_by }).eq('id', id);
+        if (error) throw error;
+        break;
+      }
+      case 'delete-rem':
+        state.reminders = state.reminders.filter((x) => x.id !== id);
+        render();
+        { const { error } = await sb.from('reminders').delete().eq('id', id); if (error) throw error; }
+        break;
+      case 'push-on': await enablePush(); render(); break;
+      case 'push-off': await disablePush(); render(); break;
+    }
+  } catch (err) { fail(err); scheduleReload(); }
+});
+
+app.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const form = ev.target;
+  const data = Object.fromEntries(new FormData(form));
+  const kind = form.dataset.form;
+  if (state.busy) return;
+  state.message = '';
+  try {
+    switch (kind) {
+      case 'auth': {
+        state.busy = true; render();
+        const { error } = await sb.auth.signInWithPassword({ email: PEOPLE[state.who].email, password: data.code });
+        state.busy = false;
+        if (error) { state.message = 'That code didn’t work. Try again.'; render(); return; }
+        break;
+      }
+      case 'name': {
+        const name = data.name.trim();
+        if (!name) return;
+        const { error } = await sb.from('profiles').upsert({ id: state.user.id, name, updated_at: new Date().toISOString() });
+        if (error) throw error;
+        state.profiles[state.user.id] = { ...state.profiles[state.user.id], id: state.user.id, name };
+        if (state.tab === 'me') state.message = 'Saved';
+        await loadAll(); subscribe(); render();
+        break;
+      }
+      case 'entry': {
+        const body = data.body.trim();
+        if (!body) return;
+        state.busy = true;
+        const open_at = data.open_on ? new Date(`${data.open_on}T08:00`).toISOString() : null;
+        const { data: row, error } = await sb.from('entries').insert({ body, mood: todayMood(state.user.id), open_at }).select().single();
+        if (error) throw error;
+        form.reset();
+        state.entries.unshift(row);
+        state.composing = false; state.busy = false;
+        render();
+        notify('entry', row.id);
+        break;
+      }
+      case 'reply': {
+        const body = data.body.trim();
+        if (!body) return;
+        const entryId = form.dataset.id;
+        const { data: row, error } = await sb.from('replies').insert({ entry_id: entryId, body }).select().single();
+        if (error) throw error;
+        form.reset();
+        (state.replies[entryId] ||= []).push(row);
+        render();
+        app.querySelector(`[data-keep="reply-${entryId}"]`)?.focus();
+        notify('reply', row.id);
+        break;
+      }
+      case 'custom-react': {
+        const emoji = (data.emoji || '').trim();
+        if (emoji) await setReaction(form.dataset.id, [...new Intl.Segmenter().segment(emoji)][0].segment);
+        break;
+      }
+      case 'answer': {
+        const body = data.body.trim();
+        if (!body) return;
+        state.busy = true;
+        const { data: row, error } = await sb.from('answers').upsert(
+          { question_date: dateKey(), author: state.user.id, body },
+          { onConflict: 'question_date,author' }
+        ).select().single();
+        if (error) throw error;
+        form.reset();
+        const firstTime = !state.editingAnswer;
+        state.editingAnswer = false; state.busy = false;
+        await loadAll(); render();
+        if (firstTime) notify('answer', row.id);
+        break;
+      }
+      case 'love': {
+        const { data: row, error } = await sb.from('love_items').insert({ for_user: form.dataset.for, title: data.title.trim(), kind: data.kind || 'words' }).select().single();
+        if (error) throw error;
+        form.reset(); state.loveItems.push(row); render();
+        break;
+      }
+      case 'countdown': {
+        const { data: row, error } = await sb.from('countdowns').insert({ title: data.title.trim(), date: data.date }).select().single();
+        if (error) throw error;
+        form.reset(); state.countdowns.push(row); render();
+        notify('countdown', row.id);
+        break;
+      }
+      case 'idea': {
+        const { data: row, error } = await sb.from('date_ideas').insert({ title: data.title.trim() }).select().single();
+        if (error) throw error;
+        form.reset(); state.ideas.unshift(row); render();
+        break;
+      }
+      case 'log-date': {
+        const [y, m, d] = data.date.split('-').map(Number);
+        const { data: row, error } = await sb.from('date_ideas').insert({ title: data.title.trim(), done_at: new Date(y, m - 1, d, 20).toISOString() }).select().single();
+        if (error) throw error;
+        form.reset(); state.ideas.unshift(row); render();
+        break;
+      }
+      case 'reminder': {
+        const title = data.title.trim();
+        if (!title) return;
+        const p = partnerId();
+        const assignee = data.who === 'me' ? state.user.id : data.who === 'them' && p ? p : null;
+        const due_at = data.due ? new Date(data.due).toISOString() : null;
+        const { data: row, error } = await sb.from('reminders').insert({ title, due_at, assignee }).select().single();
+        if (error) throw error;
+        form.reset();
+        state.reminders.unshift(row);
+        render();
+        notify('reminder', row.id);
+        break;
+      }
+    }
+  } catch (err) { fail(err); }
+});
+
+boot().catch(fail);

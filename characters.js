@@ -1,0 +1,107 @@
+// Two simple flat characters, one each. Each has a fixed colour; the mood lives in the eyes.
+// 'arch' = Shuen (a tall rounded arch with round glasses), 'cloud' = Claudia (a puffy cloud).
+// Both have flat bottoms so they can peek up from the edge of a card or the screen.
+
+export const MOODS = [
+  { key: 'happy', label: 'Happy' },
+  { key: 'excited', label: 'Excited' },
+  { key: 'horny', label: 'Horny' },
+  { key: 'tired', label: 'Tired' },
+  { key: 'stressed', label: 'Stressed' },
+  { key: 'sad', label: 'Sad' },
+  { key: 'grumpy', label: 'Grumpy' },
+  { key: 'space', label: 'Need space' },
+];
+// Ideas for more moods; any of these can be moved into MOODS above.
+export const MORE_MOODS = [
+  { key: 'missing', label: 'Missing you' },
+  { key: 'cuddly', label: 'Cuddly' },
+  { key: 'hangry', label: 'Hangry' },
+  { key: 'busy', label: 'Busy' },
+  { key: 'sick', label: 'Unwell' },
+];
+export const moodOf = (key) => [...MOODS, ...MORE_MOODS].find((m) => m.key === key);
+export const COLORS = { arch: '#8E9C4C', cloud: '#F98DCB' };
+
+const K = '#1E1E1E';
+// A circle as a path (counter-clockwise, so overlapping shapes join up).
+const circ = (cx, cy, r) => `M${cx - r} ${cy} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z`;
+const box = (x1, y1, x2, y2) => `M${x1} ${y1} V${y2} H${x2} V${y1} Z`;
+
+// Head outlines in a 200 × 200 box; y=200 is the bottom edge.
+// `wide` versions fill the full width so they can run edge to edge on a page.
+export function headPath(kind, wide = false) {
+  if (kind === 'cloud') {
+    return wide
+      ? box(0, 124, 200, 200) + circ(20, 136, 40) + circ(72, 96, 46) + circ(132, 88, 46) + circ(182, 128, 40)
+      : box(36, 130, 164, 200) + circ(40, 166, 34) + circ(160, 168, 32) + circ(56, 128, 28) + circ(92, 100, 42) + circ(142, 108, 36) + circ(114, 140, 30);
+  }
+  return wide
+    ? 'M0 200 V112 C0 56 44 26 100 26 C156 26 200 56 200 112 V200 Z'
+    : 'M38 200 V106 C38 68 66 42 100 42 C134 42 162 68 162 106 V200 Z';
+}
+// Where the eyes sit on each head.
+const EYES = { cloud: [[80, 152], [124, 152]], arch: [[74, 120], [126, 120]] };
+
+function eyes(kind, mood) {
+  const [[lx, ly], [rx, ry]] = EYES[kind] || EYES.arch;
+  const specs = kind === 'arch';
+  const r = specs ? 15 : 17;
+  const round = (x, y, dx = 0, dy = 0, pr = r / 2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + dx}" cy="${y + dy}" r="${pr}" fill="${K}"/>`;
+  const arc = (x, y) => `<path d="M${x - 12} ${y + 4} Q${x} ${y - 10} ${x + 12} ${y + 4}" stroke="${K}" stroke-width="5.5" stroke-linecap="round" fill="none"/>`;
+  const lid = (x, y, dy = 4) => `<path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z" fill="#fff"/><circle cx="${x}" cy="${y + dy}" r="7" fill="${K}" clip-path="url(#lid-${kind}-${x})"/><clipPath id="lid-${kind}-${x}"><path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z"/></clipPath><path d="M${x - r - 1} ${y} H${x + r + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
+  const soft = (x, y) => `<path d="M${x - 11} ${y - 2} Q${x} ${y + 8} ${x + 11} ${y - 2}" stroke="${K}" stroke-width="5.5" stroke-linecap="round" fill="none"/>`;
+  const by = specs ? 32 : 26;
+  const brow = (x, y, tilt) => `<path d="M${x - 12} ${y - by + tilt} L${x + 12} ${y - by - tilt}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
+  const half = (x, y, dx = 0) => `<path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z" fill="#fff"/><circle cx="${x + dx}" cy="${y + 4}" r="7" fill="${K}" clip-path="url(#hf-${kind}-${x})"/><clipPath id="hf-${kind}-${x}"><path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z"/></clipPath><path d="M${x - r - 1} ${y} H${x + r + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
+  const shut = (x, y) => `<path d="M${x - 12} ${y} H${x + 12}" stroke="${K}" stroke-width="5.5" stroke-linecap="round"/>`;
+  const cheek = (x, y) => `<ellipse cx="${x}" cy="${y + (specs ? 28 : 22)}" rx="10" ry="6" fill="#FF5FA2" opacity=".4"/>`;
+  let out;
+  switch (mood) {
+    case 'happy': out = arc(lx, ly) + arc(rx, ry); break;
+    case 'loved': out = arc(lx, ly) + arc(rx, ry) + cheek(lx - 6, ly) + cheek(rx + 6, ry); break;
+    case 'calm': out = soft(lx, ly) + soft(rx, ry); break;
+    case 'excited': out = round(lx, ly, 0, -3, r * .6) + round(rx, ry, 0, -3, r * .6) + `<circle cx="${lx + 3}" cy="${ly - 7}" r="3" fill="#fff"/><circle cx="${rx + 3}" cy="${ry - 7}" r="3" fill="#fff"/>`; break;
+    case 'silly': out = round(lx, ly, -5, -5) + round(rx, ry, 5, 5); break;
+    case 'tired': out = lid(lx, ly + 2, 3) + lid(rx, ry + 2, 3); break;
+    case 'stressed': out = round(lx, ly, 0, 0, 4) + round(rx, ry, 0, 0, 4) + brow(lx, ly, -3) + brow(rx, ry, 3); break;
+    case 'sad': out = round(lx, ly, -2, 5) + round(rx, ry, 2, 5) + brow(lx, ly, 4) + brow(rx, ry, -4); break;
+    case 'horny': out = half(lx, ly, 6) + half(rx, ry, 6) + `<path d="M${rx - 12} ${ry - by - 6} Q${rx} ${ry - by - 14} ${rx + 12} ${ry - by - 6}" stroke="${K}" stroke-width="5" stroke-linecap="round" fill="none"/>` + cheek(lx - 6, ly) + cheek(rx + 6, ry); break;
+    case 'missing': out = round(lx, ly, 0, -4, r * .62) + round(rx, ry, 0, -4, r * .62) + `<circle cx="${lx + 3}" cy="${ly - 8}" r="3" fill="#fff"/><circle cx="${rx + 3}" cy="${ry - 8}" r="3" fill="#fff"/>` + brow(lx, ly, 4) + brow(rx, ry, -4); break;
+    case 'cuddly': out = arc(lx, ly) + arc(rx, ry) + cheek(lx - 6, ly) + cheek(rx + 6, ry); break;
+    case 'hangry': out = round(lx, ly, 0, 2) + round(rx, ry, 0, 2) + brow(lx, ly, -6) + brow(rx, ry, 6); break;
+    case 'space': out = shut(lx, ly) + shut(rx, ry); break;
+    case 'busy': out = round(lx, ly, 7, 0) + round(rx, ry, 7, 0) + brow(lx, ly, 0) + brow(rx, ry, 0); break;
+    case 'grumpy': out = half(lx, ly, 0) + half(rx, ry, 0) + brow(lx, ly, -2) + brow(rx, ry, 2); break;
+    case 'sick': out = shut(lx, ly) + shut(rx, ry) + `<ellipse cx="${lx - 6}" cy="${ly + (specs ? 28 : 22)}" rx="10" ry="6" fill="#9CC45A" opacity=".55"/><ellipse cx="${rx + 6}" cy="${ry + (specs ? 28 : 22)}" rx="10" ry="6" fill="#9CC45A" opacity=".55"/>`; break;
+    case 'peekup': out = round(lx, ly, 0, -7) + round(rx, ry, 0, -7); break;
+    case 'peek': out = round(lx, ly, -7, 1) + round(rx, ry, -7, 1); break;
+    default: out = round(lx, ly) + round(rx, ry);
+  }
+  if (!specs) return out;
+  // Round glasses: two frames, a bridge and little arms reaching to the sides of the head.
+  const R = 22;
+  return out + `<g fill="none" stroke="${K}" stroke-width="5.5" stroke-linecap="round">
+    <circle cx="${lx}" cy="${ly}" r="${R}"/><circle cx="${rx}" cy="${ry}" r="${R}"/>
+    <path d="M${lx + R} ${ly - 3} Q100 ${ly - 10} ${rx - R} ${ry - 3}"/>
+    <path d="M${lx - R} ${ly - 4} L${lx - R - 16} ${ly - 8}"/><path d="M${rx + R} ${ry - 4} L${rx + R + 16} ${ry - 8}"/></g>`;
+}
+
+// A character peeking up: head only, flat bottom.
+export function character(kind, mood, { label = '' } = {}) {
+  return `<svg class="ch ch-${kind}" viewBox="0 0 200 200" role="img" aria-label="${label}">
+    <g class="ch-bob"><path d="${headPath(kind)}" fill="${COLORS[kind] || COLORS.arch}"/><g class="ch-eyes">${eyes(kind, mood)}</g></g></svg>`;
+}
+
+// The app's mark: both of you, side by side.
+export function mark() {
+  return `<svg class="mark" viewBox="0 0 330 200" aria-hidden="true">
+    <path d="${headPath('arch')}" fill="${COLORS.arch}"/><g>${eyes('arch', 'none')}</g>
+    <g transform="translate(130 0)"><path d="${headPath('cloud')}" fill="${COLORS.cloud}"/><g>${eyes('cloud', 'none')}</g></g></svg>`;
+}
+
+// Just the eyes, for placing on a big character body.
+export const BEING_VIEW = { cloud: '0 38 200 162', arch: '0 22 200 178' };
+export function eyesOnly(kind, mood, viewBox = '0 0 200 200') {
+  return `<svg class="ch-eyes-only" viewBox="${viewBox}" aria-hidden="true"><g class="ch-eyes">${eyes(kind, mood)}</g></svg>`;
+}
