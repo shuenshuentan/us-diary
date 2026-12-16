@@ -35,7 +35,7 @@ export function headPath(kind, wide = false) {
   if (kind === 'cloud') {
     return wide
       ? box(0, 124, 200, 200) + circ(18, 132, 36) + circ(66, 94, 40) + circ(134, 84, 44) + circ(186, 124, 36) + circ(100, 120, 22)
-      : box(36, 130, 164, 200) + circ(40, 166, 34) + circ(160, 168, 32) + circ(54, 128, 26) + circ(86, 102, 38) + circ(140, 104, 34) + circ(114, 140, 30);
+      : box(40, 140, 160, 200) + circ(40, 166, 34) + circ(160, 168, 32) + circ(54, 128, 26) + circ(86, 102, 38) + circ(140, 104, 34) + circ(114, 140, 30);
   }
   return wide
     ? 'M0 200 V112 C0 56 44 26 100 26 C156 26 200 56 200 112 V200 Z'

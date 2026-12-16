@@ -203,3 +203,8 @@ alter publication supabase_realtime add table public.entries, public.replies, pu
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 revoke all on public.allowed_emails from authenticated, anon;
+
+-- ── Private settings only the server can read (the notify function keeps its push keys here) ──
+create table if not exists public.app_secrets (key text primary key, value text not null);
+alter table public.app_secrets enable row level security;
+revoke all on public.app_secrets from anon, authenticated;

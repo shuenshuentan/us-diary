@@ -19,7 +19,7 @@ const ICON = {
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   home: '<path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
-  heart: '<path stroke-linejoin="miter" stroke-miterlimit="12" d="M12 20.5C9 18.4 3.5 14.6 3.5 9.2 3.5 6.4 5.6 4.3 8.1 4.3c1.8 0 3.3 1.6 3.9 4.6.6-3 2.1-4.6 3.9-4.6 2.5 0 4.6 2.1 4.6 4.9 0 5.4-5.5 9.2-8.5 11.3z"/>',
+  heart: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
   jar: '<path d="M8.5 3h7M9.5 3v2.6L6.4 8.4A2 2 0 0 0 6 9.6V19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V9.6a2 2 0 0 0-.4-1.2L14.5 5.6V3"/><path d="M6 13h12"/>',
   pin: '<path d="M12 21s-6.5-5.9-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.1 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
@@ -31,13 +31,13 @@ const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" ari
 
 const app = document.getElementById('app');
 const configured = !SUPABASE_URL.includes('YOUR-PROJECT') && !SUPABASE_ANON_KEY.includes('YOUR-ANON');
-const pushConfigured = VAPID_PUBLIC_KEY && !VAPID_PUBLIC_KEY.startsWith('YOUR');
+const pushConfigured = configured;
 const sb = configured
   ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } })
   : null;
 
 const [initialTab, initialSeg] = location.hash.slice(1).split('/');
-const PLAN_SEGS = ['coming', 'jar', 'been', 'reminders'];
+const PLAN_SEGS = ['coming', 'jar', 'been'];
 const state = {
   user: null,
   tab: TABS.includes(initialTab) ? initialTab : 'diary',
@@ -161,8 +161,15 @@ function b64ToBytes(b64) {
   const raw = atob((b64 + pad64).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 }
+async function vapidKey() {
+  const { data, error } = await sb.functions.invoke('notify', { body: { kind: 'vapid' } });
+  if (error || !data?.publicKey) throw new Error('Notifications aren’t ready yet. Try again in a minute.');
+  return data.publicKey;
+}
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 async function checkPush() {
   if (!pushConfigured) return (state.push = 'off-config');
+  if (/iP(hone|ad|od)/.test(navigator.userAgent) && !standalone()) return (state.push = 'install-first');
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return (state.push = 'install-first');
   if (Notification.permission === 'denied') return (state.push = 'denied');
   const reg = await navigator.serviceWorker.getRegistration();
@@ -174,7 +181,7 @@ async function enablePush() {
   if (perm !== 'granted') { state.push = 'denied'; return; }
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription())
-    || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC_KEY) }));
+    || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(await vapidKey()) }));
   const j = sub.toJSON();
   const { error } = await sb.from('push_subscriptions').upsert(
     { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: state.user.id },
@@ -299,6 +306,15 @@ function render() {
   if (state.customReact) app.querySelector('[data-keep="custom-react"]')?.focus();
 }
 
+document.addEventListener('change', (ev) => {
+  const el = ev.target;
+  if (el.name !== 'open_on') return;
+  const chip = el.closest('.seal-chip');
+  chip?.classList.toggle('set', !!el.value);
+  const label = chip?.querySelector('span');
+  if (label) label.textContent = el.value ? `Opens ${new Date(el.value + 'T12:00').toLocaleDateString([], { day: 'numeric', month: 'short' })}` : 'Seal until';
+});
+
 // A short message that floats at the top and goes away by itself.
 let flashTimer;
 function flash(msg) {
@@ -342,11 +358,11 @@ const charFor = (id, mood = todayMood(id)) => id ? character(kindOf(id), mood, {
 const mini = (id, mood) => `<span class="mini" style="--c:${colorOf(id)}">${charFor(id, mood)}</span>`;
 
 function nav() {
-  const b = (id, ic, lbl) => `<button class="nav-b ${state.tab === id ? 'on' : ''}" data-action="tab" data-tab="${id}" aria-label="${lbl}">${icon(ic)}${id === 'plans' && overdueCount() ? '<i class="dot"></i>' : ''}</button>`;
+  const b = (id, ic, lbl) => `<button class="nav-b ${state.tab === id ? 'on' : ''}" data-action="tab" data-tab="${id}">${icon(ic)}<span>${lbl}</span></button>`;
   return `
     <nav class="nav">
-      ${b('diary', 'home', 'Today')}${b('loved', 'heart', 'Loved')}
-      <button class="nav-plus" data-action="compose" aria-label="Write a page">${icon('plus')}</button>
+      ${b('diary', 'home', 'Home')}${b('loved', 'heart', 'Loved')}
+      <button class="nav-b nav-plus" data-action="compose">${icon('pen')}<span>Write</span></button>
       ${b('question', 'question', 'Question')}${b('plans', 'calendar', 'Dates')}
     </nav>`;
 }
@@ -362,7 +378,9 @@ const isSealed = (e) => e.open_at && new Date(e.open_at) > Date.now();
 const topbar = () => `
   <header class="top">
     <button class="logo" data-action="tab" data-tab="diary" aria-label="${esc(APP_NAME)}">${mark()}</button>
-    <button class="menu" data-action="tab" data-tab="me" aria-label="Settings">${icon('menu')}</button>
+    ${state.tab === 'me'
+      ? `<button class="menu on" data-action="tab" data-tab="diary" aria-label="Close settings">${icon('close')}</button>`
+      : `<button class="menu" data-action="tab" data-tab="me" aria-label="Settings">${icon('menu')}</button>`}
   </header>`;
 
 function streak() {
@@ -425,19 +443,20 @@ function places() {
   const loves = state.loveItems.filter((i) => i.for_user === (p || '')).length;
   const ideas = state.ideas.filter((i) => !i.done_at).length;
   const been = state.ideas.filter((i) => i.done_at).length;
-  const todo = state.reminders.filter((r) => !r.done).length;
+  const cds = upcomingCountdowns().length;
   const answered = state.answers.some((a) => a.question_date === dateKey() && isMe(a.author));
-  const go = (cls, to, title, note, art) => `
+  const go = (cls, to, ic, title, note, art = '') => `
     <button class="go ${cls}" data-action="go" data-go="${to}">
+      <span class="go-ic">${icon(ic)}</span>
       <span class="go-t">${title}</span><span class="go-n">${note}</span>${art}
     </button>`;
   return `${sec('Our places')}
     <div class="gos">
-      ${go('go-love', 'loved', `${esc(nameOf(p))} feels loved when…`, loves ? `${loves} thing${loves === 1 ? '' : 's'}` : 'Start the list', `<span class="go-char">${charFor(p, 'cuddly')}</span>`)}
-      ${go('go-q', 'question', 'Today’s question', answered ? 'Answered' : 'Waiting for you', `<span class="go-ic">${icon('question')}</span>`)}
-      ${go('go-jar', 'plans/jar', 'Date jar', `${ideas} idea${ideas === 1 ? '' : 's'}`, `<span class="go-ic">${icon('jar')}</span>`)}
-      ${go('go-been', 'plans/been', 'Dates we’ve been on', `${been} so far`, `<span class="go-ic">${icon('pin')}</span>`)}
-      ${go('go-rem', 'plans/reminders', 'Reminders', todo ? `${todo} to do` : 'All done', `<span class="go-ic">${icon('bell')}</span>`)}
+      ${go('go-love', 'loved', 'heart', `${esc(nameOf(p))} feels loved when…`, loves ? `${loves} thing${loves === 1 ? '' : 's'} on her list` : 'Start her list', `<span class="go-char">${charFor(p, 'cuddly')}</span>`)}
+      ${go('go-q', 'question', 'question', 'Today’s question', answered ? 'Answered' : 'Waiting for you')}
+      ${go('go-cd', 'plans/coming', 'calendar', 'Countdowns', cds ? `${cds} coming up` : 'Add one')}
+      ${go('go-jar', 'plans/jar', 'jar', 'Date jar', `${ideas} idea${ideas === 1 ? '' : 's'} inside`)}
+      ${go('go-been', 'plans/been', 'pin', 'Dates we’ve been on', `${been} so far`)}
     </div>`;
 }
 
@@ -662,7 +681,7 @@ function plansView() {
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <div class="seg seg-wide">${[['coming', 'Coming up'], ['jar', 'Date jar'], ['been', 'Been on'], ['reminders', 'Reminders']].map(([k, l]) =>
+    <div class="seg seg-wide">${[['coming', 'Coming up'], ['jar', 'Date jar'], ['been', 'Been on']].map(([k, l]) =>
       `<button class="${state.seg === k ? 'on' : ''}" data-action="go" data-go="plans/${k}">${l}</button>`).join('')}</div>
     ${state.seg === 'coming' ? `
     <section class="part">
@@ -725,7 +744,7 @@ function plansView() {
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
         </div>`).join('')}`).join('') : '<p class="empty">Your first one goes here.</p>'}
     </section>` : ''}
-    ${state.seg === 'reminders' ? `<section class="part">${remindersSection()}</section>` : ''}`;
+`;
 }
 
 function remindersSection() {
@@ -772,32 +791,36 @@ function remItem(r) {
 
 // Me / settings ───────────────────
 function meView() {
-  const pushRow = {
-    'on': `<button class="btn ghost" data-action="push-off">Turn off</button>`,
-    'off': `<button class="btn" data-action="push-on">Turn on</button>`,
-    'denied': `<span class="soft">Blocked in iPhone Settings</span>`,
-    'install-first': `<span class="soft">Add to Home Screen first</span>`,
-    'off-config': `<span class="soft">Not set up yet</span>`,
+  const p = nameOf(partnerId());
+  const pushCtl = {
+    'on': `<button class="btn ghost small" data-action="push-off">Turn off</button>`,
+    'off': `<button class="btn small" data-action="push-on">Turn on</button>`,
   }[state.push] || '';
+  const pushNote = {
+    'on': `You’ll get a buzz when ${esc(p)} writes, replies, reacts, answers, checks in or sends a besito.`,
+    'off': `Get a buzz when ${esc(p)} writes, replies, reacts, answers, checks in or sends a besito.`,
+    'denied': 'They’re blocked for this app. Turn them on in iPhone Settings → Notifications → Us.',
+    'install-first': 'iPhone only allows notifications once the app is on your Home Screen. Add it (below), open it from there, then come back here.',
+    'off-config': 'Not available here.',
+  }[state.push] || 'Checking…';
   return `
     ${topbar()}
-    ${headline(esc(nameOf(state.user.id)))}
-    ${tag(esc(state.user.email))}
-    <form data-form="name" class="row">
-      <div class="row-label">Name</div>
-      <input name="name" data-keep="name" value="${esc(nameOf(state.user.id))}" maxlength="40" required>
-      <button class="btn">Save</button>
-    </form>
-    <div class="row">
-      <div class="row-label">Notifications</div>
-      <div class="row-text">New pages, replies, reactions, answers and reminders.</div>
-      ${pushRow}
-    </div>
-    <div class="row">
-      <div class="row-label">Install</div>
-      <div class="row-text">In Safari: Share → Add to Home Screen.</div>
-    </div>
-    <div class="row"><button class="link danger" data-action="signout">Sign out</button></div>`;
+    ${headline('Settings')}
+    <div class="sets">
+      <form data-form="name" class="set">
+        <span class="set-label">Your name</span>
+        <div class="set-line"><input name="name" data-keep="name" value="${esc(nameOf(state.user.id))}" maxlength="40" required><button class="btn small">Save</button></div>
+      </form>
+      <div class="set">
+        <span class="set-label">Notifications</span>
+        <div class="set-line"><p>${pushNote}</p>${pushCtl}</div>
+      </div>
+      <div class="set">
+        <span class="set-label">Add to Home Screen</span>
+        <div class="set-line"><p>In Safari, tap Share, then Add to Home Screen. It opens like a normal app.</p></div>
+      </div>
+      <button class="set set-out" data-action="signout">Sign out</button>
+    </div>`;
 }
 
 // Auth screens ────────────────────
@@ -1013,7 +1036,7 @@ app.addEventListener('click', async (ev) => {
         render();
         { const { error } = await sb.from('reminders').delete().eq('id', id); if (error) throw error; }
         break;
-      case 'push-on': await enablePush(); render(); break;
+      case 'push-on': await enablePush(); flash('Notifications on'); break;
       case 'push-off': await disablePush(); render(); break;
     }
   } catch (err) { fail(err); scheduleReload(); }
