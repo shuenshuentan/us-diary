@@ -198,3 +198,8 @@ create policy "own push subs delete" on public.push_subscriptions for delete to 
 
 -- ── Live updates (new entries appear without refreshing) ────────
 alter publication supabase_realtime add table public.entries, public.replies, public.reactions, public.answers, public.reminders, public.profiles, public.nudges, public.countdowns, public.date_ideas, public.daily_moods, public.love_items;
+
+-- ── Let signed-in people reach the tables (row-level security above still decides what they see) ──
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+revoke all on public.allowed_emails from authenticated, anon;

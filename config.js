@@ -4,8 +4,8 @@
 //    (The anon key is meant to be public; your data is protected by the
 //     database rules in supabase/schema.sql, which only allow your two emails.)
 
-export const SUPABASE_URL = 'https://YOUR-PROJECT.supabase.co';
-export const SUPABASE_ANON_KEY = 'YOUR-ANON-KEY';
+export const SUPABASE_URL = 'https://zljzixcpmunngwkylgdf.supabase.co';
+export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpsanppeGNwbXVubmd3a3lsZ2RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNzgyMzMsImV4cCI6MjExMjk1NDIzM30.OB3gJEnNViXGS0XO31luzbgCAbuL6EPVsGpqL-whMiQ';
 
 // The two of you. In Supabase → Authentication → Users, add each email with
 // your 6-digit code as the password. The app only ever asks "who's opening?"
