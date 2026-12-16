@@ -410,3 +410,14 @@ body.typing .view { padding-bottom: 50vh; }
 .watch-m { font-size: 12px; font-weight: 600; color: var(--mid); }
 .watch.done .watch-t { color: var(--mid); text-decoration: line-through; }
 .watch.done .check { background: var(--ink); }
+
+/* my mood: the tile takes on your mood's colour, with a little something by your head */
+.t-mood { background: var(--mood) !important; transition: background .3s; }
+.t-mood .t-char { animation: peek 3.6s ease-in-out infinite; }
+@keyframes peek { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -5px); } }
+.t-prop { position: absolute; left: calc(50% + 24px); bottom: 24px; width: 46px; height: auto; animation: drift 3s ease-in-out infinite; }
+@keyframes drift { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .t-mood .t-char, .t-prop { animation: none; } }
+/* loved tile: she leans in from the left, the words sit on the right */
+.go-love { padding-left: 158px; padding-right: 18px; }
+.go-char { left: -14px; right: auto; transform: translateY(-50%) rotate(90deg); }

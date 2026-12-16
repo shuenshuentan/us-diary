@@ -465,9 +465,9 @@ function cover() {
       </div>
       <div class="tiles tiles-2">
         <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Send a besito</span></button>
-        <button class="t-mood" data-action="open-mood">
+        <button class="t-mood" data-action="open-mood" style="--mood:${MOOD_TINT[todayMood(me)] || 'var(--box)'}">
           <small>My mood</small><b>${myMood ? myMood.label : 'Tap to set'}</b>
-          <span class="t-char">${charFor(me)}</span>
+          <span class="t-char">${charFor(me)}</span>${moodProp(todayMood(me))}
         </button>
       </div>
     </section>
@@ -479,6 +479,28 @@ function cover() {
 }
 
 // Links to every part of the app, so nothing is hidden behind a tab.
+// Each mood gets its own tint and a little something floating by your head.
+const MOOD_TINT = {
+  neutral: '#ECE5D9', happy: '#F6E3A0', excited: '#F4C9A6', horny: '#FBC6E0', tired: '#E2DCF2',
+  stressed: '#F3D3C3', sad: '#D6E2EC', grumpy: '#D9D3C8', space: '#DDE3CC',
+};
+function moodProp(key) {
+  const K = '#1E1E1E';
+  const spark = (x, y, s, c) => `<path d="M${x} ${y - s}C${x} ${y - s * .3} ${x + s * .3} ${y} ${x + s} ${y}C${x + s * .3} ${y} ${x} ${y + s * .3} ${x} ${y + s}C${x} ${y + s * .3} ${x - s * .3} ${y} ${x - s} ${y}C${x - s * .3} ${y} ${x} ${y - s * .3} ${x} ${y - s}Z" fill="${c}"/>`;
+  const heartAt = (x, y, s, c) => `<path d="${HEART_D}" fill="${c}" transform="translate(${x} ${y}) scale(${s / 24}) translate(-12 -12)"/>`;
+  const drop = (x, y, s, c) => `<path d="M${x} ${y - s}C${x + s * .7} ${y - s * .1} ${x + s * .7} ${y + s * .7} ${x} ${y + s * .7}C${x - s * .7} ${y + s * .7} ${x - s * .7} ${y - s * .1} ${x} ${y - s}Z" fill="${c}"/>`;
+  const art = {
+    happy: spark(16, 26, 9, K) + spark(46, 12, 6, K),
+    excited: spark(12, 28, 10, K) + spark(44, 14, 8, '#fff') + spark(54, 34, 5, K),
+    horny: heartAt(18, 26, 20, '#FF5FA2') + heartAt(46, 12, 13, '#FF5FA2'),
+    tired: `<text x="10" y="36" font-family="Figtree" font-weight="900" font-size="16" fill="${K}">z</text><text x="24" y="24" font-family="Figtree" font-weight="900" font-size="21" fill="${K}">z</text><text x="42" y="12" font-family="Figtree" font-weight="900" font-size="26" fill="${K}">z</text>`,
+    stressed: drop(14, 22, 11, '#7FB2E5') + `<path d="M34 10 l6 6 -6 6 6 6" stroke="${K}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    sad: drop(20, 14, 9, '#7FB2E5') + drop(42, 28, 7, '#7FB2E5'),
+    grumpy: `<path d="M8 30c-6 0-6-10 1-10 0-8 12-10 15-3 4-6 15-3 13 5 6 0 6 8 0 8z" fill="#6E6A63"/><path d="M28 32l-4 7h5l-3 7" stroke="#F2CF63" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    space: `<rect x="6" y="8" width="48" height="26" rx="13" fill="#fff"/><circle cx="20" cy="21" r="3" fill="${K}"/><circle cx="30" cy="21" r="3" fill="${K}"/><circle cx="40" cy="21" r="3" fill="${K}"/>`,
+  }[key];
+  return art ? `<svg class="t-prop" viewBox="0 0 60 48" aria-hidden="true">${art}</svg>` : '';
+}
 function lovedTile() {
   const p = partnerId();
   const loves = state.loveItems.filter((i) => i.for_user === (p || '')).length;
