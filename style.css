@@ -372,7 +372,7 @@ body.typing .view { padding-bottom: 50vh; }
 
 /* home: two buttons under the mood box; your character peeks into "My mood" */
 .tiles-2 { grid-template-columns: 1fr 1fr; }
-.tiles-2 button { min-height: 104px; }
+.tiles-2 button { min-height: 124px; }
 .t-kiss .ic { width: 26px; height: 26px; }
 .t-mood { position: relative; overflow: hidden; justify-items: start !important; align-content: start !important; text-align: left !important; padding: 16px 18px !important; gap: 0 !important; }
 .t-mood small { font-size: 12px; font-weight: 600; color: var(--mid); }
@@ -386,7 +386,7 @@ body.typing .view { padding-bottom: 50vh; }
 
 /* my mood: centred, you peek up from the bottom */
 .t-mood { justify-items: center !important; text-align: center !important; }
-.t-char { right: auto; left: 50%; bottom: -26px; width: 92px; transform: translateX(-50%); }
+.t-char { right: auto; left: 50%; bottom: -10px; width: 82px; transform: translateX(-50%); }
 /* loved tile: words on the left, she leans in from the right edge */
 .go-love { align-content: center; padding-right: 150px; }
 .go-love .go-ic { margin-bottom: 8px; }
