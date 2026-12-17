@@ -502,7 +502,7 @@ body.typing .view { padding-bottom: 50vh; }
 .rr-k { font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: .08em; color: rgba(30,30,30,.55); }
 .rr .x { padding: 2px; }
 .rr-empty { padding: 26px 16px; text-align: center; color: rgba(30,30,30,.6); font-weight: 600; }
-.ticket-out { display: grid; gap: 2px; width: min(330px, 100%); margin: 18px auto 0; padding: 16px 20px 18px; background: #F2CF63; border: 2px solid #B8922B; box-shadow: 2px 3px 0 #B8922B; rotate: 3deg; animation: tear .5s cubic-bezier(.2,.9,.3,1.2); -webkit-mask: radial-gradient(circle 3.5px at 50% 0, transparent 96%, #000) 0 0 / 11px 100% repeat-x; mask: radial-gradient(circle 3.5px at 50% 0, transparent 96%, #000) 0 0 / 11px 100% repeat-x; }
+.ticket-out { display: grid; gap: 2px; width: min(330px, 100%); margin: 18px auto 0; padding: 16px 20px 18px; background: #F8E39A; border: 2px solid #B8922B; box-shadow: 2px 3px 0 #B8922B; rotate: 3deg; animation: tear .5s cubic-bezier(.2,.9,.3,1.2); -webkit-mask: radial-gradient(circle 3.5px at 50% 0, transparent 96%, #000) 0 0 / 11px 100% repeat-x; mask: radial-gradient(circle 3.5px at 50% 0, transparent 96%, #000) 0 0 / 11px 100% repeat-x; }
 .ticket-out b { font-size: 28px; line-height: 1.05; font-weight: 900; letter-spacing: -.03em; }
 .ticket-out small { font-size: 13px; font-weight: 600; color: rgba(30,30,30,.6); }
 @keyframes tear { from { opacity: 0; transform: translateY(-40px) rotate(-6deg); } }
