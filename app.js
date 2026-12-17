@@ -468,7 +468,7 @@ function cover() {
         <span class="panel-char ${state.kissed ? 'kissed' : ''}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>
       </div>
       <div class="tiles tiles-2">
-        <button class="t-kiss" data-action="nudge">${DOODLE_HEART}<span>Send a besito</span></button>
+        <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Send a besito</span></button>
         <button class="t-mood" data-action="open-mood">
           <small>My mood</small><b>${myMood ? myMood.label : 'Tap to set'}</b>
           <span class="t-char">${charFor(me)}</span>${moodProp(todayMood(me))}
