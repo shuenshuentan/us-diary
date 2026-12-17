@@ -748,11 +748,12 @@ function questionView() {
 }
 
 // Watch list: movies and shows to watch together ─
-// The watch list lives on a little TV: the screen is the list, the knob picks for you.
+// The watch list is a roll of tickets. Tearing one off picks what to watch tonight.
 function watchSection() {
   const todo = state.watch.filter((w) => !w.watched_at);
   const done = state.watch.filter((w) => w.watched_at).sort((a, b) => new Date(b.watched_at) - new Date(a.watched_at));
   const pick = todo.find((w) => w.id === state.watchPick);
+  const onRoll = todo.filter((w) => w.id !== state.watchPick);
   return `
     <section class="part">
       <form class="inline-form watch-form" data-form="watch">
@@ -760,28 +761,28 @@ function watchSection() {
         <button class="btn">Add</button>
         <div class="chips">${[['movie', 'Movie'], ['show', 'Show']].map(([k, l], i) => `<label class="chip"><input type="radio" name="kind" value="${k}" ${i ? '' : 'checked'}><span>${l}</span></label>`).join('')}</div>
       </form>
-      <div class="tv">
-        <svg class="tv-ears" viewBox="0 0 120 46" aria-hidden="true"><path d="M60 44 L22 6 M60 44 L98 2" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="6" r="5" fill="#1E1E1E"/><circle cx="98" cy="2" r="5" fill="#1E1E1E"/></svg>
-        <div class="tv-body">
-          <div class="tv-screen">
-            ${pick ? `<div class="tv-now"><small>Tonight we’re watching</small><b>${esc(pick.title)}</b></div>` : ''}
-            ${todo.length ? `<ol class="tv-list">${todo.map((w, i) => `
-              <li class="${w.id === state.watchPick ? 'on' : ''}">
-                <button class="tv-check" data-action="watch-toggle" data-id="${w.id}" aria-label="Mark ${esc(w.title)} as watched"></button>
-                <span class="tv-ch">${String(i + 1).padStart(2, '0')}</span>
-                <span class="tv-t">${esc(w.title)}<small>${w.kind === 'show' ? 'Show' : 'Movie'} · ${label(w.added_by)}</small></span>
-                <button class="tv-x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
-              </li>`).join('')}</ol>` : '<p class="tv-empty">Nothing on yet.<br>Add something you both want to see.</p>'}
-          </div>
-          <div class="tv-side">
-            <button class="tv-knob big" data-action="watch-pick" ${todo.length ? '' : 'disabled'} aria-label="Pick something to watch"><span></span></button>
-            <small>${pick ? 'Again' : 'Pick'}</small>
-            <span class="tv-knob"><span></span></span>
-            <span class="tv-grille"></span>
-          </div>
+      <div class="roll">
+        <div class="spool"></div>
+        <div class="strip ${pick ? 'torn-edge' : ''}">
+          ${onRoll.length ? onRoll.map((w) => `
+            <div class="rr">
+              <button class="rr-check" data-action="watch-toggle" data-id="${w.id}" aria-label="Mark ${esc(w.title)} as watched"></button>
+              <span class="rr-t">${esc(w.title)}<small>${label(w.added_by)}</small></span>
+              <span class="rr-k">${w.kind === 'show' ? 'SHOW' : 'MOVIE'} · ${String(todo.indexOf(w) + 1).padStart(2, '0')}</span>
+              <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
+            </div>`).join('') : `<p class="rr-empty">${pick ? 'That was the last one!' : 'No tickets yet. Add something you both want to see.'}</p>`}
         </div>
-        <div class="tv-feet"><span></span><span></span></div>
       </div>
+      ${pick ? `
+        <div class="ticket-out">
+          <span class="rr-k">TORN OFF FOR TONIGHT</span>
+          <b>${esc(pick.title)}</b>
+          <small>${pick.kind === 'show' ? 'Show' : 'Movie'} · added by ${label(pick.added_by)}</small>
+        </div>` : ''}
+      ${todo.length ? `<div class="roll-btns">
+        ${pick ? `<button class="btn dark" data-action="watch-toggle" data-id="${pick.id}">We watched it</button>` : ''}
+        <button class="btn ${pick ? 'white' : 'dark'}" data-action="watch-pick" ${onRoll.length ? '' : 'disabled'}>${pick ? 'Tear another' : 'Tear one off'}</button>
+      </div>` : ''}
       ${done.length ? `${sec('Watched', String(done.length))}<div class="watch-list">${done.map(watchRow).join('')}</div>` : ''}
     </section>`;
 }
