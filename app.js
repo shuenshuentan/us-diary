@@ -824,7 +824,8 @@ function ideaShape(kind, x, y, s, rot, color) {
     `M${star(8, .78)}Z`,                                                                                    // scalloped flower
     `M0 ${-r} L${r} 0 L0 ${r} L${-r} 0Z`,                                                                    // diamond
   ][kind % 8];
-  return `<path d="${d}" fill="${color}" transform="translate(${x} ${y}) rotate(${rot})"/>`;
+  // A thick stroke in the same colour, with round joins, softens every corner.
+  return `<path d="${d}" fill="${color}" stroke="${color}" stroke-width="${(s * .2).toFixed(1)}" stroke-linejoin="round" transform="translate(${x} ${y}) rotate(${rot}) scale(.84)"/>`;
 }
 const SHAPE_COLORS = ['#F98DCB', '#8E9C4C', '#F2CF63', '#C3B0EE', '#F4B98E', '#FF6FA8', '#1E1E1E', '#FFFFFF'];
 const shapeOf = (id) => ({ kind: seeded(id, 8), color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
@@ -833,7 +834,7 @@ function jarArt(ideas) {
   const size = ideas.length > 40 ? 38 : ideas.length > 20 ? 46 : 56;
   let shapes = '', i = 0;
   for (let row = 0; i < ideas.length && row < 14; row++) {
-    const y = 600 - 92 - size * .55 - row * size * .82;   // start above the bottom bar
+    const y = 600 - 112 - size * .55 - row * size * .82;   // start above the bottom bar
     for (let x = size * .5 + (row % 2) * size * .48; x < 390 && i < ideas.length; x += size * .98, i++) {
       const it = ideas[i], sh = shapeOf(it.id);
       shapes += ideaShape(sh.kind, x + seeded(it.id + 'x', 10) - 5, y + seeded(it.id + 'y', 8) - 4, size * (.86 + seeded(it.id + 's', 4) * .06), seeded(it.id + 'r', 70) - 35, sh.color);
