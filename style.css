@@ -490,13 +490,13 @@ body.typing .view { padding-bottom: 50vh; }
 .tv-feet span { width: 26px; height: 12px; background: #1E1E1E; border-radius: 0 0 8px 8px; }
 
 /* ── Sticker borders: a black outline and a hard shadow ── */
-.panel, .num, .card, .go, .cd, .set, .been, .nudge-row {
+.panel, .num, .go, .cd, .set, .been {
   border: 2px solid var(--ink); box-shadow: 2px 3px 0 var(--ink);
 }
 .tiles { border-top: 2px solid var(--ink); background: var(--ink); gap: 2px; }
 .gos, .nums, .cd-grid { gap: 14px; }
-.card, .nudge-row, .been { margin-bottom: 14px; }
-.card.lifted { box-shadow: 4px 5px 0 var(--ink); }
+.been { margin-bottom: 14px; }
+.card.lifted { box-shadow: 0 20px 50px -20px rgba(0,0,0,.3); }
 .btn.dark:active, .go:active, .num:active { transform: translate(1px, 2px); box-shadow: 1px 1px 0 var(--ink); }
 
 /* watch list: a roll of tickets */
