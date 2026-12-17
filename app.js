@@ -748,24 +748,40 @@ function questionView() {
 }
 
 // Watch list: movies and shows to watch together ─
+// The watch list lives on a little TV: the screen is the list, the knob picks for you.
 function watchSection() {
   const todo = state.watch.filter((w) => !w.watched_at);
   const done = state.watch.filter((w) => w.watched_at).sort((a, b) => new Date(b.watched_at) - new Date(a.watched_at));
   const pick = todo.find((w) => w.id === state.watchPick);
   return `
     <section class="part">
-      ${sec('Watch list', todo.length ? `${todo.length} to watch` : '')}
       <form class="inline-form watch-form" data-form="watch">
-        <input name="title" data-keep="watch-title" placeholder="A movie or show" maxlength="120" autocomplete="off" required>
+        <input name="title" data-keep="watch-title" placeholder="Add a movie or show" maxlength="120" autocomplete="off" required>
         <button class="btn">Add</button>
         <div class="chips">${[['movie', 'Movie'], ['show', 'Show']].map(([k, l], i) => `<label class="chip"><input type="radio" name="kind" value="${k}" ${i ? '' : 'checked'}><span>${l}</span></label>`).join('')}</div>
       </form>
-      ${todo.length ? `
-        <button class="watch-pick ${pick ? 'picked' : ''}" data-action="watch-pick">
-          <span class="wp-ic">${icon('tv')}</span>
-          ${pick ? `<b>${esc(pick.title)}</b><small>Tap for something else</small>` : `<b>What should we watch?</b><small>Tap and we’ll pick one</small>`}
-        </button>` : ''}
-      <div class="watch-list">${todo.map(watchRow).join('') || '<p class="empty">Add something you both want to see.</p>'}</div>
+      <div class="tv">
+        <svg class="tv-ears" viewBox="0 0 120 46" aria-hidden="true"><path d="M60 44 L22 6 M60 44 L98 2" stroke="#1E1E1E" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="6" r="5" fill="#1E1E1E"/><circle cx="98" cy="2" r="5" fill="#1E1E1E"/></svg>
+        <div class="tv-body">
+          <div class="tv-screen">
+            ${pick ? `<div class="tv-now"><small>Tonight we’re watching</small><b>${esc(pick.title)}</b></div>` : ''}
+            ${todo.length ? `<ol class="tv-list">${todo.map((w, i) => `
+              <li class="${w.id === state.watchPick ? 'on' : ''}">
+                <button class="tv-check" data-action="watch-toggle" data-id="${w.id}" aria-label="Mark ${esc(w.title)} as watched"></button>
+                <span class="tv-ch">${String(i + 1).padStart(2, '0')}</span>
+                <span class="tv-t">${esc(w.title)}<small>${w.kind === 'show' ? 'Show' : 'Movie'} · ${label(w.added_by)}</small></span>
+                <button class="tv-x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
+              </li>`).join('')}</ol>` : '<p class="tv-empty">Nothing on yet.<br>Add something you both want to see.</p>'}
+          </div>
+          <div class="tv-side">
+            <button class="tv-knob big" data-action="watch-pick" ${todo.length ? '' : 'disabled'} aria-label="Pick something to watch"><span></span></button>
+            <small>${pick ? 'Again' : 'Pick'}</small>
+            <span class="tv-knob"><span></span></span>
+            <span class="tv-grille"></span>
+          </div>
+        </div>
+        <div class="tv-feet"><span></span><span></span></div>
+      </div>
       ${done.length ? `${sec('Watched', String(done.length))}<div class="watch-list">${done.map(watchRow).join('')}</div>` : ''}
     </section>`;
 }
@@ -817,7 +833,7 @@ function jarArt(ideas) {
   const size = ideas.length > 40 ? 38 : ideas.length > 20 ? 46 : 56;
   let shapes = '', i = 0;
   for (let row = 0; i < ideas.length && row < 14; row++) {
-    const y = 600 - size * .55 - row * size * .82;
+    const y = 600 - 92 - size * .55 - row * size * .82;   // start above the bottom bar
     for (let x = size * .5 + (row % 2) * size * .48; x < 390 && i < ideas.length; x += size * .98, i++) {
       const it = ideas[i], sh = shapeOf(it.id);
       shapes += ideaShape(sh.kind, x + seeded(it.id + 'x', 10) - 5, y + seeded(it.id + 'y', 8) - 4, size * (.86 + seeded(it.id + 's', 4) * .06), seeded(it.id + 'r', 70) - 35, sh.color);
@@ -858,9 +874,7 @@ function jarView() {
           <input name="title" data-keep="idea" placeholder="+ Add an idea" maxlength="120" autocomplete="off" required>
           <button class="btn dark small">Add</button>
         </form>
-      </div>
-    </section>
-    ${ideas.length ? `<details class="idea-list">
+    ${ideas.length ? `<details class="idea-list jar-list">
       <summary>See all ${ideas.length} ideas</summary>
       ${ideas.map((i) => `
         <div class="idea">
@@ -868,7 +882,9 @@ function jarView() {
           <span class="soft">${label(i.added_by)}</span>
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
         </div>`).join('')}
-    </details>` : ''}`;
+    </details>` : ''}
+      </div>
+    </section>`;
 }
 
 // Dates: what's coming, the jar, and every date you've been on ─
