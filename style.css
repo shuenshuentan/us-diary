@@ -509,3 +509,7 @@ body.typing .view { padding-bottom: 50vh; }
 .roll-btns { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
 
 .t-prop-left { left: auto; right: calc(50% + 24px); animation-delay: -1.5s; }
+
+/* Jump to: one block like Claudia's box — rounded on the outside, tiles meeting with thin gaps inside */
+.gos { gap: 3px; border-radius: var(--r); overflow: hidden; }
+.gos .go { border-radius: 0; }
