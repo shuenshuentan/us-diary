@@ -777,26 +777,31 @@ function watchRow(w) {
     </div>`;
 }
 
-// Date jar: a jar full of paper slips, one per idea ─
-const SLIP_COLORS = ['#F98DCB', '#8FA8BE', '#C9D38E', '#F4C9A6', '#C9B8EE', '#F6DD8A'];
+// Date jar: a hand-drawn cup that fills with a heart for every idea ─
+const HEART_COLORS = ['#F98DCB', '#8FA8BE', '#F2CF63', '#B9C77A', '#C3B0EE', '#F4B98E'];
 function seeded(id, n) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h) % n; }
-function jarArt(ideas) {
-  // Slips stack from the bottom of the jar up, a few per row, each tilted a little differently.
-  const slips = ideas.slice(0, 18).map((it, i) => {
-    const row = Math.floor(i / 3), col = i % 3;
-    const x = 62 + col * 30 + (row % 2 ? 14 : 0) + (seeded(it.id, 9) - 4);
-    const y = 214 - row * 17 - seeded(it.id + 'y', 6);
-    const rot = seeded(it.id + 'r', 60) - 30;
-    return `<rect x="${x}" y="${y}" width="30" height="13" rx="3" fill="${SLIP_COLORS[seeded(it.id, SLIP_COLORS.length)]}" transform="rotate(${rot} ${x + 15} ${y + 6})"/>`;
-  }).join('');
-  return `<svg class="jar-art" viewBox="0 0 220 250" aria-hidden="true">
-    <defs><clipPath id="jar-in"><path d="M58 70 C40 84 34 100 34 122 V214 C34 230 46 240 62 240 H158 C174 240 186 230 186 214 V122 C186 100 180 84 162 70 Z"/></clipPath></defs>
-    <path d="M58 70 C40 84 34 100 34 122 V214 C34 230 46 240 62 240 H158 C174 240 186 230 186 214 V122 C186 100 180 84 162 70 Z" fill="rgba(255,255,255,.55)"/>
-    <g clip-path="url(#jar-in)">${slips}</g>
-    <path d="M58 70 C40 84 34 100 34 122 V214 C34 230 46 240 62 240 H158 C174 240 186 230 186 214 V122 C186 100 180 84 162 70" fill="none" stroke="#1E1E1E" stroke-width="5" stroke-linejoin="round"/>
-    <rect x="52" y="54" width="116" height="18" rx="7" fill="#fff" stroke="#1E1E1E" stroke-width="5"/>
-    <rect x="62" y="22" width="96" height="34" rx="10" fill="#8E9C4C" stroke="#1E1E1E" stroke-width="5"/>
-    <path d="M52 110 Q50 150 56 190" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none" opacity=".8"/>
+const heartColor = (id) => HEART_COLORS[seeded(id, HEART_COLORS.length)];
+const ROUGH = '<filter id="rough"><feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>';
+// A heart with a colour fill printed slightly off its black outline.
+const inkHeart = (x, y, size, rot, color) => {
+  const t = (dx, dy) => `translate(${x + dx} ${y + dy}) rotate(${rot}) scale(${size / 24}) translate(-12 -12)`;
+  return `<path d="${HEART_D}" fill="${color}" transform="${t(4, 3)}"/><path d="${HEART_D}" fill="none" stroke="#1E1E1E" stroke-width="${48 / size}" stroke-linejoin="round" transform="${t(0, 0)}"/>`;
+};
+function cupArt(ideas) {
+  const inside = 'M34 30 C38 120 42 196 56 240 C64 266 86 278 150 278 C214 278 236 266 244 240 C258 196 262 120 266 30 Z';
+  const size = ideas.length > 24 ? 34 : ideas.length > 12 ? 42 : 52;
+  let hearts = '', i = 0;
+  for (let row = 0; i < ideas.length && row < 12; row++) {
+    const y = 278 - size * .55 - row * size * .74;
+    for (let x = 56 + (row % 2) * size * .45; x < 250 - size * .2 && i < ideas.length; x += size * .92, i++) {
+      const it = ideas[i];
+      hearts += inkHeart(x + seeded(it.id + 'x', 9) - 4, y + seeded(it.id + 'y', 7) - 3, size * (.92 + seeded(it.id, 3) * .06), seeded(it.id + 'r', 50) - 25, heartColor(it.id));
+    }
+  }
+  return `<svg class="cup-art" viewBox="0 0 300 300" aria-hidden="true">
+    <defs>${ROUGH}<clipPath id="cup-in"><path d="${inside}"/></clipPath></defs>
+    <g clip-path="url(#cup-in)" filter="url(#rough)">${hearts}</g>
+    <path d="M30 26 C34 120 38 198 52 244 C60 272 84 284 150 284 C216 284 240 272 248 244 C262 198 266 120 270 26" fill="none" stroke="#1E1E1E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#rough)"/>
   </svg>`;
 }
 function jarView() {
@@ -805,21 +810,22 @@ function jarView() {
   return `
     ${topbar()}
     ${headline('Date jar.')}
-    <section class="jar-stage">
+    <p class="sub">${ideas.length ? `${ideas.length} idea${ideas.length === 1 ? '' : 's'} in the cup` : 'Add your first idea below'}</p>
+    <section class="cup-stage">
       ${pick ? `
-        <div class="slip-out" style="--slip:${SLIP_COLORS[seeded(pick.id, SLIP_COLORS.length)]}">
-          <p class="lab">Tonight’s pick</p>
-          <p class="jar-pick">${esc(pick.title)}</p>
-          <p class="jar-by">Added by ${label(pick.added_by)}</p>
-        </div>` : `<p class="jar-count"><b>${ideas.length}</b> idea${ideas.length === 1 ? '' : 's'} inside</p>`}
-      ${jarArt(ideas.filter((i) => i.id !== state.jarPick))}
-      <div class="jar-actions">
-        ${pick ? `
-          <button class="btn" data-action="jar-done" data-id="${pick.id}">We did it</button>
-          <button class="btn white" data-action="jar-pick">Pick another</button>` : `
-          <button class="btn" data-action="jar-pick" ${ideas.length ? '' : 'disabled'}>Pick one for us</button>`}
-      </div>
+        <div class="pick-heart">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><defs>${ROUGH.replace('scale="4"', 'scale=".35"').replace('0.02', '0.25')}</defs>
+            <g filter="url(#rough)"><path d="${HEART_D}" fill="${heartColor(pick.id)}" transform="translate(.5 .4)"/><path d="${HEART_D}" fill="none" stroke="#1E1E1E" stroke-width=".55" stroke-linejoin="round"/></g></svg>
+          <p>${esc(pick.title)}</p>
+        </div>` : ''}
+      ${cupArt(ideas.filter((i) => i.id !== state.jarPick))}
     </section>
+    <div class="cup-actions">
+      ${pick ? `
+        <button class="btn dark" data-action="jar-done" data-id="${pick.id}">We did it</button>
+        <button class="btn ghost" data-action="jar-pick">Another</button>` : `
+        <button class="btn dark" data-action="jar-pick" ${ideas.length ? '' : 'disabled'}>Pick one for us</button>`}
+    </div>
     <form class="inline-form" data-form="idea">
       <input name="title" data-keep="idea" placeholder="Add a date idea" maxlength="120" autocomplete="off" required>
       <button class="btn">Add</button>

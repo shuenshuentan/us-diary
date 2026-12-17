@@ -103,7 +103,7 @@ export function mark() {
 }
 
 // Just the eyes, for placing on a big character body.
-export const BEING_VIEW = { cloud: '0 30 200 150', arch: '0 20 200 152' };
+export const BEING_VIEW = { cloud: '0 30 200 150', arch: '30 22 140 134' };
 export function eyesOnly(kind, mood, viewBox = '0 0 200 200') {
   return `<svg class="ch-eyes-only" viewBox="${viewBox}" aria-hidden="true"><g class="ch-eyes">${eyes(kind, mood)}</g></svg>`;
 }
