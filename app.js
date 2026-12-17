@@ -359,6 +359,10 @@ function kissFly(from) {
     setTimeout(() => { state.kissed = false; render(); }, 1800);
   };
 }
+// A hand-drawn heart: wobbly black line with pink printed slightly off it.
+const DOODLE_HEART = `<svg class="doodle-heart" viewBox="0 0 48 44" aria-hidden="true"><defs><filter id="dh"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter></defs>
+  <g filter="url(#dh)"><path d="M26 41 C14 33 5 25 6 15 C7 8 12 4 18 5 C22 6 24 9 25 12 C27 8 30 5 35 5 C41 5 45 10 44 17 C43 27 34 34 26 41 Z" fill="#F98DCB" transform="translate(2 2)"/>
+  <path d="M24 39 C12 31 3 23 4 13 C5 6 10 2 16 3 C20 4 22 7 23 10 C25 6 28 3 33 3 C39 3 43 8 42 15 C41 25 32 32 24 39 Z M21 9 C23 13 24 16 23 18" fill="none" stroke="#1E1E1E" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`;
 const HEART_D = 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z';
 
 // Little hearts that float up from whatever was tapped.
@@ -464,7 +468,7 @@ function cover() {
         <span class="panel-char ${state.kissed ? 'kissed' : ''}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>
       </div>
       <div class="tiles tiles-2">
-        <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Send a besito</span></button>
+        <button class="t-kiss" data-action="nudge">${DOODLE_HEART}<span>Send a besito</span></button>
         <button class="t-mood" data-action="open-mood">
           <small>My mood</small><b>${myMood ? myMood.label : 'Tap to set'}</b>
           <span class="t-char">${charFor(me)}</span>${moodProp(todayMood(me))}
