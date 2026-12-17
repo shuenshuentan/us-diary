@@ -610,8 +610,8 @@ function moodSheet() {
       ${headline('¿Cómo estás hoy?')}
       <p class="ms-sub">How are you feeling?</p>
       <div class="chips">${MOODS.map((x) => `<button class="chip ${x.key === key ? 'on' : ''}" data-action="draft-mood" data-mood="${x.key}">${x.label}</button>`).join('')}</div>
+      <button class="btn dark ms-save" data-action="save-mood">Save my mood</button>
       <div class="ms-char">${charFor(state.user.id, key)}</div>
-      <button class="btn white ms-save" data-action="save-mood">Save my mood</button>
     </div>`;
 }
 
@@ -787,49 +787,75 @@ const inkHeart = (x, y, size, rot, color) => {
   const t = (dx, dy) => `translate(${x + dx} ${y + dy}) rotate(${rot}) scale(${size / 24}) translate(-12 -12)`;
   return `<path d="${HEART_D}" fill="${color}" transform="${t(4, 3)}"/><path d="${HEART_D}" fill="none" stroke="#1E1E1E" stroke-width="${48 / size}" stroke-linejoin="round" transform="${t(0, 0)}"/>`;
 };
-function cupArt(ideas) {
-  const inside = 'M34 30 C38 120 42 196 56 240 C64 266 86 278 150 278 C214 278 236 266 244 240 C258 196 262 120 266 30 Z';
-  const size = ideas.length > 24 ? 34 : ideas.length > 12 ? 42 : 52;
-  let hearts = '', i = 0;
-  for (let row = 0; i < ideas.length && row < 12; row++) {
-    const y = 278 - size * .55 - row * size * .74;
-    for (let x = 56 + (row % 2) * size * .45; x < 250 - size * .2 && i < ideas.length; x += size * .92, i++) {
-      const it = ideas[i];
-      hearts += inkHeart(x + seeded(it.id + 'x', 9) - 4, y + seeded(it.id + 'y', 7) - 3, size * (.92 + seeded(it.id, 3) * .06), seeded(it.id + 'r', 50) - 25, heartColor(it.id));
+// Each idea becomes a little shape in the jar: circle, star, triangle, blob…
+function ideaShape(kind, x, y, s, rot, color) {
+  const r = s / 2;
+  const star = (n, inner) => Array.from({ length: n * 2 }, (_, i) => {
+    const a = (Math.PI * i) / n - Math.PI / 2, rr = i % 2 ? r * inner : r;
+    return `${(Math.cos(a) * rr).toFixed(1)} ${(Math.sin(a) * rr).toFixed(1)}`;
+  }).join(' L');
+  const d = [
+    `M${-r} 0 a${r} ${r} 0 1 0 ${s} 0 a${r} ${r} 0 1 0 ${-s} 0Z`,                                        // circle
+    `M${-r * .8} ${-r * .8} H${r * .8} Q${r} ${-r} ${r} ${-r * .8} V${r * .8} Q${r} ${r} ${r * .8} ${r} H${-r * .8} Q${-r} ${r} ${-r} ${r * .8} V${-r * .8} Q${-r} ${-r} ${-r * .8} ${-r}Z`, // soft square
+    `M0 ${-r} Q${r * .2} ${-r * .9} ${r} ${r * .7} Q${r} ${r * .9} ${r * .8} ${r * .9} H${-r * .8} Q${-r} ${r * .9} ${-r} ${r * .7} Q${-r * .2} ${-r * .9} 0 ${-r}Z`, // triangle
+    `M${star(5, .5)}Z`,                                                                                     // star
+    `M${-r} ${r * .4} A${r} ${r} 0 0 1 ${r} ${r * .4}Z`,                                                     // half circle
+    `M${-r} ${-r * .45} H${r * .55} A${r * .45} ${r * .45} 0 0 1 ${r * .55} ${r * .45} H${-r * .55} A${r * .45} ${r * .45} 0 0 1 ${-r} ${-r * .45}Z`, // pill
+    `M${star(8, .78)}Z`,                                                                                    // scalloped flower
+    `M0 ${-r} L${r} 0 L0 ${r} L${-r} 0Z`,                                                                    // diamond
+  ][kind % 8];
+  return `<path d="${d}" fill="${color}" transform="translate(${x} ${y}) rotate(${rot})"/>`;
+}
+const SHAPE_COLORS = ['#F98DCB', '#8E9C4C', '#F2CF63', '#C3B0EE', '#F4B98E', '#FF6FA8', '#1E1E1E', '#FFFFFF'];
+const shapeOf = (id) => ({ kind: seeded(id, 8), color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
+function jarArt(ideas) {
+  const body = 'M-20 600 V196 C-20 132 40 112 110 112 H280 C350 112 410 132 410 196 V600 Z';
+  const size = ideas.length > 40 ? 38 : ideas.length > 20 ? 46 : 56;
+  let shapes = '', i = 0;
+  for (let row = 0; i < ideas.length && row < 14; row++) {
+    const y = 600 - size * .55 - row * size * .82;
+    for (let x = size * .5 + (row % 2) * size * .48; x < 390 && i < ideas.length; x += size * .98, i++) {
+      const it = ideas[i], sh = shapeOf(it.id);
+      shapes += ideaShape(sh.kind, x + seeded(it.id + 'x', 10) - 5, y + seeded(it.id + 'y', 8) - 4, size * (.86 + seeded(it.id + 's', 4) * .06), seeded(it.id + 'r', 70) - 35, sh.color);
     }
   }
-  return `<svg class="cup-art" viewBox="0 0 300 300" aria-hidden="true">
-    <defs>${ROUGH}<clipPath id="cup-in"><path d="${inside}"/></clipPath></defs>
-    <g clip-path="url(#cup-in)" filter="url(#rough)">${hearts}</g>
-    <path d="M30 26 C34 120 38 198 52 244 C60 272 84 284 150 284 C216 284 240 272 248 244 C262 198 266 120 270 26" fill="none" stroke="#1E1E1E" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" filter="url(#rough)"/>
+  return `<svg class="jar-art" viewBox="0 26 390 574" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><clipPath id="jar-in"><path d="${body}"/></clipPath></defs>
+    <rect x="96" y="82" width="198" height="40" rx="10" fill="#C8D6E2"/>
+    <rect x="80" y="36" width="230" height="58" rx="22" fill="#8FA8BE"/>
+    <path d="${body}" fill="#DCE6EE"/>
+    <g clip-path="url(#jar-in)">${shapes}</g>
   </svg>`;
 }
 function jarView() {
   const ideas = state.ideas.filter((i) => !i.done_at);
   const pick = state.ideas.find((i) => i.id === state.jarPick);
+  const sh = pick ? shapeOf(pick.id) : null;
   return `
     ${topbar()}
     ${headline('Date jar.')}
-    <p class="sub">${ideas.length ? `${ideas.length} idea${ideas.length === 1 ? '' : 's'} in the cup` : 'Add your first idea below'}</p>
-    <section class="cup-stage">
-      ${pick ? `
-        <div class="pick-heart">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><defs>${ROUGH.replace('scale="4"', 'scale=".35"').replace('0.02', '0.25')}</defs>
-            <g filter="url(#rough)"><path d="${HEART_D}" fill="${heartColor(pick.id)}" transform="translate(.5 .4)"/><path d="${HEART_D}" fill="none" stroke="#1E1E1E" stroke-width=".55" stroke-linejoin="round"/></g></svg>
-          <p>${esc(pick.title)}</p>
-        </div>` : ''}
-      ${cupArt(ideas.filter((i) => i.id !== state.jarPick))}
+    <section class="jar-page">
+      ${jarArt(ideas.filter((i) => i.id !== state.jarPick))}
+      <div class="jar-over">
+        ${pick ? `
+          <div class="pick-card">
+            <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(sh.kind, 0, 0, 52, 0, sh.color === '#FFFFFF' ? '#F2CF63' : sh.color)}</svg>
+            <p>${esc(pick.title)}</p>
+          </div>
+          <div class="jar-btns">
+            <button class="btn dark" data-action="jar-done" data-id="${pick.id}">We did it</button>
+            <button class="btn white" data-action="jar-pick">Another</button>
+          </div>` : `
+          <p class="jar-n"><b>${ideas.length}</b>${ideas.length === 1 ? 'idea' : 'ideas'} inside</p>
+          <div class="jar-btns">
+            <button class="btn dark" data-action="jar-pick" ${ideas.length ? '' : 'disabled'}>Pick one for us</button>
+          </div>`}
+        <form class="jar-add" data-form="idea">
+          <input name="title" data-keep="idea" placeholder="+ Add an idea" maxlength="120" autocomplete="off" required>
+          <button class="btn dark small">Add</button>
+        </form>
+      </div>
     </section>
-    <div class="cup-actions">
-      ${pick ? `
-        <button class="btn dark" data-action="jar-done" data-id="${pick.id}">We did it</button>
-        <button class="btn ghost" data-action="jar-pick">Another</button>` : `
-        <button class="btn dark" data-action="jar-pick" ${ideas.length ? '' : 'disabled'}>Pick one for us</button>`}
-    </div>
-    <form class="inline-form" data-form="idea">
-      <input name="title" data-keep="idea" placeholder="Add a date idea" maxlength="120" autocomplete="off" required>
-      <button class="btn">Add</button>
-    </form>
     ${ideas.length ? `<details class="idea-list">
       <summary>See all ${ideas.length} ideas</summary>
       ${ideas.map((i) => `

@@ -133,9 +133,9 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outli
 .mood-sheet .hl { margin: 26px auto 20px; max-width: 9em; }
 .mood-sheet .chips { justify-content: center; }
 .ms-char { pointer-events: none; position: absolute; left: 50%; width: 170vw; max-width: 760px; transform: translateX(-50%); }
-.ms-arch .ms-char { bottom: -30vw; }
-.ms-cloud .ms-char { bottom: -8vw; }
-.ms-save { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 28px); }
+.ms-arch .ms-char { bottom: -40vw; }
+.ms-cloud .ms-char { bottom: -16vw; }
+.ms-save { position: relative; z-index: 2; margin-top: 20px; }
 
 /* loved: the character is the page, edge to edge */
 .seg { display: inline-flex; gap: 2px; padding: 4px; background: var(--box); border-radius: 999px; margin: 16px 0 0; }
@@ -432,3 +432,18 @@ body.typing .view { padding-bottom: 50vh; }
 .pick-heart svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 14px 20px rgba(0,0,0,.12)); }
 .pick-heart p { position: absolute; left: 22%; right: 22%; top: 24%; height: 42%; display: grid; place-items: center; text-align: center; font-size: 22px; line-height: 1.05; font-weight: 900; letter-spacing: -.02em; }
 @keyframes heartup { from { opacity: 0; transform: translate(-50%, 140px) rotate(10deg) scale(.3); } }
+
+/* date jar: a big flat jar running off the page, full of little shapes */
+.jar-page { position: relative; margin: -6px -20px 0; min-height: 570px; }
+.jar-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.jar-over { position: relative; z-index: 1; display: grid; justify-items: center; gap: 12px; padding: 140px 24px 0; text-align: center; }
+.jar-n { font-size: 15px; font-weight: 600; color: rgba(30,30,30,.6); }
+.jar-n b { display: block; font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -.04em; color: var(--ink); }
+.jar-btns { display: flex; gap: 8px; }
+.jar-add { display: flex; gap: 6px; width: min(300px, 100%); padding: 5px; background: #fff; border-radius: 999px; }
+.jar-add input { flex: 1; min-height: 40px; padding: 0 14px; border: 0; background: none; font-size: 15px; }
+.jar-add input:focus { outline: none; }
+.pick-card { display: grid; justify-items: center; gap: 6px; width: 100%; max-width: 300px; padding: 18px 20px 20px; background: #fff; border-radius: 26px; box-shadow: 0 18px 30px -18px rgba(0,0,0,.3); animation: popup .7s cubic-bezier(.2,.9,.3,1.25); }
+@keyframes popup { from { opacity: 0; transform: translateY(90px) scale(.5) rotate(6deg); } }
+.pick-card svg { width: 54px; height: 54px; margin-top: -46px; filter: drop-shadow(0 6px 8px rgba(0,0,0,.12)); }
+.pick-card p { font-size: 26px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
