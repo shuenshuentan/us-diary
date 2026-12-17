@@ -489,16 +489,6 @@ body.typing .view { padding-bottom: 50vh; }
 .tv-feet { display: flex; justify-content: space-between; padding: 0 40px; }
 .tv-feet span { width: 26px; height: 12px; background: #1E1E1E; border-radius: 0 0 8px 8px; }
 
-/* ── Sticker borders: a black outline and a hard shadow ── */
-.panel, .num, .go, .cd, .set, .been {
-  border: 2px solid var(--ink); box-shadow: 2px 3px 0 var(--ink);
-}
-.tiles { border-top: 2px solid var(--ink); background: var(--ink); gap: 2px; }
-.gos, .nums, .cd-grid { gap: 14px; }
-.been { margin-bottom: 14px; }
-.card.lifted { box-shadow: 0 20px 50px -20px rgba(0,0,0,.3); }
-.btn.dark:active, .go:active, .num:active { transform: translate(1px, 2px); box-shadow: 1px 1px 0 var(--ink); }
-
 /* watch list: a roll of tickets */
 .roll { width: min(320px, 100%); margin: 22px auto 0; }
 .spool { position: relative; z-index: 1; height: 38px; background: #E3BE4F; border: 2px solid #B8922B; border-radius: 19px; box-shadow: 2px 3px 0 #B8922B; }
