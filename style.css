@@ -513,3 +513,16 @@ body.typing .view { padding-bottom: 50vh; }
 /* Jump to: one block like Claudia's box — rounded on the outside, tiles meeting with thin gaps inside */
 .gos { gap: 3px; border-radius: var(--r); overflow: hidden; }
 .gos .go { border-radius: 0; }
+
+/* Press feedback on Home: each box squishes in when pressed and springs back; icons and characters wiggle */
+.tiles button, .go, .num, .panel-top, .nav-b, .menu, .btn {
+  transition: transform .35s cubic-bezier(.3,1.7,.5,1), background-color .2s;
+}
+.tiles button:active, .go:active, .num:active, .nav-b:active, .menu:active { transform: scale(.94); transition-duration: .08s; }
+.go-love:active { transform: scale(.97); }
+.tiles button .ic, .go-ic, .t-char, .go-char, .doodle-heart { transition: transform .4s cubic-bezier(.3,1.8,.5,1); }
+.tiles button:active .ic { transform: scale(1.25) rotate(-12deg); }
+.go:active .go-ic { transform: scale(1.15) rotate(-10deg); }
+.t-mood:active .t-char { transform: translate(-50%, -10px) scale(1.06); }
+.go-love:active .go-char { transform: translateY(-50%) rotate(90deg) translateY(-12px); }
+.nav-b:active .ic { transform: scale(1.15); }

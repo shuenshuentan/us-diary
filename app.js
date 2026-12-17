@@ -222,6 +222,8 @@ async function boot() {
     if (document.visibilityState === 'visible' && state.user) { scheduleReload(); navigator.clearAppBadge?.(); }
   });
   window.addEventListener('scroll', () => { if (state.reactFor) { state.reactFor = null; render(); } }, { passive: true });
+  // iPhone only shows :active (press) styles when the page listens for touches.
+  document.addEventListener('touchstart', () => {}, { passive: true });
   // Keep the writing page sized to the part of the screen above the keyboard.
   const vv = window.visualViewport;
   if (vv) {
