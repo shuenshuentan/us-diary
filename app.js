@@ -69,6 +69,8 @@ const state = {
   watch: [],
   watchPick: null,
   watchKind: 'movie',
+  cdTop: 0,
+  printed: null,
   jarPick: null,
   message: '',
   busy: false,
@@ -954,6 +956,65 @@ function jarView() {
     </section>`;
 }
 
+// Countdowns: a classic red tear-off calendar pad; tap it to tear to the next one ─
+function tearStack(cds) {
+  const top = ((state.cdTop % cds.length) + cds.length) % cds.length;
+  const c = cds[top], n = cdDays(c);
+  const backs = Math.min(cds.length - 1, 3);
+  return `
+    <div class="tear" data-action="cd-flip" role="button" aria-label="Show the next countdown">
+      ${Array.from({ length: backs }, (_, k) => `<div class="tear-back" style="--k:${k + 1}"></div>`).reverse().join('')}
+      <div class="tear-page">
+        <div class="tear-head"><i></i><i></i><span>${esc(c.title)}</span></div>
+        <div class="tear-body">
+          <b>${n === 0 ? 'Today' : n}</b>
+          <span>${n === 0 ? 'it’s the day!' : n === 1 ? 'day to go' : 'days to go'}</span>
+          <small>${cdDate(c).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</small>
+        </div>
+        <button class="x tear-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
+      </div>
+    </div>
+    ${cds.length > 1 ? `<p class="tear-dots">${cds.map((_, i) => `<i class="${i === top ? 'on' : ''}"></i>`).join('')}<span>Tap to tear to the next one</span></p>` : ''}`;
+}
+
+// Been on: a polaroid camera prints each date; the newest hangs out of the slot ─
+const POLA = [['#FCD6EC', '#F98DCB', '#9C3A72'], ['#E6EBCF', '#B9C77A', '#4F5A22'], ['#DCE6EE', '#8FA8BE', '#3E5870'],
+  ['#F8E1CF', '#F4B98E', '#8C4A22'], ['#E9E2F4', '#C3B0EE', '#5B4596'], ['#FBEFC4', '#F2CF63', '#8A6A12']];
+function polaroid(i, extra = '') {
+  const [pl, mid, deep] = POLA[seeded(i.id + 'p', POLA.length)];
+  const d = new Date(i.done_at);
+  return `
+    <div class="pola ${extra}" style="--pl:${pl};--mid:${mid};--deep:${deep};--rot:${seeded(i.id + 'rot', 9) - 4}deg">
+      <div class="pola-photo"><svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(seeded(i.id, 8), 0, 0, 40, seeded(i.id + 'r', 50) - 25, pl)}</svg></div>
+      <b>${esc(i.title)}</b>
+      <small>${d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</small>
+      <button class="x pola-x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete ${esc(i.title)}">${icon('close')}</button>
+    </div>`;
+}
+function polaroidCamera(been) {
+  const [first, ...rest] = been;
+  const printed = first && state.printed === first.id;
+  if (printed) state.printed = null;   // the print-out slides once
+  const months = groupBy(rest.map((i) => ({ ...i, month: new Date(i.done_at).toLocaleDateString([], { month: 'long', year: 'numeric' }) })), 'month');
+  return `
+    <div class="cam-wrap">
+      <svg class="cam" viewBox="0 0 280 170" aria-hidden="true">
+        <rect x="0" y="20" width="280" height="150" rx="34" fill="#FFFDF8"/>
+        <rect x="0" y="20" width="280" height="54" rx="26" fill="#ECE5D9"/><rect x="0" y="50" width="280" height="24" fill="#ECE5D9"/>
+        <rect x="186" y="4" width="64" height="30" rx="12" fill="#ECE5D9"/>
+        <rect x="132" y="20" width="9" height="150" fill="#F98DCB"/><rect x="141" y="20" width="9" height="150" fill="#F2CF63"/><rect x="150" y="20" width="9" height="150" fill="#B9C77A"/><rect x="159" y="20" width="9" height="150" fill="#8FA8BE"/>
+        <circle cx="96" cy="104" r="46" fill="#8FA8BE"/><circle cx="96" cy="104" r="32" fill="#3E5870"/><circle cx="96" cy="104" r="17" fill="#5F7C96"/><circle cx="86" cy="94" r="6" fill="#DCE6EE"/>
+        <rect x="200" y="44" width="38" height="22" rx="8" fill="#3E5870" opacity=".85"/>
+        <circle cx="226" cy="112" r="12" fill="#F98DCB"/>
+        <rect x="40" y="158" width="200" height="8" rx="4" fill="#C8BDA9"/>
+      </svg>
+      ${first ? `<div class="cam-out">${polaroid(first, printed ? 'printing' : '')}</div>` : '<p class="empty cam-empty">Add a date and the camera prints it.</p>'}
+    </div>
+    ${Object.entries(months).map(([m, rows]) => `
+      <div class="been-month">${tag(m)}</div>
+      <div class="pola-grid">${rows.map((i) => polaroid(i)).join('')}</div>`).join('')}`;
+}
+
 // Dates: what's coming, the jar, and every date you've been on ─
 function plansView() {
   const cds = upcomingCountdowns();
@@ -969,7 +1030,7 @@ function plansView() {
     ${state.seg === 'coming' ? `
     <section class="part">
     ${sec('Countdowns', cds.length ? String(cds.length) : '')}
-    <div class="cd-grid">${cds.map((c, i) => countdownCard(c, i)).join('') || '<p class="empty">Nothing planned yet.</p>'}</div>
+    ${cds.length ? tearStack(cds) : '<p class="empty">Nothing planned yet.</p>'}
     <form class="inline-form" data-form="countdown">
       <input name="title" data-keep="cd-title" placeholder="Tokyo, anniversary, her birthday…" maxlength="60" autocomplete="off" required>
       <input name="date" type="date" data-keep="cd-date" min="${dateKey()}" required aria-label="Date">
@@ -989,14 +1050,7 @@ function plansView() {
       <input name="date" type="date" data-keep="log-date" max="${dateKey()}" value="${dateKey()}" required aria-label="Date">
       <button class="btn">Add</button>
     </form>
-    ${been.length ? Object.entries(byMonth).map(([m, rows]) => `
-      <div class="been-month">${tag(m)}</div>
-      ${rows.map((i) => `
-        <div class="been">
-          <span class="been-day"><b>${new Date(i.done_at).getDate()}</b>${new Date(i.done_at).toLocaleDateString([], { weekday: 'short' })}</span>
-          <span class="been-t">${esc(i.title)}</span>
-          <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
-        </div>`).join('')}`).join('') : '<p class="empty">Your first one goes here.</p>'}
+    ${polaroidCamera(been)}
     </section>` : ''}
     ${state.seg === 'watch' ? watchSection() : ''}
 `;
@@ -1251,6 +1305,15 @@ app.addEventListener('click', async (ev) => {
         if (error) throw error;
         break;
       }
+      case 'cd-flip': {
+        // Tear the top page off, then show the next countdown.
+        const page = el.querySelector('.tear-page');
+        if (ev.target.closest('.tear-x')) break;
+        page?.classList.add('tearing');
+        await new Promise((ok) => setTimeout(ok, 360));
+        state.cdTop++; render();
+        break;
+      }
       case 'watch-kind': state.watchKind = el.dataset.kind; render(); break;
       case 'watch-step': {
         // Nudge the season or episode a show is up to.
@@ -1453,7 +1516,7 @@ app.addEventListener('submit', async (ev) => {
         const [y, m, d] = data.date.split('-').map(Number);
         const { data: row, error } = await sb.from('date_ideas').insert({ title: data.title.trim(), done_at: new Date(y, m - 1, d, 20).toISOString() }).select().single();
         if (error) throw error;
-        form.reset(); state.ideas.unshift(row); render();
+        form.reset(); state.ideas.unshift(row); state.printed = row.id; render();
         notify('been', row.id);
         break;
       }
