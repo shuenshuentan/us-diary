@@ -675,6 +675,6 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 .tiles button.sent .ic { fill: #FF5FA2; stroke: #FF5FA2; animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
 /* Question of the day: a little more room between the question and the answers */
-.view-question .answers { margin-top: 26px; }
+.view-question .answers { margin-top: 64px; }
 /* Date jar: the picked card always starts at the same spot and grows downward */
 .jar-top .pick-card { align-self: start; margin-top: 30px; min-height: 140px; }
