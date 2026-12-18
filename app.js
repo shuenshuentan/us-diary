@@ -812,7 +812,7 @@ function watchSection() {
           <div class="pick-card">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${kernel(pick.id, 0, 0, 56, 0)}</svg>
             <p>${esc(pick.title)}</p>
-            <small class="soft">${pick.kind === 'show' ? 'Show' : 'Movie'} · added by ${addedBy(pick.added_by)}</small>
+            <small class="soft">${pick.kind === 'show' ? 'TV show' : 'Film'}</small>
             ${pick.kind === 'show' ? `
             <div class="ep">
               <span class="ep-l">Up to</span>
@@ -840,7 +840,6 @@ function watchSection() {
           ${todo.map((w) => `
             <div class="idea">
               <span>${esc(w.title)}${w.kind === 'show' ? ` <small class="soft">S${w.season || 1} E${w.episode || 1}</small>` : ''}</span>
-              <span class="soft">${label(w.added_by)}</span>
               <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
             </div>`).join('')}
         </details>` : ''}
@@ -858,7 +857,7 @@ function watchRow(w) {
       <button class="check" data-action="watch-toggle" data-id="${w.id}" aria-label="Watched">${icon('check')}</button>
       <div class="watch-main">
         <span class="watch-t">${esc(w.title)}</span>
-        <span class="watch-m">${w.kind === 'show' ? 'Show' : 'Movie'} · ${label(w.added_by)}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
+        <span class="watch-m">${w.kind === 'show' ? 'TV show' : 'Film'}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
       </div>
       <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
     </div>`;
