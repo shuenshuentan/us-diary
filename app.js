@@ -869,15 +869,11 @@ function watchSection() {
           `<button class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div>
         ${todo.length ? `<details class="idea-list jar-list">
           <summary>See all ${todo.length} in the bucket</summary>
-          ${todo.map((w) => `
-            <div class="idea">
-              <span>${esc(w.title)}${w.kind === 'show' ? ` <small class="soft">S${w.season || 1} E${w.episode || 1}</small>` : ''}</span>
-              <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
-            </div>`).join('')}
+          <div class="watch-list">${todo.map(watchRow).join('')}</div>
         </details>` : ''}
         ${done.length ? `<details class="idea-list jar-list">
-          <summary>Watched together · ${done.length}</summary>
-          ${done.map(watchRow).join('')}
+          <summary>Watched · ${done.length}</summary>
+          <div class="watch-list">${done.map(watchRow).join('')}</div>
         </details>` : ''}
       </div>
       ${popcornArt(inBucket)}
@@ -889,7 +885,7 @@ function watchRow(w) {
       <button class="check" data-action="watch-toggle" data-id="${w.id}" aria-label="Watched">${icon('check')}</button>
       <div class="watch-main">
         <span class="watch-t">${esc(w.title)}</span>
-        <span class="watch-m">${w.kind === 'show' ? 'TV show' : 'Film'}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
+        <span class="watch-m">${w.kind === 'show' ? `TV show${w.watched_at ? '' : ` · up to S${w.season || 1} E${w.episode || 1}`}` : 'Film'}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
       </div>
       <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
     </div>`;
