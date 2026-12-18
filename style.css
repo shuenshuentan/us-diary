@@ -603,3 +603,6 @@ body.typing .view { padding-bottom: 50vh; }
 .thing.add input { flex: 1; min-width: 0; min-height: 40px; padding: 0 14px; background: none; border-radius: 999px; }
 .thing.add input:focus { outline: none; }
 .thing.add .btn { min-height: 40px; padding: 0 20px; font-size: 15px; }
+/* While writing (or setting a mood), hide the page underneath so nothing shows through the
+   see-through iPhone keyboard. It comes back exactly where it was when the sheet closes. */
+body.locked main.view { visibility: hidden; }
