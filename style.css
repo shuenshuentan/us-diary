@@ -382,7 +382,8 @@ body.typing .view { padding-bottom: 50vh; }
 .t-char { position: absolute; right: -22px; bottom: -40px; width: 120px; }
 /* besito */
 .kiss { position: fixed; z-index: 50; width: 44px; height: 44px; pointer-events: none; transform: translate(-50%, -50%); }
-.kiss svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 6px 10px rgba(255,95,162,.35)); }
+.kiss { z-index: 60; }
+.kiss svg { width: 100%; height: 100%; display: block; }
 .panel-char.kissed { animation: kissed .6s cubic-bezier(.3,1.6,.5,1); transform-origin: 50% 100%; }
 @keyframes kissed { 0% { transform: scale(1, 1); } 30% { transform: scale(1.08, .9); } 60% { transform: scale(.96, 1.06); } 100% { transform: scale(1, 1); } }
 
@@ -617,9 +618,9 @@ body.typing .view { padding-bottom: 50vh; }
 body.locked main.view { visibility: hidden; }
 
 /* Been on: the camera prints one long polaroid listing every date, newest at the top */
-.long-print { width: min(250px, 70vw); padding: 12px 12px 34px; background: #FFFBF5; border-radius: 6px; }
+.long-print { width: min(250px, 70vw); padding: 12px 12px 34px; background: #EDE2D0; border-radius: 6px; }
 .long-print.printing { animation: print 18s cubic-bezier(.4,.1,.5,1) both; }
-.lp-row { position: relative; display: grid; grid-template-columns: 42px 1fr; gap: 10px; align-items: center; padding: 7px 22px 7px 0; border-bottom: 1px dashed #EADFD0; }
+.lp-row { position: relative; display: grid; grid-template-columns: 42px 1fr; gap: 10px; align-items: center; padding: 7px 22px 7px 0; border-bottom: 1px dashed #D6C7B0; }
 .lp-row:last-of-type { border-bottom: 0; }
 .lp-photo { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 6px; }
 .lp-photo svg { width: 70%; height: auto; }
@@ -669,3 +670,11 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 /* The watch list's bucket is pinned to the screen; slide-in would briefly move it, so that page only fades in */
 .view-pop.enter { animation: fadein .35s ease-out; }
 @keyframes fadein { from { opacity: 0; } }
+
+/* Send a besito: the heart fills pink with a little pop */
+.tiles button.sent .ic { fill: #FF5FA2; stroke: #FF5FA2; animation: pop .5s cubic-bezier(.3,1.8,.5,1); }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+/* Question of the day: a little more room between the question and the answers */
+.view-question .answers { margin-top: 26px; }
+/* Date jar: the picked card always starts at the same spot and grows downward */
+.jar-top .pick-card { align-self: start; margin-top: 30px; min-height: 140px; }
