@@ -129,7 +129,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outli
 .sealed-lock .ic { width: 18px; height: 18px; }
 
 /* mood check-in: you fill the bottom of the screen */
-.mood-sheet { position: fixed; inset: 0; z-index: 30; background: var(--bg); padding: calc(env(safe-area-inset-top) + 6px) 20px 0; overflow: hidden; text-align: center; }
+.mood-sheet { position: fixed; inset: 0; z-index: 30; background: var(--bg); padding: calc(env(safe-area-inset-top) + 18px) 20px 0; overflow: hidden; text-align: center; }
 .mood-sheet.enter { animation: rise .35s cubic-bezier(.2,.8,.2,1); }
 .mood-sheet .hl { margin: 26px auto 20px; max-width: 9em; }
 .mood-sheet .chips { justify-content: center; }
