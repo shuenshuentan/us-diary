@@ -26,7 +26,3 @@ export const REACTIONS = ['❤️', '👍', '👎', '😂', '‼️', '❓'];
 
 // The day you got together (YYYY-MM-DD), for the "days together" count. null hides it.
 export const TOGETHER_SINCE = null;
-
-
-// A private link that iPhone Calendar can subscribe to (filled in during setup).
-// It lists your countdowns and reminders, and updates by itself.
