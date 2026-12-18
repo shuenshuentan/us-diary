@@ -90,7 +90,7 @@ create table if not exists public.countdowns (
 
 create table if not exists public.date_ideas (     -- the date jar
   id uuid primary key default gen_random_uuid(),
-  title text not null check (char_length(title) between 1 and 120),
+  title text not null check (char_length(title) between 1 and 400),
   added_by uuid not null default auth.uid() references auth.users on delete cascade,
   done_at timestamptz,
   created_at timestamptz not null default now()

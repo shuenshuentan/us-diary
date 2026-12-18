@@ -966,7 +966,7 @@ function jarView() {
             <button class="btn dark" data-action="jar-pick" ${ideas.length ? '' : 'disabled'}>Pick one for us</button>
           </div>`}
         <form class="jar-add" data-form="idea">
-          <input name="title" data-keep="idea" placeholder="+ Add an idea" maxlength="120" autocomplete="off" required>
+          <input name="title" data-keep="idea" placeholder="+ Add an idea" maxlength="400" autocomplete="off" required>
           <button class="btn dark small">Add</button>
         </form>
     ${ideas.length ? `<details class="idea-list jar-list">
@@ -1073,7 +1073,7 @@ function plansView() {
     ${state.seg === 'been' ? `
     <section class="part dock-page">
     <form class="jar-add dated-add" data-form="log-date">
-      <input name="title" data-keep="log-title" placeholder="+ Where did you go?" maxlength="120" autocomplete="off" required>
+      <input name="title" data-keep="log-title" placeholder="+ Where did you go?" maxlength="400" autocomplete="off" required>
       ${dateChip('log-date', `max="${dateKey()}"`, dateKey())}
       <button class="btn dark small">Add</button>
     </form>
