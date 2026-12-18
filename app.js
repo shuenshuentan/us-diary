@@ -72,6 +72,9 @@ const state = {
   watchPick: null,
   watchKind: 'movie',
   cdTop: 0,
+  openLists: {},
+  editIdea: null,
+  camOpen: false,
   printed: null,
   jarPick: null,
   message: '',
@@ -334,6 +337,11 @@ const syncDateChip = (el) => {
   chip.classList.toggle('set', !!el.value);
   chip.querySelector('span').textContent = chipText(el.value);
 };
+// Remember which lists are open, so editing one doesn't snap it shut.
+document.addEventListener('toggle', (ev) => {
+  const d = ev.target;
+  if (d?.dataset?.open) state.openLists[d.dataset.open] = d.open;
+}, true);
 document.addEventListener('change', (ev) => {
   const el = ev.target;
   if (el.closest?.('.date-chip')) return syncDateChip(el);
@@ -956,10 +964,11 @@ function jarView() {
     <section class="jar-page">
       ${jarArt(ideas.filter((i) => i.id !== state.jarPick))}
       <div class="jar-over">
+        <div class="jar-top">
         ${pick ? `
           <div class="pick-card">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(sh.kind, 0, 0, 52, 0, sh.color === '#FFFFFF' ? '#F2CF63' : sh.color)}</svg>
-            <p>${esc(pick.title)}</p>
+            <p class="${pick.title.length > 90 ? 'long' : pick.title.length > 40 ? 'mid' : ''}">${esc(pick.title)}</p>
           </div>
           <div class="jar-btns">
             <button class="btn dark" data-action="jar-done" data-id="${pick.id}">We did it</button>
@@ -969,15 +978,22 @@ function jarView() {
           <div class="jar-btns">
             <button class="btn dark" data-action="jar-pick" ${ideas.length ? '' : 'disabled'}>Pick one for us</button>
           </div>`}
+        </div>
         <form class="jar-add" data-form="idea">
           <input name="title" data-keep="idea" placeholder="+ Add an idea" maxlength="400" autocomplete="off" required>
           <button class="btn dark small">Add</button>
         </form>
-    ${ideas.length ? `<details class="idea-list jar-list">
+    ${ideas.length ? `<details class="idea-list jar-list" data-open="jar" ${state.openLists.jar ? 'open' : ''}>
       <summary>See all ${ideas.length} ideas</summary>
-      ${ideas.map((i) => `
+      <p class="list-hint">Tap an idea to change it</p>
+      ${ideas.map((i) => state.editIdea === i.id ? `
+        <form class="idea idea-edit" data-form="idea-edit" data-id="${i.id}">
+          <input name="title" value="${esc(i.title)}" maxlength="400" autocomplete="off" required>
+          <button class="btn dark small">Save</button>
+          <button type="button" class="x" data-action="edit-cancel" aria-label="Cancel">${icon('close')}</button>
+        </form>` : `
         <div class="idea">
-          <span>${esc(i.title)}</span>
+          <button class="idea-t" data-action="edit-idea" data-id="${i.id}">${esc(i.title)}</button>
           <span class="soft">${label(i.added_by)}</span>
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
         </div>`).join('')}
@@ -1024,13 +1040,13 @@ function polaroid(i, extra = '') {
 }
 function polaroidCamera(been) {
   const [first] = been;
-  const printed = first && state.printed === first.id;
-  if (printed) state.printed = null;   // the print slides out once
+  const printing = state.camPrint;
+  state.camPrint = false;   // the print slides out once
   const months = groupBy(been.map((i) => ({ ...i, month: new Date(i.done_at).toLocaleDateString([], { month: 'long', year: 'numeric' }) })), 'month');
   const stripe = ['#F98DCB', '#F2CF63', '#F4B98E', '#8FA8BE'];
   return `
     <div class="cam-wrap">
-      <svg class="cam" viewBox="0 0 320 250" aria-hidden="true">
+      <svg class="cam ${first && !state.camOpen ? 'cam-tempt' : ''}" viewBox="0 0 320 250" ${first ? 'data-action="cam-click" role="button" aria-label="Print our dates"' : 'aria-hidden="true"'}>
         <rect x="206" y="2" width="84" height="44" rx="14" fill="#FFF3E2"/>
         <rect x="222" y="12" width="52" height="24" rx="8" fill="#56627A"/>
         <rect x="6" y="24" width="308" height="150" rx="28" fill="#FFF3E2"/>
@@ -1042,8 +1058,9 @@ function polaroidCamera(been) {
         <circle cx="262" cy="118" r="11" fill="none" stroke="#56627A" stroke-width="4"/><circle cx="262" cy="118" r="3.5" fill="#56627A"/>
         <rect x="22" y="208" width="276" height="16" rx="8" fill="#56627A"/>
       </svg>
-      ${first ? `<div class="cam-out">
-        <div class="long-print ${printed ? 'printing' : ''}">
+      ${first && !state.camOpen ? '<p class="cam-hint">Tap the camera ✨</p>' : ''}
+      ${first && state.camOpen ? `<div class="cam-out">
+        <div class="long-print ${printing ? 'printing' : ''}">
           ${been.map((i) => {
             const [pl, mid, deep] = POLA[seeded(i.id + 'p', POLA.length)];
             const d = new Date(i.done_at);
@@ -1055,7 +1072,7 @@ function polaroidCamera(been) {
           }).join('')}
           <p class="lp-foot">${been.length} ${been.length === 1 ? 'date' : 'dates'} together ♡</p>
         </div>
-      </div>` : '<p class="cam-empty">Add a date and the camera prints it.</p>'}
+      </div>` : first ? '' : '<p class="cam-empty">Add a date and the camera prints it.</p>'}
     </div>`;
 }
 
@@ -1388,6 +1405,16 @@ app.addEventListener('click', async (ev) => {
         if (error) throw error;
         break;
       }
+      case 'edit-idea': state.editIdea = id; render(); app.querySelector('.idea-edit input')?.focus(); break;
+      case 'edit-cancel': state.editIdea = null; render(); break;
+      case 'cam-click': {
+        // Flash, then the long polaroid prints out.
+        const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f);
+        setTimeout(() => f.remove(), 700);
+        await new Promise((ok) => setTimeout(ok, 220));
+        state.camOpen = true; state.camPrint = true; render();
+        break;
+      }
       case 'delete-idea':
         state.ideas = state.ideas.filter((i) => i.id !== id); if (state.jarPick === id) state.jarPick = null; render();
         { const { error } = await sb.from('date_ideas').delete().eq('id', id); if (error) throw error; }
@@ -1537,6 +1564,14 @@ app.addEventListener('submit', async (ev) => {
         notify('countdown', row.id);
         break;
       }
+      case 'idea-edit': {
+        const title = data.title.trim(), it = state.ideas.find((x) => x.id === form.dataset.id);
+        if (!it || !title) break;
+        it.title = title; state.editIdea = null; render();
+        const { error } = await sb.from('date_ideas').update({ title }).eq('id', it.id);
+        if (error) throw error;
+        break;
+      }
       case 'idea': {
         const { data: row, error } = await sb.from('date_ideas').insert({ title: data.title.trim() }).select().single();
         if (error) throw error;
@@ -1555,7 +1590,7 @@ app.addEventListener('submit', async (ev) => {
         const [y, m, d] = data.date.split('-').map(Number);
         const { data: row, error } = await sb.from('date_ideas').insert({ title: data.title.trim(), done_at: new Date(y, m - 1, d, 20).toISOString() }).select().single();
         if (error) throw error;
-        form.reset(); state.ideas.unshift(row); state.printed = row.id; render();
+        form.reset(); state.ideas.unshift(row); state.camOpen = true; state.camPrint = true; render();
         notify('been', row.id);
         break;
       }

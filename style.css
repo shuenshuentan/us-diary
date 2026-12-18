@@ -445,7 +445,7 @@ body.typing .view { padding-bottom: 50vh; }
 .jar-page::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100dvh - env(safe-area-inset-top) - 151px); bottom: 0; background: #DCE6EE; }
 .jar-over { z-index: 1; }
 .jar-list[open], .been-list[open] { padding: 0 16px 6px; background: rgba(255,255,255,.9); border-radius: 22px; }
-.jar-over { position: relative; z-index: 1; display: grid; justify-items: center; gap: 12px; padding: 140px 24px 0; text-align: center; }
+.jar-over { position: relative; z-index: 1; display: grid; justify-items: center; gap: 12px; padding: 120px 24px 0; text-align: center; }
 .jar-n { font-size: 15px; font-weight: 600; color: rgba(30,30,30,.6); }
 .jar-n b { display: block; font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -.04em; color: var(--ink); }
 .jar-btns { display: flex; gap: 8px; }
@@ -624,3 +624,24 @@ body.locked main.view { visibility: hidden; }
 .lp-x svg { width: 13px; height: 13px; }
 .lp-foot { margin-top: 14px; text-align: center; font-size: 13px; font-weight: 700; color: #C2588F; }
 .cam-out { padding-bottom: 130px; }
+
+/* Date jar: the top area keeps one height, so the buttons and add box never jump around */
+.jar-top { display: grid; justify-items: center; align-content: center; gap: 12px; height: 262px; }
+.jar-over { padding-top: 120px; }
+.jar-top .pick-card { height: 176px; align-content: center; }
+.pick-card p { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.pick-card p.mid { font-size: 21px; }
+.pick-card p.long { font-size: 16px; line-height: 1.2; letter-spacing: -.01em; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.list-hint { margin: -4px 0 6px; text-align: center; font-size: 12px; color: var(--mid); }
+.idea-t { min-height: 0; padding: 0; text-align: left; font: inherit; color: inherit; }
+.idea-edit { display: flex; gap: 6px; align-items: center; }
+.idea-edit input { flex: 1; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: 12px; background: #F3EEE6; font-size: 15px; }
+.idea-edit .btn { min-height: 38px; padding: 0 14px; }
+
+/* Been on: the camera wiggles to be tapped; tapping flashes and prints */
+.cam[data-action] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cam-tempt { animation: tempt 2.8s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes tempt { 0%, 70%, 100% { transform: rotate(0); } 74% { transform: rotate(-3deg); } 78% { transform: rotate(3deg); } 82% { transform: rotate(-2deg); } 86% { transform: rotate(1.5deg); } 90% { transform: rotate(0); } }
+.cam-hint { margin-top: 14px; font-size: 14px; font-weight: 700; color: var(--mid); }
+.flash { position: fixed; inset: 0; z-index: 100; background: #fff; pointer-events: none; animation: flash .65s ease-out forwards; }
+@keyframes flash { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
