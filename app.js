@@ -545,7 +545,7 @@ function cover() {
 // Each mood gets its own tint and a little something floating by your head.
 const MOOD_TINT = {
   neutral: '#ECE5D9', happy: '#F6E3A0', excited: '#F4C9A6', horny: '#FBC6E0', tired: '#E2DCF2',
-  stressed: '#F3D3C3', sad: '#D6E2EC', grumpy: '#D9D3C8', space: '#DDE3CC',
+  stressed: '#F3D3C3', sad: '#D6E2EC', grumpy: '#D9D3C8', space: '#DDE3CC', disconnected: '#DCE2E8',
 };
 function moodProp(key) {
   const K = '#1E1E1E';
@@ -560,6 +560,7 @@ function moodProp(key) {
     stressed: drop(14, 22, 11, '#7FB2E5') + `<path d="M34 10 l6 6 -6 6 6 6" stroke="${K}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
     sad: drop(20, 14, 9, '#7FB2E5') + drop(42, 28, 7, '#7FB2E5'),
     grumpy: `<path d="M8 30c-6 0-6-10 1-10 0-8 12-10 15-3 4-6 15-3 13 5 6 0 6 8 0 8z" fill="#6E6A63"/><path d="M28 32l-4 7h5l-3 7" stroke="#F2CF63" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+    disconnected: `<path d="M10 22a28 28 0 0 1 40 0M17 29a18 18 0 0 1 26 0" stroke="#8FA8BE" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="30" cy="37" r="3.5" fill="#8FA8BE"/><path d="M14 8l32 34" stroke="#E46A72" stroke-width="4.5" stroke-linecap="round"/>`,
     space: `<rect x="6" y="8" width="48" height="26" rx="13" fill="#fff"/><circle cx="20" cy="21" r="3" fill="${K}"/><circle cx="30" cy="21" r="3" fill="${K}"/><circle cx="40" cy="21" r="3" fill="${K}"/>`,
   }[key];
   if (!art) return '';

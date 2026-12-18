@@ -31,7 +31,7 @@ const MOOD_TEXT: Record<string, string> = {
   neutral: 'feeling okay', happy: 'feeling happy', excited: 'feeling excited', horny: 'in the mood 😏',
   tired: 'feeling tired', stressed: 'feeling stressed', sad: 'feeling a bit sad', grumpy: 'feeling grumpy',
   space: 'needing a little space', missing: 'missing you', cuddly: 'feeling cuddly', hangry: 'hangry',
-  busy: 'busy today', sick: 'feeling unwell',
+  busy: 'busy today', sick: 'feeling unwell', disconnected: 'feeling a bit disconnected',
 };
 
 // A long random value kept in app_secrets, made the first time it's needed.

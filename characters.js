@@ -11,6 +11,7 @@ export const MOODS = [
   { key: 'stressed', label: 'Stressed' },
   { key: 'sad', label: 'Sad' },
   { key: 'grumpy', label: 'Grumpy' },
+  { key: 'disconnected', label: 'Disconnected' },
   { key: 'space', label: 'Need space' },
 ];
 // Ideas for more moods; any of these can be moved into MOODS above.
@@ -73,6 +74,7 @@ function eyes(kind, mood) {
     case 'cuddly': out = arc(lx, ly) + arc(rx, ry) + cheek(lx - 6, ly) + cheek(rx + 6, ry); break;
     case 'hangry': out = round(lx, ly, 0, 2) + round(rx, ry, 0, 2) + brow(lx, ly, -6) + brow(rx, ry, 6); break;
     case 'space': out = shut(lx, ly) + shut(rx, ry); break;
+    case 'disconnected': out = round(lx, ly, -7, 4, r * .7) + round(rx, ry, -7, 4, r * .7) + brow(lx, ly, 0) + brow(rx, ry, 0); break;   // gazing off, a bit far away
     case 'busy': out = round(lx, ly, 7, 0) + round(rx, ry, 7, 0) + brow(lx, ly, 0) + brow(rx, ry, 0); break;
     case 'grumpy': out = half(lx, ly, 0) + half(rx, ry, 0) + brow(lx, ly, -2) + brow(rx, ry, 2); break;
     case 'sick': out = shut(lx, ly) + shut(rx, ry) + `<ellipse cx="${lx - 6}" cy="${ly + (specs ? 28 : 22)}" rx="10" ry="6" fill="#9CC45A" opacity=".55"/><ellipse cx="${rx + 6}" cy="${ry + (specs ? 28 : 22)}" rx="10" ry="6" fill="#9CC45A" opacity=".55"/>`; break;
