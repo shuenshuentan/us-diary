@@ -339,7 +339,7 @@ body.typing .view { padding-bottom: 50vh; }
 .go-love { width: 100%; margin-top: 10px; min-height: 168px; background: #FCD6EC; }
 .go-love .go-t { font-size: 24px; max-width: 6.5em; }
 .go-char { position: absolute; right: -26px; bottom: -30px; width: 210px; }
-.go-q { background: var(--blue); }
+.go-q { background: #B7DCC9; }
 .go-cd { background: #E9E2F4; }
 .go-jar { background: #DDE3BE; }
 .go-been { background: #F4DCC6; }
