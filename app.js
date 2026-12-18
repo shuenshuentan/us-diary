@@ -300,7 +300,7 @@ function render() {
   const scrollY = window.scrollY;
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
   app.innerHTML = `
-    <main class="view view-${state.tab} ${state.tab !== lastTab ? 'enter' : ''}">
+    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
       ${state.message ? `<div class="toast" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
@@ -753,41 +753,93 @@ function questionView() {
 
 // Watch list: movies and shows to watch together ─
 // The watch list is a roll of tickets. Tearing one off picks what to watch tonight.
+// Watch list: a popcorn bucket; every film is a kernel heaped above the rim ─
+const KERNEL_COLORS = ['#FFFDF6', '#FFF6DE', '#FDEDB8', '#FFFFFF', '#FBE6A2'];
+// A puffy popcorn kernel: a few overlapping blobs around a centre, seeded per film.
+function kernel(id, x, y, s, rot) {
+  const n = 4 + seeded(id + 'n', 3), r = s * .3;
+  let d = `M${-r} 0 a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+  for (let k = 0; k < n; k++) {
+    const a = (Math.PI * 2 * k) / n + seeded(id + 'a' + k, 60) / 100, br = r * (.72 + seeded(id + 'b' + k, 30) / 100), dist = r * .9;
+    const cx = (Math.cos(a) * dist).toFixed(1), cy = (Math.sin(a) * dist).toFixed(1);
+    d += `M${(cx - br).toFixed(1)} ${cy} a${br.toFixed(1)} ${br.toFixed(1)} 0 1 0 ${(2 * br).toFixed(1)} 0 a${br.toFixed(1)} ${br.toFixed(1)} 0 1 0 ${(-2 * br).toFixed(1)} 0Z`;
+  }
+  const col = KERNEL_COLORS[seeded(id + 'k', KERNEL_COLORS.length)];
+  const hull = seeded(id + 'h', 3) === 0 ? `<ellipse cx="${(r * .25).toFixed(1)}" cy="${(r * .35).toFixed(1)}" rx="${(r * .32).toFixed(1)}" ry="${(r * .22).toFixed(1)}" fill="#E9B457"/>` : '';
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot})"><path d="${d}" fill="${col}" stroke="${col}" stroke-width="${(s * .06).toFixed(1)}" stroke-linejoin="round"/>${hull}</g>`;
+}
+const POP_RIM = 236;
+function popcornArt(films) {
+  // Kernels heap up above the rim in a dome: each row a little narrower than the last.
+  const n = Math.min(films.length, 60);
+  const size = n > 36 ? 40 : n > 18 ? 48 : n > 8 ? 56 : 66;
+  let pop = '', i = 0;
+  for (let row = 0; i < n && row < 12; row++) {
+    const half = 172 - row * size * .5, y = POP_RIM - size * .18 - row * size * .6, step = size * .84;
+    const cap = Math.floor((2 * half - size * .2) / step);
+    if (cap < 1) break;
+    const cnt = Math.min(cap, n - i);
+    // Centre each row so a few kernels sit in the middle of the bucket, not off to one side.
+    for (let c = 0; c < cnt; c++, i++) {
+      const id = films[i].id, x = 195 + (c - (cnt - 1) / 2) * step + (row % 2 ? step * .2 : 0);
+      pop += kernel(id, x + seeded(id + 'x', 10) - 5, y + seeded(id + 'y', 8) - 4, size * (.9 + seeded(id + 's', 4) * .05), seeded(id + 'r', 360));
+    }
+  }
+  // Red and white stripes that taper with the bucket.
+  const top = [14, 376], bot = [48, 342], k = 9;
+  let stripes = '';
+  for (let j = 0; j < k; j += 2) {
+    const t0 = top[0] + ((top[1] - top[0]) * j) / k, t1 = top[0] + ((top[1] - top[0]) * (j + 1)) / k;
+    const b0 = bot[0] + ((bot[1] - bot[0]) * j) / k, b1 = bot[0] + ((bot[1] - bot[0]) * (j + 1)) / k;
+    stripes += `<path d="M${t0.toFixed(1)} ${POP_RIM} L${t1.toFixed(1)} ${POP_RIM} L${b1.toFixed(1)} 420 L${b0.toFixed(1)} 420Z" fill="#E8574B"/>`;
+  }
+  return `<svg class="pop-art" viewBox="0 ${POP_RIM - 230} 390 ${420 - POP_RIM + 230}" aria-hidden="true">
+    ${pop}
+    <path d="M${top[0]} ${POP_RIM} L${top[1]} ${POP_RIM} L${bot[1]} 420 L${bot[0]} 420Z" fill="#FFF9F1"/>
+    ${stripes}
+    <rect x="${top[0] - 8}" y="${POP_RIM - 14}" width="${top[1] - top[0] + 16}" height="30" rx="15" fill="#E8574B"/>
+    <rect x="${top[0] - 8}" y="${POP_RIM - 14}" width="${top[1] - top[0] + 16}" height="12" rx="6" fill="#F07A6E"/>
+  </svg>`;
+}
 function watchSection() {
   const todo = state.watch.filter((w) => !w.watched_at);
   const done = state.watch.filter((w) => w.watched_at).sort((a, b) => new Date(b.watched_at) - new Date(a.watched_at));
   const pick = todo.find((w) => w.id === state.watchPick);
-  const onRoll = todo.filter((w) => w.id !== state.watchPick);
+  const inBucket = todo.filter((w) => w.id !== state.watchPick);
   return `
-    <section class="part">
-      <form class="inline-form watch-form" data-form="watch">
-        <input name="title" data-keep="watch-title" placeholder="Add a movie or show" maxlength="120" autocomplete="off" required>
-        <button class="btn">Add</button>
-        <div class="chips">${[['movie', 'Movie'], ['show', 'Show']].map(([k, l], i) => `<label class="chip"><input type="radio" name="kind" value="${k}" ${i ? '' : 'checked'}><span>${l}</span></label>`).join('')}</div>
-      </form>
-      <div class="roll">
-        <div class="spool"></div>
-        <div class="strip ${pick ? 'torn-edge' : ''}">
-          ${onRoll.length ? onRoll.map((w) => `
-            <div class="rr">
-              <button class="rr-check" data-action="watch-toggle" data-id="${w.id}" aria-label="Mark ${esc(w.title)} as watched"></button>
-              <span class="rr-t">${esc(w.title)}<small>${label(w.added_by)}</small></span>
-              <span class="rr-k">${w.kind === 'show' ? 'SHOW' : 'MOVIE'} · ${String(todo.indexOf(w) + 1).padStart(2, '0')}</span>
+    <section class="pop-page">
+      <div class="pop-over">
+        ${pick ? `
+          <div class="pick-card">
+            <svg viewBox="-30 -30 60 60" aria-hidden="true">${kernel(pick.id, 0, 0, 56, 0)}</svg>
+            <p>${esc(pick.title)}</p>
+            <small class="soft">${pick.kind === 'show' ? 'Show' : 'Movie'} · ${label(pick.added_by)}</small>
+          </div>
+          <div class="jar-btns">
+            <button class="btn dark" data-action="watch-toggle" data-id="${pick.id}">We watched it</button>
+            <button class="btn white" data-action="watch-pick" ${inBucket.length ? '' : 'disabled'}>Another</button>
+          </div>` : `
+          <p class="jar-n"><b>${todo.length}</b>to watch</p>
+          <button class="btn dark" data-action="watch-pick" ${todo.length ? '' : 'disabled'}>Pick one for us</button>`}
+        <form class="jar-add" data-form="watch">
+          <input name="title" data-keep="watch-title" placeholder="+ Add a film or show" maxlength="120" autocomplete="off" required>
+          <button class="btn dark small">Add</button>
+        </form>
+        ${todo.length ? `<details class="idea-list jar-list">
+          <summary>See all ${todo.length} in the bucket</summary>
+          ${todo.map((w) => `
+            <div class="idea">
+              <span>${esc(w.title)}</span>
+              <span class="soft">${label(w.added_by)}</span>
               <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
-            </div>`).join('') : `<p class="rr-empty">${pick ? 'That was the last one!' : 'No tickets yet. Add something you both want to see.'}</p>`}
-        </div>
+            </div>`).join('')}
+        </details>` : ''}
+        ${done.length ? `<details class="idea-list jar-list">
+          <summary>Watched together · ${done.length}</summary>
+          ${done.map(watchRow).join('')}
+        </details>` : ''}
       </div>
-      ${pick ? `
-        <div class="ticket-out">
-          <span class="rr-k">TORN OFF FOR TONIGHT</span>
-          <b>${esc(pick.title)}</b>
-          <small>${pick.kind === 'show' ? 'Show' : 'Movie'} · added by ${label(pick.added_by)}</small>
-        </div>` : ''}
-      ${todo.length ? `<div class="roll-btns">
-        ${pick ? `<button class="btn dark" data-action="watch-toggle" data-id="${pick.id}">We watched it</button>` : ''}
-        <button class="btn ${pick ? 'white' : 'dark'}" data-action="watch-pick" ${onRoll.length ? '' : 'disabled'}>${pick ? 'Tear another' : 'Tear one off'}</button>
-      </div>` : ''}
-      ${done.length ? `${sec('Watched', String(done.length))}<div class="watch-list">${done.map(watchRow).join('')}</div>` : ''}
+      ${popcornArt(inBucket)}
     </section>`;
 }
 function watchRow(w) {

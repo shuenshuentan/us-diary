@@ -490,23 +490,14 @@ body.typing .view { padding-bottom: 50vh; }
 .tv-feet span { width: 26px; height: 12px; background: #1E1E1E; border-radius: 0 0 8px 8px; }
 
 /* watch list: a roll of tickets */
-.roll { width: min(320px, 100%); margin: 22px auto 0; }
-.spool { position: relative; z-index: 1; height: 38px; background: #E3BE4F; border: 2px solid #B8922B; border-radius: 19px; }
-.strip { margin: -12px 16px 0; padding-top: 12px; background: #FBEFC4; border: 2px solid #B8922B; border-top: 0; }
-.strip.torn-edge { -webkit-mask: radial-gradient(circle 3.5px at 50% 100%, transparent 96%, #000) 0 0 / 11px 100% repeat-x; mask: radial-gradient(circle 3.5px at 50% 100%, transparent 96%, #000) 0 0 / 11px 100% repeat-x; }
-.rr { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 14px 10px 14px 14px; border-bottom: 2px dashed #B8922B99; }
-.rr:last-child { border-bottom: 0; }
-.rr-check { width: 20px; height: 20px; min-height: 0; border-radius: 50%; border: 2px solid rgba(30,30,30,.45); }
-.rr-t { font-size: 17px; font-weight: 800; line-height: 1.15; letter-spacing: -.01em; }
-.rr-t small { display: block; font-size: 11px; font-weight: 600; color: rgba(30,30,30,.5); }
-.rr-k { font: 700 10px ui-monospace, Menlo, monospace; letter-spacing: .08em; color: rgba(30,30,30,.55); }
-.rr .x { padding: 2px; }
-.rr-empty { padding: 26px 16px; text-align: center; color: rgba(30,30,30,.6); font-weight: 600; }
-.ticket-out { display: grid; gap: 2px; width: min(330px, 100%); margin: 18px auto 0; padding: 16px 20px 18px; background: #F8E39A; border: 2px solid #B8922B; rotate: 3deg; animation: tear .5s cubic-bezier(.2,.9,.3,1.2); -webkit-mask: radial-gradient(circle 3.5px at 50% 0, transparent 96%, #000) 0 0 / 11px 100% repeat-x; mask: radial-gradient(circle 3.5px at 50% 0, transparent 96%, #000) 0 0 / 11px 100% repeat-x; }
-.ticket-out b { font-size: 28px; line-height: 1.05; font-weight: 900; letter-spacing: -.03em; }
-.ticket-out small { font-size: 13px; font-weight: 600; color: rgba(30,30,30,.6); }
-@keyframes tear { from { opacity: 0; transform: translateY(-40px) rotate(-6deg); } }
-.roll-btns { display: flex; gap: 8px; justify-content: center; margin-top: 18px; }
+/* Watch list: popcorn bucket */
+.view-pop { padding-bottom: 0 !important; }
+.pop-page { position: relative; margin: 4px -20px 0; min-height: calc(100dvh - env(safe-area-inset-top) - 236px); }
+.pop-over { position: relative; z-index: 1; padding-bottom: 260px !important; display: grid; justify-items: center; gap: 12px; padding: 18px 24px 4px; text-align: center; }
+.pop-over .pick-card { margin-top: 30px; }
+.pop-over .pick-card small { font-size: 13px; font-weight: 600; }
+.pop-art { position: absolute; left: 0; bottom: 0; display: block; width: 100%; height: auto; }
+.pop-over .watch { text-align: left; }
 
 .t-prop-left { left: auto; right: calc(50% + 24px); animation-delay: -1.5s; }
 
