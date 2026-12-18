@@ -551,9 +551,9 @@ body.typing .view { padding-bottom: 50vh; }
 .tear-head i:first-child { left: 30%; } .tear-head i:nth-child(2) { right: 30%; }
 .tear-head::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 7px; background: radial-gradient(circle 3.5px at 50% 0, #E0473C 96%, transparent) 0 0 / 12px 7px repeat-x; }
 .tear-body { display: grid; justify-items: center; padding: 18px 16px 24px; }
-.tear-body b { font-size: 112px; line-height: .95; font-weight: 900; letter-spacing: -.05em; color: #C9362C; }
-.tear-body span { font-size: 17px; font-weight: 700; color: #E0473C; }
-.tear-body small { margin-top: 8px; font-size: 13px; font-weight: 600; color: rgba(168,43,34,.6); }
+.tear-body b { font-size: 112px; line-height: .95; font-weight: 900; letter-spacing: -.05em; color: var(--ink); }
+.tear-body span { font-size: 17px; font-weight: 700; color: var(--ink); }
+.tear-body small { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--mid); }
 .tear-x { position: absolute; top: 18px; right: 12px; color: #fff; }
 .tear-x svg { stroke: #fff; }
 .tear-dots { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 34px 0 18px; font-size: 13px; font-weight: 600; color: var(--mid); }
