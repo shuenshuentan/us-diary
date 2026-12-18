@@ -655,3 +655,4 @@ body.locked main.view { visibility: hidden; }
 /* No double-tap zoom anywhere, and text fields stay at 16px so iPhone never zooms in on them */
 html, body, button, a, input, textarea, label, summary { touch-action: manipulation; }
 .inline-form input[type=date], .rem-opts input, .rem-opts select, .seal-row input, .date-chip input { font-size: 16px; }
+.watch .check { border-color: var(--mid); }
