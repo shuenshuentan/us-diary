@@ -107,7 +107,7 @@ create table if not exists public.daily_moods (    -- one check-in per person pe
 create table if not exists public.love_items (     -- "what makes me feel loved"
   id uuid primary key default gen_random_uuid(),
   for_user uuid not null references auth.users on delete cascade,
-  title text not null check (char_length(title) between 1 and 140),
+  title text not null check (char_length(title) between 1 and 400),
   kind text not null default 'words' check (kind in ('words','time','touch','gifts','acts')),
   added_by uuid not null default auth.uid() references auth.users on delete cascade,
   done_count int not null default 0,
