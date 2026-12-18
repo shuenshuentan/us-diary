@@ -592,4 +592,9 @@ body.typing .view { padding-bottom: 50vh; }
 .piropo { position: relative; z-index: 2; display: flex; justify-content: flex-end; height: 0; margin: -4px 0 0; }
 .piropo span { position: absolute; top: 44px; right: 30px; max-width: 54%; padding: 11px 18px 12px; background: #FFFFFF; border-radius: 26px 22px 24px 20px; font-size: 19px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); line-height: 1.15; transform: rotate(-4deg); transform-origin: 70% 100%; }
 /* A curved comic tail, swooping down toward her cloud */
-.piropo span::after { content: ""; position: absolute; right: 58px; bottom: -14px; width: 22px; height: 18px; background: #FFFFFF; clip-path: path("M0 0 H18 C17 7 20 13 24 18 C14 16 6 10 0 0 Z"); }
+.piropo span::after { content: ""; position: absolute; right: 62px; bottom: -17px; width: 18px; height: 20px; background: #FFFFFF; clip-path: path("M0 0 H18 C15 7 14 13 12 20 C9 13 5 6 0 0 Z"); }
+/* Date chip: tap it and the iPhone date picker pops up */
+.date-chip { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; background: #F3EEE6; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--mid); white-space: nowrap; }
+.date-chip.set { background: #DCE6EE; color: var(--ink); }
+.date-chip svg { width: 15px; height: 15px; }
+.date-chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; min-height: 0; -webkit-appearance: none; appearance: none; }

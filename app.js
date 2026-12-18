@@ -287,7 +287,7 @@ function captureInputs() {
 function restoreInputs({ vals, focus }) {
   for (const [k, v] of Object.entries(vals)) {
     const el = app.querySelector(`[data-keep="${CSS.escape(k)}"]`);
-    if (el && v && !el.value) el.value = v;
+    if (el && v && el.value !== v) { el.value = v; syncDateChip(el); }
   }
   if (focus) {
     const el = app.querySelector(`[data-keep="${CSS.escape(focus.k)}"]`);
@@ -321,8 +321,22 @@ function render() {
   if (state.customReact) app.querySelector('[data-keep="custom-react"]')?.focus();
 }
 
+// A date button: a calendar chip with the real date input laid invisibly over it,
+// so tapping it opens the iPhone date picker and the chip shows what you chose.
+const chipText = (v) => (v ? new Date(v + 'T12:00').toLocaleDateString([], { day: 'numeric', month: 'short' }) : 'Date');
+function dateChip(keep, limits, value) {
+  return `<label class="date-chip ${value ? 'set' : ''}">${icon('calendar')}<span>${chipText(value)}</span>
+    <input name="date" type="date" data-keep="${keep}" ${limits} ${value ? `value="${value}"` : ''} required aria-label="Date"></label>`;
+}
+const syncDateChip = (el) => {
+  const chip = el.closest('.date-chip');
+  if (!chip) return;
+  chip.classList.toggle('set', !!el.value);
+  chip.querySelector('span').textContent = chipText(el.value);
+};
 document.addEventListener('change', (ev) => {
   const el = ev.target;
+  if (el.closest?.('.date-chip')) return syncDateChip(el);
   if (el.name !== 'open_on') return;
   const chip = el.closest('.seal-chip');
   chip?.classList.toggle('set', !!el.value);
@@ -1054,7 +1068,7 @@ function plansView() {
     <section class="part dock-page">
     <form class="jar-add dated-add" data-form="countdown">
       <input name="title" data-keep="cd-title" placeholder="+ Add a countdown" maxlength="60" autocomplete="off" required>
-      <input name="date" type="date" data-keep="cd-date" min="${dateKey()}" required aria-label="Date">
+      ${dateChip('cd-date', `min="${dateKey()}"`, '')}
       <button class="btn dark small">Add</button>
     </form>
     <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in iPhone Calendar</button>
@@ -1064,7 +1078,7 @@ function plansView() {
     <section class="part dock-page">
     <form class="jar-add dated-add" data-form="log-date">
       <input name="title" data-keep="log-title" placeholder="+ Where did you go?" maxlength="120" autocomplete="off" required>
-      <input name="date" type="date" data-keep="log-date" max="${dateKey()}" value="${dateKey()}" required aria-label="Date">
+      ${dateChip('log-date', `max="${dateKey()}"`, dateKey())}
       <button class="btn dark small">Add</button>
     </form>
     ${polaroidCamera(been)}
