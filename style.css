@@ -549,28 +549,30 @@ body.typing .view { padding-bottom: 50vh; }
 .cd-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
 .cd-pill { display: inline-flex; gap: 6px; align-items: baseline; min-height: 34px; padding: 0 14px; background: #F9DDE0; border-radius: 999px; font-size: 14px; }
 .cd-pill b { font-weight: 700; } .cd-pill span { font-weight: 700; color: #C94F59; }
-/* Desk tear-off calendar: rosy red binding with rings, cream pages */
-.cal-wrap { position: relative; width: min(270px, 72vw); margin: 30px auto 150px; }
-.cal { position: relative; padding-top: 48px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.cal-bind { position: absolute; z-index: 2; left: -6px; right: -6px; top: 0; height: 58px; background: #E46A72; border-radius: 22px 22px 10px 10px; }
-.cal-bind i { position: absolute; top: -20px; width: 26px; height: 40px; border: 6px solid #B84652; border-radius: 13px; }
-.cal-bind i:first-child { left: 26%; } .cal-bind i:last-child { right: 26%; }
-.cal-page { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; min-height: 224px; padding: 24px 18px 18px; background: #FFFBF5; border-radius: 4px 4px 26px 26px; transform-origin: 50% 0; transition: transform .4s cubic-bezier(.5,0,.75,.3), opacity .4s; }
+/* Desk tear-off calendar: rosy red band with spiral rings, a cream page with a curled corner.
+   The page gets thicker underneath as more countdowns are added. */
+.cal-wrap { position: relative; width: min(260px, 70vw); margin: 34px auto 150px; }
+.cal { position: relative; padding-top: 62px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cal-bind { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 62px; background: #E46A72; border-radius: 24px 24px 0 0; }
+.cal-bind i { position: absolute; z-index: 1; top: -22px; width: 26px; height: 36px; margin-left: -13px; border: 7px solid #D8CCBC; border-bottom: 0; border-radius: 14px 14px 0 0; }
+.cal-bind i::after { content: ""; position: absolute; z-index: -1; left: -10px; bottom: -7px; width: 13px; height: 11px; border-radius: 50%; background: #A63C46; }
+.cal-bind i:nth-child(1) { left: 24%; } .cal-bind i:nth-child(2) { left: 50%; } .cal-bind i:nth-child(3) { left: 76%; }
+.cal-page { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; min-height: 214px; padding: 22px 18px 20px; background: #FFFBF5; border-radius: 0 0 24px 24px;
+  box-shadow: calc(2px + var(--thick, 0) * 2px) calc(4px + var(--thick, 0) * 3px) 0 #E6D8C6; transform-origin: 50% 0; transition: transform .4s cubic-bezier(.5,0,.75,.3), opacity .4s; }
+.cal-page::after { content: ""; position: absolute; right: 0; bottom: 0; width: 46px; height: 46px; border-radius: 22px 0 24px 0; background: linear-gradient(135deg, #EFE5D8 50%, var(--bg) 50%); }
 .cal-page.tearing { transform: translate(60px, 70px) rotate(16deg); opacity: 0; }
-.cal-under { position: absolute; left: 0; right: 0; top: 48px; bottom: 0; background: hsl(32 50% calc(96% - var(--k) * 3%)); border-radius: 4px 4px 26px 26px; transform: translateY(calc(var(--k) * 7px)) rotate(calc((var(--k) - 2.5) * .8deg)); }
-.cal-t { font-size: 17px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
-.cal-n { font-size: 108px; line-height: .95; font-weight: 900; letter-spacing: -.05em; }
+.cal-t { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+.cal-n { font-size: 104px; line-height: .95; font-weight: 900; letter-spacing: -.05em; color: #3A3A3A; }
 .cal-n-empty { color: #E9DCCB; }
 .cal-s { font-size: 14px; font-weight: 700; color: var(--mid); }
-.cal-x { position: absolute; top: 12px; right: 12px; }
-.cal-torn { position: absolute; right: -50px; bottom: -44px; z-index: 2; display: grid; place-items: center; width: 116px; height: 96px; background: #FFFBF5; border-radius: 4px 4px 14px 14px; transform: rotate(-12deg); font-size: 48px; font-weight: 900; letter-spacing: -.04em; color: #E4D6C4; pointer-events: none;
-  -webkit-mask: radial-gradient(circle 4px at 50% 0, transparent 96%, #000) 0 0 / 10px 100% repeat-x; mask: radial-gradient(circle 4px at 50% 0, transparent 96%, #000) 0 0 / 10px 100% repeat-x; }
+.cal-x { position: absolute; top: 10px; right: 10px; }
 
 /* Been on: a vintage instant camera; the newest date slides out of the slot */
 .cam-wrap { display: grid; justify-items: center; margin: 18px 0 6px; }
 .cam { position: relative; z-index: 2; width: min(300px, 80vw); height: auto; display: block; }
 .cam-out { position: relative; z-index: 1; margin-top: -26px; padding: 0 30px 20px; overflow: hidden; }
-.cam-out .pola { --rot: 0deg; width: min(164px, 46vw); }
+.cam-out .pola { --rot: 0deg; width: min(128px, 36vw); }
+.cam-out .pola b { font-size: 13px; }
 .pola.printing { animation: print 1.6s cubic-bezier(.3,.6,.3,1) both; }
 @keyframes print { from { transform: translateY(-100%); } }
 .cam-out .pola-x { top: auto; bottom: 54px; }
@@ -585,7 +587,8 @@ body.typing .view { padding-bottom: 50vh; }
 .pola-x { position: absolute; top: 12px; right: 12px; padding: 4px; border-radius: 50%; background: rgba(255,255,255,.55); }
 .pola-x svg { width: 14px; height: 14px; }
 
-/* Today's piropo under the greeting */
-.piropo { margin: -10px 0 22px; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: #C2588F; }
-.piropo small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--mid); }
-form.dated-add input[name=title] { min-width: 0; }
+/* Today's piropo: a speech bubble from her character in the panel below */
+.piropo { display: flex; justify-content: flex-end; margin: -8px 0 12px; }
+.piropo span { position: relative; max-width: 78%; padding: 12px 16px 13px; background: #FCD6EC; border-radius: 22px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: #9C3A72; line-height: 1.2; }
+.piropo span::after { content: ""; position: absolute; right: 64px; bottom: -11px; border: 12px solid transparent; border-top-color: #FCD6EC; border-bottom: 0; border-right-width: 4px; }
+.piropo small { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: rgba(156,58,114,.7); }

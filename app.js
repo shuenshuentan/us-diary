@@ -473,7 +473,7 @@ const PIROPOS = [
 function piropo() {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   const [es, en] = PIROPOS[day % PIROPOS.length];
-  return `<p class="piropo">${es}<small>${en}</small></p>`;
+  return `<p class="piropo"><span>${es}<small>${en}</small></span></p>`;
 }
 function cover() {
   const me = state.user.id, p = partnerId();
@@ -983,16 +983,14 @@ function tearStack(cds) {
       <button class="cd-pill" data-action="cd-show" data-i="${i}"><b>${esc(x.title)}</b><span>${cdDays(x) || '¡Hoy!'}${cdDays(x) ? 'd' : ''}</span></button>`).join('')}</div>` : ''}
     <div class="cal-wrap">
       <div class="cal" data-action="cd-flip" role="button" aria-label="Tear off this page">
-        ${Array.from({ length: under }, (_, k) => `<div class="cal-under" style="--k:${under - k}"></div>`).join('')}
-        <div class="cal-page">
+        <div class="cal-page" style="--thick:${under}">
           <span class="cal-t">${esc(c.title)}</span>
           <b class="cal-n">${n === 0 ? '¡Hoy!' : n}</b>
           <span class="cal-s">${n === 0 ? 'es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
           <button class="x cal-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
         </div>
-        <div class="cal-bind"><i></i><i></i></div>
+        <div class="cal-bind"><i></i><i></i><i></i></div>
       </div>
-      <div class="cal-torn" aria-hidden="true">${n + 1}</div>
     </div>`;
 }
 
@@ -1060,7 +1058,7 @@ function plansView() {
       <button class="btn dark small">Add</button>
     </form>
     <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in iPhone Calendar</button>
-    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><b class="cal-n cal-n-empty">?</b><span class="cal-s">Add something to look forward to</span></div><div class="cal-bind"><i></i><i></i></div></div></div>`}
+    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><b class="cal-n cal-n-empty">?</b><span class="cal-s">Add something to look forward to</span></div><div class="cal-bind"><i></i><i></i><i></i></div></div></div>`}
     </section>` : ''}
     ${state.seg === 'been' ? `
     <section class="part dock-page">
