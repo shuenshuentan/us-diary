@@ -963,6 +963,24 @@ function jarArt(ideas) {
     <g clip-path="url(#jar-in)">${shapes}</g>
   </svg>`;
 }
+// Below the jar picture (when the list makes the page longer), the jar keeps going, packed with shapes.
+// One tile, repeated downwards; shapes that cross the tile's edges are drawn on both sides so it joins up.
+let jarTileUrl = '';
+function jarTile() {
+  if (jarTileUrl) return jarTileUrl;
+  const W = 390, H = 336, size = 52;
+  let out = '';
+  for (let row = 0; row < 8; row++) {
+    const y = row * 42 + 21;
+    for (let x = size * .45 + (row % 2) * size * .48, k = 0; x < W + size; x += size * .96, k++) {
+      const id = `tile${row}-${k}`, sh = shapeOf(id);
+      const dx = seeded(id + 'x', 10) - 5, dy = seeded(id + 'y', 8) - 4, sz = size * (.86 + seeded(id + 's', 4) * .06), rot = seeded(id + 'r', 70) - 35;
+      for (const oy of [0, -H, H]) out += ideaShape(sh.kind, x + dx, y + dy + oy, sz, rot, sh.color);
+    }
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#DCE6EE"/>${out}</svg>`;
+  return (jarTileUrl = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+}
 function jarView() {
   const ideas = state.ideas.filter((i) => !i.done_at);
   const pick = state.ideas.find((i) => i.id === state.jarPick);
@@ -970,7 +988,7 @@ function jarView() {
   return `
     ${topbar()}
     ${headline('Date jar.')}
-    <section class="jar-page">
+    <section class="jar-page" style='--jar-tile:${jarTile()}'>
       ${jarArt(ideas.filter((i) => i.id !== state.jarPick))}
       <div class="jar-over">
         <div class="jar-top">
