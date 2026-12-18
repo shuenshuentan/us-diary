@@ -534,3 +534,4 @@ body.typing .view { padding-bottom: 50vh; }
 /* Jump to: a pressed tile rounds all its corners so it never shows a sharp rectangle */
 .gos .go { transition: transform .45s cubic-bezier(.3,1.7,.5,1), border-radius .25s ease; }
 .gos .go:active { border-radius: var(--r); transition: transform .08s, border-radius .08s; }
+.push-btns { display: inline-flex; gap: 6px; }

@@ -1,5 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE, CALENDAR_FEED } from './config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
 import { character, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 
@@ -987,12 +987,12 @@ function remItem(r) {
 function meView() {
   const p = nameOf(partnerId());
   const pushCtl = {
-    'on': `<button class="btn ghost small" data-action="push-off">Turn off</button>`,
+    'on': `<span class="push-btns"><button class="btn small" data-action="push-test">Test</button><button class="btn ghost small" data-action="push-off">Turn off</button></span>`,
     'off': `<button class="btn small" data-action="push-on">Turn on</button>`,
   }[state.push] || '';
   const pushNote = {
-    'on': `You’ll get a buzz when ${esc(p)} writes, replies, reacts, answers, checks in or sends a besito.`,
-    'off': `Get a buzz when ${esc(p)} writes, replies, reacts, answers, checks in or sends a besito.`,
+    'on': `You’ll get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
+    'off': `Get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
     'denied': 'They’re blocked for this app. Turn them on in iPhone Settings → Notifications → Us.',
     'install-first': 'iPhone only allows notifications once the app is on your Home Screen. Add it (below), open it from there, then come back here.',
     'off-config': 'Not available here.',
@@ -1169,8 +1169,10 @@ app.addEventListener('click', async (ev) => {
         break;
       }
       case 'calendar': {
-        if (!CALENDAR_FEED) { state.message = 'The calendar link turns on once the app is set up.'; render(); break; }
-        location.href = CALENDAR_FEED.replace(/^https:/, 'webcal:');
+        // The feed link holds a private key, so it's fetched from the server rather than kept in the code.
+        const { data: cal, error } = await sb.functions.invoke('notify', { body: { kind: 'calendar' } });
+        if (error || !cal?.url) throw new Error('Couldn’t get the calendar link. Try again in a minute.');
+        location.href = cal.url.replace(/^https:/, 'webcal:');
         break;
       }
       case 'watch-pick': {
@@ -1251,6 +1253,12 @@ app.addEventListener('click', async (ev) => {
         break;
       case 'push-on': await enablePush(); flash('Notifications on'); break;
       case 'push-off': await disablePush(); render(); break;
+      case 'push-test': {
+        const { data: t, error } = await sb.functions.invoke('notify', { body: { kind: 'test' } });
+        if (error) throw new Error('Couldn’t send a test. Try again in a minute.');
+        flash(t?.sent ? 'Sent. Check your lock screen' : 'This phone isn’t signed up yet. Turn them off and on again.');
+        break;
+      }
     }
   } catch (err) { fail(err); scheduleReload(); }
 });
@@ -1346,12 +1354,14 @@ app.addEventListener('submit', async (ev) => {
         const { data: row, error } = await sb.from('date_ideas').insert({ title: data.title.trim() }).select().single();
         if (error) throw error;
         form.reset(); state.ideas.unshift(row); render();
+        notify('idea', row.id);
         break;
       }
       case 'watch': {
         const { data: row, error } = await sb.from('watch_items').insert({ title: data.title.trim(), kind: data.kind || 'movie' }).select().single();
         if (error) throw error;
         form.reset(); state.watch.unshift(row); render();
+        notify('watch', row.id);
         break;
       }
       case 'log-date': {
@@ -1359,6 +1369,7 @@ app.addEventListener('submit', async (ev) => {
         const { data: row, error } = await sb.from('date_ideas').insert({ title: data.title.trim(), done_at: new Date(y, m - 1, d, 20).toISOString() }).select().single();
         if (error) throw error;
         form.reset(); state.ideas.unshift(row); render();
+        notify('been', row.id);
         break;
       }
       case 'reminder': {

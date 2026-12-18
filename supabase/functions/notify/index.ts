@@ -10,7 +10,7 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
@@ -34,12 +34,88 @@ const MOOD_TEXT: Record<string, string> = {
   busy: 'busy today', sick: 'feeling unwell',
 };
 
+// A long random value kept in app_secrets, made the first time it's needed.
+async function secret(key: string): Promise<string> {
+  const read = () => admin.from('app_secrets').select('value').eq('key', key).maybeSingle();
+  const { data } = await read();
+  if (data) return data.value;
+  const fresh = crypto.randomUUID().replace(/-/g, '') + crypto.randomUUID().replace(/-/g, '');
+  const { error } = await admin.from('app_secrets').insert({ key, value: fresh });
+  if (error) return (await read()).data!.value;
+  return fresh;
+}
+
+// Dates are worked out in Hong Kong time.
+const TZ = 'Asia/Hong_Kong';
+const dayKey = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: TZ });
+
+// ── iPhone Calendar feed: GET ?cal=<secret> returns your countdowns as a subscribed calendar ──
+const ics = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+async function calendarFeed(): Promise<Response> {
+  const { data: rows } = await admin.from('countdowns').select('id,title,date,created_at').order('date');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const lines = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Us//Diary//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:Us', 'X-WR-CALDESC:Our countdowns', 'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H',
+  ];
+  for (const r of rows || []) {
+    const start = String(r.date).replace(/-/g, '');
+    const next = new Date(r.date + 'T00:00:00Z'); next.setUTCDate(next.getUTCDate() + 1);
+    lines.push('BEGIN:VEVENT', `UID:${r.id}@us-diary`, `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${start}`, `DTEND;VALUE=DATE:${next.toISOString().slice(0, 10).replace(/-/g, '')}`,
+      `SUMMARY:${ics(r.title)}`, 'TRANSP:TRANSPARENT', 'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return new Response(lines.join('\r\n') + '\r\n', {
+    headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'no-cache' },
+  });
+}
+
+async function pushTo(subs: { endpoint: string; p256dh: string; auth: string }[], keys: Keys, payload: object) {
+  webpush.setVapidDetails('mailto:us@example.com', keys.publicKey, keys.privateKey);
+  let sent = 0;
+  await Promise.all(subs.map(async (s) => {
+    try {
+      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 86400 });
+      sent++;
+    } catch (err) {
+      const code = (err as { statusCode?: number }).statusCode;
+      if (code === 404 || code === 410) await admin.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
+    }
+  }));
+  return sent;
+}
+
+// ── Every morning: a heads-up to both of you when a countdown is tomorrow or today ──
+async function daily(keys: Keys) {
+  const today = dayKey(new Date());
+  const tomorrow = dayKey(new Date(Date.now() + 86400000));
+  const { data: rows } = await admin.from('countdowns').select('title,date').in('date', [today, tomorrow]);
+  if (!rows?.length) return 0;
+  const { data: subs } = await admin.from('push_subscriptions').select('*');
+  let sent = 0;
+  for (const r of rows) {
+    const body = r.date === today ? `Today’s the day: ${r.title} 🎉` : `Tomorrow: ${r.title} ✨`;
+    sent += await pushTo(subs || [], keys, { title: 'Us', body, url: './#plans/coming', tag: `cd-${r.date}-${r.title}` });
+  }
+  return sent;
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
+    if (req.method === 'GET') {
+      const t = new URL(req.url).searchParams.get('cal');
+      if (t && t === (await secret('calendar'))) return await calendarFeed();
+      return new Response('Not found', { status: 404 });
+    }
     const { kind, id } = await req.json();
     const keys = await pushKeys();
     if (kind === 'vapid') return json({ publicKey: keys.publicKey });
+    if (kind === 'daily') {
+      if (req.headers.get('x-cron') !== (await secret('cron'))) return json({ error: 'Not allowed' }, 403);
+      return json({ ok: true, sent: await daily(keys) });
+    }
 
     // Who is asking, and are they one of the two of you?
     const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
@@ -49,6 +125,15 @@ Deno.serve(async (req) => {
     if (!allowed) return json({ error: 'Not allowed' }, 403);
     const { data: me } = await admin.from('profiles').select('name').eq('id', user.id).maybeSingle();
     const name = me?.name || 'Your person';
+
+    if (kind === 'calendar') {
+      return json({ url: `${Deno.env.get('SUPABASE_URL')}/functions/v1/notify?cal=${await secret('calendar')}` });
+    }
+    if (kind === 'test') {
+      const { data: mine } = await admin.from('push_subscriptions').select('*').eq('user_id', user.id);
+      const sent = await pushTo(mine || [], keys, { title: 'Us', body: 'Notifications are working 💕', url: './#me', tag: 'test' });
+      return json({ ok: true, sent });
+    }
 
     let body = '';
     let url = './#diary';
@@ -77,26 +162,29 @@ Deno.serve(async (req) => {
         url = './#plans/coming';
         break;
       }
+      case 'idea': {
+        const { data: i } = await admin.from('date_ideas').select('title').eq('id', id).maybeSingle();
+        body = `${name} dropped a date idea in the jar${i ? `: ${i.title}` : ''}`;
+        url = './#jar';
+        break;
+      }
+      case 'been': {
+        const { data: i } = await admin.from('date_ideas').select('title').eq('id', id).maybeSingle();
+        body = `${name} added a date you’ve been on${i ? `: ${i.title}` : ''}`;
+        url = './#plans/been';
+        break;
+      }
+      case 'watch': {
+        const { data: w } = await admin.from('watch_items').select('title').eq('id', id).maybeSingle();
+        body = `${name} added to the watch list${w ? `: ${w.title}` : ''} 🍿`;
+        url = './#plans/watch';
+        break;
+      }
       default: return json({ ok: true, sent: 0 });
     }
 
-    webpush.setVapidDetails('mailto:us@example.com', keys.publicKey, keys.privateKey);
     const { data: subs } = await admin.from('push_subscriptions').select('*').neq('user_id', user.id);
-    let sent = 0;
-    await Promise.all((subs || []).map(async (s) => {
-      try {
-        await webpush.sendNotification(
-          { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
-          JSON.stringify({ title: 'Us', body, url, tag: kind }),
-          { TTL: 86400 },
-        );
-        sent++;
-      } catch (err) {
-        const code = (err as { statusCode?: number }).statusCode;
-        if (code === 404 || code === 410) await admin.from('push_subscriptions').delete().eq('endpoint', s.endpoint);
-      }
-    }));
-    return json({ ok: true, sent });
+    return json({ ok: true, sent: await pushTo(subs || [], keys, { title: 'Us', body, url, tag: kind }) });
   } catch (err) {
     return json({ error: String((err as Error)?.message || err) }, 500);
   }
