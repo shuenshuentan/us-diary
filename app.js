@@ -305,7 +305,7 @@ function render() {
   if (!state.profiles[state.user.id]) return renderName();
 
   // Leaving Been on puts the print back in the camera, ready to be tapped again.
-  if (!(state.tab === 'plans' && state.seg === 'been')) state.camOpen = false;
+  if (!(state.tab === 'plans' && state.seg === 'been')) { state.camOpen = false; state.printStart = 0; }
   const kept = captureInputs();
   const scrollY = window.scrollY;
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
@@ -1049,8 +1049,11 @@ function polaroid(i, extra = '') {
 }
 function polaroidCamera(been) {
   const [first] = been;
-  const printing = state.camPrint;
-  state.camPrint = false;   // the print slides out once
+  // The print keeps going even if the screen redraws midway: pick it up where it left off.
+  const PRINT_MS = 18000;
+  if (state.camPrint) { state.printStart = Date.now(); state.camPrint = false; }
+  const elapsed = Date.now() - (state.printStart || 0);
+  const printing = elapsed < PRINT_MS;
   const months = groupBy(been.map((i) => ({ ...i, month: new Date(i.done_at).toLocaleDateString([], { month: 'long', year: 'numeric' }) })), 'month');
   const stripe = ['#F98DCB', '#F2CF63', '#F4B98E', '#8FA8BE'];
   return `
@@ -1069,7 +1072,7 @@ function polaroidCamera(been) {
       </svg>
       ${first && !state.camOpen ? '<p class="cam-hint">Tap the camera ✨</p>' : ''}
       ${first && state.camOpen ? `<div class="cam-out">
-        <div class="long-print ${printing ? 'printing' : ''}">
+        <div class="long-print ${printing ? 'printing' : ''}" ${printing ? `style="animation-delay:-${elapsed}ms"` : ''}>
           ${been.map((i) => {
             const [pl, mid, deep] = POLA[seeded(i.id + 'p', POLA.length)];
             const d = new Date(i.done_at);
