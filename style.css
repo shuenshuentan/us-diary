@@ -590,6 +590,6 @@ body.typing .view { padding-bottom: 50vh; }
 
 /* Today's piropo: a speech bubble from her character in the panel below */
 .piropo { position: relative; z-index: 2; display: flex; justify-content: flex-end; height: 0; margin: -4px 0 0; }
-.piropo span { position: absolute; top: 16px; right: 16px; max-width: 54%; padding: 12px 16px 13px; background: #FFFFFF; border-radius: 22px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: #9C3A72; line-height: 1.2; }
-.piropo span::after { content: ""; position: absolute; right: 74px; bottom: -11px; border: 12px solid transparent; border-top-color: #FFFFFF; border-bottom: 0; border-right-width: 4px; }
-.piropo small { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: rgba(156,58,114,.7); }
+.piropo span { position: absolute; top: 18px; right: 22px; max-width: 54%; padding: 11px 18px 12px; background: #FFFFFF; border-radius: 26px 22px 24px 20px; font-size: 19px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); line-height: 1.15; transform: rotate(-4deg); transform-origin: 70% 100%; }
+/* A curved comic tail, swooping down toward her cloud */
+.piropo span::after { content: ""; position: absolute; right: 58px; bottom: -14px; width: 22px; height: 18px; background: #FFFFFF; clip-path: path("M0 0 H18 C17 7 20 13 24 18 C14 16 6 10 0 0 Z"); }

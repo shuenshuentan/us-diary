@@ -473,7 +473,7 @@ const PIROPOS = [
 function piropo() {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   const [es, en] = PIROPOS[day % PIROPOS.length];
-  return `<p class="piropo"><span>${es}<small>${en}</small></span></p>`;
+  return `<p class="piropo"><span lang="es" title="${en}">${es}</span></p>`;
 }
 function cover() {
   const me = state.user.id, p = partnerId();
