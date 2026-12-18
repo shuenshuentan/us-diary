@@ -224,8 +224,8 @@ form[data-form=idea].inline-form { grid-template-columns: 1fr auto; }
 .nav-b { position: relative; width: 52px; height: 52px; min-height: 0; border-radius: 50%; display: grid; place-items: center; align-content: center; gap: 3px; color: var(--ink); transition: background .2s, color .2s; }
 .nav-b .ic { width: 22px; height: 22px; }
 .nav-b span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.nav-b.on { background: var(--ink); color: #fff; }
-.nav-plus { background: var(--blue); }
+.nav-b.on { background: var(--blue); color: var(--ink); }
+.nav-plus { background: none; }
 /* long-press reactions */
 .scrim { position: fixed; inset: 0; z-index: 20; background: rgba(248,245,240,.65); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: fade .2s; }
 .react-bar { display: flex; flex-direction: column-reverse; align-items: center; gap: 8px; position: fixed; left: 50%; transform: translateX(-50%); z-index: 22; animation: pop .22s cubic-bezier(.2,.9,.3,1.2); width: max-content; max-width: 94vw; }
