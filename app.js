@@ -306,6 +306,9 @@ function render() {
 
   // Leaving Been on puts the print back in the camera, ready to be tapped again.
   if (!(state.tab === 'plans' && state.seg === 'been')) { state.camOpen = false; state.printStart = 0; }
+  // Leaving the jar or the watch list closes any open list and puts the pick back.
+  if (state.tab !== 'jar') { state.jarPick = null; state.editIdea = null; state.openLists.jar = false; }
+  if (!(state.tab === 'plans' && state.seg === 'watch')) { state.watchPick = null; state.openLists.bucket = false; state.openLists.watched = false; }
   const kept = captureInputs();
   const scrollY = window.scrollY;
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
@@ -884,11 +887,11 @@ function watchSection() {
         </form>
         <div class="pop-kind" role="radiogroup" aria-label="Film or show">${[['movie', 'Film'], ['show', 'TV show']].map(([k, l]) =>
           `<button class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div>
-        ${todo.length ? `<details class="idea-list jar-list">
+        ${todo.length ? `<details class="idea-list jar-list" data-open="bucket" ${state.openLists.bucket ? 'open' : ''}>
           <summary>See all ${todo.length} in the bucket</summary>
           <div class="watch-list">${todo.map(watchRow).join('')}</div>
         </details>` : ''}
-        ${done.length ? `<details class="idea-list jar-list">
+        ${done.length ? `<details class="idea-list jar-list" data-open="watched" ${state.openLists.watched ? 'open' : ''}>
           <summary>Watched · ${done.length}</summary>
           <div class="watch-list">${done.map(watchRow).join('')}</div>
         </details>` : ''}
