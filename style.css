@@ -166,7 +166,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outli
 
 /* question: your person peeks in from the side */
 .side-peek { position: absolute; right: -6px; top: 150px; width: 170px; transform: rotate(-90deg); z-index: 0; pointer-events: none; }
-.q-hl { position: relative; z-index: 1; padding-right: 92px; }
+.q-hl { position: relative; z-index: 1; padding-right: 128px; }
 .answers { display: grid; gap: 10px; margin-top: 6px; }
 .answer { padding: 18px 20px; background: var(--box); border-radius: var(--r); display: grid; gap: 8px; }
 .meta-row { display: flex; gap: 10px; align-items: baseline; font-size: 13px; font-weight: 600; color: var(--mid); }
@@ -512,8 +512,9 @@ body.typing .view { padding-bottom: 50vh; }
 
 /* Jump to: one block like Claudia's box — rounded on the outside, tiles meeting with thin gaps inside */
 .gos { gap: 3px; }
-/* each tile carries its own corners, so a pressed tile stays rounded instead of showing a sharp rectangle */
-.gos .go { border-radius: 6px; overflow: hidden; }
+/* Joined blocks: each tile carries its own outer corners (inner ones stay square),
+   so a pressed tile shrinks in its own shape instead of showing a sharp rectangle. */
+.gos .go { border-radius: 0; overflow: hidden; }
 .gos .go-q { border-top-left-radius: var(--r); }
 .gos .go-jar { border-top-right-radius: var(--r); }
 .gos .go-watch { border-bottom-left-radius: var(--r); border-bottom-right-radius: var(--r); }
@@ -531,7 +532,7 @@ body.typing .view { padding-bottom: 50vh; }
 .go-love:active .go-char { transform: translateY(-50%) rotate(90deg) translateY(-12px); }
 .nav-b:active .ic { transform: scale(1.15); }
 
-/* Jump to: a pressed tile rounds all its corners so it never shows a sharp rectangle */
-.gos .go { transition: transform .45s cubic-bezier(.3,1.7,.5,1), border-radius .25s ease; }
-.gos .go:active { border-radius: var(--r); transition: transform .08s, border-radius .08s; }
+.panel-top { border-radius: var(--r) var(--r) 0 0; }
+.tiles button:first-child { border-bottom-left-radius: var(--r); }
+.tiles button:last-child { border-bottom-right-radius: var(--r); }
 .push-btns { display: inline-flex; gap: 6px; }

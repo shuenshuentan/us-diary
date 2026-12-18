@@ -532,7 +532,7 @@ function places() {
     </button>`;
   return `${sec('Jump to')}
     <div class="gos">
-      ${go('go-q', 'question', 'question', 'Today’s question', answered ? 'Answered' : 'Waiting for you')}
+      ${go('go-q', 'question', 'question', 'Question of the day', answered ? 'Answered' : 'Waiting for you')}
       ${go('go-jar', 'jar', 'jar', 'Date jar', `${ideas} idea${ideas === 1 ? '' : 's'} inside`)}
       ${go('go-cd', 'plans/coming', 'calendar', 'Countdowns', cds ? `${cds} coming up` : 'Add one')}
       ${go('go-been', 'plans/been', 'pin', 'Dates we’ve been on', `${been} so far`)}
@@ -722,7 +722,7 @@ function questionView() {
   return `
     ${topbar()}
     <span class="side-peek">${charFor(partnerId() || state.user.id, 'peekup')}</span>
-    ${tag('Today’s question')}
+    ${tag('Question of the day')}
     <div class="q-hl">${headline(esc(q))}</div>
     <section class="answers">
       ${mine && !state.editingAnswer ? `
