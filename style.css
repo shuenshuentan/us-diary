@@ -450,7 +450,7 @@ body.typing .view { padding-bottom: 50vh; }
 .jar-over:has(.jar-list[open]) { padding-bottom: calc(env(safe-area-inset-bottom) + 120px) !important; }
 .jar-over { z-index: 1; }
 .jar-list[open], .been-list[open] { padding: 0 16px 6px; background: rgba(255,255,255,.9); border-radius: 22px; }
-.jar-over { position: relative; z-index: 1; display: grid; justify-items: center; gap: 12px; padding: 120px 24px 0; text-align: center; }
+.jar-over { position: relative; z-index: 1; display: grid; justify-items: center; gap: 12px; padding: 92px 24px 0; text-align: center; }
 .jar-n { font-size: 15px; font-weight: 600; color: rgba(30,30,30,.6); }
 .jar-n b { display: block; font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -.04em; color: var(--ink); }
 .jar-btns { display: flex; gap: 8px; }
@@ -631,9 +631,9 @@ body.locked main.view { visibility: hidden; }
 .cam-out { padding-bottom: 130px; }
 
 /* Date jar: the top area keeps one height, so the buttons and add box never jump around */
-.jar-top { display: grid; grid-template-rows: 290px auto; justify-items: center; align-items: center; gap: 14px; }
+.jar-top { display: grid; grid-template-rows: 262px auto; justify-items: center; align-items: center; gap: 14px; }
 .jar-top > .jar-n { grid-row: 1; align-self: center; }
-.jar-over { padding-top: 120px; }
+.jar-over { padding-top: 92px; }
 .jar-top .pick-card { align-content: center; min-height: 150px; }
 .jar-top .pick-card p { font-size: 21px; line-height: 1.2; letter-spacing: -.02em; }
 .list-hint { margin: -4px 0 6px; text-align: center; font-size: 12px; color: var(--mid); }
