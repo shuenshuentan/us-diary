@@ -104,6 +104,8 @@ export function mark() {
 
 // Just the eyes, for placing on a big character body.
 export const BEING_VIEW = { cloud: '0 30 200 150', arch: '30 22 140 134' };
+// The glasses on the Loved page are drawn a little larger so their arms reach the sides of the head.
+export const BEING_EYES_VIEW = { cloud: BEING_VIEW.cloud, arch: '34 27.8 132 126.3' };
 export function eyesOnly(kind, mood, viewBox = '0 0 200 200') {
   return `<svg class="ch-eyes-only" viewBox="${viewBox}" aria-hidden="true"><g class="ch-eyes">${eyes(kind, mood)}</g></svg>`;
 }

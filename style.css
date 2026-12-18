@@ -134,7 +134,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outli
 .mood-sheet .hl { margin: 26px auto 20px; max-width: 9em; }
 .mood-sheet .chips { justify-content: center; }
 .ms-char { pointer-events: none; position: absolute; left: 50%; width: 170vw; max-width: 760px; transform: translateX(-50%); }
-.ms-arch .ms-char { bottom: -40vw; }
+.ms-arch .ms-char { width: 142vw; bottom: -21vw; }
 .ms-cloud .ms-char { bottom: -16vw; }
 .ms-save { position: relative; z-index: 2; margin-top: 20px; }
 

@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
-import { character, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, mark } from './characters.js';
+import { character, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me'];
@@ -642,7 +642,7 @@ function lovedView() {
     ${headline(`${name} feel${isMe(who) ? '' : 's'} loved when…`)}
     <section class="being being-${kind}" style="--c:${COLORS[kind]}">
       <svg class="being-head" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, true)}" fill="${COLORS[kind]}"/></svg>
-      <div class="being-eyes">${eyesOnly(kind, 'loved', BEING_VIEW[kind])}</div>
+      <div class="being-eyes">${eyesOnly(kind, 'loved', BEING_EYES_VIEW[kind])}</div>
       <div class="being-body">
         <form class="thing add" data-form="love" data-for="${who}">
           <div class="add-line"><input name="title" data-keep="love-title" placeholder="${isMe(who) ? 'I feel loved when…' : `Add something ${esc(nameOf(who))} loves`}" maxlength="140" autocomplete="off" required><button class="btn">Add</button></div>
