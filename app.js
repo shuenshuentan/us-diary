@@ -374,33 +374,33 @@ function flash(msg) {
 
 // A besito: one heart flies from the button into her cloud, and she blushes.
 function kissFly(from) {
-  // A besito: the heart on the button fills pink, she squishes and blushes,
-  // and a little bunch of hearts floats up out of her cloud.
   from.classList.add('sent');
   setTimeout(() => from.classList.remove('sent'), 1200);
-  navigator.vibrate?.(15);
-  state.kissed = true; render();
-  setTimeout(() => { state.kissed = false; render(); }, 1800);
   const target = document.querySelector('.panel-char');
-  if (!target) return;
-  const t = target.getBoundingClientRect();
-  const cx = t.left + t.width * .5, cy = t.top + t.height * .55;
-  const colors = ['#FF5FA2', '#F98DCB', '#FFFFFF', '#FF5FA2', '#FCD6EC', '#FF5FA2', '#F98DCB'];
-  colors.forEach((c, i) => {
-    const h = document.createElement('div');
-    h.className = 'kiss';
-    const size = 16 + (i % 3) * 8;
-    h.style.cssText = `left:${cx}px;top:${cy}px;width:${size}px;height:${size}px`;
-    h.innerHTML = `<svg viewBox="0 0 24 24"><path fill="${c}" d="${HEART_D}"/></svg>`;
-    document.body.appendChild(h);
-    const dx = (i - 3) * 22 + (i % 2 ? 8 : -8), up = 110 + (i % 4) * 34;
-    const mv = (x, y, sc, rot) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${sc}) rotate(${rot}deg)`;
-    h.animate([
-      { transform: mv(0, 0, .2, 0), opacity: 0 },
-      { transform: mv(dx * .35, -up * .25, 1.15, (i - 3) * 4), opacity: 1, offset: .25 },
-      { transform: mv(dx, -up, .9, (i - 3) * 9), opacity: 0 },
-    ], { duration: 1100 + i * 90, delay: i * 55, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }).onfinish = () => h.remove();
-  });
+  const r = from.getBoundingClientRect();
+  const sx = r.left + r.width / 2, sy = r.top + r.height / 2;
+  let tx = sx, ty = sy - 260;
+  if (target) { const t = target.getBoundingClientRect(); tx = t.left + t.width * .42; ty = t.top + t.height * .66; }
+  const h = document.createElement('div');
+  h.className = 'kiss';
+  h.style.cssText = `left:${sx}px;top:${sy}px`;
+  h.innerHTML = `<svg viewBox="0 0 24 24"><path fill="#FF5FA2" d="${HEART_D}"/></svg>`;
+  document.body.appendChild(h);
+  navigator.vibrate?.(15);
+  const dx = tx - sx, dy = ty - sy;
+  const mv = (x, y, s, rot = 0) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${s}) rotate(${rot}deg)`;
+  const anim = h.animate([
+    { transform: mv(0, 0, .3), opacity: 0 },
+    { transform: mv(0, -14, 1.35), opacity: 1, offset: .22 },
+    { transform: mv(dx * .45, dy * .55 - 50, 1.1, -14), opacity: 1, offset: .62 },
+    { transform: mv(dx, dy, .35, 6), opacity: .3 },
+  ], { duration: 950, easing: 'cubic-bezier(.35,.6,.35,1)' });
+  anim.onfinish = () => {
+    h.remove();
+    if (!target) return;
+    state.kissed = true; render();
+    setTimeout(() => { state.kissed = false; render(); }, 1800);
+  };
 }
 // A hand-drawn heart: wobbly black line with pink printed slightly off it.
 const DOODLE_HEART = `<svg class="doodle-heart" viewBox="0 0 48 44" aria-hidden="true"><defs><filter id="dh"><feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="9"/><feDisplacementMap in="SourceGraphic" scale="2.6"/></filter></defs>
