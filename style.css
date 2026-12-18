@@ -511,8 +511,12 @@ body.typing .view { padding-bottom: 50vh; }
 .t-prop-left { left: auto; right: calc(50% + 24px); animation-delay: -1.5s; }
 
 /* Jump to: one block like Claudia's box — rounded on the outside, tiles meeting with thin gaps inside */
-.gos { gap: 3px; border-radius: var(--r); overflow: hidden; }
-.gos .go { border-radius: 0; }
+.gos { gap: 3px; }
+/* each tile carries its own corners, so a pressed tile stays rounded instead of showing a sharp rectangle */
+.gos .go { border-radius: 6px; overflow: hidden; }
+.gos .go-q { border-top-left-radius: var(--r); }
+.gos .go-jar { border-top-right-radius: var(--r); }
+.gos .go-watch { border-bottom-left-radius: var(--r); border-bottom-right-radius: var(--r); }
 
 /* Press feedback on Home: each box squishes in when pressed and springs back; icons and characters wiggle */
 .tiles button, .go, .num, .panel-top, .nav-b, .menu, .btn {
@@ -526,3 +530,7 @@ body.typing .view { padding-bottom: 50vh; }
 .t-mood:active .t-char { transform: translate(-50%, -10px) scale(1.06); }
 .go-love:active .go-char { transform: translateY(-50%) rotate(90deg) translateY(-12px); }
 .nav-b:active .ic { transform: scale(1.15); }
+
+/* Jump to: a pressed tile rounds all its corners so it never shows a sharp rectangle */
+.gos .go { transition: transform .45s cubic-bezier(.3,1.7,.5,1), border-radius .25s ease; }
+.gos .go:active { border-radius: var(--r); transition: transform .08s, border-radius .08s; }
