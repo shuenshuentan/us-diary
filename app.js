@@ -374,6 +374,30 @@ function flash(msg) {
 }
 
 // A besito: one heart flies from the button into her cloud, and she blushes.
+// A few tiny hearts and sparkles burst off the top of a tapped character.
+function popHearts(el) {
+  // Use only the part of the character you can see (some are cropped by their box).
+  const r = el.getBoundingClientRect();
+  const box = (el.closest('.panel, .go, .tiles button') || el).getBoundingClientRect();
+  const left = Math.max(r.left, box.left), right = Math.min(r.right, box.right), top = Math.max(r.top, box.top);
+  const cx = (left + right) / 2, cy = top + 34;
+  const bits = [['#FF5FA2', -34, -54, 16], ['#F2CF63', 4, -70, 12], ['#F98DCB', 36, -50, 14]];
+  bits.forEach(([c, dx, dy, size], i) => {
+    const h = document.createElement('div');
+    h.className = 'kiss';
+    h.style.cssText = `left:${cx}px;top:${cy}px;width:${size}px;height:${size}px`;
+    h.innerHTML = i === 1
+      ? `<svg viewBox="-10 -10 20 20"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z" fill="${c}"/></svg>`
+      : `<svg viewBox="0 0 24 24"><path fill="${c}" d="${HEART_D}"/></svg>`;
+    document.body.appendChild(h);
+    const mv = (x, y, sc) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${sc})`;
+    h.animate([
+      { transform: mv(0, 0, .2), opacity: 0 },
+      { transform: mv(dx * .6, dy * .6, 1.2), opacity: 1, offset: .4 },
+      { transform: mv(dx, dy, .8), opacity: 0 },
+    ], { duration: 700, delay: i * 60, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }).onfinish = () => h.remove();
+  });
+}
 function kissFly(from) {
   from.classList.add('sent');
   setTimeout(() => from.classList.remove('sent'), 1200);
@@ -524,7 +548,7 @@ function cover() {
       <div class="panel-top">
         <p class="panel-name">${esc(nameOf(p))}</p>
         <p class="panel-sub">${p ? (herMood ? `Feeling ${herMood.label.toLowerCase()} today` : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
-        <span class="panel-char ${state.kissed ? 'kissed' : ''}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>
+        <span class="panel-char ${state.kissed ? 'kissed' : ''}" data-action="poke" role="button" aria-label="Poke ${esc(nameOf(p))}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>
       </div>
       <div class="tiles tiles-2">
         <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Send a besito</span></button>
@@ -699,7 +723,7 @@ function lovedView() {
     </div>` : ''}
     ${headline(`How to love ${isMe(who) ? 'me' : esc(nameOf(who))}`)}
     <section class="being being-${kind}" style="--c:${COLORS[kind]}">
-      <svg class="being-head" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, kind === 'cloud')}" fill="${COLORS[kind]}"/></svg>
+      <svg class="being-head" data-action="poke" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, kind === 'cloud')}" fill="${COLORS[kind]}"/></svg>
       <div class="being-eyes">${eyesOnly(kind, 'loved', BEING_EYES_VIEW[kind])}</div>
       <div class="being-body">
         <form class="thing add" data-form="love" data-for="${who}">
@@ -1323,6 +1347,19 @@ app.addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-action]');
   if (!el) return;
   const { action, id } = el.dataset;
+  // Tapping a character makes it hop; if the tap also opens something, wait a beat so the hop shows.
+  const ch = action === 'poke' ? (el.closest('.being') || el) : el.querySelector('.t-char, .go-char');
+  if (ch) {
+    // A different little reaction each time: a big boing, a giggly wiggle, or a spinning hop, plus a pop of hearts.
+    const moves = ['boing', 'giggle', 'hopspin'];
+    const move = moves[(Number(ch.dataset.n || 0) + 1) % moves.length];
+    ch.dataset.n = moves.indexOf(move);
+    ch.classList.remove(...moves); void ch.offsetWidth; ch.classList.add(move);
+    ch.addEventListener('animationend', () => ch.classList.remove(move), { once: true });
+    popHearts(ch);
+    if (action === 'poke') return;
+    await new Promise((ok) => setTimeout(ok, 280));
+  }
   try {
     switch (action) {
       case 'tab':

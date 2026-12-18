@@ -679,3 +679,26 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 .view-question .answers { margin-top: 100px; }
 /* Date jar: the picked card always starts at the same spot and grows downward */
 .jar-top .pick-card { align-self: start; margin-top: 30px; min-height: 140px; }
+
+/* Tap a character and it does a little squash-and-hop */
+.panel-char, .being-head { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.boing { animation: boing .55s cubic-bezier(.3,1.4,.5,1); }
+.being.boing .being-head, .being.boing .being-eyes { animation: boing .55s cubic-bezier(.3,1.4,.5,1); transform-origin: 50% 100%; }
+.being.boing { animation: none; }
+@keyframes boing {
+  0% { scale: 1 1; translate: 0 0; }
+  20% { scale: 1.16 .8; translate: 0 8px; }
+  50% { scale: .9 1.12; translate: 0 -26px; }
+  75% { scale: 1.08 .94; translate: 0 2px; }
+  100% { scale: 1 1; translate: 0 0; }
+}
+/* Giggle: a quick wobble side to side */
+.giggle { animation: giggle .6s ease-in-out; transform-origin: 50% 100%; }
+.being.giggle .being-head, .being.giggle .being-eyes { animation: giggle .6s ease-in-out; transform-origin: 50% 100%; }
+@keyframes giggle { 0%, 100% { rotate: 0deg; } 15% { rotate: -8deg; } 35% { rotate: 7deg; } 55% { rotate: -5deg; } 75% { rotate: 3deg; } }
+/* Hop-spin: a little jump with a twirl */
+.hopspin { animation: hopspin .7s cubic-bezier(.3,1.2,.5,1); transform-origin: 50% 70%; }
+.being.hopspin .being-head, .being.hopspin .being-eyes { animation: giggle .6s ease-in-out; transform-origin: 50% 100%; }
+@keyframes hopspin { 0% { scale: 1 1; translate: 0 0; rotate: 0deg; } 20% { scale: 1.12 .85; translate: 0 6px; } 55% { scale: 1 1; translate: 0 -22px; rotate: 360deg; } 80% { scale: 1.06 .95; translate: 0 0; rotate: 360deg; } 100% { scale: 1 1; translate: 0 0; rotate: 360deg; } }
+.being.giggle, .being.hopspin { animation: none; }
+.being-eyes { pointer-events: none; }
