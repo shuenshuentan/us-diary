@@ -1087,10 +1087,10 @@ function polaroidCamera(been) {
   return `
     <div class="cam-wrap">
       <svg class="cam ${first && !state.camOpen ? 'cam-tempt' : ''}" viewBox="0 0 320 250" ${first ? 'data-action="cam-click" role="button" aria-label="Print our dates"' : 'aria-hidden="true"'}>
-        <rect x="206" y="2" width="84" height="44" rx="14" fill="#FFF3E2"/>
+        <rect x="206" y="2" width="84" height="44" rx="14" fill="#EFDCBD"/>
         <rect x="222" y="12" width="52" height="24" rx="8" fill="#56627A"/>
-        <rect x="6" y="24" width="308" height="150" rx="28" fill="#FFF3E2"/>
-        <path d="M22 168 H298 L310 222 a12 12 0 0 1 -12 14 H22 a12 12 0 0 1 -12 -14Z" fill="#F1E2CC"/>
+        <rect x="6" y="24" width="308" height="150" rx="28" fill="#EFDCBD"/>
+        <path d="M22 168 H298 L310 222 a12 12 0 0 1 -12 14 H22 a12 12 0 0 1 -12 -14Z" fill="#DFC59C"/>
         ${stripe.map((col, i) => `<rect x="${136 + i * 12}" y="100" width="12" height="136" fill="${col}"/>`).join('')}
         <circle cx="160" cy="96" r="60" fill="#56627A"/><circle cx="160" cy="96" r="42" fill="#3F4A5E"/><circle cx="160" cy="96" r="22" fill="#6E7D96"/><circle cx="178" cy="78" r="7" fill="#FFF3E2"/>
         <rect x="30" y="48" width="64" height="26" rx="9" fill="#56627A"/><text x="62" y="67" font-family="Figtree" font-size="15" font-weight="900" fill="#FFF3E2" text-anchor="middle" letter-spacing="1">CLIC</text>
