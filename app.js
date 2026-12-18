@@ -304,6 +304,8 @@ function render() {
   if (!state.user) return renderAuth();
   if (!state.profiles[state.user.id]) return renderName();
 
+  // Leaving Been on puts the print back in the camera, ready to be tapped again.
+  if (!(state.tab === 'plans' && state.seg === 'been')) state.camOpen = false;
   const kept = captureInputs();
   const scrollY = window.scrollY;
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
