@@ -636,7 +636,7 @@ body.locked main.view { visibility: hidden; }
 .idea-t { min-height: 0; padding: 0; text-align: left; font: inherit; color: inherit; }
 .idea-edit { display: flex; gap: 6px; align-items: center; }
 .idea-edit { align-items: flex-start; }
-.idea-edit textarea { flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px; border: 2px solid #8FA8BE; border-radius: 14px; background: #EEF3F7; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--ink); resize: none; overflow: hidden; }
+.idea-edit textarea { flex: 1; min-width: 0; min-height: 44px; padding: 10px 12px; border: 2px solid #8FA8BE; border-radius: 14px; background: #DCE6EE; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--ink); resize: none; overflow: hidden; }
 .idea-edit textarea:focus { outline: none; }
 .idea-edit .btn { min-height: 38px; padding: 0 14px; }
 

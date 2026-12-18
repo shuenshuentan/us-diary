@@ -321,6 +321,7 @@ function render() {
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
   restoreInputs(kept);
+  app.querySelectorAll('.idea-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
   if (state.customReact) app.querySelector('[data-keep="custom-react"]')?.focus();
@@ -997,7 +998,7 @@ function jarView() {
       ${ideas.map((i) => state.editIdea === i.id ? `
         <form class="idea idea-edit" data-form="idea-edit" data-id="${i.id}">
           <textarea name="title" maxlength="400" rows="1" required>${esc(i.title)}</textarea>
-          <button class="btn dark small">Save</button>
+          <button class="btn small">Save</button>
           <button type="button" class="x" data-action="edit-cancel" aria-label="Cancel">${icon('close')}</button>
         </form>` : `
         <div class="idea">
