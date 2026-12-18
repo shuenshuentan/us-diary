@@ -24,6 +24,8 @@ const ICON = {
   pin: '<path d="M12 21s-6.5-5.9-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.1 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  // Two glasses clinking: date night (the Dates tab holds countdowns, dates and the watch list).
+  cheers: '<g transform="rotate(-16 7 13)"><path d="M4 5h5.6l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M6.8 11.9V19.5M4.6 19.5h4.4"/></g><g transform="rotate(16 17 13)"><path d="M14.4 5H20l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M17.2 11.9V19.5M15 19.5h4.4"/></g><path d="M12 2v2.2M9.7 3l.9 1.2M14.3 3l-.9 1.2"/>',
   menu: '<path d="M5 9h14M5 15h14"/>',
   gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   tv: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 2.5l4 3.5 4-3.5"/>',
@@ -410,7 +412,7 @@ function nav() {
     <nav class="nav">
       ${b('diary', 'home', 'Home', state.tab === 'loved')}${b('jar', 'jar', 'Date jar')}
       <button class="nav-b nav-plus" data-action="compose">${icon('pen')}<span>Write</span></button>
-      ${b('question', 'question', 'Question')}${b('plans', 'calendar', 'Dates')}
+      ${b('question', 'question', 'Question')}${b('plans', 'cheers', 'Dates')}
     </nav>`;
 }
 const overdueCount = () => state.reminders.filter((r) => !r.done && r.due_at && new Date(r.due_at) < Date.now() && (!r.assignee || isMe(r.assignee))).length;
