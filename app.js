@@ -298,7 +298,7 @@ function restoreInputs({ vals, focus }) {
   }
 }
 
-let lastTab = null, lastMoodSheet = false, lastComposing = false;
+let lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '';
 function render() {
   if (!configured) return renderSetupNeeded();
   if (!state.user) return renderAuth();
@@ -314,7 +314,7 @@ function render() {
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
-      ${state.message ? `<div class="toast" data-action="dismiss">${esc(state.message)}</div>` : ''}
+      ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
     ${state.composing || state.moodSheet ? '' : nav()}
@@ -323,6 +323,7 @@ function render() {
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
+  lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
   restoreInputs(kept);
   app.querySelectorAll('.idea-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);

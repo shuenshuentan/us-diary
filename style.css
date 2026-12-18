@@ -38,8 +38,9 @@ h1, h2, h3, p { margin: 0; }
 .sec span { font-size: 13px; font-weight: 600; color: var(--mid); }
 .sec.late span { color: var(--red); }
 .empty { color: var(--mid); padding: 18px 4px; }
-.toast { position: fixed; z-index: 45; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 104px); transform: translateX(-50%); max-width: calc(100% - 40px); width: max-content; padding: 12px 20px; background: #E2D8C6; color: var(--ink); border-radius: 999px; font-size: 14px; font-weight: 800; text-align: center; animation: drop .35s cubic-bezier(.2,.9,.3,1.2); }
-@keyframes drop { from { opacity: 0; transform: translate(-50%, 16px); } }
+.toast { position: fixed; z-index: 45; left: 50%; top: calc(env(safe-area-inset-top) + 72px); transform: translateX(-50%); max-width: calc(100% - 40px); width: max-content; padding: 12px 20px; background: var(--blue); color: var(--ink); border-radius: 999px; font-size: 14px; font-weight: 800; text-align: center; }
+.toast.enter { animation: drop .35s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes drop { from { opacity: 0; transform: translate(-50%, -12px); } }
 .x { color: var(--mid); min-height: 0; padding: 6px; }
 .x .ic { width: 14px; height: 14px; }
 .link { color: var(--mid); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 0; }
