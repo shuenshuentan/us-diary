@@ -1,5 +1,5 @@
 // Offline shell for the app. Bump VERSION when you change files to refresh caches.
-const VERSION = 'us-v67';
+const VERSION = 'us-v68';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'questions.js',
   'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'fonts/figtree.woff2', 'characters.js',

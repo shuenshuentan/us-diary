@@ -1024,6 +1024,10 @@ function jarView() {
           <span class="soft">${label(i.added_by)}</span>
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
         </div>`).join('')}
+      <button class="to-top" data-action="to-top">
+        <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(3, 0, 0, 44, 0, '#F2CF63')}</svg>
+        <span>Back to the top</span>
+      </button>
     </details>` : ''}
       </div>
     </section>`;
@@ -1433,6 +1437,19 @@ app.addEventListener('click', async (ev) => {
         idea.done_at = new Date().toISOString(); state.jarPick = null; render();
         const { error } = await sb.from('date_ideas').update({ done_at: idea.done_at }).eq('id', id);
         if (error) throw error;
+        break;
+      }
+      case 'to-top': {
+        // The star rockets up and the page follows it.
+        const star = el.querySelector('svg');
+        const r0 = star.getBoundingClientRect();
+        const fly = star.cloneNode(true);
+        fly.classList.add('star-fly');
+        fly.style.cssText = `left:${r0.left}px;top:${r0.top}px;width:${r0.width}px;height:${r0.height}px;--up:${-r0.top - 80}px`;
+        document.body.appendChild(fly);
+        star.style.visibility = 'hidden';
+        setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 120);
+        setTimeout(() => { fly.remove(); star.style.visibility = ''; }, 1100);
         break;
       }
       case 'edit-idea': {
