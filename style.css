@@ -594,7 +594,6 @@ body.typing .view { padding-bottom: 50vh; }
 /* A curved comic tail, swooping down toward her cloud */
 .piropo span::after { content: ""; position: absolute; right: 62px; bottom: -17px; width: 18px; height: 20px; background: #FFFFFF; clip-path: path("M0 0 H18 C15 7 14 13 12 20 C9 13 5 6 0 0 Z"); }
 /* Date chip: tap it and the iPhone date picker pops up */
-.date-chip { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; background: #F3EEE6; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--mid); white-space: nowrap; }
-.date-chip.set { background: #DCE6EE; color: var(--ink); }
+.date-chip { position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 0 12px; background: #DCE6EE; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; }
 .date-chip svg { width: 15px; height: 15px; }
 .date-chip input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; min-height: 0; -webkit-appearance: none; appearance: none; }
