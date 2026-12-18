@@ -220,6 +220,8 @@ create table if not exists public.watch_items (
   watched_at timestamptz,
   created_at timestamptz not null default now()
 );
+alter table public.watch_items add column if not exists season int not null default 1 check (season between 1 and 99);
+alter table public.watch_items add column if not exists episode int not null default 1 check (episode between 1 and 999);
 alter table public.watch_items enable row level security;
 create policy "members read watch"   on public.watch_items for select to authenticated using (public.is_member());
 create policy "members add watch"    on public.watch_items for insert to authenticated with check (public.is_member() and added_by = auth.uid());

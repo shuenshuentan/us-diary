@@ -528,3 +528,14 @@ body.typing .view { padding-bottom: 50vh; }
 .tiles button:last-child { border-bottom-right-radius: var(--r); }
 .push-btns { display: inline-flex; gap: 6px; }
 .being-arch .being-body { position: relative; margin-top: -118px; }
+
+/* Watch list: film or show, and the episode a show is up to */
+.pop-kind { display: flex; gap: 4px; padding: 4px; margin-top: -4px; background: #ECE5D9; border-radius: 999px; }
+.pop-kind button { min-height: 32px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 700; color: rgba(30,30,30,.6); }
+.pop-kind .on { background: #fff; color: var(--ink); }
+.ep { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.ep-l { font-size: 13px; font-weight: 600; color: rgba(30,30,30,.55); }
+.ep-s { display: inline-flex; align-items: center; background: #F3EEE6; border-radius: 999px; }
+.ep-s b { min-width: 34px; font-size: 16px; font-weight: 800; text-align: center; }
+.ep-s button { width: 34px; height: 34px; min-height: 0; border-radius: 50%; font-size: 18px; font-weight: 700; color: rgba(30,30,30,.6); }
+.ep-done { font-size: 14px; font-weight: 600; color: rgba(30,30,30,.6); text-decoration: underline; text-underline-offset: 3px; }

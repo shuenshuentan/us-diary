@@ -68,6 +68,7 @@ const state = {
   ideas: [],
   watch: [],
   watchPick: null,
+  watchKind: 'movie',
   jarPick: null,
   message: '',
   busy: false,
@@ -416,6 +417,7 @@ const headline = (text) => `<h1 class="hl">${text}</h1>`;
 const tag = (text) => `<span class="tag">${text}</span>`;
 const sec = (title, note = '', cls = '') => `<div class="sec ${cls}"><h2>${title}</h2>${note ? `<span>${note}</span>` : ''}</div>`;
 const label = (who) => esc(isMe(who) ? 'You' : nameOf(who));
+const addedBy = (who) => esc(isMe(who) ? 'you' : nameOf(who));
 const hhmm = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 const daysUntil = (ts) => Math.max(0, Math.ceil((new Date(ts) - Date.now()) / 86400000));
 const isSealed = (e) => e.open_at && new Date(e.open_at) > Date.now();
@@ -478,7 +480,7 @@ function cover() {
       </div>
     </section>
     ${lovedTile()}
-    ${cds.length ? `${sec('Coming up')}<div class="nums">${cds.map((c, i) => `
+    ${cds.length ? `${sec('Countdowns')}<div class="nums">${cds.map((c, i) => `
       <button class="num ${i === 0 ? 'hot' : ''}" data-action="go" data-go="plans/coming"><span>${esc(c.title)}</span><b>${cdDays(c) === 0 ? 'Today' : cdDays(c)}</b><small>${cdDays(c) === 0 ? '' : cdDays(c) === 1 ? 'day to go' : 'days to go'}</small></button>`).join('')}</div>` : ''}
     ${places()}
     ${sec('Pages')}`;
@@ -810,23 +812,34 @@ function watchSection() {
           <div class="pick-card">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${kernel(pick.id, 0, 0, 56, 0)}</svg>
             <p>${esc(pick.title)}</p>
-            <small class="soft">${pick.kind === 'show' ? 'Show' : 'Movie'} · ${label(pick.added_by)}</small>
+            <small class="soft">${pick.kind === 'show' ? 'Show' : 'Movie'} · added by ${addedBy(pick.added_by)}</small>
+            ${pick.kind === 'show' ? `
+            <div class="ep">
+              <span class="ep-l">Up to</span>
+              <span class="ep-s"><button data-action="watch-step" data-id="${pick.id}" data-field="season" data-d="-1" aria-label="Previous season">−</button><b>S${pick.season || 1}</b><button data-action="watch-step" data-id="${pick.id}" data-field="season" data-d="1" aria-label="Next season">+</button></span>
+              <span class="ep-s"><button data-action="watch-step" data-id="${pick.id}" data-field="episode" data-d="-1" aria-label="Previous episode">−</button><b>E${pick.episode || 1}</b><button data-action="watch-step" data-id="${pick.id}" data-field="episode" data-d="1" aria-label="Next episode">+</button></span>
+            </div>` : ''}
           </div>
           <div class="jar-btns">
-            <button class="btn dark" data-action="watch-toggle" data-id="${pick.id}">We watched it</button>
+            ${pick.kind === 'show'
+              ? `<button class="btn dark" data-action="watch-ep" data-id="${pick.id}">We watched E${pick.episode || 1}</button>`
+              : `<button class="btn dark" data-action="watch-toggle" data-id="${pick.id}">We watched it</button>`}
             <button class="btn white" data-action="watch-pick" ${inBucket.length ? '' : 'disabled'}>Another</button>
-          </div>` : `
+          </div>
+          ${pick.kind === 'show' ? `<button class="link ep-done" data-action="watch-toggle" data-id="${pick.id}">We finished the whole show</button>` : ''}` : `
           <p class="jar-n"><b>${todo.length}</b>to watch</p>
           <button class="btn dark" data-action="watch-pick" ${todo.length ? '' : 'disabled'}>Pick one for us</button>`}
         <form class="jar-add" data-form="watch">
           <input name="title" data-keep="watch-title" placeholder="+ Add a film or show" maxlength="120" autocomplete="off" required>
           <button class="btn dark small">Add</button>
         </form>
+        <div class="pop-kind" role="radiogroup" aria-label="Film or show">${[['movie', 'Film'], ['show', 'TV show']].map(([k, l]) =>
+          `<button class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div>
         ${todo.length ? `<details class="idea-list jar-list">
           <summary>See all ${todo.length} in the bucket</summary>
           ${todo.map((w) => `
             <div class="idea">
-              <span>${esc(w.title)}</span>
+              <span>${esc(w.title)}${w.kind === 'show' ? ` <small class="soft">S${w.season || 1} E${w.episode || 1}</small>` : ''}</span>
               <span class="soft">${label(w.added_by)}</span>
               <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
             </div>`).join('')}
@@ -952,11 +965,11 @@ function plansView() {
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <div class="seg seg-wide">${[['coming', 'Coming up'], ['been', 'Been on'], ['watch', 'Watch list']].map(([k, l]) =>
+    <div class="seg seg-wide">${[['coming', 'Countdowns'], ['been', 'Been on'], ['watch', 'Watch list']].map(([k, l]) =>
       `<button class="${state.seg === k ? 'on' : ''}" data-action="go" data-go="plans/${k}">${l}</button>`).join('')}</div>
     ${state.seg === 'coming' ? `
     <section class="part">
-    ${sec('Coming up', cds.length ? String(cds.length) : '')}
+    ${sec('Countdowns', cds.length ? String(cds.length) : '')}
     <div class="cd-grid">${cds.map((c, i) => countdownCard(c, i)).join('') || '<p class="empty">Nothing planned yet.</p>'}</div>
     <form class="inline-form" data-form="countdown">
       <input name="title" data-keep="cd-title" placeholder="Tokyo, anniversary, her birthday…" maxlength="60" autocomplete="off" required>
@@ -1239,6 +1252,30 @@ app.addEventListener('click', async (ev) => {
         if (error) throw error;
         break;
       }
+      case 'watch-kind': state.watchKind = el.dataset.kind; render(); break;
+      case 'watch-step': {
+        // Nudge the season or episode a show is up to.
+        const w = state.watch.find((x) => x.id === id), f = el.dataset.field;
+        const next = Math.min(f === 'season' ? 99 : 999, Math.max(1, (w[f] || 1) + Number(el.dataset.d)));
+        if (next === (w[f] || 1)) break;
+        w[f] = next;
+        if (f === 'season' && Number(el.dataset.d) > 0) w.episode = 1;
+        render();
+        const { error } = await sb.from('watch_items').update({ season: w.season || 1, episode: w.episode || 1 }).eq('id', id);
+        if (error) throw error;
+        break;
+      }
+      case 'watch-ep': {
+        // One episode down: it goes back in the bucket, ready for the next one.
+        const w = state.watch.find((x) => x.id === id);
+        w.episode = Math.min(999, (w.episode || 1) + 1);
+        state.watchPick = null;
+        render();
+        flash(`Back in the bucket · next up S${w.season || 1} E${w.episode}`);
+        const { error } = await sb.from('watch_items').update({ episode: w.episode }).eq('id', id);
+        if (error) throw error;
+        break;
+      }
       case 'delete-watch':
         state.watch = state.watch.filter((x) => x.id !== id); render();
         { const { error } = await sb.from('watch_items').delete().eq('id', id); if (error) throw error; }
@@ -1407,7 +1444,7 @@ app.addEventListener('submit', async (ev) => {
         break;
       }
       case 'watch': {
-        const { data: row, error } = await sb.from('watch_items').insert({ title: data.title.trim(), kind: data.kind || 'movie' }).select().single();
+        const { data: row, error } = await sb.from('watch_items').insert({ title: data.title.trim(), kind: state.watchKind }).select().single();
         if (error) throw error;
         form.reset(); state.watch.unshift(row); render();
         notify('watch', row.id);
