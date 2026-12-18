@@ -554,8 +554,9 @@ body.typing .view { padding-bottom: 50vh; }
 .cal-wrap { position: relative; width: min(260px, 70vw); margin: 34px auto 150px; }
 .cal { position: relative; padding-top: 62px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cal-bind { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 62px; background: #E46A72; border-radius: 24px 24px 0 0; }
-.cal-bind i { position: absolute; z-index: 1; top: -22px; width: 26px; height: 36px; margin-left: -13px; border: 7px solid #D8CCBC; border-bottom: 0; border-radius: 14px 14px 0 0; }
-.cal-bind i::after { content: ""; position: absolute; z-index: -1; left: -10px; bottom: -7px; width: 13px; height: 11px; border-radius: 50%; background: #A63C46; }
+.cal-bind i { position: absolute; z-index: 1; top: -22px; width: 26px; height: 22px; box-sizing: border-box; margin-left: -13px; border: 7px solid #D8CCBC; border-bottom: 0; border-radius: 14px 14px 0 0; }
+.cal-bind i::before { content: ""; position: absolute; left: -7px; top: 100%; width: 7px; height: 13px; background: #D8CCBC; }
+.cal-bind i::after { content: ""; position: absolute; z-index: -1; left: -10px; top: calc(100% + 7px); width: 13px; height: 11px; border-radius: 50%; background: #A63C46; }
 .cal-bind i:nth-child(1) { left: 24%; } .cal-bind i:nth-child(2) { left: 50%; } .cal-bind i:nth-child(3) { left: 76%; }
 .cal-page { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; min-height: 214px; padding: 22px 18px 20px; background: #FFFBF5; border-radius: 0 0 24px 24px;
   box-shadow: calc(2px + var(--thick, 0) * 2px) calc(4px + var(--thick, 0) * 3px) 0 #E6D8C6; transform-origin: 50% 0; transition: transform .4s cubic-bezier(.5,0,.75,.3), opacity .4s; }
@@ -588,7 +589,7 @@ body.typing .view { padding-bottom: 50vh; }
 .pola-x svg { width: 14px; height: 14px; }
 
 /* Today's piropo: a speech bubble from her character in the panel below */
-.piropo { display: flex; justify-content: flex-end; margin: -8px 0 12px; }
-.piropo span { position: relative; max-width: 78%; padding: 12px 16px 13px; background: #FCD6EC; border-radius: 22px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: #9C3A72; line-height: 1.2; }
-.piropo span::after { content: ""; position: absolute; right: 64px; bottom: -11px; border: 12px solid transparent; border-top-color: #FCD6EC; border-bottom: 0; border-right-width: 4px; }
+.piropo { position: relative; z-index: 2; display: flex; justify-content: flex-end; height: 0; margin: -4px 0 0; }
+.piropo span { position: absolute; top: 16px; right: 16px; max-width: 54%; padding: 12px 16px 13px; background: #FFFFFF; border-radius: 22px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: #9C3A72; line-height: 1.2; }
+.piropo span::after { content: ""; position: absolute; right: 74px; bottom: -11px; border: 12px solid transparent; border-top-color: #FFFFFF; border-bottom: 0; border-right-width: 4px; }
 .piropo small { display: block; margin-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: rgba(156,58,114,.7); }
