@@ -1,5 +1,5 @@
 // Offline shell for the app. Bump VERSION when you change files to refresh caches.
-const VERSION = 'us-v62';
+const VERSION = 'us-v63';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'questions.js',
   'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'fonts/figtree.woff2', 'characters.js',
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
   // Same-origin app files: network first so updates show up, cache as fallback.
   if (url.origin === self.location.origin) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })   // always ask GitHub for the newest file, never a stale copy
         .then((res) => {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(req, copy));

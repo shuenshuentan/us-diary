@@ -31,7 +31,18 @@
   <script type="module" src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+      // Check for a new version on open and whenever the app comes back to the front;
+      // when one is installed, reload once so the new look shows straight away.
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+          document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update(); });
+        });
+      });
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloaded || document.querySelector('.compose, .mood-sheet, .idea-edit')) return;
+        reloaded = true; location.reload();
+      });
     }
   </script>
 </body>
