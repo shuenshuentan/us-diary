@@ -95,8 +95,8 @@ async function daily(keys: Keys) {
   const { data: subs } = await admin.from('push_subscriptions').select('*');
   let sent = 0;
   for (const r of rows) {
-    const body = r.date === today ? `Today’s the day: ${r.title} 🎉` : `Tomorrow: ${r.title} ✨`;
-    sent += await pushTo(subs || [], keys, { title: 'Us', body, url: './#plans/coming', tag: `cd-${r.date}-${r.title}` });
+    const title = r.date === today ? 'Today’s the day 🎉' : 'Tomorrow ✨';
+    sent += await pushTo(subs || [], keys, { title, body: r.title, url: './#plans/coming', tag: `cd-${r.date}-${r.title}` });
   }
   return sent;
 }
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
     }
     if (kind === 'test') {
       const { data: mine } = await admin.from('push_subscriptions').select('*').eq('user_id', user.id);
-      const sent = await pushTo(mine || [], keys, { title: 'Us', body: 'Notifications are working 💕', url: './#me', tag: 'test' });
+      const sent = await pushTo(mine || [], keys, { title: 'It works 💕', body: 'This is how notifications will look', url: './#me', tag: 'test' });
       return json({ ok: true, sent });
     }
 
@@ -141,42 +141,42 @@ Deno.serve(async (req) => {
       case 'entry': {
         const { data: e } = await admin.from('entries').select('open_at').eq('id', id).maybeSingle();
         body = e?.open_at
-          ? `${name} wrote you a letter 💌 It opens ${new Date(e.open_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`
-          : `${name} wrote a new page`;
+          ? `wrote you a letter 💌 It opens ${new Date(e.open_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}.`
+          : `wrote a new page`;
         break;
       }
-      case 'reply': body = `${name} replied to a page`; break;
-      case 'reaction': body = `${name} reacted to your page`; break;
-      case 'answer': body = `${name} answered today’s question`; url = './#question'; break;
-      case 'nudge': body = `${name} sent you a besito 💋`; break;
-      case 'mood': body = `${name} is ${MOOD_TEXT[id] || 'checking in'} today`; break;
+      case 'reply': body = `replied to a page`; break;
+      case 'reaction': body = `reacted to your page`; break;
+      case 'answer': body = `answered today’s question`; url = './#question'; break;
+      case 'nudge': body = `sent you a besito 💋`; break;
+      case 'mood': body = `is ${MOOD_TEXT[id] || 'checking in'} today`; break;
       case 'love': {
         const { data: l } = await admin.from('love_items').select('title').eq('id', id).maybeSingle();
-        body = l ? `${name} did something on your list: ${l.title}` : `${name} did something on your list`;
+        body = l ? `did something on your list: ${l.title}` : `did something on your list`;
         url = './#loved';
         break;
       }
       case 'countdown': {
         const { data: c } = await admin.from('countdowns').select('title').eq('id', id).maybeSingle();
-        body = `${name} added a countdown${c ? `: ${c.title}` : ''}`;
+        body = `added a countdown${c ? `: ${c.title}` : ''}`;
         url = './#plans/coming';
         break;
       }
       case 'idea': {
         const { data: i } = await admin.from('date_ideas').select('title').eq('id', id).maybeSingle();
-        body = `${name} dropped a date idea in the jar${i ? `: ${i.title}` : ''}`;
+        body = `dropped a date idea in the jar${i ? `: ${i.title}` : ''}`;
         url = './#jar';
         break;
       }
       case 'been': {
         const { data: i } = await admin.from('date_ideas').select('title').eq('id', id).maybeSingle();
-        body = `${name} added a date you’ve been on${i ? `: ${i.title}` : ''}`;
+        body = `added a date you’ve been on${i ? `: ${i.title}` : ''}`;
         url = './#plans/been';
         break;
       }
       case 'watch': {
         const { data: w } = await admin.from('watch_items').select('title').eq('id', id).maybeSingle();
-        body = `${name} added to the watch list${w ? `: ${w.title}` : ''} 🍿`;
+        body = `added to the watch list${w ? `: ${w.title}` : ''} 🍿`;
         url = './#plans/watch';
         break;
       }
@@ -184,7 +184,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: subs } = await admin.from('push_subscriptions').select('*').neq('user_id', user.id);
-    return json({ ok: true, sent: await pushTo(subs || [], keys, { title: 'Us', body, url, tag: kind }) });
+    return json({ ok: true, sent: await pushTo(subs || [], keys, { title: name, body, url, tag: kind }) });
   } catch (err) {
     return json({ error: String((err as Error)?.message || err) }, 500);
   }
