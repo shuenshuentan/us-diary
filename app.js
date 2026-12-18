@@ -337,6 +337,12 @@ const syncDateChip = (el) => {
   chip.classList.toggle('set', !!el.value);
   chip.querySelector('span').textContent = chipText(el.value);
 };
+// The edit box grows to fit the whole idea; Enter saves instead of adding a new line.
+function fitText(ta) { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }
+document.addEventListener('input', (ev) => { if (ev.target.matches?.('.idea-edit textarea')) fitText(ev.target); });
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter' && !ev.shiftKey && ev.target.matches?.('.idea-edit textarea')) { ev.preventDefault(); ev.target.form.requestSubmit(); }
+});
 // Remember which lists are open, so editing one doesn't snap it shut.
 document.addEventListener('toggle', (ev) => {
   const d = ev.target;
@@ -988,7 +994,7 @@ function jarView() {
       <p class="list-hint">Tap an idea to change it</p>
       ${ideas.map((i) => state.editIdea === i.id ? `
         <form class="idea idea-edit" data-form="idea-edit" data-id="${i.id}">
-          <input name="title" value="${esc(i.title)}" maxlength="400" autocomplete="off" required>
+          <textarea name="title" maxlength="400" rows="1" required>${esc(i.title)}</textarea>
           <button class="btn dark small">Save</button>
           <button type="button" class="x" data-action="edit-cancel" aria-label="Cancel">${icon('close')}</button>
         </form>` : `
@@ -1405,7 +1411,12 @@ app.addEventListener('click', async (ev) => {
         if (error) throw error;
         break;
       }
-      case 'edit-idea': state.editIdea = id; render(); app.querySelector('.idea-edit input')?.focus(); break;
+      case 'edit-idea': {
+        state.editIdea = id; render();
+        const ta = app.querySelector('.idea-edit textarea');
+        if (ta) { fitText(ta); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
+        break;
+      }
       case 'edit-cancel': state.editIdea = null; render(); break;
       case 'cam-click': {
         // Flash, then the long polaroid prints out.
