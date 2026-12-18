@@ -542,42 +542,39 @@ body.typing .view { padding-bottom: 50vh; }
 .ep-done { font-size: 14px; font-weight: 600; color: rgba(30,30,30,.6); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Countdowns and Been on: a big object pinned to the bottom of the screen, like the jar and bucket */
-.dock-page { display: grid; justify-items: center; gap: 10px; padding-bottom: 420px; }
+.dock-page { display: grid; justify-items: center; gap: 10px; }
 .dated-add { width: 100%; max-width: 360px; }
-form.dated-add input[type=date] { flex: 0 0 auto; width: 104px; grid-column: auto; padding: 0 6px; font-size: 13px; color: var(--mid); background: #F3EEE6; border-radius: 999px; min-height: 36px; }
 .cal-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--mid); }
 .cal-link svg { width: 15px; height: 15px; }
 .cd-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
-.cd-pill { display: inline-flex; gap: 6px; align-items: baseline; min-height: 34px; padding: 0 14px; background: #FBE3DF; border-radius: 999px; font-size: 14px; }
-.cd-pill b { font-weight: 700; } .cd-pill span { font-weight: 700; color: #D9695A; }
-.pad-dock { position: fixed; left: 50%; bottom: -60px; z-index: 0; width: min(100vw, 500px); transform: translateX(-50%); padding: 0 20px; }
-.pad { position: relative; height: 470px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.pad::before, .pad::after { content: ""; position: absolute; left: 6px; right: 6px; top: 56px; bottom: 0; background: #F2E3D3; border-radius: 0 0 30px 30px; transform: translateY(10px); }
-.pad::after { left: 3px; right: 3px; background: #F7ECDF; transform: translateY(5px); }
-.pad-bind { position: relative; z-index: 2; height: 62px; background: #EE8F80; border-radius: 34px 34px 0 0; }
-.pad-bind i { position: absolute; top: -14px; width: 16px; height: 34px; border-radius: 8px; background: #D9695A; }
-.pad-bind i:first-child { left: 28%; } .pad-bind i:last-child { right: 28%; }
-.pad-bind::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 8px; background: radial-gradient(circle 4px at 50% 0, #EE8F80 96%, transparent) 0 0 / 13px 8px repeat-x; }
-.pad-page { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; height: calc(100% - 62px); padding: 26px 20px 0; background: #FFF9F2; transform-origin: 50% 0; transition: transform .38s cubic-bezier(.5,0,.75,.3), opacity .38s; }
-.pad-page.tearing { transform: translate(-30px, 60px) rotate(-14deg); opacity: 0; }
-.pad-t { font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
-.pad-n { font-size: 132px; line-height: .95; font-weight: 900; letter-spacing: -.05em; }
-.pad-n-empty { color: #E9DCCB; }
-.pad-s { font-size: 15px; font-weight: 700; color: var(--mid); }
-.pad-x { position: absolute; top: 14px; right: 14px; }
-.dock-page > *:not(.pad-dock):not(.cam-dock) { position: relative; z-index: 1; }
+.cd-pill { display: inline-flex; gap: 6px; align-items: baseline; min-height: 34px; padding: 0 14px; background: #F9DDE0; border-radius: 999px; font-size: 14px; }
+.cd-pill b { font-weight: 700; } .cd-pill span { font-weight: 700; color: #C94F59; }
+/* Desk tear-off calendar: rosy red binding with rings, cream pages */
+.cal-wrap { position: relative; width: min(270px, 72vw); margin: 30px auto 150px; }
+.cal { position: relative; padding-top: 48px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cal-bind { position: absolute; z-index: 2; left: -6px; right: -6px; top: 0; height: 58px; background: #E46A72; border-radius: 22px 22px 10px 10px; }
+.cal-bind i { position: absolute; top: -20px; width: 26px; height: 40px; border: 6px solid #B84652; border-radius: 13px; }
+.cal-bind i:first-child { left: 26%; } .cal-bind i:last-child { right: 26%; }
+.cal-page { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; min-height: 224px; padding: 24px 18px 18px; background: #FFFBF5; border-radius: 4px 4px 26px 26px; transform-origin: 50% 0; transition: transform .4s cubic-bezier(.5,0,.75,.3), opacity .4s; }
+.cal-page.tearing { transform: translate(60px, 70px) rotate(16deg); opacity: 0; }
+.cal-under { position: absolute; left: 0; right: 0; top: 48px; bottom: 0; background: hsl(32 50% calc(96% - var(--k) * 3%)); border-radius: 4px 4px 26px 26px; transform: translateY(calc(var(--k) * 7px)) rotate(calc((var(--k) - 2.5) * .8deg)); }
+.cal-t { font-size: 17px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+.cal-n { font-size: 108px; line-height: .95; font-weight: 900; letter-spacing: -.05em; }
+.cal-n-empty { color: #E9DCCB; }
+.cal-s { font-size: 14px; font-weight: 700; color: var(--mid); }
+.cal-x { position: absolute; top: 12px; right: 12px; }
+.cal-torn { position: absolute; right: -50px; bottom: -44px; z-index: 2; display: grid; place-items: center; width: 116px; height: 96px; background: #FFFBF5; border-radius: 4px 4px 14px 14px; transform: rotate(-12deg); font-size: 48px; font-weight: 900; letter-spacing: -.04em; color: #E4D6C4; pointer-events: none;
+  -webkit-mask: radial-gradient(circle 4px at 50% 0, transparent 96%, #000) 0 0 / 10px 100% repeat-x; mask: radial-gradient(circle 4px at 50% 0, transparent 96%, #000) 0 0 / 10px 100% repeat-x; }
 
-/* Been on: a big pink instant camera; the newest date prints out of its top */
-.cam-dock { position: fixed; left: 50%; bottom: -50px; z-index: 0; width: min(100vw, 500px); height: 500px; transform: translateX(-50%); pointer-events: none; }
-.cam-body { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 292px; display: block; }
-.cam-prints { position: absolute; left: 0; right: 0; top: 0; height: 240px; display: grid; place-items: start center; pointer-events: auto; }
-.cam-prints .pola { position: absolute; top: 0; width: 168px; }
-.pola-back-0 { transform: translate(-78px, 26px) rotate(-12deg) !important; }
-.pola-back-1 { transform: translate(78px, 34px) rotate(11deg) !important; }
-.pola-front { --rot: -2deg; }
+/* Been on: a vintage instant camera; the newest date slides out of the slot */
+.cam-wrap { display: grid; justify-items: center; margin: 18px 0 6px; }
+.cam { position: relative; z-index: 2; width: min(300px, 80vw); height: auto; display: block; }
+.cam-out { position: relative; z-index: 1; margin-top: -26px; padding: 0 30px 20px; overflow: hidden; }
+.cam-out .pola { --rot: 0deg; width: min(164px, 46vw); }
 .pola.printing { animation: print 1.6s cubic-bezier(.3,.6,.3,1) both; }
-@keyframes print { from { transform: translateY(170px); } }
-.cam-empty { position: absolute; left: 0; right: 0; top: 120px; text-align: center; color: var(--mid); font-weight: 600; }
+@keyframes print { from { transform: translateY(-100%); } }
+.cam-out .pola-x { top: auto; bottom: 54px; }
+.cam-empty { margin-top: 12px; color: var(--mid); font-weight: 600; }
 .been-list { max-width: 360px; }
 .pola-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 14px; padding: 4px 4px 10px; }
 .pola { position: relative; display: grid; gap: 2px; padding: 9px 9px 12px; background: var(--pl); border-radius: 8px; transform: rotate(var(--rot)); text-align: center; }
@@ -591,5 +588,4 @@ form.dated-add input[type=date] { flex: 0 0 auto; width: 104px; grid-column: aut
 /* Today's piropo under the greeting */
 .piropo { margin: -10px 0 22px; font-size: 19px; font-weight: 700; letter-spacing: -.01em; color: #C2588F; }
 .piropo small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--mid); }
-.cam-prints .pola-x { display: none; }
 form.dated-add input[name=title] { min-width: 0; }

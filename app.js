@@ -305,7 +305,7 @@ function render() {
   const scrollY = window.scrollY;
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
   app.innerHTML = `
-    <main class="view view-${state.tab} ${state.tab === 'plans' ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
+    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
       ${state.message ? `<div class="toast" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
@@ -462,30 +462,18 @@ function greeting() {
   const h = new Date().getHours();
   return h < 5 ? 'Buenas noches,' : h < 12 ? 'Buenos días,' : h < 20 ? 'Buenas tardes,' : 'Buenas noches,';
 }
-// A little piropo under the greeting, a new one each day. {o} becomes -a for Claudia and -o for Shuen.
+// A little piropo under the greeting, a new one each day.
 const PIROPOS = [
-  ['Eres mi persona favorita.', 'You’re my favourite person.'],
   ['Hola, mi cielo.', 'Hi, my love.'],
-  ['Estás guap{o} hoy.', 'You look gorgeous today.'],
-  ['Me encantas.', 'I’m crazy about you.'],
-  ['Pienso en ti.', 'I’m thinking of you.'],
-  ['Contigo todo es mejor.', 'Everything’s better with you.'],
-  ['Te quiero un montón.', 'I love you loads.'],
-  ['Me haces muy feliz.', 'You make me so happy.'],
-  ['¿Un besito?', 'A little kiss?'],
-  ['Eres precios{o}.', 'You’re beautiful.'],
-  ['Qué suerte tengo contigo.', 'How lucky I am to have you.'],
-  ['Te comería a besos.', 'I could smother you in kisses.'],
-  ['Te echo de menos.', 'I miss you.'],
-  ['Eres mi sol.', 'You’re my sunshine.'],
-  ['Mi corazón es tuyo.', 'My heart is yours.'],
-  ['Sueño contigo.', 'I dream about you.'],
+  ['Me encantas, bebé.', 'I’m crazy about you, bebé.'],
+  ['Pienso en ti, bebé.', 'I’m thinking of you, bebé.'],
+  ['¿Un besito, bebé?', 'A little kiss, bebé?'],
+  ['Eres preciosa.', 'You’re beautiful.'],
 ];
-const ending = () => (kindOf(state.user.id) === 'cloud' ? 'a' : 'o');
 function piropo() {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   const [es, en] = PIROPOS[day % PIROPOS.length];
-  return `<p class="piropo">${es.replace('{o}', ending())}<small>${en}</small></p>`;
+  return `<p class="piropo">${es}<small>${en}</small></p>`;
 }
 function cover() {
   const me = state.user.id, p = partnerId();
@@ -984,24 +972,27 @@ function jarView() {
     </section>`;
 }
 
-// Countdowns: a big tear-off calendar pad pinned to the bottom of the screen, like the jar and bucket ─
+// Countdowns: a desk tear-off calendar. Extra countdowns show as pages underneath; yesterday's page lies torn off beside it ─
 function tearStack(cds) {
   const top = ((state.cdTop % cds.length) + cds.length) % cds.length;
   const c = cds[top], n = cdDays(c);
   const others = cds.map((x, i) => [x, i]).filter(([, i]) => i !== top);
+  const under = Math.min(cds.length - 1, 4);
   return `
     ${others.length ? `<div class="cd-pills">${others.map(([x, i]) => `
       <button class="cd-pill" data-action="cd-show" data-i="${i}"><b>${esc(x.title)}</b><span>${cdDays(x) || '¡Hoy!'}${cdDays(x) ? 'd' : ''}</span></button>`).join('')}</div>` : ''}
-    <div class="pad-dock">
-      <div class="pad" data-action="cd-flip" role="button" aria-label="Tear off this page">
-        <div class="pad-bind"><i></i><i></i></div>
-        <div class="pad-page">
-          <span class="pad-t">${esc(c.title)}</span>
-          <b class="pad-n">${n === 0 ? '¡Hoy!' : n}</b>
-          <span class="pad-s">${n === 0 ? 'es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-          <button class="x pad-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
+    <div class="cal-wrap">
+      <div class="cal" data-action="cd-flip" role="button" aria-label="Tear off this page">
+        ${Array.from({ length: under }, (_, k) => `<div class="cal-under" style="--k:${under - k}"></div>`).join('')}
+        <div class="cal-page">
+          <span class="cal-t">${esc(c.title)}</span>
+          <b class="cal-n">${n === 0 ? '¡Hoy!' : n}</b>
+          <span class="cal-s">${n === 0 ? 'es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          <button class="x cal-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
         </div>
+        <div class="cal-bind"><i></i><i></i></div>
       </div>
+      <div class="cal-torn" aria-hidden="true">${n + 1}</div>
     </div>`;
 }
 
@@ -1020,32 +1011,33 @@ function polaroid(i, extra = '') {
     </div>`;
 }
 function polaroidCamera(been) {
-  const [first, ...rest] = been;
+  const [first] = been;
   const printed = first && state.printed === first.id;
-  if (printed) state.printed = null;   // the print-out slides up once
+  if (printed) state.printed = null;   // the print slides out once
   const months = groupBy(been.map((i) => ({ ...i, month: new Date(i.done_at).toLocaleDateString([], { month: 'long', year: 'numeric' }) })), 'month');
+  const stripe = ['#F98DCB', '#F2CF63', '#F4B98E', '#8FA8BE'];
   return `
-    ${been.length ? `<details class="idea-list jar-list been-list">
+    <div class="cam-wrap">
+      <svg class="cam" viewBox="0 0 320 250" aria-hidden="true">
+        <rect x="206" y="2" width="84" height="44" rx="14" fill="#FFF3E2"/>
+        <rect x="222" y="12" width="52" height="24" rx="8" fill="#56627A"/>
+        <rect x="6" y="24" width="308" height="150" rx="28" fill="#FFF3E2"/>
+        <path d="M22 168 H298 L310 222 a12 12 0 0 1 -12 14 H22 a12 12 0 0 1 -12 -14Z" fill="#F1E2CC"/>
+        ${stripe.map((col, i) => `<rect x="${136 + i * 12}" y="100" width="12" height="136" fill="${col}"/>`).join('')}
+        <circle cx="160" cy="96" r="60" fill="#56627A"/><circle cx="160" cy="96" r="42" fill="#3F4A5E"/><circle cx="160" cy="96" r="22" fill="#6E7D96"/><circle cx="178" cy="78" r="7" fill="#FFF3E2"/>
+        <rect x="30" y="48" width="64" height="26" rx="9" fill="#56627A"/><text x="62" y="67" font-family="Figtree" font-size="15" font-weight="900" fill="#FFF3E2" text-anchor="middle" letter-spacing="1">CLIC</text>
+        <circle cx="56" cy="122" r="17" fill="#E46A72"/>
+        <circle cx="262" cy="118" r="11" fill="none" stroke="#56627A" stroke-width="4"/><circle cx="262" cy="118" r="3.5" fill="#56627A"/>
+        <rect x="22" y="208" width="276" height="16" rx="8" fill="#56627A"/>
+      </svg>
+      ${first ? `<div class="cam-out">${polaroid(first, printed ? 'printing' : '')}</div>` : '<p class="cam-empty">Add a date and the camera prints it.</p>'}
+    </div>
+    ${been.length > 1 ? `<details class="idea-list jar-list been-list">
       <summary>All our dates · ${been.length}</summary>
       ${Object.entries(months).map(([m, rows]) => `<div class="been-month">${tag(m)}</div>
         ${rows.map((i) => `<div class="idea"><span>${esc(i.title)}</span><span class="soft">${new Date(i.done_at).getDate()} ${new Date(i.done_at).toLocaleDateString([], { month: 'short' })}</span>
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button></div>`).join('')}`).join('')}
-    </details>` : ''}
-    <div class="cam-dock">
-      <div class="cam-prints">
-        ${rest.slice(0, 2).map((i, k) => polaroid(i, `pola-back pola-back-${k}`)).join('')}
-        ${first ? polaroid(first, `pola-front ${printed ? 'printing' : ''}`) : ''}
-      </div>
-      <svg class="cam-body" viewBox="0 0 390 330" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
-        <rect x="8" y="0" width="374" height="400" rx="54" fill="#F7B9D7"/>
-        <rect x="8" y="0" width="374" height="92" rx="46" fill="#F39AC6"/><rect x="8" y="50" width="374" height="42" fill="#F39AC6"/>
-        <rect x="95" y="12" width="200" height="14" rx="7" fill="#C9709E"/>
-        <circle cx="195" cy="190" r="92" fill="#FFF6FA"/><circle cx="195" cy="190" r="64" fill="#9C3A72"/><circle cx="195" cy="190" r="34" fill="#C2588F"/><circle cx="174" cy="168" r="12" fill="#FFF6FA" opacity=".9"/>
-        <rect x="300" y="112" width="50" height="34" rx="12" fill="#FFF6FA"/>
-        <circle cx="60" cy="130" r="16" fill="#FFF6FA"/>
-      </svg>
-      ${first ? '' : '<p class="cam-empty">Add a date and the camera prints it.</p>'}
-    </div>`;
+    </details>` : ''}`;
 }
 
 // Dates: what's coming, the jar, and every date you've been on ─
@@ -1068,7 +1060,7 @@ function plansView() {
       <button class="btn dark small">Add</button>
     </form>
     <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in iPhone Calendar</button>
-    ${cds.length ? tearStack(cds) : `<div class="pad-dock"><div class="pad"><div class="pad-bind"><i></i><i></i></div><div class="pad-page"><span class="pad-t">Nada todavía</span><b class="pad-n pad-n-empty">?</b><span class="pad-s">Add something to look forward to</span></div></div></div>`}
+    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><b class="cal-n cal-n-empty">?</b><span class="cal-s">Add something to look forward to</span></div><div class="cal-bind"><i></i><i></i></div></div></div>`}
     </section>` : ''}
     ${state.seg === 'been' ? `
     <section class="part dock-page">
@@ -1279,7 +1271,7 @@ app.addEventListener('click', async (ev) => {
         const row = { user_id: state.user.id, day: dateKey(), mood };
         state.moods = [...state.moods.filter((x) => !(x.user_id === row.user_id && x.day === row.day)), row];
         state.moodSheet = false; render();
-        flash('Guardado, cariño 💕');
+        flash('Guardado, bebé 💕');
         const { error } = await sb.from('daily_moods').upsert(row, { onConflict: 'user_id,day' });
         if (error) throw error;
         notify('mood', mood);
@@ -1336,7 +1328,7 @@ app.addEventListener('click', async (ev) => {
       case 'cd-show': state.cdTop = Number(el.dataset.i); render(); break;
       case 'cd-flip': {
         // Tear the top page off, then show the next countdown.
-        const page = el.querySelector('.pad-page');
+        const page = el.querySelector('.cal-page');
         page?.classList.add('tearing');
         await new Promise((ok) => setTimeout(ok, 360));
         state.cdTop++; render();
