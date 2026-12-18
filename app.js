@@ -922,16 +922,20 @@ function ideaShape(kind, x, y, s, rot, color) {
   return `<path d="${d}" fill="${color}" stroke="${color}" stroke-width="${(s * .2).toFixed(1)}" stroke-linejoin="round" transform="translate(${x} ${y}) rotate(${rot}) scale(.84)"/>`;
 }
 const SHAPE_COLORS = ['#F98DCB', '#8E9C4C', '#F2CF63', '#C3B0EE', '#F4B98E', '#FF6FA8', '#1E1E1E', '#FFFFFF'];
-const shapeOf = (id) => ({ kind: seeded(id, 8), color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
+// Shapes used for ideas: circle, triangle, star, half-circle and flower (no squares, diamonds or pills).
+const SHAPE_KINDS = [0, 2, 3, 4, 6];
+const shapeOf = (id) => ({ kind: SHAPE_KINDS[seeded(id, SHAPE_KINDS.length)], color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
 function jarArt(ideas) {
   const body = 'M-20 600 V196 C-20 132 40 112 110 112 H280 C350 112 410 132 410 196 V600 Z';
-  const size = ideas.length > 40 ? 38 : ideas.length > 20 ? 46 : 56;
+  // The jar shows roughly how full it is, not one shape per idea; shapes pile up from the very bottom of the screen.
+  const n = ideas.length ? Math.min(40, 26 + Math.round(ideas.length * .4)) : 0;
+  const size = 52;
   let shapes = '', i = 0;
-  for (let row = 0; i < ideas.length && row < 14; row++) {
-    const y = 600 - 112 - size * .55 - row * size * .82;   // start above the bottom bar
-    for (let x = size * .5 + (row % 2) * size * .48; x < 390 && i < ideas.length; x += size * .98, i++) {
-      const it = ideas[i], sh = shapeOf(it.id);
-      shapes += ideaShape(sh.kind, x + seeded(it.id + 'x', 10) - 5, y + seeded(it.id + 'y', 8) - 4, size * (.86 + seeded(it.id + 's', 4) * .06), seeded(it.id + 'r', 70) - 35, sh.color);
+  for (let row = 0; i < n && row < 14; row++) {
+    const y = 600 - size * .38 - row * size * .8;
+    for (let x = size * .45 + (row % 2) * size * .48; x < 390 && i < n; x += size * .96, i++) {
+      const id = 'jar' + i, sh = shapeOf(id);
+      shapes += ideaShape(sh.kind, x + seeded(id + 'x', 10) - 5, y + seeded(id + 'y', 8) - 4, size * (.86 + seeded(id + 's', 4) * .06), seeded(id + 'r', 70) - 35, sh.color);
     }
   }
   return `<svg class="jar-art" viewBox="0 26 390 574" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
