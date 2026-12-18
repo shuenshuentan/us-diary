@@ -440,7 +440,11 @@ body.typing .view { padding-bottom: 50vh; }
 .view-jar { padding-bottom: 0 !important; }
 .jar-list { width: min(300px, 100%); text-align: left; margin: 4px 0 0; }
 .jar-list summary { text-align: center; }
-.jar-art { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.jar-art { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: calc(100dvh - env(safe-area-inset-top) - 150px); display: block; }
+/* If the list makes the page longer than the screen, the jar body simply carries on below. */
+.jar-page::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100dvh - env(safe-area-inset-top) - 151px); bottom: 0; background: #DCE6EE; }
+.jar-over { z-index: 1; }
+.jar-list[open], .been-list[open] { padding: 0 16px 6px; background: rgba(255,255,255,.9); border-radius: 22px; }
 .jar-over { position: relative; z-index: 1; display: grid; justify-items: center; gap: 12px; padding: 140px 24px 0; text-align: center; }
 .jar-n { font-size: 15px; font-weight: 600; color: rgba(30,30,30,.6); }
 .jar-n b { display: block; font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -.04em; color: var(--ink); }
@@ -606,3 +610,17 @@ body.typing .view { padding-bottom: 50vh; }
 /* While writing (or setting a mood), hide the page underneath so nothing shows through the
    see-through iPhone keyboard. It comes back exactly where it was when the sheet closes. */
 body.locked main.view { visibility: hidden; }
+
+/* Been on: the camera prints one long polaroid listing every date, newest at the top */
+.long-print { width: min(250px, 70vw); padding: 12px 12px 34px; background: #FFFBF5; border-radius: 6px; }
+.long-print.printing { animation: print 1.8s cubic-bezier(.3,.6,.3,1) both; }
+.lp-row { position: relative; display: grid; grid-template-columns: 42px 1fr; gap: 10px; align-items: center; padding: 7px 22px 7px 0; border-bottom: 1px dashed #EADFD0; }
+.lp-row:last-of-type { border-bottom: 0; }
+.lp-photo { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 6px; }
+.lp-photo svg { width: 70%; height: auto; }
+.lp-t { font-size: 14px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.lp-t small { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--mid); }
+.lp-x { position: absolute; right: -4px; top: 50%; transform: translateY(-50%); padding: 4px; }
+.lp-x svg { width: 13px; height: 13px; }
+.lp-foot { margin-top: 14px; text-align: center; font-size: 13px; font-weight: 700; color: #C2588F; }
+.cam-out { padding-bottom: 130px; }

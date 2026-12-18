@@ -921,7 +921,7 @@ function ideaShape(kind, x, y, s, rot, color) {
   // A thick stroke in the same colour, with round joins, softens every corner.
   return `<path d="${d}" fill="${color}" stroke="${color}" stroke-width="${(s * .2).toFixed(1)}" stroke-linejoin="round" transform="translate(${x} ${y}) rotate(${rot}) scale(.84)"/>`;
 }
-const SHAPE_COLORS = ['#F98DCB', '#8E9C4C', '#F2CF63', '#C3B0EE', '#F4B98E', '#FF6FA8', '#1E1E1E', '#FFFFFF'];
+const SHAPE_COLORS = ['#F98DCB', '#8E9C4C', '#F2CF63', '#C3B0EE', '#F4B98E', '#FF6FA8', '#8FA8BE', '#FFFFFF'];
 // Shapes used for ideas: circle, triangle, star, half-circle and flower (no squares, diamonds or pills).
 const SHAPE_KINDS = [0, 2, 3, 4, 6];
 const shapeOf = (id) => ({ kind: SHAPE_KINDS[seeded(id, SHAPE_KINDS.length)], color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
@@ -1042,14 +1042,21 @@ function polaroidCamera(been) {
         <circle cx="262" cy="118" r="11" fill="none" stroke="#56627A" stroke-width="4"/><circle cx="262" cy="118" r="3.5" fill="#56627A"/>
         <rect x="22" y="208" width="276" height="16" rx="8" fill="#56627A"/>
       </svg>
-      ${first ? `<div class="cam-out">${polaroid(first, printed ? 'printing' : '')}</div>` : '<p class="cam-empty">Add a date and the camera prints it.</p>'}
-    </div>
-    ${been.length > 1 ? `<details class="idea-list jar-list been-list">
-      <summary>All our dates · ${been.length}</summary>
-      ${Object.entries(months).map(([m, rows]) => `<div class="been-month">${tag(m)}</div>
-        ${rows.map((i) => `<div class="idea"><span>${esc(i.title)}</span><span class="soft">${new Date(i.done_at).getDate()} ${new Date(i.done_at).toLocaleDateString([], { month: 'short' })}</span>
-          <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button></div>`).join('')}`).join('')}
-    </details>` : ''}`;
+      ${first ? `<div class="cam-out">
+        <div class="long-print ${printed ? 'printing' : ''}">
+          ${been.map((i) => {
+            const [pl, mid, deep] = POLA[seeded(i.id + 'p', POLA.length)];
+            const d = new Date(i.done_at);
+            return `<div class="lp-row">
+              <span class="lp-photo" style="background:${mid}"><svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(shapeOf(i.id).kind, 0, 0, 34, seeded(i.id + 'r', 50) - 25, pl)}</svg></span>
+              <span class="lp-t">${esc(i.title)}<small>${d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}</small></span>
+              <button class="x lp-x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete ${esc(i.title)}">${icon('close')}</button>
+            </div>`;
+          }).join('')}
+          <p class="lp-foot">${been.length} ${been.length === 1 ? 'date' : 'dates'} together ♡</p>
+        </div>
+      </div>` : '<p class="cam-empty">Add a date and the camera prints it.</p>'}
+    </div>`;
 }
 
 // Dates: what's coming, the jar, and every date you've been on ─
@@ -1068,7 +1075,7 @@ function plansView() {
     <section class="part dock-page">
     <form class="jar-add dated-add" data-form="countdown">
       <input name="title" data-keep="cd-title" placeholder="+ Add a countdown" maxlength="60" autocomplete="off" required>
-      ${dateChip('cd-date', `min="${dateKey()}"`, '')}
+      ${dateChip('cd-date', `min="${dateKey()}"`, dateKey())}
       <button class="btn dark small">Add</button>
     </form>
     <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in iPhone Calendar</button>
