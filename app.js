@@ -864,7 +864,7 @@ function watchSection() {
           <div class="pick-card">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${kernel(pick.id, 0, 0, 56, 0)}</svg>
             <p>${esc(pick.title)}</p>
-            <small class="soft">${pick.kind === 'show' ? 'TV show' : 'Film'}</small>
+            <small class="soft">${pick.kind === 'show' ? 'TV show' : 'Movie'}</small>
             ${pick.kind === 'show' ? `
             <div class="ep">
               <span class="ep-l">Up to</span>
@@ -882,10 +882,10 @@ function watchSection() {
           <p class="jar-n"><b>${todo.length}</b>to watch</p>
           <button class="btn dark" data-action="watch-pick" ${todo.length ? '' : 'disabled'}>Pick one for us</button>`}
         <form class="jar-add" data-form="watch">
-          <input name="title" data-keep="watch-title" placeholder="+ Add a film or show" maxlength="120" autocomplete="off" required>
+          <input name="title" data-keep="watch-title" placeholder="+ Add a movie or show" maxlength="120" autocomplete="off" required>
           <button class="btn dark small">Add</button>
         </form>
-        <div class="pop-kind" role="radiogroup" aria-label="Film or show">${[['movie', 'Film'], ['show', 'TV show']].map(([k, l]) =>
+        <div class="pop-kind" role="radiogroup" aria-label="Movie or show">${[['movie', 'Movie'], ['show', 'TV show']].map(([k, l]) =>
           `<button class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div>
         ${todo.length ? `<details class="idea-list jar-list" data-open="bucket" ${state.openLists.bucket ? 'open' : ''}>
           <summary>See all ${todo.length} in the bucket</summary>
@@ -905,7 +905,7 @@ function watchRow(w) {
       <button class="check" data-action="watch-toggle" data-id="${w.id}" aria-label="Watched">${icon('check')}</button>
       <div class="watch-main">
         <span class="watch-t">${esc(w.title)}</span>
-        <span class="watch-m">${w.kind === 'show' ? `TV show${w.watched_at ? '' : ` · up to S${w.season || 1} E${w.episode || 1}`}` : 'Film'}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
+        <span class="watch-m">${w.kind === 'show' ? `TV show${w.watched_at ? '' : ` · up to S${w.season || 1} E${w.episode || 1}`}` : 'Movie'}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
       </div>
       <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
     </div>`;
@@ -998,7 +998,7 @@ function jarView() {
         ${pick ? `
           <div class="pick-card">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(sh.kind, 0, 0, 52, 0, sh.color === '#FFFFFF' ? '#F2CF63' : sh.color)}</svg>
-            <p class="${pick.title.length > 90 ? 'long' : pick.title.length > 40 ? 'mid' : ''}">${esc(pick.title)}</p>
+            <p>${esc(pick.title)}</p>
           </div>
           <div class="jar-btns">
             <button class="btn dark" data-action="jar-done" data-id="${pick.id}">We did it</button>
