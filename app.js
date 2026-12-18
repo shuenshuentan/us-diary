@@ -641,19 +641,16 @@ function lovedView() {
     </div>` : ''}
     ${headline(`${name} feel${isMe(who) ? '' : 's'} loved when…`)}
     <section class="being being-${kind}" style="--c:${COLORS[kind]}">
-      <svg class="being-head" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, true)}" fill="${COLORS[kind]}"/></svg>
+      <svg class="being-head" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, kind === 'cloud')}" fill="${COLORS[kind]}"/></svg>
       <div class="being-eyes">${eyesOnly(kind, 'loved', BEING_EYES_VIEW[kind])}</div>
       <div class="being-body">
         <form class="thing add" data-form="love" data-for="${who}">
           <div class="add-line"><input name="title" data-keep="love-title" placeholder="${isMe(who) ? 'I feel loved when…' : `Add something ${esc(nameOf(who))} loves`}" maxlength="140" autocomplete="off" required><button class="btn">Add</button></div>
-          <div class="chips">${LOVE_KINDS.map((k, i) => `<label class="chip"><input type="radio" name="kind" value="${k.key}" ${i === 0 ? 'checked' : ''}><span>${k.label}</span></label>`).join('')}</div>
-          
         </form>
         ${items.map((it) => {
           const doneToday = it.last_done_at && dateKey(new Date(it.last_done_at)) === dateKey();
           return `
           <div class="thing">
-            ${tag(LOVE_KINDS.find((k) => k.key === it.kind)?.label || 'Love')}
             <p>${esc(it.title)}</p>
             <div class="thing-foot">
               <span>${it.done_count ? `${icon('heart')} ${it.done_count}` : ''}</span>
