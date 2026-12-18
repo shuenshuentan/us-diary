@@ -446,7 +446,8 @@ body.typing .view { padding-bottom: 50vh; }
 /* If the list makes the page longer than the screen, the jar body simply carries on below. */
 .jar-page::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100dvh - env(safe-area-inset-top) - 151px); bottom: 0; background: #DCE6EE var(--jar-tile) 50% 0 / 100% auto repeat-y; }
 /* Leave room at the end so the last idea stops above the bottom bar */
-.jar-over { padding-bottom: calc(env(safe-area-inset-bottom) + 120px) !important; }
+.jar-over { padding-bottom: 0 !important; }
+.jar-over:has(.jar-list[open]) { padding-bottom: calc(env(safe-area-inset-bottom) + 120px) !important; }
 .jar-over { z-index: 1; }
 .jar-list[open], .been-list[open] { padding: 0 16px 6px; background: rgba(255,255,255,.9); border-radius: 22px; }
 .jar-over { position: relative; z-index: 1; display: grid; justify-items: center; gap: 12px; padding: 120px 24px 0; text-align: center; }
