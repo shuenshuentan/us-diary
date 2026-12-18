@@ -378,9 +378,9 @@ function flash(msg) {
 function popHearts(el) {
   // Use only the part of the character you can see (some are cropped by their box).
   const r = el.getBoundingClientRect();
-  const box = (el.closest('.panel, .go, .tiles button') || el).getBoundingClientRect();
+  const box = (el.closest('.panel, .go, .tiles button, .mood-sheet') || el).getBoundingClientRect();
   const left = Math.max(r.left, box.left), right = Math.min(r.right, box.right), top = Math.max(r.top, box.top);
-  const cx = (left + right) / 2, cy = top + 34;
+  const cx = (left + right) / 2, cy = el.matches('.ms-char') ? r.top + r.height * .22 : top + 34;
   const bits = [['#FF5FA2', -34, -54, 16], ['#F2CF63', 4, -70, 12], ['#F98DCB', 36, -50, 14]];
   bits.forEach(([c, dx, dy, size], i) => {
     const h = document.createElement('div');
@@ -701,7 +701,7 @@ function moodSheet() {
       <p class="ms-sub">How are you feeling?</p>
       <div class="chips">${MOODS.map((x) => `<button class="chip ${x.key === key ? 'on' : ''}" data-action="draft-mood" data-mood="${x.key}">${x.label}</button>`).join('')}</div>
       <button class="btn dark ms-save" data-action="save-mood">Save my mood</button>
-      <div class="ms-char">${charFor(state.user.id, key)}</div>
+      <div class="ms-char" data-action="poke" role="button" aria-label="Poke your character">${charFor(state.user.id, key)}</div>
     </div>`;
 }
 
@@ -1348,10 +1348,11 @@ app.addEventListener('click', async (ev) => {
   if (!el) return;
   const { action, id } = el.dataset;
   // Tapping a character makes it hop; if the tap also opens something, wait a beat so the hop shows.
-  const ch = action === 'poke' ? (el.closest('.being') || el) : el.querySelector('.t-char, .go-char');
+  // Only Claudia's cloud on Home, the big character on the Loved page and the mood screen's character react.
+  const ch = action === 'poke' ? (el.closest('.being') || el) : null;
   if (ch) {
     // A different little reaction each time: a big boing, a giggly wiggle, or a spinning hop, plus a pop of hearts.
-    const moves = ['boing', 'giggle', 'hopspin'];
+    const moves = ['boing', 'giggle'];
     const move = moves[(Number(ch.dataset.n || 0) + 1) % moves.length];
     ch.dataset.n = moves.indexOf(move);
     ch.classList.remove(...moves); void ch.offsetWidth; ch.classList.add(move);
