@@ -411,7 +411,9 @@ body.typing .view { padding-bottom: 50vh; }
 .watch-t { font-size: 16px; font-weight: 700; }
 .watch-m { font-size: 12px; font-weight: 600; color: var(--mid); }
 .watch.done .watch-t { color: var(--mid); text-decoration: line-through; }
-.watch.done .check { background: var(--ink); }
+.watch.done .check { background: none; border-color: var(--mid); }
+.watch.done .check .ic { color: var(--mid); }
+.watch:not(.done) .check .ic { opacity: 0; }
 
 /* my mood: the tile takes on your mood's colour, with a little something by your head */
 
