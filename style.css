@@ -599,9 +599,10 @@ body.typing .view { padding-bottom: 50vh; }
 .pola-x { position: absolute; top: 12px; right: 12px; padding: 4px; border-radius: 50%; background: rgba(255,255,255,.55); }
 .pola-x svg { width: 14px; height: 14px; }
 
-/* Today's piropo: a speech bubble from her character in the panel below */
+/* Today's piropo: a speech bubble from her character in the panel below.
+   It stays in the right 54% of the panel so it never covers the status line on the left (max 40%). */
 .piropo { position: relative; z-index: 2; display: flex; justify-content: flex-end; height: 0; margin: -4px 0 0; }
-.piropo span { position: absolute; top: 44px; right: 30px; max-width: 54%; padding: 11px 18px 12px; background: #FFFFFF; border-radius: 26px 22px 24px 20px; font-size: 19px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); line-height: 1.15; transform: rotate(-4deg); transform-origin: 70% 100%; }
+.piropo span { position: absolute; top: 44px; right: 16px; max-width: calc(54% - 16px); padding: 11px 17px 12px; background: #FFFFFF; border-radius: 26px 22px 24px 20px; font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--ink); line-height: 1.15; transform: rotate(-4deg); transform-origin: 70% 100%; }
 /* A curved comic tail, swooping down toward her cloud */
 .piropo span::after { content: ""; position: absolute; right: 62px; bottom: -17px; width: 18px; height: 20px; background: #FFFFFF; clip-path: path("M0 0 H18 C15 7 14 13 12 20 C9 13 5 6 0 0 Z"); }
 /* Date chip: tap it and the iPhone date picker pops up */
