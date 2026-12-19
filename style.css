@@ -31,7 +31,7 @@
   --line: rgba(255,255,255,.09);
   --card: #4A433B;
   --on-ink: #191714;
-  --glass: #25303A;
+  --glass: #3C4B59;
   color-scheme: dark;
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }

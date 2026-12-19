@@ -1353,7 +1353,7 @@ const SHAPE_COLORS = ['#F98DCB', '#8E9C4C', '#F2CF63', '#C3B0EE', '#F4B98E', '#F
 const SHAPE_KINDS = [0, 2, 3, 4, 6];
 const shapeOf = (id) => ({ kind: SHAPE_KINDS[seeded(id, SHAPE_KINDS.length)], color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
 // The jar's glass: pale blue, or a deep blue-grey in dark mode.
-const glass = () => isDark() ? { body: '#25303A', neck: '#34414D' } : { body: '#DCE6EE', neck: '#C8D6E2' };
+const glass = () => isDark() ? { body: '#3C4B59', neck: '#4E5E6D' } : { body: '#DCE6EE', neck: '#C8D6E2' };
 function jarArt(ideas) {
   // On iPad the jar is the same picture, just stretched wider to fill the screen.
   // iPad landscape keeps the jar to the left half, with the list of ideas beside it.
