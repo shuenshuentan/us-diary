@@ -542,6 +542,9 @@ body.typing .view { padding-bottom: 50vh; }
 .tiles button:last-child { border-bottom-right-radius: var(--r); }
 .push-btns { display: inline-flex; gap: 6px; }
 .being-arch .being-body { position: relative; margin-top: -118px; }
+/* The cloud is shorter than the arch, so push its add box down to sit where it does on the arch page
+   (arch head height minus its 118px overlap, minus the cloud head height; the page is at most 500px wide) */
+.being-cloud .being-body { padding-top: max(0px, calc(min(100vw, 500px) * (150 / 118 - 150 / 200) - 118px)); }
 
 /* Watch list: film or show, and the episode a show is up to */
 .pop-kind { display: flex; gap: 4px; padding: 4px; margin-top: -4px; background: #ECE5D9; border-radius: 999px; }
