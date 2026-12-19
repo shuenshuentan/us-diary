@@ -108,6 +108,12 @@ export function mark() {
 // The arch fills the page like a big head: its sides and the glasses' arms run just past the screen edges.
 export const BEING_VIEW = { cloud: '0 30 200 150', arch: '41 30 118 150' };
 export const BEING_EYES_VIEW = BEING_VIEW;
-export function eyesOnly(kind, mood, viewBox = '0 0 200 200') {
-  return `<svg class="ch-eyes-only" viewBox="${viewBox}" aria-hidden="true"><g class="ch-eyes">${eyes(kind, mood)}</g></svg>`;
+// The cloud page shows the whole 200-wide cloud, while the arch page zooms in on its 118-wide head,
+// so the cloud's eyes are drawn bigger to match the arch's on screen.
+const BEING_EYE_ZOOM = { cloud: 200 / 118 };
+export function eyesOnly(kind, mood, viewBox = '0 0 200 200', { zoom = viewBox === BEING_VIEW[kind] ? BEING_EYE_ZOOM[kind] || 1 : 1 } = {}) {
+  const [[lx, ly], [rx, ry]] = EYES[kind] || EYES.arch;
+  const cx = (lx + rx) / 2, cy = (ly + ry) / 2;
+  const t = zoom === 1 ? '' : ` transform="translate(${cx} ${cy - 16}) scale(${zoom}) translate(${-cx} ${-cy})"`;   // and nudged up so the cheeks clear the add box
+  return `<svg class="ch-eyes-only" viewBox="${viewBox}" aria-hidden="true"><g${t}><g class="ch-eyes">${eyes(kind, mood)}</g></g></svg>`;
 }
