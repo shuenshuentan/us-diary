@@ -189,6 +189,30 @@ function duckCorners() {
     qc.classList.toggle('duck', shift > max * .6);
   });
 }
+// iPad Date jar: order the idea chips so each row fills up: after the first chip in a row, the next ones that
+// still fit are pulled up into it, so short ideas fill the gaps. The chips in a row then stretch to fill it.
+function packChips() {
+  const box = document.querySelector('.pad-wide .jar-list .ideas');
+  if (!box) return;
+  const chips = [...box.children];
+  box.classList.add('packing');
+  chips.forEach((c) => { c.style.order = ''; });
+  const gap = 8, full = box.clientWidth;
+  const items = chips.map((el) => ({ el, w: Math.ceil(el.getBoundingClientRect().width), whole: el.matches('.idea-edit') }));
+  box.classList.remove('packing');
+  let left = items, order = 0;
+  while (left.length) {
+    const [first, ...rest] = left;
+    first.el.style.order = order++;
+    let room = full - first.w;
+    left = [];
+    for (const it of rest) {
+      if (!first.whole && !it.whole && it.w + gap <= room) { it.el.style.order = order++; room -= it.w + gap; } else left.push(it);
+    }
+  }
+}
+window.addEventListener('resize', () => requestAnimationFrame(packChips));
+document.fonts?.ready.then(() => packChips());
 function scheduleReload() {
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(async () => {
@@ -391,7 +415,7 @@ function render() {
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
-  duckCorners();
+  duckCorners(); packChips();
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
   restoreInputs(kept);
@@ -1320,9 +1344,12 @@ const SHAPE_KINDS = [0, 2, 3, 4, 6];
 const shapeOf = (id) => ({ kind: SHAPE_KINDS[seeded(id, SHAPE_KINDS.length)], color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
 function jarArt(ideas) {
   // On iPad the jar is the same picture, just stretched wider to fill the screen.
-  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth / Math.max(400, innerHeight - 168))) : 390;
-  const L = -20, R = W + 20, cx = W / 2;
-  const body = `M${L} 600 V196 C${L} 132 40 112 110 112 H${W - 110} C${W - 40} 112 ${R} 132 ${R} 196 V600 Z`;
+  // iPad landscape keeps the jar to the left half, with the list of ideas beside it.
+  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - 168))) : 390;
+  // Beside the list, the whole jar shows with a little room around it; elsewhere its sides run off the screen.
+  const inset = isWide() ? 28 : -20;
+  const L = inset, R = W - inset, cx = W / 2;
+  const body = `M${L} 600 V196 C${L} 132 ${L + 60} 112 ${L + 130} 112 H${R - 130} C${R - 60} 112 ${R} 132 ${R} 196 V600 Z`;
   // The jar shows roughly how full it is, not one shape per idea; shapes pile up from the very bottom of the screen.
   const n = ideas.length ? Math.round(Math.min(40, 26 + Math.round(ideas.length * .4)) * W / 390) : 0;
   const size = 52;
@@ -1390,20 +1417,21 @@ function jarView() {
           <input name="title" data-keep="idea" placeholder="+ Add an idea" maxlength="400" autocomplete="off" required>
           <button class="btn dark small">Add</button>
         </form>
-    ${ideas.length ? `<details class="idea-list jar-list" data-open="jar" ${state.openLists.jar ? 'open' : ''}>
-      <summary>See all ${ideas.length} ideas</summary>
+    ${ideas.length ? `<details class="idea-list jar-list" data-open="jar" ${state.openLists.jar || isWide() ? 'open' : ''}>
+      <summary>${isWide() ? `${ideas.length} ideas in the jar` : `See all ${ideas.length} ideas`}</summary>
       <p class="list-hint">Tap an idea to change it</p>
-      ${ideas.map((i) => state.editIdea === i.id ? `
+      <div class="ideas">${ideas.map((i) => state.editIdea === i.id ? `
         <form class="idea idea-edit" data-form="idea-edit" data-id="${i.id}">
           <textarea name="title" maxlength="400" rows="1" required>${esc(i.title)}</textarea>
           <button class="btn small">Save</button>
           <button type="button" class="x" data-action="edit-cancel" aria-label="Cancel">${icon('close')}</button>
         </form>` : `
-        <div class="idea">
+        <div class="idea" style="--sc:${shapeOf(i.id).color === '#FFFFFF' ? '#F2CF63' : shapeOf(i.id).color}">
+          <svg class="idea-shape" viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(shapeOf(i.id).kind, 0, 0, 48, 0, shapeOf(i.id).color === '#FFFFFF' ? '#F2CF63' : shapeOf(i.id).color)}</svg>
           <button class="idea-t" data-action="edit-idea" data-id="${i.id}">${esc(i.title)}</button>
           <span class="soft">${label(i.added_by)}</span>
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
-        </div>`).join('')}
+        </div>`).join('')}</div>
       <button class="to-top" data-action="to-top">
         <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(3, 0, 0, 44, 0, '#F2CF63')}</svg>
         <span>Back to the top</span>
