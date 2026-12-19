@@ -48,10 +48,10 @@ export function startWebGame({ kind = 'arch' } = {}) {
   const lens = 'M15 6 C10 -12 -8 -22 -26 -24 C-32 -4 -22 18 -3 18 C10 18 17 14 15 6 Z';
   const heroSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 22 224 224">
     <defs><clipPath id="suit"><path d="${body}"/></clipPath></defs>
-    <path d="${body}" fill="#111" stroke="#111" stroke-width="18" stroke-linejoin="round"/>
+    <path d="${body}" fill="#111" stroke="#111" stroke-width="14" stroke-linejoin="round"/>
     <path d="${body}" fill="${COLORS[kind] || COLORS.arch}"/>
     <path d="${web}" clip-path="url(#suit)" fill="none" stroke="#111" stroke-opacity=".38" stroke-width="2.2" stroke-linecap="round"/>
-    <g fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round">
+    <g fill="#fff" stroke="#111" stroke-width="7" stroke-linejoin="round">
       <path d="${lens}" transform="translate(${lx} ${ly}) scale(1.18)"/>
       <path d="${lens}" transform="translate(${rx} ${ry}) scale(-1.18 1.18)"/></g></svg>`;
   hero.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(heroSvg);
