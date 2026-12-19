@@ -273,7 +273,7 @@ form[data-form=idea].inline-form { grid-template-columns: 1fr auto; }
 .solo { min-height: 100dvh; display: flex; flex-direction: column; justify-content: flex-end; padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 28px); max-width: 460px; margin: 0 auto; overflow: hidden; animation: rise .5s ease-out; }
 .solo-art { position: relative; flex: 1; min-height: 300px; margin: 0 -20px; }
 .sa { position: absolute; bottom: 0; }
-.sa-back { right: -80px; width: 330px; }
+.sa-back { right: -40px; width: 262px; }   /* same width as the cloud, so both pairs of eyes are the same size */
 .sa-front { right: 118px; width: 262px; }
 .sa-one { right: -70px; width: 400px; }
 .solo .hl { margin: 26px 0 18px; }
@@ -908,8 +908,9 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 
 /* Sign-in on iPad: the characters stand fully inside the screen instead of peeking off its edge */
 .pad .solo-art { margin: 0; }
-.pad .sa-back { right: 0; }
-.pad .sa-front { right: 145px; }
+.pad .solo { max-width: 560px; }
+.pad .sa-back { right: 10px; width: 320px; }
+.pad .sa-front { right: 198px; width: 320px; }
 .pad .sa-one { right: 30px; width: 380px; }
 .plans-cols > section { align-content: start; }
 .plans-cols .pc-h { justify-self: start; width: 100%; text-align: left; }

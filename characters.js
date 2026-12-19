@@ -49,7 +49,7 @@ export const EYES = { cloud: [[80, 152], [124, 152]], arch: [[74, 120], [126, 12
 function eyes(kind, mood) {
   const [[lx, ly], [rx, ry]] = EYES[kind] || EYES.arch;
   const specs = kind === 'arch';
-  const r = specs ? 15 : 17;
+  const r = 16;   // the same eye size for both characters
   const round = (x, y, dx = 0, dy = 0, pr = r / 2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + dx}" cy="${y + dy}" r="${pr}" fill="${K}"/>`;
   const arc = (x, y) => `<path d="M${x - 12} ${y + 4} Q${x} ${y - 10} ${x + 12} ${y + 4}" stroke="${K}" stroke-width="5.5" stroke-linecap="round" fill="none"/>`;
   const lid = (x, y, dy = 4) => `<path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z" fill="#fff"/><circle cx="${x}" cy="${y + dy}" r="7" fill="${K}" clip-path="url(#lid-${kind}-${x})"/><clipPath id="lid-${kind}-${x}"><path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z"/></clipPath><path d="M${x - r - 1} ${y} H${x + r + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
