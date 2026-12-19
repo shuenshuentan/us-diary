@@ -630,11 +630,11 @@ function places() {
     </button>`;
   return `${sec('Jump to')}
     <div class="gos">
-      ${go('go-q', 'question', 'question', 'Question of the day', answered ? 'Answered' : 'Waiting for you')}
-      ${go('go-jar', 'jar', 'jar', 'Date jar', `${ideas} idea${ideas === 1 ? '' : 's'} inside`)}
-      ${go('go-cd', 'plans/coming', 'calendar', 'Countdowns', cds ? `${cds} coming up` : 'Add one')}
-      ${go('go-been', 'plans/been', 'pin', 'Dates we’ve been on', `${been} so far`)}
-      ${go('go-watch', 'plans/watch', 'tv', 'Watch list', `${state.watch.filter((w) => !w.watched_at).length} to watch`)}
+      ${go('go-q', 'question', 'question', 'Pregunta del día', answered ? 'Answered' : 'Waiting for you')}
+      ${go('go-jar', 'jar', 'jar', 'Frasco de citas', `${ideas} idea${ideas === 1 ? '' : 's'} inside`)}
+      ${go('go-cd', 'plans/coming', 'calendar', 'Cuenta regresiva', cds ? `${cds} coming up` : 'Add one')}
+      ${go('go-been', 'plans/been', 'pin', 'Nuestras citas', `${been} so far`)}
+      ${go('go-watch', 'plans/watch', 'tv', 'Por ver', `${state.watch.filter((w) => !w.watched_at).length} to watch`)}
     </div>`;
 }
 
