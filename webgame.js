@@ -1,11 +1,11 @@
-// Easter egg: web swing. Tap the logo 5 times fast to open it.
+// Easter egg: web swing. Tap the logo 3 times fast to open it.
 // Hold anywhere to shoot a web up and ahead and swing on it; let go to fly. Grab hearts, don't fall into the street.
 
 const BEST_KEY = 'us-webswing-best';
 const GRAV = 1500;          // px/s²
 const HEART_PTS = 5;
 
-export function startWebGame({ charSvg }) {
+export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
   if (document.querySelector('.webgame')) return;
   const root = document.createElement('div');
   root.className = 'webgame';
@@ -23,7 +23,11 @@ export function startWebGame({ charSvg }) {
   const bestEl = root.querySelector('.wg-best');
   const msg = root.querySelector('.wg-msg');
   const hero = new Image();
-  hero.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(charSvg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
+  // The hero wears a red mask: a band behind the eyes, drawn into the character itself
+  const [[lx, ly], [rx]] = eyes;
+  const mask = `<rect x="${lx - 34}" y="${ly - 26}" width="${rx - lx + 68}" height="46" rx="23" fill="#E23B3B"/>`;
+  const heroSvg = charSvg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<g class="ch-eyes">', mask + '<g class="ch-eyes">');
+  hero.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(heroSvg);
 
   let W = 0, H = 0, dpr = 1;
   function size() {
@@ -37,15 +41,20 @@ export function startWebGame({ charSvg }) {
 
   let best = Number(localStorage.getItem(BEST_KEY) || 0);
   let mode = 'ready';        // ready → play → over
+  let pops = [], spiders = [], nextSpiderX;
   let p, rope, hearts, buildings, camX, score, bonus, last, raf, holding = false, nextHeartX, nextBuildX;
   const R = 22;              // hero radius
 
   function reset() {
     p = { x: 80, y: H * 0.45, vx: 260, vy: -80, spin: 0 };
     rope = null; hearts = []; buildings = []; camX = 0; score = 0; bonus = 0;
-    nextHeartX = 400; nextBuildX = -40;
+    nextHeartX = 400; nextBuildX = -40; pops = []; spiders = []; nextSpiderX = 900;
     while (nextBuildX < W * 2) addBuilding();
     while (nextHeartX < W * 2) addHeart();
+  }
+  function addSpider() {
+    spiders.push({ x: nextSpiderX, y: H * (0.2 + Math.random() * 0.35), got: false, t: Math.random() * 6 });
+    nextSpiderX += 500 + Math.random() * 500;
   }
   function addBuilding() {
     const w = 70 + Math.random() * 90;
@@ -64,6 +73,7 @@ export function startWebGame({ charSvg }) {
     const ay = H * 0.08;
     const len = Math.hypot(ax - p.x, ay - p.y);
     rope = { x: ax, y: ay, len: Math.max(60, len * 0.92) };
+    pops.push({ x: p.x + 10, y: p.y - 34, t: 0, text: Math.random() < 0.5 ? '¡THWIP!' : 'THWIP!' });
   }
 
   function step(dt) {
@@ -86,6 +96,13 @@ export function startWebGame({ charSvg }) {
     camX += ((p.x - W * 0.33) - camX) * Math.min(1, dt * 6);
     while (nextBuildX < camX + W * 2) addBuilding();
     while (nextHeartX < camX + W * 2) addHeart();
+    while (nextSpiderX < camX + W * 2) addSpider();
+    spiders = spiders.filter((sp) => sp.x > camX - 100);
+    for (const sp of spiders) {
+      sp.t += dt;
+      if (!sp.got && Math.hypot(sp.x - p.x, sp.y + Math.sin(sp.t * 2) * 12 - p.y) < R + 14) { sp.got = true; bonus += 10; navigator.vibrate?.(20); pops.push({ x: sp.x, y: sp.y - 20, t: 0, text: '+10' }); }
+    }
+    pops = pops.filter((q) => (q.t += dt) < 0.7);
     buildings = buildings.filter((b) => b.x + b.w > camX - 100);
     hearts = hearts.filter((h) => h.x > camX - 100);
 
@@ -102,7 +119,7 @@ export function startWebGame({ charSvg }) {
   function draw() {
     // Night sky
     const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#1B2340'); g.addColorStop(1, '#3B3F6B');
+    g.addColorStop(0, '#16224F'); g.addColorStop(0.7, '#3A2E6E'); g.addColorStop(1, '#8E2F4B');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     // Moon and far skyline (parallax)
     ctx.fillStyle = '#F6E3A0'; ctx.beginPath(); ctx.arc(W * 0.78, H * 0.16, 26, 0, Math.PI * 2); ctx.fill();
@@ -125,6 +142,12 @@ export function startWebGame({ charSvg }) {
     }
     // Hearts
     for (const h of hearts) if (!h.got) heart(h.x, h.y + Math.sin(h.t * 3) * 5, 13, '#F98DCB');
+    // Spiders dangling on threads (+10)
+    for (const sp of spiders) if (!sp.got) {
+      const sy = sp.y + Math.sin(sp.t * 2) * 12;
+      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sp.x, 0); ctx.lineTo(sp.x, sy); ctx.stroke();
+      spider(sp.x, sy);
+    }
     // Web
     if (rope) {
       ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.5;
@@ -137,9 +160,37 @@ export function startWebGame({ charSvg }) {
     if (hero.complete && hero.naturalWidth) ctx.drawImage(hero, -R * 1.5, -R * 1.5, R * 3, R * 3);
     else { ctx.fillStyle = '#F98DCB'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
+    // THWIP! pops
+    ctx.textAlign = 'center'; ctx.font = '900 18px Figtree, system-ui, sans-serif';
+    for (const q of pops) {
+      ctx.globalAlpha = 1 - q.t / 0.7;
+      ctx.lineWidth = 4; ctx.strokeStyle = '#1E3A8A'; ctx.strokeText(q.text, q.x, q.y - q.t * 30);
+      ctx.fillStyle = q.text.startsWith('+') ? '#F6E3A0' : '#fff'; ctx.fillText(q.text, q.x, q.y - q.t * 30);
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
+    cobweb(0, 0, 1); cobweb(W, 0, -1);
     // Street
     ctx.fillStyle = '#0B0F22'; ctx.fillRect(0, H - 6, W, 6);
+  }
+  function spider(x, y) {
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
+    for (let i = -1.5; i <= 1.5; i++) for (const sd of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(x, y + i * 3); ctx.quadraticCurveTo(x + sd * 10, y + i * 5 - 6, x + sd * 14, y + i * 6 + 4); ctx.stroke();
+    }
+    ctx.fillStyle = '#E23B3B'; ctx.beginPath(); ctx.ellipse(x, y, 7, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(x - 3, y - 4, 2, 2); ctx.fillRect(x + 1, y - 4, 2, 2);
+  }
+  function cobweb(cx, cy, dir) {
+    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1;
+    const r = 90;
+    for (let a = 0; a <= 4; a++) { const ang = (a / 4) * Math.PI / 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dir * Math.cos(ang) * r, cy + Math.sin(ang) * r); ctx.stroke(); }
+    for (let k = 1; k <= 4; k++) {
+      ctx.beginPath();
+      for (let a = 0; a <= 4; a++) { const ang = (a / 4) * Math.PI / 2, rr = r * k / 4.4; const px = cx + dir * Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   function heart(x, y, s, c) {
     ctx.fillStyle = c; ctx.beginPath();
@@ -161,7 +212,7 @@ export function startWebGame({ charSvg }) {
   function ready() {
     mode = 'ready'; reset(); scoreEl.textContent = '0';
     bestEl.textContent = best ? `Best ${best}` : '';
-    show(`<b>Web swing</b><span>Hold to shoot a web and swing.<br>Let go to fly. Grab the hearts!</span><em>Tap to start</em>`);
+    show(`<b>Web swing</b><span>Hold to shoot a web and swing.<br>Let go to fly. Grab hearts (+5)<br>and catch spiders (+10)!</span><em>Tap to start</em>`);
   }
   function over() {
     mode = 'over'; rope = null; holding = false;
@@ -182,6 +233,10 @@ export function startWebGame({ charSvg }) {
     holding = true; shoot();
   }
   function up() { holding = false; rope = null; }
+  // iOS: stop the page from pulling down, bouncing or zooming while you tap and hold
+  const block = (e) => { if (!e.target.closest('.wg-x')) e.preventDefault(); };
+  root.addEventListener('touchstart', block, { passive: false });
+  root.addEventListener('touchmove', block, { passive: false });
   root.addEventListener('pointerdown', down);
   root.addEventListener('pointerup', up);
   root.addEventListener('pointercancel', up);
@@ -192,7 +247,9 @@ export function startWebGame({ charSvg }) {
     document.body.classList.remove('wg-open');
     root.remove();
   }
-  root.querySelector('.wg-x').addEventListener('click', close);
+  const x = root.querySelector('.wg-x');
+  x.addEventListener('click', close);
+  x.addEventListener('touchend', (e) => { e.preventDefault(); close(); });
 
   ready();
   raf = requestAnimationFrame(loop);

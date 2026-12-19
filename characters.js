@@ -44,7 +44,7 @@ export function headPath(kind, wide = false) {
     : 'M38 200 V106 C38 68 66 42 100 42 C134 42 162 68 162 106 V200 Z';
 }
 // Where the eyes sit on each head.
-const EYES = { cloud: [[80, 152], [124, 152]], arch: [[74, 120], [126, 120]] };
+export const EYES = { cloud: [[80, 152], [124, 152]], arch: [[74, 120], [126, 120]] };
 
 function eyes(kind, mood) {
   const [[lx, ly], [rx, ry]] = EYES[kind] || EYES.arch;
