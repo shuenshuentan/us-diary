@@ -1454,7 +1454,7 @@ function drawRoundPad(r) {
   const p = esc(nameOf(partnerId()));
   openPad({
     title: r.prompt,
-    sub: roundTheirs(r) ? `${p} has drawn theirs. Finish yours to see it` : `${p} won’t see it until they’ve drawn theirs too`,
+    sub: roundTheirs(r) ? `${p} has drawn hers. Finish yours to see it` : `${p} won’t see it until she’s drawn hers too`,
     action: 'Done', draftKey: `round-${r.id}`,
     onDone: async (strokes, ctl) => {
       const { data: row, error } = await sb.from('doodles').insert({ kind: 'game', round_id: r.id, strokes }).select().single();
