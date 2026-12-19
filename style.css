@@ -1150,7 +1150,7 @@ body:not(.pad) .view-loved .hl { font-size: min(44px, 8.4vw); white-space: nowra
 .card.swiping .swipe-ic, .card.swipe-back .swipe-ic { background: #fff; left: calc(var(--pull, 0px) / -2 - 18px); opacity: var(--p, 0); scale: calc(.4 + .6 * var(--p, 0)); transition: background-color .12s, scale .2s cubic-bezier(.3,1.7,.5,1); }
 .card.swipe-ready .swipe-ic { opacity: 1; scale: 1.08; background: var(--blue); color: #fff; }
 /* Reply box on a page: blue border and Send button, like the Home tab */
-form[data-form="reply"] input { border: 1.5px solid var(--blue) !important; }
+form[data-form="reply"] input { border: 1.5px solid var(--blue) !important; border-radius: 999px; }
 form[data-form="reply"] input, form[data-form="reply"] input:focus, form[data-form="reply"] input:focus-visible { outline: none !important; box-shadow: none; }
 form[data-form="reply"] .btn { background: var(--blue); color: var(--ink); }
 
