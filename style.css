@@ -806,3 +806,28 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .card.lifted.enter { animation: lift .22s ease-out; }
 @keyframes lift { from { transform: none; box-shadow: none; } }
 .rb { font-size: 28px; width: 50px; height: 50px; }
+
+/* iMessage-style tapbacks ─────────────────────────── */
+.tapback-pill { position: fixed; z-index: 22; display: flex; align-items: center; gap: 0; padding: 4px 6px; background: #fff; border-radius: 999px; box-shadow: 0 10px 30px -10px rgba(0,0,0,.35); }
+.tapback-pill.left { transform-origin: 18px 100%; }
+.tapback-pill.right { transform-origin: calc(100% - 18px) 100%; }
+.tapback-pill.enter { animation: tb-in .28s cubic-bezier(.25,1.4,.45,1); }
+.tapback-pill .rb { font-size: 25px; width: 42px; height: 42px; }
+.tapback-pill .rb.on { background: #E9F0FB; }
+@keyframes tb-in { from { opacity: 0; scale: .35; } 60% { opacity: 1; } }
+.tapback-menu { position: fixed; z-index: 22; min-width: 200px; background: rgba(255,255,255,.96); border-radius: 14px; overflow: hidden; box-shadow: 0 14px 40px -14px rgba(0,0,0,.35); }
+.tapback-menu.enter { animation: tm-in .22s ease-out; }
+.tapback-menu.left { transform-origin: 0 0; } .tapback-menu.right { transform-origin: 100% 0; }
+@keyframes tm-in { from { opacity: 0; scale: .9; translate: 0 -6px; } }
+.tm-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; color: var(--ink); text-align: left; }
+.tm-row + .tm-row { border-top: 1px solid rgba(0,0,0,.07); }
+.tm-row span { font-size: 18px; width: 20px; text-align: center; }
+.tm-row svg { width: 18px; height: 18px; }
+.tm-row.danger { color: var(--red); }
+.tapback-menu .custom { padding: 8px; }
+.card.has-tb { margin-top: 24px; }
+.tapback { position: absolute; top: -21px; z-index: 2; display: flex; align-items: center; gap: 1px; min-height: 30px; padding: 0 8px; background: #fff; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.12), 0 0 0 2px var(--bg); font-size: 16px; }
+.tapback.right { right: 14px; } .tapback.left { left: 14px; }
+.tapback i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--mid); margin-left: 3px; }
+.tapback::after { content: ''; position: absolute; bottom: -5px; width: 8px; height: 8px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); }
+.tapback.right::after { left: 6px; } .tapback.left::after { right: 6px; }

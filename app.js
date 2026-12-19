@@ -744,7 +744,8 @@ function entryRow(e) {
   const emojis = [...new Set(reacts.map((r) => r.emoji))];
   const m = moodOf(e.mood);
   return `
-    <article class="card ${state.reactFor?.id === e.id ? `lifted ${lastReactFor === e.id ? '' : 'enter'}` : ''}" data-entry="${e.id}">
+    <article class="card ${reacts.length ? 'has-tb' : ''} ${state.reactFor?.id === e.id ? `lifted ${lastReactFor === e.id ? '' : 'enter'}` : ''}" data-entry="${e.id}">
+      ${reacts.length ? `<button class="tapback ${isMe(e.author) ? 'left' : 'right'}" data-action="open-react" data-id="${e.id}" aria-label="Reactions">${emojis.map((x) => `<span>${esc(x)}</span>`).join('')}${reacts.length > 1 && emojis.length === 1 ? `<i>${reacts.length}</i>` : ''}</button>` : ''}
       <div class="card-head">
         ${mini(e.author, e.mood)}
         <b>${label(e.author)}</b>
@@ -755,7 +756,7 @@ function entryRow(e) {
         <div class="reply"><b>${label(r.author)}</b> ${esc(r.body)}
           ${isMe(r.author) ? `<button class="x" data-action="delete-reply" data-id="${r.id}" aria-label="Delete reply">${icon('close')}</button>` : ''}</div>`).join('')}</div>` : ''}
       <div class="actions">
-        ${reacts.length ? `<button class="reacts" data-action="open-react" data-id="${e.id}">${emojis.map(esc).join('')}${reacts.length > 1 ? `<span>${reacts.length}</span>` : ''}</button>` : `<button data-action="open-react" data-id="${e.id}">React</button>`}
+        <button data-action="open-react" data-id="${e.id}">React</button>
         <button data-action="toggle-replies" data-id="${e.id}">Reply${replies.length ? ` (${replies.length})` : ''}</button>
       </div>
       ${open ? `
@@ -822,27 +823,26 @@ function lovedView() {
 }
 
 function reactBar() {
-  const { id, top } = state.reactFor;
+  const { id, top, side, x, below } = state.reactFor;
   const reacts = state.reactions[id] || [];
   const mine = reacts.find((r) => isMe(r.author));
   const own = state.entries.find((e) => e.id === id && isMe(e.author));
+  const enter = lastReactFor === id ? '' : 'enter';
   return `
-    <div class="scrim ${lastReactFor === id ? '' : 'enter'}" data-action="close-react"></div>
-    <div class="react-bar ${lastReactFor === id ? '' : 'enter'}" style="top:${top}px">
-      <div class="react-row">
-        ${REACTIONS.map((emo, i) => `<button class="rb ${mine?.emoji === emo ? 'on' : ''}" style="--i:${i}" data-action="react" data-id="${id}" data-emoji="${esc(emo)}">${esc(emo)}</button>`).join('')}
-        <button class="rb plus" style="--i:${REACTIONS.length}" data-action="react-custom" aria-label="Other emoji">${icon('plus')}</button>
-      </div>
+    <div class="scrim ${enter}" data-action="close-react"></div>
+    <div class="tapback-pill ${side} ${enter}" style="top:${top}px;${side}:${x}px">
+      ${REACTIONS.map((emo) => `<button class="rb ${mine?.emoji === emo ? 'on' : ''}" data-action="react" data-id="${id}" data-emoji="${esc(emo)}">${esc(emo)}</button>`).join('')}
+      <button class="rb plus" data-action="react-custom" aria-label="Other emoji">${icon('plus')}</button>
+    </div>
+    <div class="tapback-menu ${side} ${enter}" style="top:${below}px;${side}:${x}px">
       ${state.customReact ? `
         <form class="custom line-form" data-form="custom-react" data-id="${id}">
           <input name="emoji" data-keep="custom-react" placeholder="Any emoji" maxlength="16" autocomplete="off">
           <button>React</button>
         </form>` : ''}
-      ${reacts.length || own ? `
-        <div class="react-meta">
-          ${reacts.map((r) => `<span>${esc(r.emoji)} ${label(r.author)}</span>`).join('')}
-          ${own ? `<button class="danger" data-action="delete-entry" data-id="${id}">Delete page</button>` : ''}
-        </div>` : ''}
+      ${reacts.map((r) => `<div class="tm-row"><span>${esc(r.emoji)}</span>${label(r.author)}</div>`).join('')}
+      <button class="tm-row" data-action="reply-from-react" data-id="${id}">${icon('pen')}Reply</button>
+      ${own ? `<button class="tm-row danger" data-action="delete-entry" data-id="${id}">${icon('close')}Delete page</button>` : ''}
     </div>`;
 }
 
@@ -1385,9 +1385,13 @@ let pressTimer = null, pressStart = null;
 function openReact(id, card) {
   const r = card.getBoundingClientRect();
   const own = state.entries.some((e) => e.id === id && isMe(e.author));
-  const barH = 64 + ((state.reactions[id] || []).length || own ? 46 : 0);   // emoji pill, plus the little row above it
-  const top = Math.max(r.top - barH - 8, 70);
-  state.reactFor = { id, top: Math.min(top, window.innerHeight - 220) };
+  // Like iMessage: the pill sits on the page's top corner, the menu just under the page.
+  state.reactFor = {
+    id, side: own ? 'right' : 'left',
+    top: Math.max(r.top - 50, 64),
+    x: own ? window.innerWidth - r.right : r.left,
+    below: Math.min(r.bottom + 10, window.innerHeight - 150),
+  };
   state.customReact = false;
   render();
 }
@@ -1633,6 +1637,7 @@ app.addEventListener('click', async (ev) => {
         break;
       case 'open-react': openReact(id, el.closest('[data-entry]') || el); break;
       case 'close-react': state.reactFor = null; state.customReact = false; render(); break;
+      case 'reply-from-react': state.reactFor = null; state.customReact = false; state.openReplies.add(id); render(); app.querySelector(`[data-keep="reply-${id}"]`)?.focus(); break;
       case 'react-custom': state.customReact = true; render(); break;
       case 'react': await setReaction(id, el.dataset.emoji); break;
       case 'delete-entry':
