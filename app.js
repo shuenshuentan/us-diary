@@ -670,7 +670,7 @@ function suggestionBox() {
     <section class="suggest">
       <div class="sbox-lid" aria-hidden="true">
         <span class="sbox-mouth">${fly ? `<span class="sbox-fly" style="animation-delay:-${Date.now() - state.slipAt}ms">${esc(state.slipText)}</span>` : ''}</span>
-        <span class="sbox-slip"></span><span class="sbox-slot"></span>
+        <span class="sbox-rest"><span class="sbox-slip"></span></span><span class="sbox-slot"></span>
       </div>
       <div class="sbox-body">
       <div class="suggest-head">
