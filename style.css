@@ -1093,3 +1093,14 @@ body:not(.pad) .sug-scroll { flex: none; contain: none; max-height: 260px; }
 .pad-wide .plans-cols > section { height: max(400px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 213px)); }
 /* iPad landscape Home is scaled to fit; keep its logo and settings button the same size as on the other pages */
 .pad-wide .view-diary > .top { zoom: calc(1 / var(--fit, 1)); }
+
+/* iPad Question: the two of you, giant, peeking in from the bottom corners */
+.q-corners { position: fixed; inset: auto 0 0 0; height: 0; z-index: 0; pointer-events: none; }
+.qc { position: absolute; bottom: 0; width: min(480px, 42vw, 52dvh); pointer-events: auto; cursor: pointer; }
+.qc .ch { width: 100%; }
+.qc-l { left: calc(min(480px, 42vw, 52dvh) * -.18); }
+.qc-l .ch { transform: scaleX(-1); }
+.qc-r { right: calc(min(480px, 42vw, 52dvh) * -.18); }
+.qc .ch-arch { margin-bottom: -30%; }
+.qc .ch-cloud { margin-bottom: -10%; }
+.pad .view-question > :not(.q-corners):not(.top):not(.toast):not(.side-peek) { position: relative; z-index: 1; }

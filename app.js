@@ -958,6 +958,10 @@ function questionView() {
       </div>
     </section>
     ${past.length ? sec('Earlier', `${past.length} question${past.length === 1 ? '' : 's'}`) : ''}
+    ${isPad() ? `<div class="q-corners" aria-hidden="true">
+      <span class="qc qc-l" data-action="poke">${charFor(state.user.id, 'peek')}</span>
+      ${partnerId() ? `<span class="qc qc-r" data-action="poke">${charFor(partnerId(), 'peek')}</span>` : ''}
+    </div>` : ''}
     ${past.map(([d, rows]) => `
       <section class="past">
         <div class="meta-row"><span>${esc(prettyDate(d))}</span></div>
