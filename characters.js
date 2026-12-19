@@ -84,17 +84,43 @@ function eyes(kind, mood) {
     case 'peek': out = round(lx, ly, -7, 1) + round(rx, ry, -7, 1); break;
     default: out = round(lx, ly) + round(rx, ry);
   }
-  if (!specs) return out;
-  // Round glasses: two frames, a bridge and little arms reaching to the sides of the head.
+  return out + glasses(kind);
+}
+// Round glasses: two frames, a bridge and little arms reaching to the sides of the head.
+function glasses(kind) {
+  if (kind !== 'arch') return '';
+  const [[lx, ly], [rx, ry]] = EYES.arch;
   const R = 22;
-  return out + `<g fill="none" stroke="${K}" stroke-width="5.5" stroke-linecap="round">
+  return `<g fill="none" stroke="${K}" stroke-width="5.5" stroke-linecap="round">
     <circle cx="${lx}" cy="${ly}" r="${R}"/><circle cx="${rx}" cy="${ry}" r="${R}"/>
     <path d="M${lx + R} ${ly - 3} Q100 ${ly - 10} ${rx - R} ${ry - 3}"/>
     <path d="M${lx - R} ${ly - 4} L${lx - R - 16} ${ly - 8}"/><path d="M${rx + R} ${ry - 4} L${rx + R + 16} ${ry - 8}"/></g>`;
 }
 
-// Tap a character over and over and it slowly gets fed up: 1 = unimpressed, 2 = grumpy, 3 = cross.
-export const annoyedEyes = (kind, level) => eyes(kind, ['', 'meh', 'grumpy', 'cross'][level] || 'none');
+// Tap a character over and over and it slowly gets fed up. One face that can sit anywhere between calm and cross,
+// so the eyes and brows can glide from one to the other instead of swapping:
+// t = 0 open eyes, 1 lids half down (unimpressed), 2 brows in (grumpy), 3 brows steep and red cheeks (cross).
+// shut = 0..1 closes the eyes for a blink.
+let clipN = 0;
+export function annoyFace(kind, t, shut = 0) {
+  const [[lx, ly], [rx, ry]] = EYES[kind] || EYES.arch;
+  const specs = kind === 'arch', r = 16, by = specs ? 32 : 26;
+  const cl = (v) => Math.max(0, Math.min(1, v));
+  const lid = cl(t), drop = Math.max(lid, shut) * r, low = r * (1 - .88 * shut);
+  const eye = (x, y) => {
+    const yl = y - r + Math.max(drop, .05), c = Math.sqrt(Math.max(0, r * r - (yl - y) ** 2)), id = `af${++clipN}`;
+    // The white of the eye below the lid: the top of the circle down to the lid, and a bottom that flattens when shutting.
+    const seg = `M${x - c} ${yl} A${r} ${r} 0 0 0 ${x - r} ${y} A${r} ${low} 0 0 0 ${x + r} ${y} A${r} ${r} 0 0 0 ${x + c} ${yl} Z`;
+    return `<clipPath id="${id}"><path d="${seg}"/></clipPath><path d="${seg}" fill="#fff"/>` +
+      `<circle cx="${x}" cy="${y + 4 * lid}" r="${8 - lid}" fill="${K}" clip-path="url(#${id})"/>` +
+      (drop > .3 ? `<path d="M${x - c - 1} ${yl} H${x + c + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round" opacity="${cl(drop / 3)}"/>` : '');
+  };
+  const b = cl(t - 1), tilt = 2 * b + 5 * cl(t - 2), dy = 3 * cl(t - 2) - 8 * (1 - b);
+  const brow = (x, y, tl) => `<path d="M${x - 12} ${y - by + dy + tl} L${x + 12} ${y - by + dy - tl}" stroke="${K}" stroke-width="5" stroke-linecap="round" opacity="${b}"/>`;
+  const red = .35 * cl(t - 2);
+  const cheek = (x, y) => `<ellipse cx="${x}" cy="${y + (specs ? 28 : 22)}" rx="11" ry="6" fill="#E0482F" opacity="${red}"/>`;
+  return eye(lx, ly) + eye(rx, ry) + (b ? brow(lx, ly, -tilt) + brow(rx, ry, tilt) : '') + (red ? cheek(lx - 6, ly) + cheek(rx + 6, ry) : '') + glasses(kind);
+}
 
 // A character peeking up: head only, flat bottom.
 export function character(kind, mood, { label = '' } = {}) {

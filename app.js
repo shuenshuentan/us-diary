@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
-import { character, eyesOnly, annoyedEyes, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
+import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages'];
@@ -458,42 +458,62 @@ function annoyLevel(ch) {
   const level = ANNOY_AT.filter((n) => a.taps >= n).length;
   const eyes = [...ch.querySelectorAll('.ch-eyes')];
   if (level && a.level !== level) {
-    eyes.forEach((g) => { g.dataset.calm ??= g.innerHTML; fadeEyes(g, annoyedEyes(kind, level), 180); });
+    eyes.forEach((g) => {
+      // Coming from their usual face: a quick blink, and the eyes open already narrowing.
+      if (g.dataset.calm == null) { g.dataset.calm = g.innerHTML; g._face = { t: 0, shut: 1 }; }
+      morphFace(g, kind, { t: level, shut: 0 }, 380);
+    });
     if (level >= 2) navigator.vibrate?.(level === 3 ? [20, 40, 20] : 15);
   }
   a.level = level;
   clearTimeout(a.timer);
-  // Left alone for a few seconds, they cool off one step at a time (cross, grumpy, unimpressed),
-  // each face melting into the next, then let out a little sigh as their usual face comes back.
-  const calmDown = () => {
+  // Left alone for a few seconds, they slowly let it go: the brows relax and lift away, the red fades,
+  // the lids rise, and a soft blink brings their usual face back, with a little sigh.
+  a.timer = setTimeout(() => {
     if (!a.level) { annoy.delete(key); return; }
-    a.level--;
-    a.taps = a.level ? ANNOY_AT[a.level - 1] : 0;
-    eyes.forEach((g) => {
-      if (!g.isConnected || g.dataset.calm == null) return;
-      fadeEyes(g, a.level ? annoyedEyes(kind, a.level) : g.dataset.calm, 520);
-      if (!a.level) delete g.dataset.calm;
-    });
-    if (a.level) { a.timer = setTimeout(calmDown, 750); return; }
-    annoy.delete(key);
-    if (ch.isConnected) {
-      ch.classList.remove('boing', 'giggle', 'huff', 'shake', 'cross'); void ch.offsetWidth; ch.classList.add('sigh');
-      ch.addEventListener('animationend', () => ch.classList.remove('sigh'), { once: true });
-    }
-  };
-  a.timer = setTimeout(calmDown, level ? 3000 : 2500);
+    a.level = 0; a.taps = ANNOY_AT[0] - 1;   // still a touch touchy: one more tap and the lids drop again
+    const live = eyes.filter((g) => g.isConnected && g.dataset.calm != null);
+    if (!live.length) { annoy.delete(key); return; }
+    live.forEach((g) => morphFace(g, kind, { t: 0, shut: 0 }, 700 + 650 * (g._face?.t || 0), () =>
+      morphFace(g, kind, { t: 0, shut: 1 }, 110, () => {
+        // Eyes shut: the usual face goes back in behind the lids, which lift away.
+        fadeEyes(g, g.dataset.calm, 170);
+        delete g.dataset.calm; g._face = null;
+        if (g === live[0]) {
+          annoy.delete(key);
+          if (ch.isConnected) {
+            ch.classList.remove('boing', 'giggle', 'huff', 'shake', 'cross'); void ch.offsetWidth; ch.classList.add('sigh');
+            ch.addEventListener('animationend', () => ch.classList.remove('sigh'), { once: true });
+          }
+        }
+      })));
+  }, level ? 3000 : 2500);
   annoy.set(key, a);
   return level;
 }
-// Swap a character's face by melting the old one away over the new, so the change never snaps.
-// The glasses are the same in both, so they stay put while the eyes and brows change.
+// Glide a face from where it is now to a new expression, every frame, so features move rather than swap.
+function morphFace(g, kind, to, ms, done) {
+  cancelAnimationFrame(g._raf);
+  const from = { ...(g._face || { t: 0, shut: 0 }) }, t0 = performance.now();
+  const ease = (x) => (x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
+  const step = (now) => {
+    if (!g.isConnected) return;
+    const k = ease(Math.min(1, (now - t0) / ms));
+    g._face = { t: from.t + (to.t - from.t) * k, shut: from.shut + (to.shut - from.shut) * k };
+    g.innerHTML = annoyFace(kind, g._face.t, g._face.shut);
+    if (k < 1) g._raf = requestAnimationFrame(step); else done?.();
+  };
+  g._raf = requestAnimationFrame(step);
+}
+// Swap a character's face by melting the old one away over the new.
+// The glasses are the same in both, so they stay put while the eyes change.
 function fadeEyes(g, html, ms) {
   g.parentNode.querySelectorAll(':scope > .eyes-old').forEach((x) => x.remove());
   const old = g.cloneNode(true);
   old.removeAttribute('class'); old.classList.add('eyes-old'); old.removeAttribute('data-calm');
   g.after(old);
   g.innerHTML = html;
-  old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => old.remove();
+  old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).onfinish = () => old.remove();
 }
 // A little grey huff (grumpy) or a red cross mark (cross) pops off the top of the character.
 function popAnnoyed(el, level) {
@@ -1781,6 +1801,8 @@ app.addEventListener('click', async (ev) => {
   if (ch) {
     // A different little reaction each time: a big boing or a giggly wiggle, plus a pop of hearts.
     // Keep tapping and they slowly get annoyed: a huff, then a grumpy shake, then properly cross.
+    // The page's fade-in rule outranks the hop on a freshly opened page, so drop it once you start tapping.
+    ch.closest('.view')?.classList.remove('enter');
     const level = annoyLevel(ch);
     const moves = ['boing', 'giggle', 'huff', 'shake'];
     const move = level >= 2 ? 'shake' : level === 1 ? 'huff' : moves[(Number(ch.dataset.n || 0) + 1) % 2];
