@@ -39,7 +39,7 @@ h1, h2, h3, p { margin: 0; }
 .sec span { font-size: 13px; font-weight: 600; color: var(--mid); }
 .sec.late span { color: var(--red); }
 .empty { color: var(--mid); padding: 18px 4px; }
-.toast { position: fixed; z-index: 45; left: 50%; top: calc(env(safe-area-inset-top) + 54px); transform: translateX(-50%); max-width: calc(100% - 40px); width: max-content; padding: 12px 20px; background: #DDD2BF; color: var(--ink); border-radius: 999px; font-size: 14px; font-weight: 800; text-align: center; }
+.toast { position: fixed; z-index: 45; left: 50%; top: calc(env(safe-area-inset-top) + 54px); transform: translateX(-50%); max-width: calc(100% - 40px); width: max-content; padding: 12px 20px; background: var(--box); box-shadow: 0 10px 24px -14px rgba(0,0,0,.3); color: var(--ink); border-radius: 999px; font-size: 14px; font-weight: 800; text-align: center; }
 .toast.enter { animation: drop .35s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes drop { from { opacity: 0; transform: translate(-50%, -12px); } }
 .x { color: var(--mid); min-height: 0; padding: 6px; }
