@@ -729,7 +729,7 @@ function diaryView() {
 const SLIP_MS = 1100;
 const suggestRow = (s) => `
           <div class="idea ${s.done_at ? 'is-done' : ''}">
-            <button class="idea-t" data-action="suggest-done" data-id="${s.id}" aria-label="${s.done_at ? 'Mark not done' : 'Mark done'}">${esc(s.body)}</button>
+            <span class="idea-t" data-hold="suggest-done" data-id="${s.id}" role="button" aria-label="${s.done_at ? 'Hold to mark not done' : 'Hold to mark done'}">${esc(s.body)}</span>
             <span class="soft">${label(s.added_by)}</span>
             ${isMe(s.added_by) ? `<button class="x" data-action="delete-suggest" data-id="${s.id}" aria-label="Delete">${icon('close')}</button>` : ''}
           </div>`;
@@ -1509,7 +1509,29 @@ app.addEventListener('focusout', (ev) => {
   const id = inp.dataset.keep.slice(6);
   setTimeout(() => { if (!app.contains(document.activeElement) || !document.activeElement.closest?.(`form[data-id="${id}"]`)) { state.openReplies.delete(id); render(); } }, 150);
 });
-app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('[data-entry]')) ev.preventDefault(); });
+// Suggestions are marked done (or back) by pressing and holding, so a stray tap can't cross one off.
+async function toggleSuggest(id) {
+  const sg = state.suggestions.find((x) => x.id === id);
+  if (!sg) return;
+  sg.done_at = sg.done_at ? null : new Date().toISOString(); render();
+  flash(sg.done_at ? 'Crossed off ✓ · hold again to undo' : 'Back in the box');
+  const { error } = await sb.from('suggestions').update({ done_at: sg.done_at }).eq('id', id);
+  if (error) throw error;
+}
+let hold = null;
+const HOLD_MS = 650;
+app.addEventListener('pointerdown', (ev) => {
+  const el = ev.target.closest('[data-hold]');
+  if (!el) return;
+  const row = el.closest('.idea') || el;
+  row.classList.add('holding');
+  hold = { row, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { row.classList.remove('holding'); hold = null; toggleSuggest(el.dataset.id).catch(fail); }, HOLD_MS) };
+});
+const dropHold = () => { if (!hold) return; clearTimeout(hold.t); hold.row.classList.remove('holding'); hold = null; };
+app.addEventListener('pointerup', dropHold);
+app.addEventListener('pointercancel', dropHold);
+app.addEventListener('pointermove', (ev) => { if (hold && Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > 10) dropHold(); });
+app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('[data-entry], [data-hold]')) ev.preventDefault(); });
 
 async function setReaction(id, emoji) {
   const list = state.reactions[id] || [];
@@ -1594,14 +1616,7 @@ app.addEventListener('click', async (ev) => {
         notify('love', id);
         break;
       }
-      case 'suggest-done': {
-        const sg = state.suggestions.find((x) => x.id === id);
-        if (!sg) break;
-        sg.done_at = sg.done_at ? null : new Date().toISOString(); render();
-        const { error } = await sb.from('suggestions').update({ done_at: sg.done_at }).eq('id', id);
-        if (error) throw error;
-        break;
-      }
+      case 'suggest-done': await toggleSuggest(id); break;
       case 'delete-suggest':
         state.suggestions = state.suggestions.filter((x) => x.id !== id); render();
         { const { error } = await sb.from('suggestions').delete().eq('id', id); if (error) throw error; }

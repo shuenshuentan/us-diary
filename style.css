@@ -984,3 +984,11 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 .card .actions:empty { display: none; }
 /* On light pages (iPad Today box) the face circle goes back to the darker tone so it still stands out */
 .pad-wide .feed-box .card .card-head .mini { background: var(--box2); }
+/* Hold a suggestion to cross it off: a bar fills underneath while you hold */
+.suggest-list .idea { position: relative; }
+.suggest-list .idea-t[data-hold] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.suggest-list .idea::after { content: ''; position: absolute; left: 0; bottom: -1px; height: 3px; width: 0; border-radius: 2px; background: var(--ink); opacity: .6; }
+.suggest-list .idea.holding::after { width: 100%; transition: width .65s linear; }
+.suggest-list .idea.holding .idea-t { opacity: .7; }
+/* Crossed-off suggestions stay easy to read */
+.suggest-list .is-done .idea-t { color: rgba(30,30,30,.72); text-decoration: line-through; text-decoration-color: rgba(30,30,30,.4); text-decoration-thickness: 1.5px; }
