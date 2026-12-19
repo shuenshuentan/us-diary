@@ -1111,3 +1111,20 @@ body:not(.pad) .view-loved .hl { font-size: min(44px, 8.4vw); white-space: nowra
 .being-cloud { padding-top: var(--drop); }
 .being-cloud .being-eyes { top: var(--drop); }
 .being-cloud .being-body { padding-top: max(0px, calc(min(100vw, 500px) * (150 / 118 - 150 / 200) - 118px - var(--drop))); }
+
+/* + on the react pill opens an emoji sheet from the bottom, like Messages */
+.emoji-sheet { position: fixed; z-index: 24; left: 50%; bottom: 0; transform: translateX(-50%); width: min(560px, 100%); height: min(52dvh, 420px); display: flex; flex-direction: column; background: #fff; border-radius: 26px 26px 0 0; box-shadow: 0 -12px 40px -16px rgba(0,0,0,.35); padding-bottom: env(safe-area-inset-bottom); }
+.emoji-sheet.enter { animation: es-up .28s cubic-bezier(.2,.9,.3,1); }
+@keyframes es-up { from { transform: translate(-50%, 100%); } }
+.es-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 6px 20px; }
+.es-head b { font-size: 15px; font-weight: 700; }
+.es-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 10px 14px; }
+.es-cat { margin: 10px 10px 4px; font-size: 12px; font-weight: 700; color: var(--mid); text-transform: uppercase; letter-spacing: .04em; }
+.es-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
+.es-grid button { min-height: 0; height: 46px; padding: 0; font-size: 28px; line-height: 1; border-radius: 12px; background: none; }
+.es-grid button:active, .es-grid button.on { background: #E9F0FB; }
+.pad .emoji-sheet { bottom: 24px; border-radius: 26px; }
+
+/* Swipe to reply: the reply icon grows in the gap the card leaves behind, like WhatsApp */
+.card.swiping .swipe-ic, .card.swipe-back .swipe-ic { background: #fff; left: calc(var(--pull, 0px) / -2 - 18px); opacity: var(--p, 0); scale: calc(.4 + .6 * var(--p, 0)); transition: background-color .12s, scale .2s cubic-bezier(.3,1.7,.5,1); }
+.card.swipe-ready .swipe-ic { opacity: 1; scale: 1.08; background: var(--blue); color: #fff; }

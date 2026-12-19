@@ -325,6 +325,7 @@ for (const mq of [padMQ, wideMQ]) mq.addEventListener('change', () => { padClass
 let padResize = 0;
 window.addEventListener('resize', () => { if (!isPad() || state.tab !== 'jar') return; clearTimeout(padResize); padResize = setTimeout(() => state.user && render(), 200); });
 
+let lastCustomReact = false;
 let lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '', lastReactFor = null;
 function render() {
   if (!configured) return renderSetupNeeded();
@@ -350,7 +351,7 @@ function render() {
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
-  lastReactFor = state.reactFor?.id || null;   // the react popup pops in once, not again on every redraw
+  lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
   restoreInputs(kept);
   app.querySelectorAll('.idea-edit textarea').forEach(fitText);
@@ -361,7 +362,6 @@ function render() {
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
-  if (state.customReact) app.querySelector('[data-keep="custom-react"]')?.focus();
 }
 
 // A date button: a calendar chip with the real date input laid invisibly over it,
@@ -891,15 +891,30 @@ function reactBar() {
       <button class="rb plus" data-action="react-custom" aria-label="Other emoji">${icon('plus')}</button>
     </div>
     <div class="tapback-menu ${side} ${enter}" style="top:${below}px;${side}:${x}px">
-      ${state.customReact ? `
-        <form class="custom line-form" data-form="custom-react" data-id="${id}">
-          <input name="emoji" data-keep="custom-react" placeholder="Any emoji" maxlength="16" autocomplete="off">
-          <button>React</button>
-        </form>` : ''}
       ${reacts.map((r) => `<div class="tm-row"><span>${esc(r.emoji)}</span>${label(r.author)}</div>`).join('')}
       <button class="tm-row" data-action="reply-from-react" data-id="${id}">${icon('pen')}Reply</button>
       ${own ? `<button class="tm-row danger" data-action="delete-entry" data-id="${id}">${icon('close')}Delete page</button>` : ''}
-    </div>`;
+    </div>
+    ${state.customReact ? emojiSheet(id, mine?.emoji) : ''}`;
+}
+
+// + on the react pill: an emoji picker sheet, like the one Messages opens.
+const EMOJI_SETS = [
+  ['Smileys', '😀 😃 😄 😁 😆 🥹 😅 😂 🤣 🥲 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🫣 🤭 🫢 🫡 🤫 🫠 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👻 💀 🤡 💩 🙈 🙉 🙊'],
+  ['Love', '❤️ 🩷 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟 💋 💌 💐 🌹 🥀 🌷 🌸 💍 💑 💏 👩‍❤️‍👩 🫶'],
+  ['Hands', '👍 👎 👏 🙌 👐 🤲 🤝 🙏 ✌️ 🤞 🫰 🤟 🤘 👌 🤌 🤏 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤙 💪 🫵 ✍️ 💅'],
+  ['Animals', '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐔 🐧 🐦 🐤 🦆 🦉 🐝 🦋 🐌 🐞 🐢 🐙 🦑 🦀 🐬 🐳 🦭 🦦 🦥 🐿️ 🦔 🐾 🌵 🌴 🍀 🌈 ☀️ 🌙 ⭐ ✨ ⚡ 🔥 ❄️ ☁️ 🌊'],
+  ['Food', '🍓 🍒 🍑 🥭 🍍 🥥 🍉 🍇 🍋 🍌 🍎 🥑 🥐 🥖 🧀 🥚 🍳 🥞 🧇 🥓 🍔 🍟 🍕 🌮 🌯 🥗 🍝 🍜 🍲 🍛 🍣 🍱 🥟 🍤 🍙 🍚 🍰 🎂 🧁 🍩 🍪 🍫 🍬 🍭 🍦 🍨 ☕ 🧋 🍵 🍷 🥂 🍾 🍺 🍹'],
+  ['Fun', '🎉 🎊 🎈 🎁 🎀 🪩 🎶 🎵 🎤 🎧 🎬 📸 🎮 🎲 🧩 🎨 📚 ✈️ 🚗 🏖️ 🏝️ 🏔️ ⛺ 🎡 🗼 🏠 🛏️ 🛁 🧸 🕯️ 💡 📍 ⏰ 💤 💯 ✅ ❌ ❓ ❗ 🆗 🔜'],
+].map(([name, list]) => [name, list.split(' ')]);
+function emojiSheet(id, current) {
+  const enter = lastCustomReact ? '' : 'enter';
+  return `<div class="emoji-sheet ${enter}" role="dialog" aria-label="Pick an emoji">
+    <div class="es-head"><b>React with any emoji</b><button class="x" data-action="close-react" aria-label="Close">${icon('close')}</button></div>
+    <div class="es-body">
+      ${EMOJI_SETS.map(([name, list]) => `<p class="es-cat">${name}</p><div class="es-grid">${list.map((e) => `<button class="${e === current ? 'on' : ''}" data-action="react" data-id="${id}" data-emoji="${esc(e)}">${e}</button>`).join('')}</div>`).join('')}
+    </div>
+  </div>`;
 }
 
 function composeSheet() {
@@ -1493,8 +1508,8 @@ app.addEventListener('pointerdown', (ev) => {
 });
 // Like WhatsApp and Messages: the card follows the finger almost 1:1 until the reply point,
 // then turns rubbery so it can't run away. Let go past the point and the reply opens right away.
-const SWIPE_AT = 60, SWIPE_MAX = 110;
-const pullFor = (dx) => { const p = dx * .9; return p <= SWIPE_AT ? p : Math.min(SWIPE_MAX, SWIPE_AT + (p - SWIPE_AT) * .35); };
+const SWIPE_AT = 56, SWIPE_MAX = 104;
+const pullFor = (dx) => { const p = dx; return p <= SWIPE_AT ? p : Math.min(SWIPE_MAX, SWIPE_AT + (p - SWIPE_AT) * .35); };
 app.addEventListener('pointermove', (ev) => {
   if (!swipe) return;
   const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
@@ -1502,10 +1517,12 @@ app.addEventListener('pointermove', (ev) => {
     if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }   // scrolling, not swiping
     if (dx < 12 || dx < Math.abs(dy) * 1.5) return;
     swipe.on = true; swipe.card.classList.remove('swipe-back'); swipe.card.classList.add('swiping');
+    swipe.x += 12;   // start from here, so the card doesn't jump when the swipe is recognised
   }
-  swipe.dx = Math.max(0, dx);
+  swipe.dx = Math.max(0, ev.clientX - swipe.x);
   const pull = pullFor(swipe.dx);
   swipe.card.style.setProperty('--pull', `${pull}px`);
+  swipe.card.style.setProperty('--p', Math.min(1, pull / SWIPE_AT).toFixed(3));
   const ready = pull >= SWIPE_AT;
   if (ready && !swipe.card.classList.contains('swipe-ready')) navigator.vibrate?.(8);   // a little tick where phones allow it
   swipe.card.classList.toggle('swipe-ready', ready);
@@ -1515,8 +1532,8 @@ function springBack(card, then) {
   card.classList.remove('swiping');
   card.classList.add('swipe-back');
   void card.offsetWidth;                    // start the spring from where the finger left it
-  card.style.setProperty('--pull', '0px');
-  setTimeout(() => { card.classList.remove('swipe-back', 'swipe-ready'); card.style.removeProperty('--pull'); then?.(); }, then ? 200 : 260);
+  card.style.setProperty('--pull', '0px'); card.style.setProperty('--p', '0');
+  setTimeout(() => { card.classList.remove('swipe-back', 'swipe-ready'); card.style.removeProperty('--pull'); card.style.removeProperty('--p'); then?.(); }, then ? 200 : 260);
 }
 const endSwipe = () => {
   if (!swipe) return;
