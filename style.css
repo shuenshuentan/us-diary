@@ -150,7 +150,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outli
 .being-arch .being-head, .being-arch .being-eyes { aspect-ratio: 118 / 150; }
 .being-eyes { position: absolute; top: 0; left: 0; }
 .being-eyes svg { width: 100%; height: 100%; display: block; overflow: visible; }
-.being-body { background: var(--c); margin-top: -2px; padding: 0 20px calc(env(safe-area-inset-bottom) + 130px); display: grid; gap: 10px; min-height: 40vh; }
+.being-body { background: var(--c); margin-top: -2px; padding: 0 20px calc(env(safe-area-inset-bottom) + 130px); display: grid; gap: 10px; align-content: start; min-height: 40vh; }
 .being-empty { text-align: center; color: rgba(30,30,30,.55); padding: 10px; }
 .thing { position: relative; padding: 16px 18px 14px; background: var(--bg); border-radius: var(--r); }
 .thing p { margin: 6px 26px 12px 0; font-size: 20px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; }
