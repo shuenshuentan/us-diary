@@ -27,11 +27,11 @@ export function startWebGame({ kind = 'arch' } = {}) {
   const msg = root.querySelector('.wg-msg');
   const hero = new Image();
   // The hero: the character's whole body (the app only ever shows the top half), with superhero lenses for eyes.
-  // The cloud gets cloud bumps underneath too; the arch gets a rounded bottom.
+  // The cloud gets cloud bumps underneath too; the arch gets a flat bottom with softly rounded corners.
   const [[lx, ly], [rx, ry]] = EYES[kind] || EYES.arch;
   const body = kind === 'cloud'
     ? [headPath('cloud'), 'M8 190 A20 20 0 0 0 28 210 A32 32 0 0 0 76 222 A34 34 0 0 0 126 222 A32 32 0 0 0 172 210 A20 20 0 0 0 196 188 L196 180 L8 180 Z']
-    : ['M38 172 V106 C38 68 66 42 100 42 C134 42 162 68 162 106 V172 C162 206 134 226 100 226 C66 226 38 206 38 172 Z'];
+    : ['M38 194 V106 C38 68 66 42 100 42 C134 42 162 68 162 106 V194 Q162 214 142 214 H58 Q38 214 38 194 Z'];
   const paths = body.map((d) => `<path d="${d}"/>`).join('');
   const lens = 'M15 6 C10 -12 -8 -22 -26 -24 C-32 -4 -22 18 -3 18 C10 18 17 14 15 6 Z';
   const heroSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 22 224 224">
