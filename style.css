@@ -939,3 +939,22 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* Settings and How to love: a narrower column so the page doesn't stretch across the whole iPad */
 .pad .view-me > :not(.top), .pad .view-loved > :not(.top) { max-width: 680px; margin-left: auto; margin-right: auto; }
 .pad .view-loved > .seg { display: flex; width: fit-content; margin-left: max(0px, calc(50% - 340px)); margin-right: auto; }
+/* iPad upright: Jump to tiles stretch across both columns */
+.pad:not(.pad-wide) .hcol-d { grid-column: 1 / -1; }
+.hcol-d .sec { display: none; }
+.hcol-d .gos { grid-template-columns: repeat(6, 1fr); grid-auto-rows: 112px; gap: 3px; }
+.hcol-d .gos .go { min-height: 0; border-radius: 0; grid-column: span 2; padding: 10px 14px; gap: 1px; }
+.hcol-d .gos .go:nth-child(n+4) { grid-column: span 3; }
+.hcol-d .gos .go-q { border-top-left-radius: var(--r); }
+.hcol-d .gos .go-cd { border-top-right-radius: var(--r); }
+.hcol-d .gos .go-been { border-bottom-left-radius: var(--r); }
+.hcol-d .gos .go-watch { border-bottom-right-radius: var(--r); }
+.hcol-d .gos .go-t { font-size: 16px; }
+.hcol-d .gos .go-ic { width: 30px; height: 30px; margin-bottom: 6px; }
+.hcol-d .gos .go-ic .ic { width: 16px; height: 16px; }
+.hcol-b .go-love { flex: 1 1 180px; height: auto; min-height: 180px; }
+.hcol-b .go-love .go-t { font-size: 18px; }
+.pad:not(.pad-wide) .hcol-a .panel { flex: 1; }
+.pad:not(.pad-wide) .hcol-a .panel-top { flex: 1; height: auto; min-height: 190px; }
+.pad:not(.pad-wide) .hcol-b .go-love { flex: 1 1 150px; min-height: 150px; }
+.pad:not(.pad-wide) .hcol-a .piropo span { top: 160px; }

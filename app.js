@@ -696,6 +696,16 @@ function diaryView() {
   // iPad: everything laid out side by side, like a bento box, so Home fits on one screen.
   if (isPad()) {
     const c = coverParts();
+    if (!isWide()) {
+      // iPad upright: two columns, the Jump to tiles across both, then the pages.
+      return `${topbar()}${c.hl}
+      <div class="home-grid">
+        <div class="hcol hcol-a">${piropo()}${c.panel}</div>
+        <div class="hcol hcol-b">${c.nums}${lovedTile()}${suggestionBox()}</div>
+        <div class="hcol hcol-d">${places()}</div>
+        <div class="hcol hcol-c"><div class="feed feed-box">${feed || empty}</div></div>
+      </div>`;
+    }
     return `${topbar()}${c.hl}
       <div class="home-grid">
         <div class="hcol hcol-a">${piropo()}${c.panel}${lovedTile()}</div>
