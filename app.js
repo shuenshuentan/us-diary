@@ -540,6 +540,11 @@ function greeting() {
 // A little piropo under the greeting, a new one each day.
 const PIROPOS = [
   ['Hola, mi cielo', 'Hi, my love.'],
+  ['Me gustas mucho, bebé', 'I like you so much, bebé.'],
+  ['Hola, mi corazón', 'Hi, my heart.'],
+  ['¡Qué ganas de besarte!', 'I really want to kiss you!'],
+  ['Ya quiero verte', 'I already want to see you.'],
+  ['Estoy loca por ti', 'I’m crazy about you.'],
   ['Me encantas, bebé', 'I’m crazy about you, bebé.'],
   ['Pienso en ti, bebé', 'I’m thinking of you, bebé.'],
   ['¿Un besito, bebé?', 'A little kiss, bebé?'],
