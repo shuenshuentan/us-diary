@@ -712,13 +712,19 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 .ms-char[data-action] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ms-char svg path, .ms-char svg circle { pointer-events: visiblePainted; }
 
-/* Suggestion box at the bottom of home */
-.suggest { margin: 26px 0 0; padding: 18px; background: #F4E6B8; border-radius: var(--r); }
-.suggest-head { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
-.suggest-head .go-ic { margin: 0; flex: none; }
-.suggest-head .go-ic svg { width: 18px; height: 18px; }
+/* Suggestion box at the bottom of home: drawn as a little box with a lid, a slot and a slip of paper */
+.suggest { position: relative; margin: 44px 6px 18px; }
+.sbox-lid { position: relative; height: 40px; margin: 0 -8px; background: #E6CF83; border-radius: 16px 16px 6px 6px; box-shadow: inset 0 -4px 0 rgba(30,30,30,.08); }
+.sbox-slot { position: absolute; left: 50%; top: 15px; width: 42%; height: 10px; transform: translateX(-50%); background: #1E1E1E; border-radius: 999px; }
+.sbox-slip { position: absolute; left: 50%; top: -22px; width: 30%; height: 42px; transform: translateX(-46%) rotate(-4deg); background: #fff; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.08); background-image: repeating-linear-gradient(transparent 0 10px, rgba(143,168,190,.5) 10px 11px); background-position: 0 8px; }
+.sbox-slip.drop { animation: slip-drop .7s cubic-bezier(.5,0,.6,1); }
+@keyframes slip-drop { 0% { transform: translateX(-46%) translateY(-40px) rotate(-10deg); } 60% { transform: translateX(-46%) translateY(16px) rotate(-2deg); } 100% { transform: translateX(-46%) rotate(-4deg); } }
+.sbox-body { position: relative; padding: 22px 18px 18px; background: #F4E6B8; border-radius: 6px 6px 18px 18px; }
+.sbox-foot { position: absolute; bottom: -10px; width: 34px; height: 12px; background: #E6CF83; border-radius: 0 0 8px 8px; }
+.sbox-foot.l { left: 22px; } .sbox-foot.r { right: 22px; }
+.suggest-head { margin: 0 auto 16px; padding: 10px 14px; max-width: 280px; text-align: center; background: #FFF9E6; border: 2px dashed rgba(30,30,30,.18); border-radius: 12px; }
 .suggest-head b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
-.suggest-head small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: rgba(30,30,30,.55); }
+.suggest-head small { display: block; margin-top: 3px; font-size: 13px; font-weight: 600; color: rgba(30,30,30,.55); }
 .suggest .add-line input { min-width: 0; min-height: 50px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; font-size: 16px; }
 .suggest .add-line .btn { border-radius: 999px; padding: 0 18px; }
 .suggest-list { margin: 8px 2px 0; }

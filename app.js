@@ -666,9 +666,10 @@ function suggestionBox() {
   const open = list.filter((s) => !s.done_at).length;
   return `
     <section class="suggest">
+      <div class="sbox-lid" aria-hidden="true"><span class="sbox-slip ${state.slipDrop ? 'drop' : ''}"></span><span class="sbox-slot"></span></div>
+      <div class="sbox-body">
       <div class="suggest-head">
-        <span class="go-ic">${icon('mail')}</span>
-        <div><b>Suggestion box</b><small>Ideas, wishes, things to add to the app</small></div>
+        <b>Suggestion box</b><small>Ideas, wishes, things to add to the app</small>
       </div>
       <form class="add-line" data-form="suggest">
         <input name="body" data-keep="suggest" placeholder="Drop a suggestion in" maxlength="1000" autocomplete="off" required>
@@ -684,6 +685,8 @@ function suggestionBox() {
             ${isMe(s.added_by) ? `<button class="x" data-action="delete-suggest" data-id="${s.id}" aria-label="Delete">${icon('close')}</button>` : ''}
           </div>`).join('')}
       </details>` : ''}
+      </div>
+      <span class="sbox-foot l" aria-hidden="true"></span><span class="sbox-foot r" aria-hidden="true"></span>
     </section>`;
 }
 
@@ -1706,7 +1709,7 @@ app.addEventListener('submit', async (ev) => {
       case 'suggest': {
         const { data: row, error } = await sb.from('suggestions').insert({ body: data.body.trim() }).select().single();
         if (error) throw error;
-        form.reset(); state.suggestions.unshift(row); state.openLists.suggest = true; render();
+        form.reset(); state.suggestions.unshift(row); state.openLists.suggest = true; state.slipDrop = true; render(); state.slipDrop = false;
         break;
       }
       case 'love': {
