@@ -26,8 +26,14 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
   const hero = new Image();
   // The hero wears a red mask: a band behind the eyes, drawn into the character itself
   const [[lx, ly], [rx]] = eyes;
-  const mask = `<rect x="${lx - 34}" y="${ly - 26}" width="${rx - lx + 68}" height="46" rx="23" fill="#D9D9D9" stroke="#111" stroke-width="6"/>`;
-  const heroSvg = charSvg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('/><g class="ch-eyes">', ` stroke="#111" stroke-width="9" stroke-linejoin="round"/>${mask}<g class="ch-eyes">`);
+  // Superhero eyes: big white lenses with thick black rims, angled up and out, in place of the usual eyes
+  const lens = 'M15 6 C10 -12 -8 -22 -26 -24 C-32 -4 -22 18 -3 18 C10 18 17 14 15 6 Z';
+  const [, [rx2, ry2]] = eyes;
+  const mask = `<g fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round">
+    <path d="${lens}" transform="translate(${lx} ${ly}) scale(1.18)"/>
+    <path d="${lens}" transform="translate(${rx2} ${ry2}) scale(-1.18 1.18)"/></g>`;
+  const heroSvg = charSvg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
+    .replace(/\/><g class="ch-eyes">[\s\S]*$/, ` stroke="#111" stroke-width="9" stroke-linejoin="round"/>${mask}</g></svg>`);
   hero.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(heroSvg);
 
   let W = 0, H = 0, dpr = 1;
@@ -136,8 +142,6 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
     dots ||= { sky: halftone('#7CC6F2', '#A9DDFB', 10, 2.6), far: halftone('#2E6FC7', '#3F86DB', 8, 2) };
     // Sky with halftone dots
     ctx.fillStyle = dots.sky; ctx.fillRect(0, 0, W, H);
-    // Sun burst
-    burst(W * 0.8, H * 0.17, 38, '#FFD93B');
     // Far skyline (parallax), blue dots
     ctx.fillStyle = dots.far; ctx.strokeStyle = INK; ctx.lineWidth = 3;
     for (let i = -1; i < W / 50 + 2; i++) {
@@ -193,6 +197,11 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
     }
     ctx.globalAlpha = 1;
     ctx.restore();
+    // Fade the dots out into plain sky towards the top, so the screen edge doesn't cut them off
+    const fade = ctx.createLinearGradient(0, 0, 0, 170);
+    fade.addColorStop(0, '#A9DDFB'); fade.addColorStop(0.35, 'rgba(169,221,251,.85)'); fade.addColorStop(1, 'rgba(169,221,251,0)');
+    ctx.fillStyle = fade; ctx.fillRect(0, 0, W, 170);
+    burst(W * 0.8, H * 0.17, 38, '#FFD93B');   // sun
     cobweb(0, 0, 1); cobweb(W, 0, -1);
     // Street
     ctx.fillStyle = INK; ctx.fillRect(0, H - 6, W, 6);
