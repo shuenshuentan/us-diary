@@ -725,8 +725,7 @@ function diaryView() {
         <div class="hcol hcol-c"><div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
   }
-  if (!items.length) return cover() + empty + suggestionBox();
-  return cover() + `<div class="feed">${feed}</div>` + suggestionBox();
+  return cover() + `<div class="feed feed-box">${feed || empty}</div>` + suggestionBox();
 }
 
 // Suggestion box: a little slot at the bottom of home for ideas, wishes and app requests

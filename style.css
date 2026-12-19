@@ -874,15 +874,16 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .hcol-b .suggest-head { margin: 0 auto 10px; padding: 6px 12px; }
 .hcol-b .suggest-head small { display: none; }
 .hcol-c { position: relative; }
-.feed-box { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--box); border-radius: var(--r); padding: 4px 16px 16px; margin: 0 !important; }
+.feed-box { background: var(--box); border-radius: var(--r); padding: 4px 16px 16px; }
+.pad-wide .feed-box { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 !important; }
 .feed-box .card { background: var(--bg); }
+.feed-box .card .card-head .mini { background: var(--box2); }
 .feed-box .empty { margin-top: 40px; }
 
 /* iPad upright: two columns, then the pages underneath */
 .pad:not(.pad-wide) .home-grid { grid-template-columns: 1fr 1fr; row-gap: 18px; }
 .pad:not(.pad-wide) .hcol-c { grid-column: 1 / -1; }
-.pad:not(.pad-wide) .feed-box { position: static; overflow: visible; background: none; padding: 0; margin-top: 6px !important; }
-.pad:not(.pad-wide) .feed-box .card { background: var(--box); }
+.pad:not(.pad-wide) .feed-box { margin-top: 6px !important; }
 
 /* Question: the two answers side by side, a shorter Answer button */
 .pad .view-question .q-hl .hl { font-size: 40px; max-width: 900px; margin: 10px 0 24px; }
@@ -1043,8 +1044,8 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 .pad:not(.pad-wide) .love-arch .love-char .ch { margin-left: -50%; }
 .pad:not(.pad-wide) .love-thought { align-self: center; margin-top: -120px; position: relative; z-index: 2; }
 /* iPad Today box: the besito line lines up with the pages' faces, with a lighter circle */
-.pad-wide .feed-box .nudge-row { padding-left: 20px; padding-right: 20px; }
-.pad-wide .feed-box .nudge-row .mini { background: rgba(255,255,255,.7); }
+.feed-box .nudge-row { padding-left: 20px; padding-right: 20px; }
+.feed-box .nudge-row .mini { background: rgba(255,255,255,.7); }
 /* iPad Home: the bubble's point comes from between the eyes, where the mouth would be */
 .hcol-a .piropo span::after { right: 104px; }
 /* Swipe to reply: the card springs back slowly when you let go, like Messages */
@@ -1072,3 +1073,6 @@ body[data-sb="chunky"] .sbar b { width: 10px; right: 3px; background: rgba(40,36
 body[data-sb="chunky"] .sbar::before { display: none; }
 /* iPad game: the score and close buttons sit a little lower */
 .pad .wg-hud, .pad .wg-x { top: calc(env(safe-area-inset-top) + 42px); }
+
+/* iPhone: the Today box sits a little tighter to the edges */
+body:not(.pad) .feed-box { padding: 2px 12px 12px; margin: 0 -4px; }
