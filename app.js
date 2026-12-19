@@ -7,6 +7,7 @@ const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me'];
 
 const ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  back: '<path d="M15 5l-7 7 7 7"/>',
   reply: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/>',
   diary: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
   question: '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/><path d="M9.6 9a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 2.2-2.4 2.2M12 15h.01"/>',
@@ -354,6 +355,7 @@ function render() {
   restoreInputs(kept);
   app.querySelectorAll('.idea-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
+  feedBars();
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
   if (state.customReact) app.querySelector('[data-keep="custom-react"]')?.focus();
 }
@@ -837,17 +839,7 @@ function lovedView() {
   const who = state.lovedFor || p || state.user.id;
   const items = state.loveItems.filter((i) => i.for_user === who);
   const kind = kindOf(who);
-  const name = isMe(who) ? 'You' : esc(nameOf(who));
-  return `
-    ${topbar()}
-    ${p ? `<div class="seg">
-      ${[p, state.user.id].map((id) => `<button class="${id === who ? 'on' : ''}" data-action="loved-for" data-id="${id}">${isMe(id) ? 'Me' : esc(nameOf(id))}</button>`).join('')}
-    </div>` : ''}
-    ${headline(`How to love ${isMe(who) ? 'me' : esc(nameOf(who))}`)}
-    <section class="being being-${kind}" style="--c:${COLORS[kind]}">
-      <svg class="being-head" data-action="poke" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, kind === 'cloud')}" fill="${COLORS[kind]}"/></svg>
-      <div class="being-eyes">${eyesOnly(kind, 'loved', BEING_EYES_VIEW[kind])}</div>
-      <div class="being-body">
+  const things = `
         <form class="thing add" data-form="love" data-for="${who}">
           <div class="add-line"><input name="title" data-keep="love-title" placeholder="${isMe(who) ? '+ What makes me feel loved' : `+ Something ${esc(nameOf(who))} loves`}" maxlength="400" autocomplete="off" required><button class="btn">Add</button></div>
         </form>
@@ -863,6 +855,27 @@ function lovedView() {
             ${isMe(it.added_by) ? `<button class="x" data-action="delete-love" data-id="${it.id}" aria-label="Delete">${icon('close')}</button>` : ''}
           </div>`;
         }).join('') || `<p class="being-empty">Nothing in here yet.</p>`}
+`;
+  const head = `
+    ${topbar()}
+    <button class="back-home" data-action="tab" data-tab="diary">${icon('back')}Home</button>
+    ${p ? `<div class="seg">
+      ${[p, state.user.id].map((id) => `<button class="${id === who ? 'on' : ''}" data-action="loved-for" data-id="${id}">${isMe(id) ? 'Me' : esc(nameOf(id))}</button>`).join('')}
+    </div>` : ''}
+    ${headline(`How to love ${isMe(who) ? 'me' : esc(nameOf(who))}`)}`;
+  // iPad: the character stands big on one side, thinking everything on the list in a bubble beside it
+  // (Claudia's cloud on the left, Shuen's arch on the right).
+  if (isPad()) return `${head}
+    <section class="love-pad love-${kind}" style="--c:${COLORS[kind]}">
+      <div class="love-thought"><div class="love-thought-in">${things}</div>
+        <i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i></div>
+      <span class="love-char" data-action="poke" role="button" aria-label="Poke">${character(kind, 'loved')}</span>
+    </section>`;
+  return `${head}
+    <section class="being being-${kind}" style="--c:${COLORS[kind]}">
+      <svg class="being-head" data-action="poke" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, kind === 'cloud')}" fill="${COLORS[kind]}"/></svg>
+      <div class="being-eyes">${eyesOnly(kind, 'loved', BEING_EYES_VIEW[kind])}</div>
+      <div class="being-body">${things}
       </div>
     </section>`;
 }
@@ -1476,32 +1489,83 @@ app.addEventListener('pointerdown', (ev) => {
   if (!card || ev.target.closest('input, textarea, form') || state.reactFor) return;
   swipe = { card, x: ev.clientX, y: ev.clientY, dx: 0, on: false };
 });
+// The card follows the finger with growing resistance, like Messages: the further you pull,
+// the less it moves.
+const SWIPE_MAX = 84, SWIPE_AT = 54;
+const pullFor = (dx) => SWIPE_MAX * (1 - Math.exp(-dx / 130));
 app.addEventListener('pointermove', (ev) => {
   if (!swipe) return;
   const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
   if (!swipe.on) {
     if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }   // scrolling, not swiping
     if (dx < 12 || dx < Math.abs(dy) * 1.5) return;
-    swipe.on = true; swipe.card.classList.add('swiping');
+    swipe.on = true; swipe.card.classList.remove('swipe-back'); swipe.card.classList.add('swiping');
   }
   swipe.dx = Math.max(0, dx);
-  const pull = Math.min(swipe.dx * .55, 90);
+  const pull = pullFor(swipe.dx);
   swipe.card.style.setProperty('--pull', `${pull}px`);
-  swipe.card.classList.toggle('swipe-ready', pull >= 56);
+  swipe.card.classList.toggle('swipe-ready', pull >= SWIPE_AT);
 });
+// Let go: the card springs back slowly; if it was pulled far enough, the reply box opens.
+function springBack(card, then) {
+  card.classList.remove('swiping');
+  card.classList.add('swipe-back');
+  void card.offsetWidth;                    // start the spring from where the finger left it
+  card.style.setProperty('--pull', '0px');
+  setTimeout(() => { card.classList.remove('swipe-back', 'swipe-ready'); card.style.removeProperty('--pull'); then?.(); }, 420);
+}
 const endSwipe = () => {
   if (!swipe) return;
   const { card, on, dx } = swipe; swipe = null;
   if (!on) return;
-  card.classList.remove('swiping', 'swipe-ready'); card.style.removeProperty('--pull');
-  if (dx * .55 >= 56) {
-    const id = card.dataset.entry;
-    state.openReplies.add(id); render();
-    app.querySelector(`[data-keep="reply-${id}"]`)?.focus();
-  }
+  const open = pullFor(dx) >= SWIPE_AT;
+  const id = card.dataset.entry;
+  if (open) { state.openReplies.add(id); }
+  springBack(card, open ? () => { render(); app.querySelector(`[data-keep="reply-${id}"]`)?.focus(); } : null);
 };
 app.addEventListener('pointerup', endSwipe);
-app.addEventListener('pointercancel', () => { if (swipe) { swipe.card.classList.remove('swiping', 'swipe-ready'); swipe.card.style.removeProperty('--pull'); swipe = null; } });
+app.addEventListener('pointercancel', () => { if (swipe) { const c = swipe.card, on = swipe.on; swipe = null; if (on) springBack(c); } });
+
+// The Today box on the iPad draws its own scroll bar, kept clear of the rounded corners.
+function feedBars() {
+  app.querySelectorAll('.feed-box').forEach((box) => {
+    let bar = box.parentElement.querySelector(':scope > .sbar');
+    if (!bar) { bar = document.createElement('i'); bar.className = 'sbar'; bar.innerHTML = '<b></b>'; box.after(bar); }
+    const { scrollTop: t, scrollHeight: h, clientHeight: c } = box;
+    bar.classList.toggle('none', h <= c + 2);
+    const track = bar.clientHeight, th = Math.max(44, track * c / Math.max(h, 1));
+    bar.firstChild.style.height = `${th}px`;
+    bar.firstChild.style.transform = `translateY(${h > c ? (track - th) * t / (h - c) : 0}px)`;
+  });
+}
+let sbarFade = 0, sbarDrag = null;
+app.addEventListener('scroll', (ev) => {
+  const box = ev.target;
+  if (!box.classList?.contains('feed-box')) return;
+  feedBars();
+  const bar = box.parentElement.querySelector(':scope > .sbar');
+  bar?.classList.add('on'); clearTimeout(sbarFade);
+  sbarFade = setTimeout(() => bar?.classList.remove('on'), 1200);
+}, true);
+window.addEventListener('resize', () => feedBars());
+// Drag the bar itself to scroll quickly.
+app.addEventListener('pointerdown', (ev) => {
+  const bar = ev.target.closest('.sbar');
+  if (!bar) return;
+  const box = bar.parentElement.querySelector('.feed-box');
+  ev.preventDefault();
+  const thumb = bar.firstChild.getBoundingClientRect();
+  sbarDrag = { box, bar, off: ev.target === bar.firstChild ? ev.clientY - thumb.top : thumb.height / 2 };
+  bar.classList.add('drag');
+  const move = (e) => {
+    const r = bar.getBoundingClientRect(), th = bar.firstChild.offsetHeight;
+    const f = Math.min(1, Math.max(0, (e.clientY - sbarDrag.off - r.top) / Math.max(1, r.height - th)));
+    box.scrollTop = f * (box.scrollHeight - box.clientHeight);
+  };
+  move(ev);
+  const up = () => { bar.classList.remove('drag'); sbarDrag = null; removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
 // An empty reply box closes again when you tap away from it.
 app.addEventListener('focusout', (ev) => {
   const inp = ev.target.closest?.('[data-keep^="reply-"]');

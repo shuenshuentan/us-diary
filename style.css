@@ -1000,3 +1000,73 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 .pad .view > .top { top: calc(env(safe-area-inset-top) + 24px); }
 .pad .view { padding-top: calc(env(safe-area-inset-top) + 102px); }
 .pad .toast { top: calc(env(safe-area-inset-top) + 86px); }
+/* Send-a-note button: blue like the Home tab */
+.note-form .btn { background: var(--blue); color: var(--ink); }
+/* A way back to Home from How to love */
+.back-home { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 14px 0 8px; margin: 4px 0 10px; border-radius: 999px; background: var(--box); font-size: 14px; font-weight: 700; }
+.back-home .ic { width: 18px; height: 18px; }
+.view-loved > .back-home + .seg { margin-left: 8px; }
+/* iPad: tabs lower still, well clear of the status bar */
+.pad .nav { top: calc(env(safe-area-inset-top) + 40px); }
+.pad .view > .top { top: calc(env(safe-area-inset-top) + 40px); }
+.pad .view { padding-top: calc(env(safe-area-inset-top) + 118px); }
+.pad .toast { top: calc(env(safe-area-inset-top) + 102px); }
+/* iPad How to love: a giant character on one side, a thought bubble with the list on the other */
+.pad .view-loved > :not(.top) { max-width: none; }
+.pad .view-loved > .seg { margin-left: 8px; }
+.love-pad { position: relative; display: grid; grid-template-columns: 1fr 1.1fr; align-items: end; gap: 10px; min-height: calc(100dvh - env(safe-area-inset-top) - 260px); margin: 0 -28px; padding: 0 28px; overflow: hidden; }
+.love-cloud { grid-template-columns: 1fr 1.1fr; }
+.love-cloud .love-char { grid-column: 1; grid-row: 1; }
+.love-cloud .love-thought { grid-column: 2; grid-row: 1; }
+.love-arch { grid-template-columns: 1.1fr 1fr; }
+.love-arch .love-char { grid-column: 2; grid-row: 1; }
+.love-arch .love-thought { grid-column: 1; grid-row: 1; }
+.love-char { display: block; align-self: end; margin-bottom: -2px; cursor: pointer; }
+.love-char .ch { width: 100%; max-height: calc(100dvh - env(safe-area-inset-top) - 260px); }
+.love-thought { position: relative; align-self: start; margin-top: 10px; }
+.love-thought-in { position: relative; z-index: 1; display: grid; gap: 10px; align-content: start; max-height: calc(100dvh - env(safe-area-inset-top) - 330px); overflow-y: auto; overscroll-behavior: contain; padding: 22px; background: var(--box); border-radius: 44px; }
+.love-thought-in .thing { background: var(--bg); }
+.love-thought .dot { position: absolute; border-radius: 50%; background: var(--box); }
+.love-thought .d1 { width: 34px; height: 34px; bottom: -42px; }
+.love-thought .d2 { width: 22px; height: 22px; bottom: -78px; }
+.love-thought .d3 { width: 14px; height: 14px; bottom: -104px; }
+.love-cloud .d1 { left: 40px; } .love-cloud .d2 { left: 14px; } .love-cloud .d3 { left: -4px; }
+.love-arch .d1 { right: 40px; } .love-arch .d2 { right: 14px; } .love-arch .d3 { right: -4px; }
+.love-thought .being-empty { padding: 6px; }
+.view-loved > .back-home, .view-loved > .seg { vertical-align: middle; margin-top: 0; margin-bottom: 0; }
+.view-loved > .back-home { margin-right: 6px; }
+.pad .view-loved > .seg { margin-left: 0; display: inline-flex; width: auto; }
+/* iPad upright: a much bigger character, the thought bubble level with its head */
+.pad:not(.pad-wide) .love-pad { grid-template-columns: 1fr 1fr; align-items: center; }
+.pad:not(.pad-wide) .love-char { align-self: end; }
+.pad:not(.pad-wide) .love-char .ch { width: 150%; max-height: none; }
+.pad:not(.pad-wide) .love-arch .love-char .ch { margin-left: -50%; }
+.pad:not(.pad-wide) .love-thought { align-self: center; margin-top: -120px; position: relative; z-index: 2; }
+/* iPad Today box: the besito line lines up with the pages' faces, with a lighter circle */
+.pad-wide .feed-box .nudge-row { padding-left: 20px; padding-right: 20px; }
+.pad-wide .feed-box .nudge-row .mini { background: rgba(255,255,255,.7); }
+/* iPad Home: the bubble's point comes from between the eyes, where the mouth would be */
+.hcol-a .piropo span::after { right: 104px; }
+/* Swipe to reply: the card springs back slowly when you let go, like Messages */
+article.card.swipe-back { transform: translateX(var(--pull, 0px)); transition: transform .42s cubic-bezier(.22, 1, .36, 1); }
+.card.swipe-back .swipe-ic { opacity: 0; transition: opacity .25s; }
+.swipe-ic { transition: opacity .2s, scale .32s cubic-bezier(.3,1.6,.5,1), background-color .2s; }
+
+/* iPad Today box: its own scroll bar, clear of the rounded corners */
+.sbar { display: none; }
+.pad-wide .feed-box { scrollbar-width: none; padding-right: 24px; }
+.pad-wide .feed-box::-webkit-scrollbar { display: none; }
+.pad-wide .sbar { display: block; position: absolute; z-index: 3; right: 5px; top: 34px; bottom: 34px; width: 16px; cursor: grab; touch-action: none; }
+.pad-wide .sbar.none { display: none; }
+.sbar b { position: absolute; right: 5px; top: 0; width: 6px; border-radius: 99px; background: rgba(40,36,30,.42); transition: width .15s, right .15s, background-color .15s; }
+.sbar::before { content: ""; position: absolute; right: 7px; top: 0; bottom: 0; width: 2px; border-radius: 2px; background: rgba(40,36,30,.1); }
+.sbar.on b, .sbar.drag b { background: rgba(40,36,30,.62); }
+.sbar.drag b { width: 9px; right: 3.5px; }
+/* options shown to Shuen */
+body[data-sb="track"] .sbar::before { width: 6px; right: 5px; }
+body[data-sb="pill"] .sbar::before { display: none; }
+body[data-sb="blue"] .sbar::before { display: none; }
+body[data-sb="blue"] .sbar b { background: var(--blue); opacity: .55; }
+body[data-sb="blue"] .sbar.on b, body[data-sb="blue"] .sbar.drag b { opacity: 1; background: var(--blue); }
+body[data-sb="chunky"] .sbar b { width: 10px; right: 3px; background: rgba(40,36,30,.55); }
+body[data-sb="chunky"] .sbar::before { display: none; }
