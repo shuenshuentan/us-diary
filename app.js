@@ -1390,7 +1390,7 @@ function openReact(id, card) {
   render();
 }
 app.addEventListener('pointerdown', (ev) => {
-  const card = ev.target.closest('.entry[data-entry]');
+  const card = ev.target.closest('[data-entry]');
   if (!card || ev.target.closest('button, input, textarea, a, form')) return;
   pressStart = [ev.clientX, ev.clientY];
   pressTimer = setTimeout(() => { pressTimer = null; openReact(card.dataset.entry, card); }, 420);
@@ -1401,7 +1401,7 @@ app.addEventListener('pointercancel', cancelPress);
 app.addEventListener('pointermove', (ev) => {
   if (pressTimer && Math.hypot(ev.clientX - pressStart[0], ev.clientY - pressStart[1]) > 10) cancelPress();
 });
-app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('.entry[data-entry]')) ev.preventDefault(); });
+app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('[data-entry]')) ev.preventDefault(); });
 
 async function setReaction(id, emoji) {
   const list = state.reactions[id] || [];
@@ -1629,7 +1629,7 @@ app.addEventListener('click', async (ev) => {
         state.openReplies.has(id) ? state.openReplies.delete(id) : state.openReplies.add(id);
         render();
         break;
-      case 'open-react': openReact(id, el.closest('.entry')); break;
+      case 'open-react': openReact(id, el.closest('[data-entry]') || el); break;
       case 'close-react': state.reactFor = null; state.customReact = false; render(); break;
       case 'react-custom': state.customReact = true; render(); break;
       case 'react': await setReaction(id, el.dataset.emoji); break;
