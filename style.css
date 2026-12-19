@@ -1088,3 +1088,8 @@ body:not(.pad) .feed-box { padding: 2px 12px 12px; margin: 0 -4px; }
 
 /* iPhone: the same open list as the iPad, scrolling once it gets long */
 body:not(.pad) .sug-scroll { flex: none; contain: none; max-height: 260px; }
+/* iPad landscape Dates: the three columns end just above the bottom, so the page doesn't scroll */
+.pad-wide .view-plans { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.pad-wide .plans-cols > section { height: max(400px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 213px)); }
+/* iPad landscape Home is scaled to fit; keep its logo and settings button the same size as on the other pages */
+.pad-wide .view-diary > .top { zoom: calc(1 / var(--fit, 1)); }

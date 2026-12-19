@@ -355,7 +355,7 @@ function render() {
   restoreInputs(kept);
   app.querySelectorAll('.idea-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  feedBars();
+  feedBars(); alignTop();
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
@@ -1524,6 +1524,16 @@ app.addEventListener('pointerup', endSwipe);
 app.addEventListener('pointercancel', () => { if (swipe) { const c = swipe.card, on = swipe.on; swipe = null; if (on) springBack(c); } });
 
 // The Today box on the iPad draws its own scroll bar, kept clear of the rounded corners.
+// iPad landscape Home is wider and scaled to fit, so line its logo and settings button up with the other pages'.
+function alignTop() {
+  const top = app.querySelector('.pad-wide .view-diary > .top');
+  if (!top) return;
+  const view = top.parentElement.getBoundingClientRect();
+  const edge = Math.max(0, (innerWidth - 1180) / 2) + 28;
+  top.style.left = `${edge - view.left}px`;
+  top.style.right = `${edge - (innerWidth - view.right)}px`;
+}
+window.addEventListener('resize', () => alignTop());
 const SCROLLERS = '.feed-box, .sug-scroll';
 function feedBars() {
   app.querySelectorAll(SCROLLERS).forEach((box) => {
