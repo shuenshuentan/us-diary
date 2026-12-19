@@ -1083,3 +1083,6 @@ body:not(.pad) .feed-box { padding: 2px 12px 12px; margin: 0 -4px; }
 .pad-wide .toast { left: auto; right: 84px; transform: none; max-width: min(360px, calc(50% - 300px)); }
 .pad-wide .toast.enter { animation: drop-side .35s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes drop-side { from { opacity: 0; transform: translateY(-12px); } }
+
+/* iPhone: the same open list as the iPad, scrolling once it gets long */
+body:not(.pad) .sug-scroll { flex: none; contain: none; max-height: 260px; }

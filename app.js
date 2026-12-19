@@ -754,14 +754,10 @@ function suggestionBox() {
         <input name="body" data-keep="suggest" placeholder="Drop a suggestion in" maxlength="1000" autocomplete="off" required>
         <button class="btn">Send</button>
       </form>
-      ${list.length && isPad() ? `<div class="idea-list suggest-list sug-scroll">
+      ${list.length ? `<div class="idea-list suggest-list sug-scroll">
         <p class="sug-count">${open ? `${open} in the box` : 'All read'}${list.length > open ? ` · ${list.length - open} done` : ''}</p>
         ${[...list.filter((s) => !s.done_at), ...list.filter((s) => s.done_at)].map(suggestRow).join('')}
       </div>` : ''}
-      ${list.length && !isPad() ? `<details class="idea-list suggest-list" data-open="suggest" ${state.openLists.suggest ? 'open' : ''}>
-        <summary>${open ? `${open} in the box` : 'All read'}${list.length > open ? ` · ${list.length - open} done` : ''}</summary>
-        ${list.map(suggestRow).join('')}
-      </details>` : ''}
       </div>
       <span class="sbox-foot l" aria-hidden="true"></span><span class="sbox-foot r" aria-hidden="true"></span>
     </section>`;
