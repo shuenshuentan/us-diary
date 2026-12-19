@@ -1106,3 +1106,8 @@ body:not(.pad) .sug-scroll { flex: none; contain: none; max-height: 260px; }
 .pad .view-question > :not(.q-corners):not(.top):not(.toast):not(.side-peek) { position: relative; z-index: 1; }
 /* How to love: the title always fits on one line, so the list box sits in the same place on both pages */
 body:not(.pad) .view-loved .hl { font-size: min(44px, 8.4vw); white-space: nowrap; }
+/* How to love: Claudia's cloud stands shorter, so her eyes sit level with Shuen's; the add box stays put */
+.being-cloud { --drop: calc(min(100vw, 500px) * .205); }
+.being-cloud { padding-top: var(--drop); }
+.being-cloud .being-eyes { top: var(--drop); }
+.being-cloud .being-body { padding-top: max(0px, calc(min(100vw, 500px) * (150 / 118 - 150 / 200) - 118px - var(--drop))); }
