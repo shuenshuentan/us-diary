@@ -1910,7 +1910,7 @@ app.addEventListener('click', async (ev) => {
     const moves = ['boing', 'giggle', 'huff', 'shake'];
     const move = level >= 2 ? 'shake' : level === 1 ? 'huff' : moves[(Number(ch.dataset.n || 0) + 1) % 2];
     if (level === 0) ch.dataset.n = moves.indexOf(move);
-    ch.classList.remove(...moves, 'cross'); void ch.offsetWidth; ch.classList.add(move);
+    ch.classList.remove(...moves, 'cross', 'sigh'); void ch.offsetWidth; ch.classList.add(move);
     if (level === 3) ch.classList.add('cross');
     ch.addEventListener('animationend', () => ch.classList.remove(move, 'cross'), { once: true });
     if (level === 0) popHearts(ch); else if (level === 1) popHearts(ch, 1); else popAnnoyed(ch, level);
