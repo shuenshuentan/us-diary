@@ -1347,17 +1347,19 @@ const shapeOf = (id) => ({ kind: SHAPE_KINDS[seeded(id, SHAPE_KINDS.length)], co
 function jarArt(ideas) {
   // On iPad the jar is the same picture, just stretched wider to fill the screen.
   // iPad landscape keeps the jar to the left half, with the list of ideas beside it.
-  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - 168))) : 390;
+  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - (isWide() ? 186 : 168)))) : 390;
   // Beside the list, the whole jar shows with a little room around it; elsewhere its sides run off the screen.
   const inset = isWide() ? 28 : -20;
   const L = inset, R = W - inset, cx = W / 2;
-  const body = `M${L} 600 V196 C${L} 132 ${L + 60} 112 ${L + 130} 112 H${R - 130} C${R - 60} 112 ${R} 132 ${R} 196 V600 Z`;
+  // Beside the list the jar also shows its rounded bottom, with the same room under it as at its sides.
+  const B = isWide() ? 600 - inset : 600, k = isWide() ? 44 : 0;
+  const body = `M${L} ${B - k} V196 C${L} 132 ${L + 60} 112 ${L + 130} 112 H${R - 130} C${R - 60} 112 ${R} 132 ${R} 196 V${B - k} Q${R} ${B} ${R - k} ${B} H${L + k} Q${L} ${B} ${L} ${B - k} Z`;
   // The jar shows roughly how full it is, not one shape per idea; shapes pile up from the very bottom of the screen.
   const n = ideas.length ? Math.round(Math.min(40, 26 + Math.round(ideas.length * .4)) * W / 390) : 0;
   const size = 52;
   let shapes = '', i = 0;
   for (let row = 0; i < n && row < 14; row++) {
-    const y = 600 - size * .38 - row * size * .8;
+    const y = B - size * .38 - row * size * .8;
     for (let x = size * .45 + (row % 2) * size * .48; x < W && i < n; x += size * .96, i++) {
       const id = 'jar' + i, sh = shapeOf(id);
       shapes += ideaShape(sh.kind, x + seeded(id + 'x', 10) - 5, y + seeded(id + 'y', 8) - 4, size * (.86 + seeded(id + 's', 4) * .06), seeded(id + 'r', 70) - 35, sh.color);

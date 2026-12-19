@@ -1228,7 +1228,7 @@ html, body { overscroll-behavior-y: none; }
 .pad .sug-scroll { min-height: 140px; margin-top: 6px !important; }
 /* iPad landscape: the jar stands on the left, and every idea sits beside it on the right */
 .idea-shape { display: none; }
-.pad-wide .jar-page { display: grid; grid-template-columns: 48% 1fr; align-items: start; height: max(calc(100dvh - env(safe-area-inset-top) - 168px), 440px); min-height: 0; }
+.pad-wide .jar-page { display: grid; grid-template-columns: 48% 1fr; align-items: start; height: max(calc(100dvh - env(safe-area-inset-top) - 186px), 440px); min-height: 0; }
 .pad-wide .jar-page .jar-art { right: auto; width: 48%; height: 100%; }
 .pad-wide .jar-page::after { display: none; }
 .pad-wide .jar-over { display: contents; }
@@ -1249,9 +1249,9 @@ html, body { overscroll-behavior-y: none; }
 
 
 
-/* iPad landscape: the ideas sit as soft chips in a jar-blue panel. Each row is packed so short ideas fill the gaps
+/* iPad landscape: the ideas sit as soft colour chips beside the jar. Each row is packed so short ideas fill the gaps
    (see packChips), and the chips in a row stretch to fill it edge to edge. */
-.pad-wide .jar-list[open] { display: block; background: #DCE6EE; border-radius: 26px; padding: 18px 16px 12px; }
+.pad-wide .jar-list[open] { display: block; background: none; border-radius: 0; padding: 0 0 12px; }
 .pad-wide .jar-list .list-hint { margin-bottom: 10px; }
 .pad-wide .jar-list .ideas { display: flex; flex-wrap: wrap; gap: 8px; }
 .pad-wide .jar-list .idea { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px 9px 9px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--sc) 38%, #fff); }
