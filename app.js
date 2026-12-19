@@ -719,6 +719,24 @@ function diaryView() {
 
 // Suggestion box: a little slot at the bottom of home for ideas, wishes and app requests
 const SLIP_MS = 1100;
+const suggestRow = (s) => `
+          <div class="idea ${s.done_at ? 'is-done' : ''}">
+            <button class="tick" data-action="suggest-done" data-id="${s.id}" aria-label="${s.done_at ? 'Mark not done' : 'Mark done'}">${s.done_at ? icon('check') : ''}</button>
+            <span class="idea-t">${esc(s.body)}</span>
+            <span class="soft">${label(s.added_by)}</span>
+            ${isMe(s.added_by) ? `<button class="x" data-action="delete-suggest" data-id="${s.id}" aria-label="Delete">${icon('close')}</button>` : ''}
+          </div>`;
+// iPad: one suggestion at a time with arrows, so the box keeps its shape.
+function suggestFlip(list, open) {
+  const sorted = [...list.filter((s) => !s.done_at), ...list.filter((s) => s.done_at)];
+  const i = ((state.sugIdx || 0) % sorted.length + sorted.length) % sorted.length;
+  return `<div class="sug-flip suggest-list">
+      <button class="sug-arrow" data-action="sug-flip" data-d="-1" aria-label="Previous suggestion" ${sorted.length > 1 ? '' : 'disabled'}>‹</button>
+      ${suggestRow(sorted[i])}
+      <button class="sug-arrow" data-action="sug-flip" data-d="1" aria-label="Next suggestion" ${sorted.length > 1 ? '' : 'disabled'}>›</button>
+    </div>
+    <p class="sug-count">${i + 1} of ${sorted.length} · ${open ? `${open} in the box` : 'All read'}</p>`;
+}
 function suggestionBox() {
   const list = state.suggestions;
   const open = list.filter((s) => !s.done_at).length;
@@ -737,15 +755,10 @@ function suggestionBox() {
         <input name="body" data-keep="suggest" placeholder="Drop a suggestion in" maxlength="1000" autocomplete="off" required>
         <button class="btn">Send</button>
       </form>
-      ${list.length ? `<details class="idea-list suggest-list" data-open="suggest" ${state.openLists.suggest ? 'open' : ''}>
+      ${list.length && isPad() ? suggestFlip(list, open) : ''}
+      ${list.length && !isPad() ? `<details class="idea-list suggest-list" data-open="suggest" ${state.openLists.suggest ? 'open' : ''}>
         <summary>${open ? `${open} in the box` : 'All read'}${list.length > open ? ` · ${list.length - open} done` : ''}</summary>
-        ${list.map((s) => `
-          <div class="idea ${s.done_at ? 'is-done' : ''}">
-            <button class="tick" data-action="suggest-done" data-id="${s.id}" aria-label="${s.done_at ? 'Mark not done' : 'Mark done'}">${s.done_at ? icon('check') : ''}</button>
-            <span class="idea-t">${esc(s.body)}</span>
-            <span class="soft">${label(s.added_by)}</span>
-            ${isMe(s.added_by) ? `<button class="x" data-action="delete-suggest" data-id="${s.id}" aria-label="Delete">${icon('close')}</button>` : ''}
-          </div>`).join('')}
+        ${list.map(suggestRow).join('')}
       </details>` : ''}
       </div>
       <span class="sbox-foot l" aria-hidden="true"></span><span class="sbox-foot r" aria-hidden="true"></span>
@@ -1544,6 +1557,7 @@ app.addEventListener('click', async (ev) => {
         notify('love', id);
         break;
       }
+      case 'sug-flip': state.sugIdx = (state.sugIdx || 0) + Number(el.dataset.d); render(); break;
       case 'suggest-done': {
         const sg = state.suggestions.find((x) => x.id === id);
         if (!sg) break;

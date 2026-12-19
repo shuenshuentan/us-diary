@@ -959,3 +959,9 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .hcol-a .num { min-height: 0; padding: 12px 18px; }
 .hcol-a .num b { font-size: 40px; padding-top: 0; }
 .pad:not(.pad-wide) .hcol-b .go-love { flex: none; height: 150px; min-height: 0; }
+/* iPad: the suggestion box keeps its shape; suggestions flip one at a time with arrows */
+.sug-flip { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 15px; }
+.sug-flip .idea { border-bottom: 0; padding: 6px 0; min-width: 0; }
+.sug-arrow { width: 34px; height: 34px; min-height: 0; border-radius: 50%; background: rgba(255,255,255,.55); font-size: 22px; font-weight: 700; line-height: 1; color: rgba(30,30,30,.7); display: grid; place-items: center; padding-bottom: 3px; }
+.sug-arrow:disabled { opacity: .35; }
+.sug-count { margin: 2px 0 0; text-align: center; font-size: 12px; font-weight: 600; color: rgba(30,30,30,.55); }
