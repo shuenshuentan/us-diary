@@ -853,6 +853,10 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
    body.pad: any iPad (tabs along the top). body.pad-wide: iPad on its side (side-by-side layouts). */
 .pad .view { max-width: 1180px; padding: calc(env(safe-area-inset-top) + 92px) 28px calc(env(safe-area-inset-bottom) + 40px); }
 .pad .nav { top: calc(env(safe-area-inset-top) + 14px); bottom: auto; padding: 5px; }
+/* iPhone Safari can leave its fixed layer offset after scrolling or closing the keyboard, which floated the dock
+   up the screen. Pin the dock to the part of the screen you can actually see instead. */
+body:not(.pad) .nav { bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dvh) - env(safe-area-inset-bottom) - 72px); }
+.pad .nav { translate: 0 var(--vvt, 0px); }
 .pad .nav-b { width: auto; height: 42px; border-radius: 999px; padding: 0 16px; display: flex; gap: 8px; }
 .pad .nav-b span { position: static; width: auto; height: auto; clip: auto; overflow: visible; font-weight: 800; font-size: 14px; white-space: nowrap; }
 .pad .nav-b .ic { width: 18px; height: 18px; }

@@ -248,6 +248,10 @@ async function boot() {
       document.documentElement.style.setProperty('--vvt', `${vv.offsetTop}px`);
     };
     vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+    // iPhone sometimes misses these after scrolling or the keyboard closing, so check again then too.
+    window.addEventListener('scroll', fit, { passive: true });
+    window.addEventListener('scrollend', fit);
+    document.addEventListener('focusout', () => setTimeout(fit, 400));
   }
   // While typing anywhere else, hide the bottom bar and bring the box into view above the keyboard.
   document.addEventListener('focusin', (ev) => {
