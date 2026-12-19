@@ -1076,3 +1076,10 @@ body[data-sb="chunky"] .sbar::before { display: none; }
 
 /* iPhone: the Today box sits a little tighter to the edges */
 body:not(.pad) .feed-box { padding: 2px 12px 12px; margin: 0 -4px; }
+/* The popup sits level with the logo and the settings button */
+.toast { top: calc(env(safe-area-inset-top) + 40px); line-height: 18px; }
+.pad .toast { top: calc(env(safe-area-inset-top) + 40px); z-index: 60; }
+/* iPad landscape has room between the tabs and the settings button, so it sits there */
+.pad-wide .toast { left: auto; right: 84px; transform: none; max-width: min(360px, calc(50% - 300px)); }
+.pad-wide .toast.enter { animation: drop-side .35s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes drop-side { from { opacity: 0; transform: translateY(-12px); } }
