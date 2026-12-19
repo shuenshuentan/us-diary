@@ -27,16 +27,30 @@ export function startWebGame({ kind = 'arch' } = {}) {
   const msg = root.querySelector('.wg-msg');
   const hero = new Image();
   // The hero: the character's whole body (the app only ever shows the top half), with superhero lenses for eyes.
-  // The cloud gets cloud bumps underneath too; the arch gets a flat bottom with softly rounded corners.
+  // Both get a flat bottom with softly rounded corners.
   const [[lx, ly], [rx, ry]] = EYES[kind] || EYES.arch;
   const body = kind === 'cloud'
-    ? [headPath('cloud'), 'M8 190 A20 20 0 0 0 28 210 A32 32 0 0 0 76 222 A34 34 0 0 0 126 222 A32 32 0 0 0 172 210 A20 20 0 0 0 196 188 L196 180 L8 180 Z']
-    : ['M38 194 V106 C38 68 66 42 100 42 C134 42 162 68 162 106 V194 Q162 214 142 214 H58 Q38 214 38 194 Z'];
-  const paths = body.map((d) => `<path d="${d}"/>`).join('');
+    ? headPath('cloud').replace('M20 200 A12 12 0 0 1 8 188 L8 180', 'M24 214 Q8 214 8 198 L8 180').replace('L196 188 A12 12 0 0 1 184 200 Z', 'L196 198 Q196 214 180 214 Z')
+    : 'M38 194 V106 C38 68 66 42 100 42 C134 42 162 68 162 106 V194 Q162 214 142 214 H58 Q38 214 38 194 Z';
+  // Thin web lines over the suit: spokes from between the eyes, joined by sagging rings
+  const cx = (lx + rx) / 2, cy = ly - 6;
+  const spokes = 16, ang = (k) => (k / spokes) * Math.PI * 2;
+  const pt = (k, r) => [cx + Math.cos(ang(k)) * r, cy + Math.sin(ang(k)) * r];
+  let web = '';
+  for (let k = 0; k < spokes; k++) { const [x, y] = pt(k, 260); web += `M${cx} ${cy} L${x.toFixed(1)} ${y.toFixed(1)} `; }
+  for (const r of [26, 50, 76, 104, 134]) {
+    for (let k = 0; k < spokes; k++) {
+      const [x1, y1] = pt(k, r), [x2, y2] = pt(k + 1, r);
+      const mid = (ang(k) + ang(k + 1)) / 2, sag = r * 0.86;
+      web += `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${(cx + Math.cos(mid) * sag).toFixed(1)} ${(cy + Math.sin(mid) * sag).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)} `;
+    }
+  }
   const lens = 'M15 6 C10 -12 -8 -22 -26 -24 C-32 -4 -22 18 -3 18 C10 18 17 14 15 6 Z';
   const heroSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 22 224 224">
-    <g fill="#111" stroke="#111" stroke-width="18" stroke-linejoin="round">${paths}</g>
-    <g fill="${COLORS[kind] || COLORS.arch}">${paths}</g>
+    <defs><clipPath id="suit"><path d="${body}"/></clipPath></defs>
+    <path d="${body}" fill="#111" stroke="#111" stroke-width="18" stroke-linejoin="round"/>
+    <path d="${body}" fill="${COLORS[kind] || COLORS.arch}"/>
+    <path d="${web}" clip-path="url(#suit)" fill="none" stroke="#111" stroke-opacity=".38" stroke-width="2.2" stroke-linecap="round"/>
     <g fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round">
       <path d="${lens}" transform="translate(${lx} ${ly}) scale(1.18)"/>
       <path d="${lens}" transform="translate(${rx} ${ry}) scale(-1.18 1.18)"/></g></svg>`;
