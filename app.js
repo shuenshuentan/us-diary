@@ -1320,9 +1320,12 @@ const SHAPE_KINDS = [0, 2, 3, 4, 6];
 const shapeOf = (id) => ({ kind: SHAPE_KINDS[seeded(id, SHAPE_KINDS.length)], color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
 function jarArt(ideas) {
   // On iPad the jar is the same picture, just stretched wider to fill the screen.
-  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth / Math.max(400, innerHeight - 168))) : 390;
-  const L = -20, R = W + 20, cx = W / 2;
-  const body = `M${L} 600 V196 C${L} 132 40 112 110 112 H${W - 110} C${W - 40} 112 ${R} 132 ${R} 196 V600 Z`;
+  // iPad landscape keeps the jar to the left half, with the list of ideas beside it.
+  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - 168))) : 390;
+  // Beside the list, the whole jar shows with a little room around it; elsewhere its sides run off the screen.
+  const inset = isWide() ? 28 : -20;
+  const L = inset, R = W - inset, cx = W / 2;
+  const body = `M${L} 600 V196 C${L} 132 ${L + 60} 112 ${L + 130} 112 H${R - 130} C${R - 60} 112 ${R} 132 ${R} 196 V600 Z`;
   // The jar shows roughly how full it is, not one shape per idea; shapes pile up from the very bottom of the screen.
   const n = ideas.length ? Math.round(Math.min(40, 26 + Math.round(ideas.length * .4)) * W / 390) : 0;
   const size = 52;
@@ -1390,8 +1393,8 @@ function jarView() {
           <input name="title" data-keep="idea" placeholder="+ Add an idea" maxlength="400" autocomplete="off" required>
           <button class="btn dark small">Add</button>
         </form>
-    ${ideas.length ? `<details class="idea-list jar-list" data-open="jar" ${state.openLists.jar ? 'open' : ''}>
-      <summary>See all ${ideas.length} ideas</summary>
+    ${ideas.length ? `<details class="idea-list jar-list" data-open="jar" ${state.openLists.jar || isWide() ? 'open' : ''}>
+      <summary>${isWide() ? `${ideas.length} ideas in the jar` : `See all ${ideas.length} ideas`}</summary>
       <p class="list-hint">Tap an idea to change it</p>
       ${ideas.map((i) => state.editIdea === i.id ? `
         <form class="idea idea-edit" data-form="idea-edit" data-id="${i.id}">
@@ -1399,7 +1402,8 @@ function jarView() {
           <button class="btn small">Save</button>
           <button type="button" class="x" data-action="edit-cancel" aria-label="Cancel">${icon('close')}</button>
         </form>` : `
-        <div class="idea">
+        <div class="idea" style="--sc:${shapeOf(i.id).color === '#FFFFFF' ? '#F2CF63' : shapeOf(i.id).color}">
+          <svg class="idea-shape" viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(shapeOf(i.id).kind, 0, 0, 48, 0, shapeOf(i.id).color === '#FFFFFF' ? '#F2CF63' : shapeOf(i.id).color)}</svg>
           <button class="idea-t" data-action="edit-idea" data-id="${i.id}">${esc(i.title)}</button>
           <span class="soft">${label(i.added_by)}</span>
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>

@@ -1226,3 +1226,79 @@ html:has(body.pad), body.pad { overscroll-behavior-y: none; }
 .pad .hcol-b .suggest .add-line input { min-height: 42px; }
 .pad .hcol-b .suggest .add-line .btn { min-height: 42px; }
 .pad .sug-scroll { min-height: 140px; margin-top: 6px !important; }
+/* iPad landscape: the jar stands on the left, and every idea sits beside it on the right */
+.idea-shape { display: none; }
+.pad-wide .jar-page { display: grid; grid-template-columns: 48% 1fr; align-items: start; height: max(calc(100dvh - env(safe-area-inset-top) - 168px), 440px); min-height: 0; }
+.pad-wide .jar-page .jar-art { right: auto; width: 48%; height: 100%; }
+.pad-wide .jar-page::after { display: none; }
+.pad-wide .jar-over { display: contents; }
+.pad-wide .jar-top, .pad-wide .jar-add { grid-column: 1; position: relative; z-index: 1; justify-self: center; }
+.pad-wide .jar-top { padding-top: 120px; }
+.pad-wide .jar-add { width: min(400px, 80%); margin-top: 12px; }
+.pad-wide .jar-list { grid-column: 2; grid-row: 1 / span 2; width: auto; margin: 0 28px 0 20px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-self: stretch; text-align: left; }
+.pad-wide .jar-list > summary { pointer-events: none; list-style: none; text-align: left; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); padding: 6px 0 2px; }
+.pad-wide .jar-list > summary::-webkit-details-marker { display: none; }
+.pad-wide .jar-list .list-hint { text-align: left; margin: 0 0 8px; }
+.pad-wide .jar-list .to-top { display: none; }
+
+/* Mockup A: a soft white panel with a tidy list, each idea marked with its own jar shape */
+[data-jarmock=a] .pad-wide .jar-list, .pad-wide[data-jarmock=a] .jar-list { background: rgba(255,255,255,.92); border-radius: 26px; padding: 18px 22px 10px; }
+[data-jarmock=a] .jar-list .idea { grid-template-columns: 26px 1fr auto auto; }
+[data-jarmock=a] .jar-list .idea-shape { display: block; width: 26px; height: 26px; }
+
+/* Mockup B: candy chips, every idea a little pill in its shape's colour */
+[data-jarmock=b] .jar-list { padding: 4px 0 20px; }
+[data-jarmock=b] .jar-list[open] { background: none; }
+[data-jarmock=b] .jar-list .idea { display: inline-flex; align-items: center; gap: 8px; margin: 0 6px 10px 0; padding: 8px 10px 8px 8px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--sc) 30%, #fff); box-shadow: 0 6px 14px -10px rgba(0,0,0,.35); }
+[data-jarmock=b] .jar-list .idea-shape { display: block; width: 24px; height: 24px; flex: none; }
+[data-jarmock=b] .jar-list .idea-t { font-size: 15px; font-weight: 600; }
+[data-jarmock=b] .jar-list .idea .soft { display: none; }
+[data-jarmock=b] .jar-list .idea .x { width: 22px; height: 22px; min-height: 0; padding: 0; opacity: .45; }
+
+/* Mockup C: paper slips pinned in two columns, as if pulled out of the jar */
+[data-jarmock=c] .jar-list[open] { background: none; padding: 4px 4px 24px; }
+[data-jarmock=c] .jar-list { display: block; }
+[data-jarmock=c] .jar-list .idea { display: inline-grid; vertical-align: top; width: calc(50% - 10px); box-sizing: border-box; margin: 0 8px 12px 0; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr auto; gap: 6px; padding: 14px 14px 12px; border: 0; border-radius: 16px; background: #fff; box-shadow: 0 10px 22px -16px rgba(0,0,0,.45); min-height: 104px; }
+[data-jarmock=c] .jar-list .idea:nth-of-type(3n+1) { rotate: -1.2deg; } [data-jarmock=c] .jar-list .idea:nth-of-type(3n+2) { rotate: .8deg; }
+[data-jarmock=c] .jar-list .idea-shape { display: block; width: 28px; height: 28px; grid-column: 1; grid-row: 1; }
+[data-jarmock=c] .jar-list .idea .x { grid-column: 2; grid-row: 1; }
+[data-jarmock=c] .jar-list .idea-t { grid-column: 1 / -1; grid-row: 2; font-size: 16px; font-weight: 600; line-height: 1.25; }
+[data-jarmock=c] .jar-list .idea .soft { grid-column: 1 / -1; grid-row: 3; font-size: 12px; }
+
+/* Mockup D: chips stretched to fill each row, inside a soft jar-blue panel */
+[data-jarmock=d] .jar-list[open] { background: #DCE6EE; border-radius: 26px; padding: 18px 16px 12px; }
+[data-jarmock=d] .jar-list .list-hint { margin-bottom: 10px; }
+[data-jarmock=d] .jar-list[open] { display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
+[data-jarmock=d] .jar-list > summary, [data-jarmock=d] .jar-list .list-hint { flex: 1 1 100%; }
+[data-jarmock=d] .jar-list .idea { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px 9px 9px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--sc) 38%, #fff); }
+[data-jarmock=d] .jar-list .idea-shape { display: block; width: 24px; height: 24px; flex: none; }
+[data-jarmock=d] .jar-list .idea-t { flex: 1; font-size: 15px; font-weight: 600; }
+[data-jarmock=d] .jar-list .idea .soft { display: none; }
+[data-jarmock=d] .jar-list .idea .x { width: 22px; height: 22px; min-height: 0; padding: 0; opacity: .45; }
+
+/* Mockup E: bold candy chips in full colour, stretched edge to edge, no panel */
+[data-jarmock=e] .jar-list[open] { background: none; padding: 0 0 20px; display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
+[data-jarmock=e] .jar-list > summary, [data-jarmock=e] .jar-list .list-hint { flex: 1 1 100%; }
+[data-jarmock=e] .jar-list .idea { flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0; padding: 12px 14px 12px 18px; border: 0; border-radius: 999px; background: var(--sc); }
+[data-jarmock=e] .jar-list .idea-t { font-size: 16px; font-weight: 700; color: #1E1E1E; }
+[data-jarmock=e] .jar-list .idea .soft { display: none; }
+[data-jarmock=e] .jar-list .idea .x { width: 22px; height: 22px; min-height: 0; padding: 0; opacity: .5; }
+
+/* Mockup F: a mosaic of colour tiles, like the boxes on Home, three across with thin seams */
+[data-jarmock=f] .jar-list[open] { background: none; padding: 0 0 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; align-content: start; }
+[data-jarmock=f] .jar-list > summary, [data-jarmock=f] .jar-list .list-hint { grid-column: 1 / -1; }
+[data-jarmock=f] .jar-list .idea { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; gap: 6px; margin: 0; padding: 12px 12px 14px; min-height: 92px; border: 0; background: color-mix(in srgb, var(--sc) 45%, #fff); }
+[data-jarmock=f] .jar-list .idea:nth-of-type(1) { border-top-left-radius: 22px; } [data-jarmock=f] .jar-list .idea:nth-of-type(3) { border-top-right-radius: 22px; }
+[data-jarmock=f] .jar-list .idea-shape { display: block; width: 24px; height: 24px; }
+[data-jarmock=f] .jar-list .idea .x { grid-column: 2; grid-row: 1; width: 22px; height: 22px; min-height: 0; padding: 0; opacity: .45; }
+[data-jarmock=f] .jar-list .idea-t { grid-column: 1 / -1; grid-row: 2; align-self: end; font-size: 15px; font-weight: 700; line-height: 1.2; }
+[data-jarmock=f] .jar-list .idea .soft { display: none; }
+
+/* Mockup G: the shapes themselves carry the ideas, scattered like candy spilling out of the jar */
+[data-jarmock=g] .jar-list[open] { background: none; padding: 0 0 20px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-content: start; justify-content: center; }
+[data-jarmock=g] .jar-list > summary, [data-jarmock=g] .jar-list .list-hint { flex: 1 1 100%; }
+[data-jarmock=g] .jar-list .idea { position: relative; display: grid; place-items: center; width: 132px; height: 120px; margin: 0; padding: 0; border: 0; }
+[data-jarmock=g] .jar-list .idea:nth-of-type(odd) { rotate: -4deg; } [data-jarmock=g] .jar-list .idea:nth-of-type(3n) { rotate: 5deg; }
+[data-jarmock=g] .jar-list .idea-shape { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+[data-jarmock=g] .jar-list .idea-t { position: relative; max-width: 92px; text-align: center; font-size: 13px; font-weight: 800; line-height: 1.15; }
+[data-jarmock=g] .jar-list .idea .soft, [data-jarmock=g] .jar-list .idea .x { display: none; }
