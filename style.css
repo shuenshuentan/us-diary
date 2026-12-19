@@ -1302,3 +1302,9 @@ html:has(body.pad), body.pad { overscroll-behavior-y: none; }
 [data-jarmock=g] .jar-list .idea-shape { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 [data-jarmock=g] .jar-list .idea-t { position: relative; max-width: 92px; text-align: center; font-size: 13px; font-weight: 800; line-height: 1.15; }
 [data-jarmock=g] .jar-list .idea .soft, [data-jarmock=g] .jar-list .idea .x { display: none; }
+
+[data-jarmock=d] .jar-list .ideas, [data-jarmock=e] .jar-list .ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+[data-jarmock=f] .jar-list .ideas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; border-radius: 22px; overflow: hidden; }
+[data-jarmock=g] .jar-list .ideas { display: flex; flex-wrap: wrap; gap: 2px 4px; justify-content: center; }
+[data-jarmock=g] .jar-list .list-hint { text-align: left; }
+body[data-jarmock].pad-wide .jar-list[open] { display: block !important; }

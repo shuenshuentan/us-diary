@@ -1396,7 +1396,7 @@ function jarView() {
     ${ideas.length ? `<details class="idea-list jar-list" data-open="jar" ${state.openLists.jar || isWide() ? 'open' : ''}>
       <summary>${isWide() ? `${ideas.length} ideas in the jar` : `See all ${ideas.length} ideas`}</summary>
       <p class="list-hint">Tap an idea to change it</p>
-      ${ideas.map((i) => state.editIdea === i.id ? `
+      <div class="ideas">${ideas.map((i) => state.editIdea === i.id ? `
         <form class="idea idea-edit" data-form="idea-edit" data-id="${i.id}">
           <textarea name="title" maxlength="400" rows="1" required>${esc(i.title)}</textarea>
           <button class="btn small">Save</button>
@@ -1407,7 +1407,7 @@ function jarView() {
           <button class="idea-t" data-action="edit-idea" data-id="${i.id}">${esc(i.title)}</button>
           <span class="soft">${label(i.added_by)}</span>
           <button class="x" data-action="delete-idea" data-id="${i.id}" aria-label="Delete">${icon('close')}</button>
-        </div>`).join('')}
+        </div>`).join('')}</div>
       <button class="to-top" data-action="to-top">
         <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(3, 0, 0, 44, 0, '#F2CF63')}</svg>
         <span>Back to the top</span>
