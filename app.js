@@ -661,12 +661,17 @@ function diaryView() {
 }
 
 // Suggestion box: a little slot at the bottom of home for ideas, wishes and app requests
+const SLIP_MS = 1100;
 function suggestionBox() {
   const list = state.suggestions;
   const open = list.filter((s) => !s.done_at).length;
+  const fly = state.slipAt && Date.now() - state.slipAt < SLIP_MS;   // keeps playing through live redraws
   return `
     <section class="suggest">
-      <div class="sbox-lid" aria-hidden="true"><span class="sbox-slip ${state.slipDrop ? 'drop' : ''}"></span><span class="sbox-slot"></span></div>
+      <div class="sbox-lid" aria-hidden="true">
+        <span class="sbox-mouth">${fly ? `<span class="sbox-fly" style="animation-delay:-${Date.now() - state.slipAt}ms">${esc(state.slipText)}</span>` : ''}</span>
+        <span class="sbox-slip"></span><span class="sbox-slot"></span>
+      </div>
       <div class="sbox-body">
       <div class="suggest-head">
         <b>Suggestion box</b><small>Ideas, wishes, things to add to the app</small>
@@ -1709,7 +1714,8 @@ app.addEventListener('submit', async (ev) => {
       case 'suggest': {
         const { data: row, error } = await sb.from('suggestions').insert({ body: data.body.trim() }).select().single();
         if (error) throw error;
-        form.reset(); state.suggestions.unshift(row); state.openLists.suggest = true; state.slipDrop = true; render(); state.slipDrop = false;
+        form.reset(); state.suggestions.unshift(row); state.openLists.suggest = true; state.slipAt = Date.now(); state.slipText = row.body; render();
+        setTimeout(() => { state.slipAt = 0; }, SLIP_MS);
         break;
       }
       case 'love': {
