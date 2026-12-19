@@ -437,12 +437,21 @@ function flash(msg) {
 
 // A besito: one heart flies from the button into her cloud, and she blushes.
 // A few tiny hearts and sparkles burst off the top of a tapped character.
+// On iPad's How to love the big character stands low in a tall box, so find the top of its actual head.
+function headTop(el) {
+  const sv = el.matches('.love-char') && el.querySelector('svg.ch');
+  if (!sv) return null;
+  const b = sv.getBoundingClientRect(), cloud = sv.classList.contains('ch-cloud');
+  const s = Math.min(b.width, b.height) / 200, ox = b.left + (b.width - 200 * s) / 2, oy = b.top + (b.height - 200 * s) / 2;
+  return { x: ox + 100 * s, y: oy + (cloud ? 80 : 42) * s, w: (cloud ? 150 : 124) * s };
+}
 function popHearts(el, count = 3) {
   // Use only the part of the character you can see (some are cropped by their box).
   const r = el.getBoundingClientRect();
   const box = (el.closest('.panel, .go, .tiles button, .mood-sheet') || el).getBoundingClientRect();
   const left = Math.max(r.left, box.left), right = Math.min(r.right, box.right), top = Math.max(r.top, box.top);
-  const cx = (left + right) / 2, cy = el.matches('.ms-char') ? r.top + r.height * .22 : top + 34;
+  let cx = (left + right) / 2, cy = el.matches('.ms-char') ? r.top + r.height * .22 : top + 34;
+  const hp = headTop(el); if (hp) [cx, cy] = [hp.x, hp.y - 6];
   const bits = [['#FF5FA2', -34, -54, 16], ['#F2CF63', 4, -70, 12], ['#F98DCB', 36, -50, 14]].slice(0, count);
   bits.forEach(([c, dx, dy, size], i) => {
     const h = document.createElement('div');
@@ -534,7 +543,8 @@ function popAnnoyed(el, level) {
   const r = el.getBoundingClientRect();
   const box = (el.closest('.panel, .go, .tiles button, .mood-sheet') || el).getBoundingClientRect();
   const left = Math.max(r.left, box.left), right = Math.min(r.right, box.right), top = Math.max(r.top, box.top);
-  const cx = (left + right) / 2 + (right - left) * .22, cy = el.matches('.ms-char') ? r.top + r.height * .22 : top + 30;
+  let cx = (left + right) / 2 + (right - left) * .22, cy = el.matches('.ms-char') ? r.top + r.height * .22 : top + 30;
+  const hp = headTop(el); if (hp) [cx, cy] = [hp.x + hp.w * .22, hp.y - 4];
   const h = document.createElement('div');
   h.className = 'kiss';
   const size = level === 3 ? 30 : 26;

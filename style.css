@@ -70,6 +70,8 @@ h1, h2, h3, p { margin: 0; }
 .ch { display: block; width: 100%; height: auto; overflow: visible; }
 .ch-bob { animation: breathe 4s ease-in-out infinite; transform-origin: 50% 100%; }
 .ch-eyes { animation: blink 5.5s infinite; transform-box: fill-box; transform-origin: center; }
+/* While annoyed the face is animated by hand, so skip the idle blink (it would squash the frown) */
+.ch-eyes[data-calm] { animation: none; }
 @keyframes breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.025); } }
 @keyframes blink { 0%, 47%, 51%, 100% { transform: scaleY(1); } 49% { transform: scaleY(.1); } }
 @media (prefers-reduced-motion: reduce) { .ch-bob, .ch-eyes { animation: none; } }
@@ -811,6 +813,10 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 /* Date jar: the page always reaches the very bottom of the screen, so the candy pile never stops short */
 .view-jar { min-height: 100dvh; display: flex; flex-direction: column; }
 .view-jar > .jar-page { flex: 1 0 auto; }
+/* With the idea list closed, the jar picture runs right to the bottom, so no strip of the repeating pattern
+   peeks out underneath with its shapes cut off against the picture's. */
+.jar-page:not(:has(.jar-list[open])) .jar-art { height: 100%; }
+.jar-page:not(:has(.jar-list[open]))::after { display: none; }
 /* React popup, WhatsApp-style: the page dims, the card lifts in place, the emoji pill springs out and the emojis pop in one after another. Plays once, not on every redraw. */
 .scrim { animation: none; background: rgba(40,34,28,.22); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .scrim.enter { animation: fade .18s ease-out; }
@@ -843,10 +849,10 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .tm-row.danger { color: var(--red); }
 .tapback-menu .custom { padding: 8px; }
 .card.has-tb { margin-top: 24px; }
-.tapback { position: absolute; top: -21px; z-index: 2; display: flex; align-items: center; gap: 1px; min-height: 30px; padding: 0 8px; background: #fff; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.12), 0 0 0 2px var(--bg); font-size: 16px; }
+.tapback { position: absolute; top: -21px; z-index: 2; display: flex; align-items: center; gap: 1px; min-height: 30px; padding: 0 8px; background: #fff; border-radius: 999px; box-shadow: 0 3px 10px -2px rgba(0,0,0,.08); font-size: 16px; }
 .tapback.right { right: 14px; } .tapback.left { left: 14px; }
 .tapback i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--mid); margin-left: 3px; }
-.tapback::after { content: ''; position: absolute; bottom: -5px; width: 8px; height: 8px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); }
+.tapback::after { content: ''; position: absolute; bottom: -5px; width: 8px; height: 8px; background: #fff; border-radius: 50%; }
 .tapback.right::after { left: 6px; } .tapback.left::after { right: 6px; }
 
 /* ── iPad ─────────────────────────────────────────────
