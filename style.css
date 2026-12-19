@@ -908,8 +908,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 
 /* Sign-in on iPad: the characters stand fully inside the screen instead of peeking off its edge */
 .pad .solo-art { margin: 0; }
-.pad .sa-back { right: 10px; }
-.pad .sa-front { right: 200px; }
+.pad .sa-back { right: 0; }
+.pad .sa-front { right: 145px; }
 .pad .sa-one { right: 30px; width: 380px; }
 .plans-cols > section { align-content: start; }
 .plans-cols .pc-h { justify-self: start; width: 100%; text-align: left; }
