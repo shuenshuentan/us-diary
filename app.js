@@ -889,7 +889,7 @@ function lovedView() {
       <span class="love-char" data-action="poke" role="button" aria-label="Poke">${character(kind, 'loved')}</span>
     </section>`;
   return `${head}
-    <section class="being being-${kind}" style="--c:${COLORS[kind]}">
+    <section class="being being-${kind}" data-action="poke" style="--c:${COLORS[kind]}">
       <svg class="being-head" data-action="poke" viewBox="${BEING_VIEW[kind]}" aria-hidden="true"><path d="${headPath(kind, kind === 'cloud')}" fill="${COLORS[kind]}"/></svg>
       <div class="being-eyes">${eyesOnly(kind, 'loved', BEING_EYES_VIEW[kind])}</div>
       <div class="being-body">${things}
@@ -1696,6 +1696,8 @@ app.addEventListener('click', async (ev) => {
   const { action, id } = el.dataset;
   // Tapping a character makes it hop; if the tap also opens something, wait a beat so the hop shows.
   // Only Claudia's cloud on Home, the big character on the Loved page and the mood screen's character react.
+  // On How to love the whole character is tappable, but not the list sitting on it.
+  if (action === 'poke' && ev.target.closest('form, .thing, input, textarea, .being-empty')) return;
   const ch = action === 'poke' ? (el.closest('.being') || el) : null;
   if (ch) {
     // A different little reaction each time: a big boing, a giggly wiggle, or a spinning hop, plus a pop of hearts.
