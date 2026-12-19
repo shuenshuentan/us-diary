@@ -1524,10 +1524,20 @@ app.addEventListener('pointerup', endSwipe);
 app.addEventListener('pointercancel', () => { if (swipe) { const c = swipe.card, on = swipe.on; swipe = null; if (on) springBack(c); } });
 
 // The Today box on the iPad draws its own scroll bar, kept clear of the rounded corners.
+const SCROLLERS = '.feed-box, .sug-scroll';
 function feedBars() {
-  app.querySelectorAll('.feed-box').forEach((box) => {
-    let bar = box.parentElement.querySelector(':scope > .sbar');
+  app.querySelectorAll(SCROLLERS).forEach((box) => {
+    let bar = box.nextElementSibling?.classList.contains('sbar') ? box.nextElementSibling : null;
     if (!bar) { bar = document.createElement('i'); bar.className = 'sbar'; bar.innerHTML = '<b></b>'; box.after(bar); }
+    bar._box = box;
+    if (box.classList.contains('sug-scroll')) {
+      // The suggestion list: the bar runs beside the list, below its count.
+      const par = box.offsetParent || box.parentElement;
+      bar.style.top = `${box.offsetTop + 24}px`;
+      bar.style.height = `${Math.max(0, box.clientHeight - 28)}px`;
+      bar.style.bottom = 'auto';
+      bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth - 13}px`;
+    }
     const { scrollTop: t, scrollHeight: h, clientHeight: c } = box;
     bar.classList.toggle('none', h <= c + 2);
     const track = bar.clientHeight, th = Math.max(44, track * c / Math.max(h, 1));
@@ -1538,9 +1548,9 @@ function feedBars() {
 let sbarFade = 0, sbarDrag = null;
 app.addEventListener('scroll', (ev) => {
   const box = ev.target;
-  if (!box.classList?.contains('feed-box')) return;
+  if (!box.matches?.(SCROLLERS)) return;
   feedBars();
-  const bar = box.parentElement.querySelector(':scope > .sbar');
+  const bar = box.nextElementSibling;
   bar?.classList.add('on'); clearTimeout(sbarFade);
   sbarFade = setTimeout(() => bar?.classList.remove('on'), 1200);
 }, true);
@@ -1549,7 +1559,8 @@ window.addEventListener('resize', () => feedBars());
 app.addEventListener('pointerdown', (ev) => {
   const bar = ev.target.closest('.sbar');
   if (!bar) return;
-  const box = bar.parentElement.querySelector('.feed-box');
+  const box = bar._box;
+  if (!box) return;
   ev.preventDefault();
   const thumb = bar.firstChild.getBoundingClientRect();
   sbarDrag = { box, bar, off: ev.target === bar.firstChild ? ev.clientY - thumb.top : thumb.height / 2 };
