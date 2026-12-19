@@ -304,7 +304,7 @@ form[data-form=idea].inline-form { grid-template-columns: 1fr auto; }
 
 /* no bottom bar while writing, picking a mood or typing */
 html:has(body.locked), body.locked { overflow: hidden; }
-body.typing .nav { display: none; }
+body.typing:not(.pad) .nav { display: none; }
 body.typing .view { padding-bottom: 50vh; }
 
 /* writing: a full page that sits above the keyboard */

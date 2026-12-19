@@ -356,6 +356,8 @@ function render() {
   app.querySelectorAll('.idea-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
   feedBars();
+  // A redraw can remove the box you were typing in without a focusout, so check again.
+  if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
   if (state.customReact) app.querySelector('[data-keep="custom-react"]')?.focus();
 }
