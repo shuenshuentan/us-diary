@@ -108,12 +108,13 @@ export function annoyFace(kind, t, shut = 0) {
   const cl = (v) => Math.max(0, Math.min(1, v));
   const lid = cl(t), drop = Math.max(lid, shut) * r, low = r * (1 - .88 * shut);
   const eye = (x, y) => {
+    // The lid's edge line fades out as the lid lifts, so no line sweeps up across the eye.
     const yl = y - r + Math.max(drop, .05), c = Math.sqrt(Math.max(0, r * r - (yl - y) ** 2)), id = `af${++clipN}`;
     // The white of the eye below the lid: the top of the circle down to the lid, and a bottom that flattens when shutting.
     const seg = `M${x - c} ${yl} A${r} ${r} 0 0 0 ${x - r} ${y} A${r} ${low} 0 0 0 ${x + r} ${y} A${r} ${r} 0 0 0 ${x + c} ${yl} Z`;
     return `<clipPath id="${id}"><path d="${seg}"/></clipPath><path d="${seg}" fill="#fff"/>` +
       `<circle cx="${x}" cy="${y + 4 * lid}" r="${8 - lid}" fill="${K}" clip-path="url(#${id})"/>` +
-      (drop > .3 ? `<path d="M${x - c - 1} ${yl} H${x + c + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round" opacity="${cl(drop / 3)}"/>` : '');
+      (drop > .3 ? `<path d="M${x - c - 1} ${yl} H${x + c + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round" opacity="${Math.max(cl(lid * 2.5 - 1.3), cl(shut * 3))}"/>` : '');
   };
   const b = cl(t - 1), tilt = 2 * b + 5 * cl(t - 2), dy = 3 * cl(t - 2) - 8 * (1 - b);
   const brow = (x, y, tl) => `<path d="M${x - 12} ${y - by + dy + tl} L${x + 12} ${y - by + dy - tl}" stroke="${K}" stroke-width="5" stroke-linecap="round" opacity="${b}"/>`;

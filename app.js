@@ -170,20 +170,23 @@ function repaint() {
   requestAnimationFrame(() => requestAnimationFrame(() => { app.style.opacity = ''; }));
 }
 window.addEventListener('pageshow', repaint);
-// iPad Question: when the page's text or cards would cover one of the corner characters, it ducks out of the way.
+// iPad Question: the corner characters sink exactly as far as the page's cards would cover them,
+// moving with the scroll itself so they keep up however fast you scroll, and rise again once there's room.
 function duckCorners() {
   const qcs = document.querySelectorAll('.q-corners .qc');
   if (!qcs.length) return;
   const boxes = [...document.querySelectorAll('.view-question > section, .view-question > .sec > *, .view-question > .hl, .view-question > :not(section):not(.sec):not(.q-corners):not(.top):not(.toast)')]
-    .map((el) => el.getBoundingClientRect()).filter((r) => r.height);
+    .map((el) => el.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight);
   qcs.forEach((qc) => {
-    const was = qc.classList.contains('duck');
-    // Measure where the head would be when standing up, even while it's ducked.
     const head = qc.querySelector('path')?.getBoundingClientRect();
     if (!head) return;
-    const top = was ? head.top - qc.offsetHeight * 1.05 : head.top;
-    const hit = boxes.some((r) => r.bottom > top + 8 && r.top < innerHeight && r.right > head.left + 8 && r.left < head.right - 8);
-    qc.classList.toggle('duck', hit);
+    const now = parseFloat(qc.style.translate?.split(' ')[1]) || 0;
+    const top = head.top - now, max = qc.offsetHeight * 1.05;
+    let shift = 0;
+    boxes.forEach((r) => { if (r.right > head.left + 8 && r.left < head.right - 8) shift = Math.max(shift, r.bottom - top + 12); });
+    shift = Math.min(max, Math.max(0, shift));
+    qc.style.translate = `0 ${Math.round(shift)}px`;
+    qc.classList.toggle('duck', shift > max * .6);
   });
 }
 function scheduleReload() {

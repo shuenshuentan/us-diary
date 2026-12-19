@@ -1137,10 +1137,8 @@ body:not(.pad) .sug-scroll { flex: none; contain: none; max-height: 260px; }
 /* iPad Question: the two of you, giant, peeking in from the bottom corners */
 .q-corners { position: fixed; inset: auto 0 0 0; height: 0; z-index: 0; pointer-events: none; }
 .qc { position: absolute; bottom: 0; width: min(480px, 42vw, 52dvh); pointer-events: auto; cursor: pointer; }
-/* Whenever a card or text would sit on top of one of them, that one ducks down out of the way, and pops back up once there's room
-   (the end of the page leaves room for them) */
-.qc { transition: translate .45s cubic-bezier(.3,1.2,.5,1); }
-.qc.duck { translate: 0 105%; transition: translate .35s ease-in; pointer-events: none; }
+/* They sink as far as the cards would cover them, following the scroll (see duckCorners); the end of the page leaves room for them */
+.qc.duck { pointer-events: none; }
 .pad .view-question { padding-bottom: 270px !important; }
 .qc .ch { width: 100%; }
 .qc-l { left: calc(min(480px, 42vw, 52dvh) * -.18); }
@@ -1214,3 +1212,17 @@ form[data-form="reply"] .btn { background: var(--blue); color: var(--ink); }
 .plans-cols > section, .pad-wide .plans-cols > section { height: auto; min-height: max(400px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 213px)); overflow: hidden; }
 /* iPad: the page doesn't rubber-band when there's nothing to scroll, so the fixed top bar can't get dragged around */
 html:has(body.pad), body.pad { overscroll-behavior-y: none; }
+
+/* iPad Home: the suggestion box's feet line up with the bottom of the box beside it, and the list inside gets more room */
+.pad .hcol-b { padding-bottom: 10px; }
+.pad .hcol-b .suggest { margin-bottom: 0 !important; }
+.pad:not(.pad-wide) .hcol-b .go-love { height: 124px; }
+/* the box on the left stretches to the same height, its character area taking the extra room */
+.pad .hcol-a .panel { flex: 1 1 auto; }
+.pad .hcol-a .panel-top { flex: 1 0 auto; }
+.pad .hcol-b .sbox-body { padding: 10px 14px 10px; }
+.pad .hcol-b .suggest-head { margin: 0 auto 8px; padding: 4px 12px; }
+.pad .hcol-b .suggest-head b { font-size: 17px; }
+.pad .hcol-b .suggest .add-line input { min-height: 42px; }
+.pad .hcol-b .suggest .add-line .btn { min-height: 42px; }
+.pad .sug-scroll { min-height: 140px; margin-top: 6px !important; }
