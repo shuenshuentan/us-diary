@@ -218,9 +218,12 @@ export function startWebGame({ kind = 'arch' } = {}) {
     ctx.globalAlpha = 1;
     ctx.restore();
     // Fade the dots out into plain sky towards the top, so the screen edge doesn't cut them off
-    const fade = ctx.createLinearGradient(0, 0, 0, 170);
-    fade.addColorStop(0, '#A9DDFB'); fade.addColorStop(0.35, 'rgba(169,221,251,.85)'); fade.addColorStop(1, 'rgba(169,221,251,0)');
-    ctx.fillStyle = fade; ctx.fillRect(0, 0, W, 170);
+    // On the iPad the sky blends slowly into white over the top half instead.
+    const pad = document.body.classList.contains('pad'), fh = pad ? H * 0.5 : 170;
+    const fade = ctx.createLinearGradient(0, 0, 0, fh);
+    if (pad) { fade.addColorStop(0, '#FFFFFF'); fade.addColorStop(0.3, 'rgba(236,246,253,.9)'); fade.addColorStop(0.65, 'rgba(200,232,252,.5)'); fade.addColorStop(1, 'rgba(169,221,251,0)'); }
+    else { fade.addColorStop(0, '#A9DDFB'); fade.addColorStop(0.35, 'rgba(169,221,251,.85)'); fade.addColorStop(1, 'rgba(169,221,251,0)'); }
+    ctx.fillStyle = fade; ctx.fillRect(0, 0, W, fh);
     // Street
     ctx.fillStyle = INK; ctx.fillRect(0, H - 6, W, 6);
   }
@@ -229,7 +232,7 @@ export function startWebGame({ kind = 'arch' } = {}) {
     for (let i = -1.5; i <= 1.5; i++) for (const sd of [-1, 1]) {
       ctx.beginPath(); ctx.moveTo(x, y + i * 3); ctx.quadraticCurveTo(x + sd * 10, y + i * 5 - 6, x + sd * 14, y + i * 6 + 4); ctx.stroke();
     }
-    ctx.fillStyle = '#E8262B'; ctx.beginPath(); ctx.ellipse(x, y, 7, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2E6FC7'; ctx.beginPath(); ctx.ellipse(x, y, 7, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillRect(x - 3, y - 4, 2, 2); ctx.fillRect(x + 1, y - 4, 2, 2);
   }
   function heart(x, y, s, c) {

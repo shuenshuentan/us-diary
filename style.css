@@ -1070,3 +1070,5 @@ body[data-sb="blue"] .sbar b { background: var(--blue); opacity: .55; }
 body[data-sb="blue"] .sbar.on b, body[data-sb="blue"] .sbar.drag b { opacity: 1; background: var(--blue); }
 body[data-sb="chunky"] .sbar b { width: 10px; right: 3px; background: rgba(40,36,30,.55); }
 body[data-sb="chunky"] .sbar::before { display: none; }
+/* iPad game: the score and close buttons sit a little lower */
+.pad .wg-hud, .pad .wg-x { top: calc(env(safe-area-inset-top) + 42px); }
