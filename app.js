@@ -890,9 +890,14 @@ function questionView() {
           <button class="btn" ${state.busy ? 'disabled' : ''}>${mine ? 'Update' : 'Answer'}</button>
         </form>`}
       <div class="answer">
-        <div class="meta-row"><span class="who">${esc(partner)}</span>${theirs && !mine ? '<span>Answer to reveal</span>' : ''}</div>
+        <div class="meta-row"><span class="who">${esc(partner)}</span>${theirs && !mine ? '<span>answered</span>' : ''}</div>
         ${theirs
-          ? (mine ? `<p>${esc(theirs.body)}</p>` : `<p class="blur" aria-hidden="true">${esc(theirs.body)}</p>`)
+          ? (mine
+            ? `<p class="${state.flipAnswer === key ? 'flip-in' : ''}">${esc(theirs.body)}</p>`
+            : `<div class="peek-card">
+                <span class="peek-char">${charFor(partnerId(), 'peekup')}</span>
+                <div class="peek-face">¡No peeking!<small>Answer first, then I’ll flip it</small></div>
+              </div>`)
           : `<p class="soft">Not yet.</p>`}
       </div>
     </section>
@@ -1735,6 +1740,7 @@ app.addEventListener('submit', async (ev) => {
         form.reset();
         const firstTime = !state.editingAnswer;
         state.editingAnswer = false; state.busy = false;
+        if (firstTime) { state.flipAnswer = dateKey(); setTimeout(() => { state.flipAnswer = null; }, 800); }   // their card flips over once
         await loadAll(); render();
         if (firstTime) notify('answer', row.id);
         break;
