@@ -302,7 +302,10 @@ async function boot() {
     let lastH = -1, lastT = -1;
     const fit = () => {
       // offsetTop is only trusted when it's real (keyboard or zoom), never the brief stretch of a bounce past the end.
-      const h = Math.round(vv.height), t = Math.max(0, Math.round(vv.offsetTop));
+      // Outside typing, the screen can't really be shorter than the window, so a stale small reading
+      // (iPhone hands one over while switching back from another app) can't lift the dock mid-screen.
+      const typing = document.activeElement?.matches?.('input, textarea');
+      const h = Math.round(typing ? vv.height : Math.max(vv.height, innerHeight)), t = typing ? Math.max(0, Math.round(vv.offsetTop)) : 0;
       if (h !== lastH) document.documentElement.style.setProperty('--vvh', `${h}px`);
       if (t !== lastT) document.documentElement.style.setProperty('--vvt', `${t}px`);
       lastH = h; lastT = t;
@@ -312,6 +315,10 @@ async function boot() {
     window.addEventListener('scroll', fit, { passive: true });
     window.addEventListener('scrollend', fit);
     document.addEventListener('focusout', () => setTimeout(fit, 400));
+    // Coming back from another app, measure again a few times while iPhone settles the screen size.
+    const refit = () => [0, 120, 400, 1000].forEach((ms) => setTimeout(fit, ms));
+    window.addEventListener('pageshow', refit); window.addEventListener('focus', refit); window.addEventListener('resize', refit);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refit(); });
   }
   // While typing anywhere else, hide the bottom bar and bring the box into view above the keyboard.
   document.addEventListener('focusin', (ev) => {
