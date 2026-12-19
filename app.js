@@ -547,8 +547,9 @@ function annoyLevel(ch) {
     if (!live.length) { annoy.delete(key); return; }
     live.forEach((g) => morphFace(g, kind, { t: 1, shut: 0 }, 600 + 600 * Math.max(0, (g._face?.t || 1) - 1), () =>
       morphFace(g, kind, { t: 1, shut: 1 }, 130, () => {
-        // Eyes shut: the usual face goes back in behind the lids, which lift away.
-        fadeEyes(g, g.dataset.calm, 170);
+        // Eyes shut: the usual face goes in and opens, the way the idle blink opens, with no fading layers on top.
+        g.innerHTML = g.dataset.calm;
+        g.animate([{ transform: 'scaleY(.1)' }, { transform: 'scaleY(1)' }], { duration: 150, easing: 'ease-out' });
         delete g.dataset.calm; g._face = null;
         if (g === live[0]) {
           annoy.delete(key);
@@ -575,16 +576,6 @@ function morphFace(g, kind, to, ms, done) {
     if (k < 1) g._raf = requestAnimationFrame(step); else done?.();
   };
   g._raf = requestAnimationFrame(step);
-}
-// Swap a character's face by melting the old one away over the new.
-// The glasses are the same in both, so they stay put while the eyes change.
-function fadeEyes(g, html, ms) {
-  g.parentNode.querySelectorAll(':scope > .eyes-old').forEach((x) => x.remove());
-  const old = g.cloneNode(true);
-  old.removeAttribute('class'); old.classList.add('eyes-old'); old.removeAttribute('data-calm');
-  g.after(old);
-  g.innerHTML = html;
-  old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'forwards' }).onfinish = () => old.remove();
 }
 // A little grey huff (grumpy) or a red cross mark (cross) pops off the top of the character.
 function popAnnoyed(el, level) {
