@@ -230,3 +230,20 @@ create policy "members delete watch" on public.watch_items for delete to authent
 grant select, insert, update, delete on public.watch_items to authenticated;
 grant all on public.watch_items to service_role;
 alter publication supabase_realtime add table public.watch_items;
+
+-- ── Suggestion box (bottom of home) ──
+create table if not exists public.suggestions (
+  id uuid primary key default gen_random_uuid(),
+  body text not null check (char_length(body) between 1 and 1000),
+  added_by uuid not null default auth.uid() references auth.users on delete cascade,
+  done_at timestamptz,
+  created_at timestamptz not null default now()
+);
+alter table public.suggestions enable row level security;
+create policy "members read suggestions"   on public.suggestions for select to authenticated using (public.is_member());
+create policy "members add suggestions"    on public.suggestions for insert to authenticated with check (public.is_member() and added_by = auth.uid());
+create policy "members tick suggestions"   on public.suggestions for update to authenticated using (public.is_member()) with check (public.is_member());
+create policy "delete own suggestions"     on public.suggestions for delete to authenticated using (added_by = auth.uid());
+grant select, insert, update, delete on public.suggestions to authenticated;
+grant all on public.suggestions to service_role;
+alter publication supabase_realtime add table public.suggestions;

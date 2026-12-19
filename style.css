@@ -441,13 +441,13 @@ body.typing .view { padding-bottom: 50vh; }
 @keyframes heartup { from { opacity: 0; transform: translate(-50%, 140px) rotate(10deg) scale(.3); } }
 
 /* date jar: a big flat jar running off the page, full of little shapes */
-.jar-page { position: relative; margin: -6px -20px 0; min-height: calc(100dvh - env(safe-area-inset-top) - 168px); }
+.jar-page { position: relative; margin: -6px -20px 0; min-height: max(calc(100dvh - env(safe-area-inset-top) - 168px), 600px); }
 .view-jar { padding-bottom: 0 !important; }
 .jar-list { width: min(300px, 100%); text-align: left; margin: 4px 0 0; }
 .jar-list summary { text-align: center; }
-.jar-art { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: calc(100dvh - env(safe-area-inset-top) - 168px); display: block; }
+.jar-art { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: max(calc(100dvh - env(safe-area-inset-top) - 168px), 600px); display: block; }
 /* If the list makes the page longer than the screen, the jar body simply carries on below. */
-.jar-page::after { content: ""; position: absolute; left: 0; right: 0; top: calc(100dvh - env(safe-area-inset-top) - 169px); bottom: 0; background: #DCE6EE var(--jar-tile) 50% 0 / 100% auto repeat-y; }
+.jar-page::after { content: ""; position: absolute; left: 0; right: 0; top: calc(max(calc(100dvh - env(safe-area-inset-top) - 168px), 600px) - 1px); bottom: 0; background: #DCE6EE var(--jar-tile) 50% 0 / 100% auto repeat-y; }
 /* Leave room at the end so the last idea stops above the bottom bar */
 .jar-over { padding-bottom: 0 !important; }
 .jar-over:has(.jar-list[open]) { padding-bottom: calc(env(safe-area-inset-bottom) + 120px) !important; }
@@ -638,6 +638,11 @@ body.locked main.view { visibility: hidden; }
 .jar-top { display: grid; grid-template-rows: 262px auto; justify-items: center; align-items: center; gap: 14px; }
 .jar-top > .jar-n { grid-row: 1; align-self: center; }
 .jar-over { padding-top: 92px; }
+/* Shorter phones (iPhone SE, mini): a touch less space above the jar so the add box stays clear of the tab bar */
+@media (max-height: 760px) {
+  .jar-over { padding-top: 64px; }
+  .jar-top { grid-template-rows: 236px auto; }
+}
 .jar-top .pick-card { align-content: center; min-height: 150px; }
 .jar-top .pick-card p { font-size: 21px; line-height: 1.2; letter-spacing: -.02em; }
 .list-hint { margin: -4px 0 6px; text-align: center; font-size: 12px; color: var(--mid); }
@@ -706,3 +711,22 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 .being-eyes { pointer-events: none; }
 .ms-char[data-action] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .ms-char svg path, .ms-char svg circle { pointer-events: visiblePainted; }
+
+/* Suggestion box at the bottom of home */
+.suggest { margin: 26px 0 0; padding: 18px; background: #F4E6B8; border-radius: var(--r); }
+.suggest-head { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+.suggest-head .go-ic { margin: 0; flex: none; }
+.suggest-head .go-ic svg { width: 18px; height: 18px; }
+.suggest-head b { display: block; font-size: 19px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.suggest-head small { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: rgba(30,30,30,.55); }
+.suggest .add-line input { min-width: 0; min-height: 50px; padding: 0 16px; border: 0; border-radius: 999px; background: #fff; font-size: 16px; }
+.suggest .add-line .btn { border-radius: 999px; padding: 0 18px; }
+.suggest-list { margin: 8px 2px 0; }
+.suggest-list summary { color: rgba(30,30,30,.6); }
+.suggest-list .idea { grid-template-columns: auto 1fr auto auto; border-color: rgba(30,30,30,.1); }
+.suggest-list .idea-t { overflow-wrap: anywhere; }
+.suggest-list .tick { width: 24px; height: 24px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid rgba(30,30,30,.35); background: transparent; display: grid; place-items: center; }
+.suggest-list .tick svg { width: 14px; height: 14px; }
+.suggest-list .is-done .tick { background: var(--ink); border-color: var(--ink); color: #fff; }
+.suggest-list .is-done .idea-t { color: rgba(30,30,30,.45); text-decoration: line-through; }
+.suggest-list .idea:last-child { border-bottom: 0; padding-bottom: 2px; }

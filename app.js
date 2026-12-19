@@ -29,6 +29,7 @@ const ICON = {
   menu: '<path d="M5 9h14M5 15h14"/>',
   gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   tv: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 2.5l4 3.5 4-3.5"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 const icon = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[name]}</svg>`;
@@ -73,6 +74,7 @@ const state = {
   watchKind: 'movie',
   cdTop: 0,
   openLists: {},
+  suggestions: [],
   editIdea: null,
   camOpen: false,
   printed: null,
@@ -123,7 +125,7 @@ function notify(kind, id) {
 
 // ── data ────────────────────────────────────────────────────────
 async function loadAll() {
-  const [p, e, r, x, a, m, n, c, j, dm, li, wl] = await Promise.all([
+  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg] = await Promise.all([
     sb.from('profiles').select('*'),
     sb.from('entries').select('*').order('created_at', { ascending: false }).limit(300),
     sb.from('replies').select('*').order('created_at', { ascending: true }),
@@ -136,9 +138,11 @@ async function loadAll() {
     sb.from('daily_moods').select('*').gte('day', dateKey(new Date(Date.now() - 60 * 86400000))),
     sb.from('love_items').select('*').order('created_at', { ascending: true }),
     sb.from('watch_items').select('*').order('created_at', { ascending: false }),
+    sb.from('suggestions').select('*').order('created_at', { ascending: false }),
   ]);
   for (const res of [p, e, r, x, a, m, n, c, j, dm, li]) if (res.error) throw res.error;
   state.watch = wl.error ? [] : wl.data;
+  state.suggestions = sg.error ? [] : sg.data;
   state.profiles = Object.fromEntries(p.data.map((row) => [row.id, row]));
   state.entries = e.data;
   state.replies = groupBy(r.data, 'entry_id');
@@ -163,7 +167,7 @@ let channel;
 function subscribe() {
   if (channel) return;
   channel = sb.channel('diary');
-  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items']) {
+  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'suggestions']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
   }
   channel.subscribe();
@@ -646,14 +650,41 @@ function diaryView() {
     ...state.entries.map((e) => ({ kind: 'entry', at: e.created_at, e })),
     ...state.nudges.map((n) => ({ kind: 'nudge', at: n.created_at, n })),
   ].sort((a, b) => new Date(b.at) - new Date(a.at));
-  if (!items.length) return cover() + `<p class="empty">Escríbeme algo bonito.<br><small>Write me something sweet: the first page is yours.</small></p>`;
+  if (!items.length) return cover() + `<p class="empty">Escríbeme algo bonito.<br><small>Write me something sweet: the first page is yours.</small></p>` + suggestionBox();
   let lastDay = '';
   return cover() + `<div class="feed">` + items.map((it) => {
     const day = dateKey(new Date(it.at));
     const header = day !== lastDay ? dayHeader(day) : '';
     lastDay = day;
     return header + (it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
-  }).join('') + `</div>`;
+  }).join('') + `</div>` + suggestionBox();
+}
+
+// Suggestion box: a little slot at the bottom of home for ideas, wishes and app requests
+function suggestionBox() {
+  const list = state.suggestions;
+  const open = list.filter((s) => !s.done_at).length;
+  return `
+    <section class="suggest">
+      <div class="suggest-head">
+        <span class="go-ic">${icon('mail')}</span>
+        <div><b>Suggestion box</b><small>Ideas, wishes, things to add to the app</small></div>
+      </div>
+      <form class="add-line" data-form="suggest">
+        <input name="body" data-keep="suggest" placeholder="Drop a suggestion in" maxlength="1000" autocomplete="off" required>
+        <button class="btn">Send</button>
+      </form>
+      ${list.length ? `<details class="idea-list suggest-list" data-open="suggest" ${state.openLists.suggest ? 'open' : ''}>
+        <summary>${open ? `${open} in the box` : 'All read'}${list.length > open ? ` · ${list.length - open} done` : ''}</summary>
+        ${list.map((s) => `
+          <div class="idea ${s.done_at ? 'is-done' : ''}">
+            <button class="tick" data-action="suggest-done" data-id="${s.id}" aria-label="${s.done_at ? 'Mark not done' : 'Mark done'}">${s.done_at ? icon('check') : ''}</button>
+            <span class="idea-t">${esc(s.body)}</span>
+            <span class="soft">${label(s.added_by)}</span>
+            ${isMe(s.added_by) ? `<button class="x" data-action="delete-suggest" data-id="${s.id}" aria-label="Delete">${icon('close')}</button>` : ''}
+          </div>`).join('')}
+      </details>` : ''}
+    </section>`;
 }
 
 function nudgeRow(n) {
@@ -1414,6 +1445,18 @@ app.addEventListener('click', async (ev) => {
         notify('love', id);
         break;
       }
+      case 'suggest-done': {
+        const sg = state.suggestions.find((x) => x.id === id);
+        if (!sg) break;
+        sg.done_at = sg.done_at ? null : new Date().toISOString(); render();
+        const { error } = await sb.from('suggestions').update({ done_at: sg.done_at }).eq('id', id);
+        if (error) throw error;
+        break;
+      }
+      case 'delete-suggest':
+        state.suggestions = state.suggestions.filter((x) => x.id !== id); render();
+        { const { error } = await sb.from('suggestions').delete().eq('id', id); if (error) throw error; }
+        break;
       case 'delete-love':
         state.loveItems = state.loveItems.filter((x) => x.id !== id); render();
         { const { error } = await sb.from('love_items').delete().eq('id', id); if (error) throw error; }
@@ -1658,6 +1701,12 @@ app.addEventListener('submit', async (ev) => {
         state.editingAnswer = false; state.busy = false;
         await loadAll(); render();
         if (firstTime) notify('answer', row.id);
+        break;
+      }
+      case 'suggest': {
+        const { data: row, error } = await sb.from('suggestions').insert({ body: data.body.trim() }).select().single();
+        if (error) throw error;
+        form.reset(); state.suggestions.unshift(row); state.openLists.suggest = true; render();
         break;
       }
       case 'love': {
