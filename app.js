@@ -318,7 +318,7 @@ function render() {
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
-      ${state.message ? `<div class="toast ${state.toastKind && state.message === state.lastFlash ? `toast-${state.toastKind}` : ''} ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
+      ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
     ${state.composing || state.moodSheet ? '' : nav()}
@@ -371,8 +371,8 @@ document.addEventListener('change', (ev) => {
 
 // A short message that floats at the top and goes away by itself.
 let flashTimer;
-function flash(msg, kind = '') {
-  state.message = msg; state.toastKind = kind; state.lastFlash = msg; render();
+function flash(msg) {
+  state.message = msg; render();
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, 2600);
 }
@@ -567,7 +567,7 @@ function cover() {
         <span class="panel-char ${state.kissed ? 'kissed' : ''}" data-action="poke" role="button" aria-label="Poke ${esc(nameOf(p))}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>
       </div>
       <div class="tiles tiles-2">
-        <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Send a besito</span></button>
+        <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Mándale un besito</span></button>
         <button class="t-mood" data-action="open-mood">
           <small>My mood</small><b>${myMood ? myMood.label : 'Tap to set'}</b>
           <span class="t-char">${charFor(me)}</span>${moodProp(todayMood(me))}
@@ -1577,7 +1577,7 @@ app.addEventListener('click', async (ev) => {
         const { data: row, error } = await sb.from('nudges').insert({}).select().single();
         if (error) throw error;
         state.nudges.unshift(row);
-        flash(`Besito enviado a ${nameOf(partnerId())} 💋`, 'kiss');
+        flash(`Besito enviado a ${nameOf(partnerId())} 💋`);
         notify('nudge', row.id);
         break;
       }
