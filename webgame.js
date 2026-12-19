@@ -4,6 +4,7 @@
 const BEST_KEY = 'us-webswing-best';
 const GRAV = 1500;          // px/s²
 const HEART_PTS = 5;
+const TOWERS = ['#E8262B', '#FFD93B', '#2E6FC7', '#F2F2F2', '#E8262B', '#7A4FD6'];   // comic primaries
 
 export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
   if (document.querySelector('.webgame')) return;
@@ -25,8 +26,8 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
   const hero = new Image();
   // The hero wears a red mask: a band behind the eyes, drawn into the character itself
   const [[lx, ly], [rx]] = eyes;
-  const mask = `<rect x="${lx - 34}" y="${ly - 26}" width="${rx - lx + 68}" height="46" rx="23" fill="#E23B3B"/>`;
-  const heroSvg = charSvg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('<g class="ch-eyes">', mask + '<g class="ch-eyes">');
+  const mask = `<rect x="${lx - 34}" y="${ly - 26}" width="${rx - lx + 68}" height="46" rx="23" fill="#E8262B" stroke="#111" stroke-width="6"/>`;
+  const heroSvg = charSvg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('/><g class="ch-eyes">', ` stroke="#111" stroke-width="9" stroke-linejoin="round"/>${mask}<g class="ch-eyes">`);
   hero.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(heroSvg);
 
   let W = 0, H = 0, dpr = 1;
@@ -59,7 +60,7 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
   function addBuilding() {
     const w = 70 + Math.random() * 90;
     const h = H * (0.25 + Math.random() * 0.4);
-    buildings.push({ x: nextBuildX, w, h, seed: Math.random() * 1000 });
+    buildings.push({ x: nextBuildX, w, h, seed: Math.random() * 1000, c: TOWERS[Math.floor(Math.random() * TOWERS.length)] });
     nextBuildX += w + 6 + Math.random() * 18;
   }
   function addHeart() {
@@ -116,73 +117,96 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
     if (p.y > H + R) over();
   }
 
+  // Comic book look: flat primary colors, thick black outlines, halftone dots
+  const INK = '#111';
+  let dots;
+  function halftone(color, bg, step = 9, r = 2.2) {
+    const c = document.createElement('canvas'); c.width = c.height = step * 2;
+    const x = c.getContext('2d');
+    x.fillStyle = bg; x.fillRect(0, 0, c.width, c.height); x.fillStyle = color;
+    for (const [cx, cy] of [[step / 2, step / 2], [step * 1.5, step * 1.5]]) { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); }
+    return ctx.createPattern(c, 'repeat');
+  }
+  function burst(x, y, rad, fill) {
+    ctx.beginPath();
+    for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2, rr = k % 2 ? rad * 0.62 : rad; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.75); }
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
+  }
   function draw() {
-    // Night sky
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#16224F'); g.addColorStop(0.7, '#3A2E6E'); g.addColorStop(1, '#8E2F4B');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // Moon and far skyline (parallax)
-    ctx.fillStyle = '#F6E3A0'; ctx.beginPath(); ctx.arc(W * 0.78, H * 0.16, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#2A3157';
+    dots ||= { sky: halftone('#7CC6F2', '#A9DDFB', 10, 2.6), far: halftone('#2E6FC7', '#3F86DB', 8, 2) };
+    // Sky with halftone dots
+    ctx.fillStyle = dots.sky; ctx.fillRect(0, 0, W, H);
+    // Sun burst
+    burst(W * 0.8, H * 0.17, 38, '#FFD93B');
+    // Far skyline (parallax), blue dots
+    ctx.fillStyle = dots.far; ctx.strokeStyle = INK; ctx.lineWidth = 3;
     for (let i = -1; i < W / 50 + 2; i++) {
       const wx = i * 50 - ((camX * 0.3) % 50);
-      const hh = 60 + ((Math.floor((i + Math.floor(camX * 0.3 / 50)) * 9301 + 49297) % 233280) / 233280) * 90;
-      ctx.fillRect(wx, H - hh - 40, 46, hh + 40);
+      const hh = 70 + ((Math.floor((i + Math.floor(camX * 0.3 / 50)) * 9301 + 49297) % 233280) / 233280) * 100;
+      ctx.fillRect(wx, H - hh - 40, 46, hh + 40); ctx.strokeRect(wx, H - hh - 40, 46, hh + 44);
     }
     ctx.save(); ctx.translate(-camX, 0);
-    // Near buildings with lit windows
+    // Near buildings: bold color, black outline, outlined windows
     for (const b of buildings) {
-      ctx.fillStyle = '#121833'; ctx.fillRect(b.x, H - b.h, b.w, b.h);
-      ctx.fillStyle = '#F6E3A0';
-      let s = b.seed;
-      for (let wy = H - b.h + 14; wy < H - 14; wy += 22) for (let wx = b.x + 10; wx < b.x + b.w - 14; wx += 18) {
+      ctx.fillStyle = b.c; ctx.fillRect(b.x, H - b.h, b.w, b.h + 10);
+      ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.strokeRect(b.x, H - b.h, b.w, b.h + 10);
+      ctx.fillStyle = INK; ctx.fillRect(b.x - 4, H - b.h - 8, b.w + 8, 10);      // roof ledge
+      let s = b.seed; ctx.lineWidth = 2;
+      for (let wy = H - b.h + 18; wy < H - 14; wy += 24) for (let wx = b.x + 10; wx < b.x + b.w - 16; wx += 20) {
         s = (s * 9301 + 49297) % 233280;
-        if (s / 233280 > 0.55) ctx.fillRect(wx, wy, 8, 10);
+        ctx.fillStyle = s / 233280 > 0.6 ? '#FFF6B8' : '#fff';
+        ctx.fillRect(wx, wy, 10, 12); ctx.strokeRect(wx, wy, 10, 12);
       }
     }
     // Hearts
-    for (const h of hearts) if (!h.got) heart(h.x, h.y + Math.sin(h.t * 3) * 5, 13, '#F98DCB');
+    for (const h of hearts) if (!h.got) heart(h.x, h.y + Math.sin(h.t * 3) * 5, 13, '#E8262B');
     // Spiders dangling on threads (+10)
     for (const sp of spiders) if (!sp.got) {
       const sy = sp.y + Math.sin(sp.t * 2) * 12;
-      ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sp.x, 0); ctx.lineTo(sp.x, sy); ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(sp.x, 0); ctx.lineTo(sp.x, sy); ctx.stroke();
       spider(sp.x, sy);
     }
-    // Web
+    // Web: white line with a black outline, and a splat where it sticks
     if (rope) {
-      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(rope.x, rope.y); ctx.stroke();
-      ctx.lineWidth = 1.2;     // a tiny splat where it sticks
-      for (let a = 0; a < 6; a++) { ctx.beginPath(); ctx.moveTo(rope.x, rope.y); ctx.lineTo(rope.x + Math.cos(a) * 9, rope.y + Math.sin(a) * 9); ctx.stroke(); }
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = INK; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(rope.x, rope.y); ctx.stroke();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(rope.x, rope.y); ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+      for (let a = 0; a < 8; a++) { const an = a / 8 * Math.PI * 2; ctx.beginPath(); ctx.moveTo(rope.x, rope.y); ctx.lineTo(rope.x + Math.cos(an) * 12, rope.y + Math.sin(an) * 12); ctx.stroke(); }
     }
     // Hero
     ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(rope ? Math.atan2(rope.x - p.x, p.y - rope.y) * 0.6 : p.spin);
     if (hero.complete && hero.naturalWidth) ctx.drawImage(hero, -R * 1.5, -R * 1.5, R * 3, R * 3);
     else { ctx.fillStyle = '#F98DCB'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
-    // THWIP! pops
-    ctx.textAlign = 'center'; ctx.font = '900 18px Figtree, system-ui, sans-serif';
+    // THWIP! pops in a yellow burst
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const q of pops) {
-      ctx.globalAlpha = 1 - q.t / 0.7;
-      ctx.lineWidth = 4; ctx.strokeStyle = '#1E3A8A'; ctx.strokeText(q.text, q.x, q.y - q.t * 30);
-      ctx.fillStyle = q.text.startsWith('+') ? '#F6E3A0' : '#fff'; ctx.fillText(q.text, q.x, q.y - q.t * 30);
+      const k = Math.min(1, q.t / 0.12), y = q.y - q.t * 24;
+      ctx.globalAlpha = q.t > 0.5 ? 1 - (q.t - 0.5) / 0.2 : 1;
+      ctx.save(); ctx.translate(q.x, y); ctx.rotate(-0.12); ctx.scale(k, k);
+      const plus = q.text.startsWith('+');
+      burst(0, 0, plus ? 26 : 44, plus ? '#fff' : '#FFD93B');
+      ctx.font = `900 ${plus ? 15 : 17}px Figtree, system-ui, sans-serif`;
+      ctx.fillStyle = plus ? '#E8262B' : INK; ctx.fillText(q.text, 0, 1);
+      ctx.restore();
     }
     ctx.globalAlpha = 1;
     ctx.restore();
     cobweb(0, 0, 1); cobweb(W, 0, -1);
     // Street
-    ctx.fillStyle = '#0B0F22'; ctx.fillRect(0, H - 6, W, 6);
+    ctx.fillStyle = INK; ctx.fillRect(0, H - 6, W, 6);
   }
   function spider(x, y) {
     ctx.strokeStyle = '#111'; ctx.lineWidth = 2;
     for (let i = -1.5; i <= 1.5; i++) for (const sd of [-1, 1]) {
       ctx.beginPath(); ctx.moveTo(x, y + i * 3); ctx.quadraticCurveTo(x + sd * 10, y + i * 5 - 6, x + sd * 14, y + i * 6 + 4); ctx.stroke();
     }
-    ctx.fillStyle = '#E23B3B'; ctx.beginPath(); ctx.ellipse(x, y, 7, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#E8262B'; ctx.beginPath(); ctx.ellipse(x, y, 7, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillRect(x - 3, y - 4, 2, 2); ctx.fillRect(x + 1, y - 4, 2, 2);
   }
   function cobweb(cx, cy, dir) {
-    ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1;
+    ctx.save(); ctx.strokeStyle = 'rgba(17,17,17,.55)'; ctx.lineWidth = 1.6;
     const r = 90;
     for (let a = 0; a <= 4; a++) { const ang = (a / 4) * Math.PI / 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dir * Math.cos(ang) * r, cy + Math.sin(ang) * r); ctx.stroke(); }
     for (let k = 1; k <= 4; k++) {
@@ -197,7 +221,7 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
     ctx.moveTo(x, y + s * 0.9);
     ctx.bezierCurveTo(x - s * 1.6, y - s * 0.1, x - s * 0.7, y - s * 1.3, x, y - s * 0.45);
     ctx.bezierCurveTo(x + s * 0.7, y - s * 1.3, x + s * 1.6, y - s * 0.1, x, y + s * 0.9);
-    ctx.fill();
+    ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#111'; ctx.stroke();
   }
 
   function loop(t) {
@@ -212,7 +236,7 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
   function ready() {
     mode = 'ready'; reset(); scoreEl.textContent = '0';
     bestEl.textContent = best ? `Best ${best}` : '';
-    show(`<b>Web swing</b><span>Hold to shoot a web and swing.<br>Let go to fly. Grab hearts (+5)<br>and catch spiders (+10)!</span><em>Tap to start</em>`);
+    show(`<b>WEB SWING!</b><span>Hold to shoot a web and swing.<br>Let go to fly. Grab hearts (+5)<br>and catch spiders (+10)!</span><em>Tap to start</em>`);
   }
   function over() {
     mode = 'over'; rope = null; holding = false;
@@ -220,7 +244,7 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
     if (isBest) { best = score; localStorage.setItem(BEST_KEY, String(best)); }
     bestEl.textContent = `Best ${best}`;
     navigator.vibrate?.([30, 40, 30]);
-    show(`<b>${isBest ? '¡Nuevo récord!' : '¡Ay, casi!'}</b><span>${score} points</span><em>Tap to play again</em>`);
+    show(`<b>${isBest ? '¡NUEVO RÉCORD!' : '¡AY, CASI!'}</b><span>${score} points</span><em>Tap to play again</em>`);
     overAt = performance.now();
   }
   let overAt = 0;
