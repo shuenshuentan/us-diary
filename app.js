@@ -607,7 +607,7 @@ function lovedTile() {
   const p = partnerId();
   const loves = state.loveItems.filter((i) => i.for_user === (p || '')).length;
   return `
-    <button class="go go-love" data-action="tab" data-tab="loved">
+    <button class="go go-love go-love-${p ? kindOf(p) : otherPerson().character || 'cloud'}" data-action="tab" data-tab="loved">
       <span class="go-ic">${icon('heart')}</span>
       <span class="go-t">How to love ${esc(nameOf(p))}</span>
       <span class="go-n">${loves ? `${loves} thing${loves === 1 ? '' : 's'} on her list` : 'Start her list'}</span>

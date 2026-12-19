@@ -338,6 +338,7 @@ body.typing .view { padding-bottom: 50vh; }
 .go-t { font-size: 17px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
 .go-n { font-size: 13px; font-weight: 600; color: rgba(30,30,30,.55); }
 .go-love { width: 100%; margin-top: 10px; min-height: 168px; background: #FCD6EC; }
+.go-love-arch { background: #D6E2A4; }
 .go-love .go-t { font-size: 24px; max-width: 6.5em; }
 .go-char { position: absolute; right: -26px; bottom: -30px; width: 210px; }
 .go-q { background: #B7DCC9; }
