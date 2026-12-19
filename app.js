@@ -161,6 +161,14 @@ async function loadAll() {
 }
 
 let reloadTimer;
+// Coming back to the app, iPhone sometimes shows only part of the screen until something moves.
+// Nudge the page onto a fresh layer for a frame so everything gets painted again, and finish any fade-in.
+function repaint() {
+  document.querySelector('.view.enter')?.classList.remove('enter');
+  app.style.opacity = '.999';
+  requestAnimationFrame(() => requestAnimationFrame(() => { app.style.opacity = ''; }));
+}
+window.addEventListener('pageshow', repaint);
 function scheduleReload() {
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(async () => {
@@ -235,6 +243,7 @@ async function boot() {
   });
   await start();
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') repaint();
     if (document.visibilityState === 'visible' && state.user) { scheduleReload(); navigator.clearAppBadge?.(); }
   });
   window.addEventListener('scroll', () => { if (state.reactFor) { state.reactFor = null; render(); } }, { passive: true });
@@ -243,9 +252,14 @@ async function boot() {
   // Keep the writing page sized to the part of the screen above the keyboard.
   const vv = window.visualViewport;
   if (vv) {
+    // Only touch the page's style when the numbers really change: re-styling everything on every scroll
+    // made iPhone skip repainting parts of the screen.
+    let lastH = -1, lastT = -1;
     const fit = () => {
-      document.documentElement.style.setProperty('--vvh', `${vv.height}px`);
-      document.documentElement.style.setProperty('--vvt', `${vv.offsetTop}px`);
+      const h = Math.round(vv.height), t = Math.round(vv.offsetTop);
+      if (h !== lastH) document.documentElement.style.setProperty('--vvh', `${h}px`);
+      if (t !== lastT) document.documentElement.style.setProperty('--vvt', `${t}px`);
+      lastH = h; lastT = t;
     };
     vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
     // iPhone sometimes misses these after scrolling or the keyboard closing, so check again then too.
@@ -346,7 +360,7 @@ function render() {
   const scrollY = window.scrollY;
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView };
   app.innerHTML = `
-    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
+    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''}">
       ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
