@@ -202,7 +202,6 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
     fade.addColorStop(0, '#A9DDFB'); fade.addColorStop(0.35, 'rgba(169,221,251,.85)'); fade.addColorStop(1, 'rgba(169,221,251,0)');
     ctx.fillStyle = fade; ctx.fillRect(0, 0, W, 170);
     burst(W * 0.8, H * 0.17, 38, '#FFD93B');   // sun
-    cobweb(0, 0, 1); cobweb(W, 0, -1);
     // Street
     ctx.fillStyle = INK; ctx.fillRect(0, H - 6, W, 6);
   }
@@ -213,17 +212,6 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
     }
     ctx.fillStyle = '#E8262B'; ctx.beginPath(); ctx.ellipse(x, y, 7, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillRect(x - 3, y - 4, 2, 2); ctx.fillRect(x + 1, y - 4, 2, 2);
-  }
-  function cobweb(cx, cy, dir) {
-    ctx.save(); ctx.strokeStyle = 'rgba(17,17,17,.55)'; ctx.lineWidth = 1.6;
-    const r = 90;
-    for (let a = 0; a <= 4; a++) { const ang = (a / 4) * Math.PI / 2; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + dir * Math.cos(ang) * r, cy + Math.sin(ang) * r); ctx.stroke(); }
-    for (let k = 1; k <= 4; k++) {
-      ctx.beginPath();
-      for (let a = 0; a <= 4; a++) { const ang = (a / 4) * Math.PI / 2, rr = r * k / 4.4; const px = cx + dir * Math.cos(ang) * rr, py = cy + Math.sin(ang) * rr; a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-      ctx.stroke();
-    }
-    ctx.restore();
   }
   function heart(x, y, s, c) {
     ctx.fillStyle = c; ctx.beginPath();
