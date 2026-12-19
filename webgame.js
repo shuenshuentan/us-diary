@@ -30,7 +30,7 @@ export function startWebGame({ kind = 'arch' } = {}) {
   // Both get a flat bottom with softly rounded corners.
   const [[lx, ly], [rx, ry]] = EYES[kind] || EYES.arch;
   const body = kind === 'cloud'
-    ? headPath('cloud').replace('M20 200 A12 12 0 0 1 8 188 L8 180', 'M24 214 Q8 214 8 198 L8 180').replace('L196 188 A12 12 0 0 1 184 200 Z', 'L196 198 Q196 214 180 214 Z')
+    ? headPath('cloud').replace('M20 200 A12 12 0 0 1 8 188 L8 180', 'M34 214 A26 26 0 0 1 8 188 L8 180').replace('L196 188 A12 12 0 0 1 184 200 Z', 'L196 188 A26 26 0 0 1 170 214 Z')
     : 'M38 194 V106 C38 68 66 42 100 42 C134 42 162 68 162 106 V194 Q162 214 142 214 H58 Q38 214 38 194 Z';
   // Thin web lines over the suit: spokes from between the eyes, joined by sagging rings
   const cx = (lx + rx) / 2, cy = ly - 6;
