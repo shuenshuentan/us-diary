@@ -1486,10 +1486,10 @@ app.addEventListener('pointerdown', (ev) => {
   if (!card || ev.target.closest('input, textarea, form') || state.reactFor) return;
   swipe = { card, x: ev.clientX, y: ev.clientY, dx: 0, on: false };
 });
-// The card follows the finger with growing resistance, like Messages: the further you pull,
-// the less it moves.
-const SWIPE_MAX = 84, SWIPE_AT = 54;
-const pullFor = (dx) => SWIPE_MAX * (1 - Math.exp(-dx / 130));
+// Like WhatsApp and Messages: the card follows the finger almost 1:1 until the reply point,
+// then turns rubbery so it can't run away. Let go past the point and the reply opens right away.
+const SWIPE_AT = 60, SWIPE_MAX = 110;
+const pullFor = (dx) => { const p = dx * .9; return p <= SWIPE_AT ? p : Math.min(SWIPE_MAX, SWIPE_AT + (p - SWIPE_AT) * .35); };
 app.addEventListener('pointermove', (ev) => {
   if (!swipe) return;
   const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
@@ -1501,7 +1501,9 @@ app.addEventListener('pointermove', (ev) => {
   swipe.dx = Math.max(0, dx);
   const pull = pullFor(swipe.dx);
   swipe.card.style.setProperty('--pull', `${pull}px`);
-  swipe.card.classList.toggle('swipe-ready', pull >= SWIPE_AT);
+  const ready = pull >= SWIPE_AT;
+  if (ready && !swipe.card.classList.contains('swipe-ready')) navigator.vibrate?.(8);   // a little tick where phones allow it
+  swipe.card.classList.toggle('swipe-ready', ready);
 });
 // Let go: the card springs back slowly; if it was pulled far enough, the reply box opens.
 function springBack(card, then) {
@@ -1509,7 +1511,7 @@ function springBack(card, then) {
   card.classList.add('swipe-back');
   void card.offsetWidth;                    // start the spring from where the finger left it
   card.style.setProperty('--pull', '0px');
-  setTimeout(() => { card.classList.remove('swipe-back', 'swipe-ready'); card.style.removeProperty('--pull'); then?.(); }, 420);
+  setTimeout(() => { card.classList.remove('swipe-back', 'swipe-ready'); card.style.removeProperty('--pull'); then?.(); }, then ? 200 : 260);
 }
 const endSwipe = () => {
   if (!swipe) return;

@@ -1049,9 +1049,9 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 /* iPad Home: the bubble's point comes from between the eyes, where the mouth would be */
 .hcol-a .piropo span::after { right: 104px; }
 /* Swipe to reply: the card springs back slowly when you let go, like Messages */
-article.card.swipe-back { transform: translateX(var(--pull, 0px)); transition: transform .42s cubic-bezier(.22, 1, .36, 1); }
-.card.swipe-back .swipe-ic { opacity: 0; transition: opacity .25s; }
-.swipe-ic { transition: opacity .2s, scale .32s cubic-bezier(.3,1.6,.5,1), background-color .2s; }
+article.card.swipe-back { transform: translateX(var(--pull, 0px)); transition: transform .26s cubic-bezier(.25, 1, .4, 1); }
+.card.swipe-back .swipe-ic { opacity: 0; transition: opacity .15s; }
+.swipe-ic { transition: opacity .12s, scale .22s cubic-bezier(.3,1.7,.5,1), background-color .12s; }
 
 /* iPad Today box: its own scroll bar, clear of the rounded corners */
 .sbar { display: none; }
