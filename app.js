@@ -589,10 +589,10 @@ function cover() {
           <span class="t-char">${charFor(me)}</span>${moodProp(todayMood(me))}
         </button>
       </div>
-      ${p ? `<form class="note-form" data-form="note">
+      ${p ? `<div class="note-strip"><form class="note-form" data-form="note">
         <input name="message" data-keep="note" placeholder="Escríbele una notita…" maxlength="200" autocomplete="off" enterkeyhint="send" required>
         <button class="btn" aria-label="Send to ${esc(nameOf(p))}'s phone">${icon('send')}</button>
-      </form>` : ''}
+      </form></div>` : ''}
     </section>
     ${lovedTile()}
     ${cds.length ? `${sec('Countdowns')}<div class="nums">${cds.map((c, i) => `

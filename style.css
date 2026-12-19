@@ -768,7 +768,7 @@ html:has(body.wg-open), body.wg-open { overflow: hidden; overscroll-behavior: no
 .wg-msg em { justify-self: center; font-style: normal; font-size: 14px; font-weight: 900; text-transform: uppercase; margin-top: 6px; padding: 6px 14px; background: #FFD93B; border: 3px solid #111; border-radius: 999px; }
 
 /* Type a little note that goes to their phone as a notification */
-.note-form { display: flex; gap: 6px; margin: 10px 10px 10px; padding: 5px; background: #fff; border-radius: 999px; }
+.note-form { display: flex; gap: 6px; margin: 0; padding: 5px; background: #fff; border-radius: 999px; }
 .note-form input { flex: 1; min-width: 0; min-height: 42px; padding: 0 14px; border: 0; background: none; font-size: 16px; }
 .note-form input:focus { outline: none; }
 .note-form .btn { width: 42px; min-height: 42px; padding: 0; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; }
@@ -776,3 +776,6 @@ html:has(body.wg-open), body.wg-open { overflow: hidden; overscroll-behavior: no
 .note-row span { display: grid; gap: 2px; }
 .note-row small { font-size: 12px; font-weight: 700; color: var(--mid); }
 .note-row { border-radius: 22px; align-items: flex-start; padding-top: 10px; padding-bottom: 10px; }
+/* The note box is the panel's bottom row: the tiles lose their rounded bottoms and a thin line separates them, like the other tiles */
+.note-strip { padding: 12px; border-top: 2px solid var(--bg); }
+.panel:has(.note-strip) .tiles button:first-child, .panel:has(.note-strip) .tiles button:last-child { border-radius: 0; }
