@@ -167,7 +167,7 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outli
 .thing.add .btn { background: var(--ink); color: #fff; }
 
 /* question: your person peeks in from the side */
-.side-peek { position: absolute; right: -6px; top: 150px; width: 170px; transform: rotate(-90deg); z-index: 0; pointer-events: none; }
+.side-peek { position: absolute; right: -6px; top: 150px; width: 170px; rotate: -90deg; z-index: 0; pointer-events: none; }
 .q-hl { position: relative; z-index: 1; padding-right: 128px; }
 .answers { display: grid; gap: 10px; margin-top: 6px; }
 .answer { padding: 18px 20px; background: var(--box); border-radius: var(--r); display: grid; gap: 8px; }
