@@ -528,23 +528,24 @@ function annoyLevel(ch) {
   const eyes = [...ch.querySelectorAll('.ch-eyes')];
   if (level && a.level !== level) {
     eyes.forEach((g) => {
-      // Coming from their usual face: a quick blink, and the eyes open already narrowing.
-      if (g.dataset.calm == null) { g.dataset.calm = g.innerHTML; g._face = { t: 0, shut: 1 }; }
+      // Coming from their usual face: a quick blink that opens into half-closed lids, then the brows come in.
+      if (g.dataset.calm == null) { g.dataset.calm = g.innerHTML; g._face = { t: 1, shut: 1 }; }
       morphFace(g, kind, { t: level, shut: 0 }, 380);
     });
     if (level >= 2) navigator.vibrate?.(level === 3 ? [20, 40, 20] : 15);
   }
   a.level = level;
   clearTimeout(a.timer);
-  // Left alone for a few seconds, they slowly let it go: the brows relax and lift away, the red fades,
-  // the lids rise, and a soft blink brings their usual face back, with a little sigh.
+  // Left alone for a few seconds, they slowly let it go: the brows relax and lift away and the red fades,
+  // then a soft blink from the half-closed lids brings their usual face back, with a little sigh.
+  // (The lids never slide up or down across the eye, which read as a line sweeping over it.)
   a.timer = setTimeout(() => {
     if (!a.level) { annoy.delete(key); return; }
     a.level = 0; a.taps = ANNOY_AT[0] - 1;   // still a touch touchy: one more tap and the lids drop again
     const live = eyes.filter((g) => g.isConnected && g.dataset.calm != null);
     if (!live.length) { annoy.delete(key); return; }
-    live.forEach((g) => morphFace(g, kind, { t: 0, shut: 0 }, 700 + 650 * (g._face?.t || 0), () =>
-      morphFace(g, kind, { t: 0, shut: 1 }, 110, () => {
+    live.forEach((g) => morphFace(g, kind, { t: 1, shut: 0 }, 600 + 600 * Math.max(0, (g._face?.t || 1) - 1), () =>
+      morphFace(g, kind, { t: 1, shut: 1 }, 130, () => {
         // Eyes shut: the usual face goes back in behind the lids, which lift away.
         fadeEyes(g, g.dataset.calm, 170);
         delete g.dataset.calm; g._face = null;
