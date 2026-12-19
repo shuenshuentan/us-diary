@@ -303,7 +303,7 @@ function restoreInputs({ vals, focus }) {
   }
 }
 
-let lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '';
+let lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '', lastReactFor = null;
 function render() {
   if (!configured) return renderSetupNeeded();
   if (!state.user) return renderAuth();
@@ -328,6 +328,7 @@ function render() {
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
+  lastReactFor = state.reactFor?.id || null;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
   restoreInputs(kept);
   app.querySelectorAll('.idea-edit textarea').forEach(fitText);
@@ -743,7 +744,7 @@ function entryRow(e) {
   const emojis = [...new Set(reacts.map((r) => r.emoji))];
   const m = moodOf(e.mood);
   return `
-    <article class="card ${state.reactFor?.id === e.id ? 'lifted' : ''}" data-entry="${e.id}">
+    <article class="card ${state.reactFor?.id === e.id ? `lifted ${lastReactFor === e.id ? '' : 'enter'}` : ''}" data-entry="${e.id}">
       <div class="card-head">
         ${mini(e.author, e.mood)}
         <b>${label(e.author)}</b>
@@ -826,11 +827,11 @@ function reactBar() {
   const mine = reacts.find((r) => isMe(r.author));
   const own = state.entries.find((e) => e.id === id && isMe(e.author));
   return `
-    <div class="scrim" data-action="close-react"></div>
-    <div class="react-bar" style="top:${top}px">
+    <div class="scrim ${lastReactFor === id ? '' : 'enter'}" data-action="close-react"></div>
+    <div class="react-bar ${lastReactFor === id ? '' : 'enter'}" style="top:${top}px">
       <div class="react-row">
-        ${REACTIONS.map((emo) => `<button class="rb ${mine?.emoji === emo ? 'on' : ''}" data-action="react" data-id="${id}" data-emoji="${esc(emo)}">${esc(emo)}</button>`).join('')}
-        <button class="rb plus" data-action="react-custom" aria-label="Other emoji">${icon('plus')}</button>
+        ${REACTIONS.map((emo, i) => `<button class="rb ${mine?.emoji === emo ? 'on' : ''}" style="--i:${i}" data-action="react" data-id="${id}" data-emoji="${esc(emo)}">${esc(emo)}</button>`).join('')}
+        <button class="rb plus" style="--i:${REACTIONS.length}" data-action="react-custom" aria-label="Other emoji">${icon('plus')}</button>
       </div>
       ${state.customReact ? `
         <form class="custom line-form" data-form="custom-react" data-id="${id}">
@@ -1383,8 +1384,9 @@ function renderSetupNeeded() {
 let pressTimer = null, pressStart = null;
 function openReact(id, card) {
   const r = card.getBoundingClientRect();
-  const extra = (state.reactions[id] || []).length ? 40 : 0;
-  const top = Math.max(r.top - 66 - extra, 70);
+  const own = state.entries.some((e) => e.id === id && isMe(e.author));
+  const barH = 64 + ((state.reactions[id] || []).length || own ? 46 : 0);   // emoji pill, plus the little row above it
+  const top = Math.max(r.top - barH - 8, 70);
   state.reactFor = { id, top: Math.min(top, window.innerHeight - 220) };
   state.customReact = false;
   render();

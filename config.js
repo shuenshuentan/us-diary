@@ -22,7 +22,7 @@ export const APP_NAME = 'Us';
 
 
 // Quick reactions: the iMessage tapbacks. "+" lets you pick any emoji.
-export const REACTIONS = ['❤️', '👍', '👎', '😂', '‼️', '❓'];
+export const REACTIONS = ['❤️', '☺️', '😆', '🥰', '😏'];
 
 // The day you got together (YYYY-MM-DD), for the "days together" count. null hides it.
 export const TOGETHER_SINCE = null;
