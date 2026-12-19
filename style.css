@@ -779,3 +779,7 @@ html:has(body.wg-open), body.wg-open { overflow: hidden; overscroll-behavior: no
 /* The note box is the panel's bottom row: the tiles lose their rounded bottoms and a thin line separates them, like the other tiles */
 .note-strip { padding: 12px; border-top: 2px solid var(--bg); }
 .panel:has(.note-strip) .tiles button:first-child, .panel:has(.note-strip) .tiles button:last-child { border-radius: 0; }
+
+/* Feels like an app: tapping and holding doesn't select text or pop up the iOS callout. Typing fields still work normally. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
