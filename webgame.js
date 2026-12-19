@@ -190,7 +190,7 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
       ctx.globalAlpha = q.t > 0.5 ? 1 - (q.t - 0.5) / 0.2 : 1;
       ctx.save(); ctx.translate(q.x, y); ctx.rotate(-0.12); ctx.scale(k, k);
       const plus = q.text.startsWith('+');
-      burst(0, 0, plus ? 26 : 44, plus ? '#fff' : '#FFD93B');
+      burst(0, 0, plus ? 34 : 64, plus ? '#fff' : '#FFD93B');
       ctx.font = `900 ${plus ? 15 : 17}px Figtree, system-ui, sans-serif`;
       ctx.fillStyle = plus ? '#E8262B' : INK; ctx.fillText(q.text, 0, 1);
       ctx.restore();
@@ -201,7 +201,6 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
     const fade = ctx.createLinearGradient(0, 0, 0, 170);
     fade.addColorStop(0, '#A9DDFB'); fade.addColorStop(0.35, 'rgba(169,221,251,.85)'); fade.addColorStop(1, 'rgba(169,221,251,0)');
     ctx.fillStyle = fade; ctx.fillRect(0, 0, W, 170);
-    burst(W * 0.8, H * 0.17, 38, '#FFD93B');   // sun
     // Street
     ctx.fillStyle = INK; ctx.fillRect(0, H - 6, W, 6);
   }
