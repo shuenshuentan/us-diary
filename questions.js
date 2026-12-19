@@ -1,5 +1,74 @@
-// One question per day, rotating. Add, remove or reorder freely.
+// One question per day, rotating. Mostly couple check-ins: how we're doing,
+// what we need, what we're grateful for, and the bigger "us" questions.
+// Add, remove or reorder freely (days before QUESTIONS_SINCE keep the old list).
 export const QUESTIONS = [
+  "What's something you're grateful for in our relationship?",
+  "How connected have you felt to me this week, and what would help?",
+  "What's something I've done that made you feel genuinely chosen?",
+  "What do you need more of from me this week?",
+  "What's something you wish we did more often?",
+  "When did you first know I loved you?",
+  "Is there anything small that's been bothering you that you haven't said yet?",
+  "What's something about being with me that feels special to you?",
+  "What's one thing I could do this week to make your life a little easier?",
+  "What was the exact moment you caught yourself falling for me?",
+  "When did you feel closest to me lately?",
+  "What's the biggest difference between me and you?",
+  "How are you really doing right now, beyond 'fine'?",
+  "What's a lesson your past self needed to learn before you were ready to meet me?",
+  "What's one thing we handled well together recently?",
+  "If we ended tomorrow, what part of loving me would stay with you?",
+  "What's a small thing that makes you feel loved?",
+  "Is there a conversation we keep putting off that we should have?",
+  "What's something I do that you'd never want me to stop?",
+  "How do you like to be comforted when you're sad or stressed?",
+  "What's one way I've grown since we met?",
+  "What's one way you've grown since we met?",
+  "Where do you feel we're strongest as a couple right now?",
+  "What's one thing you'd like us to work on together?",
+  "When do you feel most appreciated by me?",
+  "What's something you're proud of us for?",
+  "What's been weighing on you lately that I might not know about?",
+  "What's a moment this month you wish had gone differently between us?",
+  "How can I support you better with what you've got going on?",
+  "What's your love language this week?",
+  "What's something you've learned from me?",
+  "What's a moment you felt really proud of me?",
+  "What does a really good week together look like to you?",
+  "What's one thing you're looking forward to doing together?",
+  "Where do you see us a year from today?",
+  "What's a tiny tradition you'd like us to start?",
+  "What's a fear about us you've never said out loud?",
+  "When did you last feel misunderstood by me, and what did you need?",
+  "What's one thing I said or did recently that stuck with you?",
+  "What's something you want me to understand better about you?",
+  "Do we have enough time just for us right now? What would help?",
+  "What's something I do that makes you feel safe?",
+  "What's a compliment you'd like to hear more often?",
+  "What's a memory of us you replay in your head the most?",
+  "What's something we used to do that you miss?",
+  "How do you want us to handle disagreements better?",
+  "What's a goal you want my help with?",
+  "What does feeling at home with someone mean to you?",
+  "What's one thing that stressed you out this week, and how can I help?",
+  "What's one word that describes us right now, and why?",
+  "What's something you appreciate about me that you don't say often?",
+  "How do you feel about how we split things at home lately?",
+  "What's a dream for our future you'd like us to start planning?",
+  "What's something you're nervous about that you'd like me to know?",
+  "When was the last time I made you laugh really hard?",
+  "What's one thing you'd love me to surprise you with?",
+  "How are we doing at keeping the little things alive?",
+  "What made today feel good, even a little bit?",
+  "What's a question you've always wanted to ask me?",
+  "Write me a tiny love note, one sentence only.",
+];
+
+// Days before this keep the questions they were asked with.
+const QUESTIONS_SINCE = '2026-12-20';
+
+// The original list, so earlier answers still show the question they answered.
+const LEGACY_QUESTIONS = [
   "What's one small thing I did recently that made you smile?",
   "If we could teleport anywhere for dinner tonight, where would we go?",
   "What's a memory of us you replay in your head the most?",
@@ -62,6 +131,7 @@ export const QUESTIONS = [
   "Write me a tiny love note, one sentence only.",
 ];
 
+
 // Same question for both of you on the same local day.
 export function dateKey(d = new Date()) {
   const y = d.getFullYear();
@@ -73,5 +143,6 @@ export function dateKey(d = new Date()) {
 export function questionFor(key) {
   const [y, m, d] = key.split('-').map(Number);
   const dayNumber = Math.floor(Date.UTC(y, m - 1, d) / 86400000);
-  return QUESTIONS[dayNumber % QUESTIONS.length];
+  const list = key < QUESTIONS_SINCE ? LEGACY_QUESTIONS : QUESTIONS;
+  return list[dayNumber % list.length];
 }
