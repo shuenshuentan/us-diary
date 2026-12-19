@@ -2,8 +2,9 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
 import { character, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
+import { strokesSvg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 
-const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me'];
+const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'draw'];
 
 const ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
@@ -76,6 +77,9 @@ const state = {
   cdTop: 0,
   openLists: {},
   suggestions: [],
+  doodles: [],
+  rounds: [],
+  partnerDrawing: false,
   editIdea: null,
   camOpen: false,
   printed: null,
@@ -126,7 +130,7 @@ function notify(kind, id) {
 
 // ── data ────────────────────────────────────────────────────────
 async function loadAll() {
-  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg] = await Promise.all([
+  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr] = await Promise.all([
     sb.from('profiles').select('*'),
     sb.from('entries').select('*').order('created_at', { ascending: false }).limit(300),
     sb.from('replies').select('*').order('created_at', { ascending: true }),
@@ -140,10 +144,14 @@ async function loadAll() {
     sb.from('love_items').select('*').order('created_at', { ascending: true }),
     sb.from('watch_items').select('*').order('created_at', { ascending: false }),
     sb.from('suggestions').select('*').order('created_at', { ascending: false }),
+    sb.from('doodles').select('*').order('created_at', { ascending: false }).limit(200),
+    sb.from('doodle_rounds').select('*').order('created_at', { ascending: false }).limit(100),
   ]);
   for (const res of [p, e, r, x, a, m, n, c, j, dm, li]) if (res.error) throw res.error;
   state.watch = wl.error ? [] : wl.data;
   state.suggestions = sg.error ? [] : sg.data;
+  state.doodles = dd.error ? [] : dd.data;
+  state.rounds = dr.error ? [] : dr.data;
   state.profiles = Object.fromEntries(p.data.map((row) => [row.id, row]));
   state.entries = e.data;
   state.replies = groupBy(r.data, 'entry_id');
@@ -168,7 +176,7 @@ let channel;
 function subscribe() {
   if (channel) return;
   channel = sb.channel('diary');
-  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'suggestions']) {
+  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'suggestions', 'doodles', 'doodle_rounds']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
   }
   channel.subscribe();
@@ -260,6 +268,7 @@ async function boot() {
     const [t, seg] = location.hash.slice(1).split('/');
     if (PLAN_SEGS.includes(seg)) state.seg = seg;
     if (TABS.includes(t) && t !== state.tab) { state.tab = t; state.reactFor = null; render(); window.scrollTo(0, 0); }
+    openDeepLink();
   });
 }
 async function start() {
@@ -279,7 +288,12 @@ async function start() {
     await checkPush().catch(() => (state.push = 'off'));
     navigator.clearAppBadge?.();
     subscribe();
+    connectLive(sb, { id: state.user.id, name: nameOf(state.user.id) }, (here) => {
+      state.partnerDrawing = here;
+      if (state.tab === 'draw' || state.tab === 'diary') render();
+    });
     render();
+    openDeepLink();
   } catch (err) { fail(err); }
 }
 
@@ -316,7 +330,7 @@ function render() {
   if (!(state.tab === 'plans' && state.seg === 'watch')) { state.watchPick = null; state.openLists.bucket = false; state.openLists.watched = false; }
   const kept = captureInputs();
   const scrollY = window.scrollY;
-  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
+  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, draw: drawView };
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
       ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
@@ -591,6 +605,7 @@ function cover() {
       </div>
       ${p ? `<div class="note-strip"><form class="note-form" data-form="note">
         <input name="message" data-keep="note" placeholder="Escríbele una notita…" maxlength="200" autocomplete="off" enterkeyhint="send" required>
+        <button type="button" class="btn note-draw" data-action="draw-note" aria-label="Draw ${esc(nameOf(p))} a little note">${icon('pen')}</button>
         <button class="btn" aria-label="Send to ${esc(nameOf(p))}'s phone">${icon('send')}</button>
       </form></div>` : ''}
     </section>
@@ -655,6 +670,7 @@ function places() {
       ${go('go-cd', 'plans/coming', 'calendar', 'Cuenta regresiva', cds ? `${cds} coming up` : 'Add one')}
       ${go('go-been', 'plans/been', 'pin', 'Nuestras citas', `${been} so far`)}
       ${go('go-watch', 'plans/watch', 'tv', 'Por ver', `${state.watch.filter((w) => !w.watched_at).length} to watch`)}
+      ${go('go-draw', 'draw', 'pen', 'Dibujitos', state.partnerDrawing ? `${esc(nameOf(partnerId()))} is drawing now` : drawNote())}
     </div>`;
 }
 
@@ -669,6 +685,7 @@ function diaryView() {
   const items = [
     ...state.entries.map((e) => ({ kind: 'entry', at: e.created_at, e })),
     ...state.nudges.map((n) => ({ kind: 'nudge', at: n.created_at, n })),
+    ...state.doodles.filter((d) => d.kind !== 'game').map((d) => ({ kind: 'doodle', at: d.created_at, d })),
   ].sort((a, b) => new Date(b.at) - new Date(a.at));
   if (!items.length) return cover() + `<p class="empty">Escríbeme algo bonito.<br><small>Write me something sweet: the first page is yours.</small></p>` + suggestionBox();
   let lastDay = '';
@@ -676,7 +693,7 @@ function diaryView() {
     const day = dateKey(new Date(it.at));
     const header = day !== lastDay ? dayHeader(day) : '';
     lastDay = day;
-    return header + (it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
+    return header + (it.kind === 'doodle' ? doodleRow(it.d) : it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
   }).join('') + `</div>` + suggestionBox();
 }
 
@@ -1298,6 +1315,213 @@ function remItem(r) {
     </div>`;
 }
 
+// Doodles ─────────────────────────
+// Drawn notes that go to their phone, a canvas you draw on together live, and Dibújalo:
+// one of you names something, you both draw it, and the drawings flip over once you've both finished.
+const drawnFor = (r) => state.doodles.filter((d) => d.round_id === r.id);
+const roundMine = (r) => drawnFor(r).find((d) => isMe(d.author));
+const roundTheirs = (r) => drawnFor(r).find((d) => !isMe(d.author));
+const roundDone = (r) => !!(roundMine(r) && roundTheirs(r));
+function drawNote() {
+  const r = state.rounds[0];
+  if (r && !roundMine(r)) return roundTheirs(r) ? 'Your turn to draw' : 'Dibújalo is waiting';
+  const n = state.doodles.filter((d) => d.kind !== 'game').length;
+  return n ? `${n} drawing${n === 1 ? '' : 's'}` : 'Draw something';
+}
+const seenReveals = () => { try { return new Set(JSON.parse(localStorage.getItem('us-seen-reveals') || '[]')); } catch { return new Set(); } };
+function markRevealSeen(id) {
+  const s = seenReveals(); if (s.has(id)) return;
+  s.add(id); try { localStorage.setItem('us-seen-reveals', JSON.stringify([...s].slice(-200))); } catch {}
+}
+
+function doodleRow(d) {
+  const p = esc(nameOf(partnerId()));
+  const who = d.kind === 'together'
+    ? `You & ${isMe(d.author) ? p : esc(nameOf(d.author))} drew this together`
+    : isMe(d.author) ? `You drew ${p} something` : `${esc(nameOf(d.author))} drew you something ✏️`;
+  return `
+    <button class="card doodle-card" data-action="view-doodle" data-id="${d.id}">
+      <span class="card-head">${mini(d.author, 'loved')}<b>${who}</b>${tag(hhmm(d.created_at))}</span>
+      <span class="doodle-paper">${strokesSvg(d.strokes)}</span>
+    </button>`;
+}
+
+function revealPair(r, flip) {
+  const side = (d) => `
+    <div class="reveal-side ${flip ? 'flip-in' : ''}">
+      <span class="reveal-who">${mini(d.author, 'loved')}<b>${label(d.author)}</b></span>
+      <button class="doodle-paper" data-action="view-doodle" data-id="${d.id}">${strokesSvg(d.strokes)}</button>
+    </div>`;
+  const mine = roundMine(r), theirs = roundTheirs(r);
+  return `<div class="reveal">${side(mine)}${side(theirs)}</div>`;
+}
+
+function newRoundForm(first) {
+  return `
+    <div class="round-new">
+      <p class="round-ask">${first ? 'Name something, then you both draw it. The drawings stay hidden until you’ve both finished.' : 'Another one?'}</p>
+      <form class="add-line" data-form="round">
+        <input name="prompt" data-keep="round" placeholder="Name something to draw" maxlength="120" autocomplete="off" enterkeyhint="go" required>
+        <button class="btn">Go</button>
+      </form>
+      <button class="btn ghost small round-dice" data-action="surprise-round">🎲 Surprise us</button>
+    </div>`;
+}
+
+function gameSection() {
+  const p = esc(nameOf(partnerId()));
+  const cur = state.rounds[0];
+  if (!cur) return newRoundForm(true);
+  const named = cur.surprise ? 'A surprise' : isMe(cur.created_by) ? 'You named it' : `${esc(nameOf(cur.created_by))} named it`;
+  const head = `<div class="round-head"><small>Dibuja… · ${named}</small><h3>${esc(cur.prompt)}</h3></div>`;
+  if (roundDone(cur)) {
+    const flip = !seenReveals().has(cur.id);
+    if (flip) setTimeout(() => markRevealSeen(cur.id), 0);
+    return `<section class="round done">${head}${revealPair(cur, flip)}</section>${newRoundForm(false)}`;
+  }
+  const mine = roundMine(cur), theirs = roundTheirs(cur);
+  return `
+    <section class="round">
+      ${head}
+      <div class="round-slots">
+        <div class="round-slot">
+          <span class="reveal-who">${mini(state.user.id)}<b>You</b></span>
+          ${mine
+            ? `<div class="round-card is-in">Yours is in ✓<small>Waiting for ${p}</small></div>`
+            : `<button class="round-card is-go" data-action="draw-round" data-id="${cur.id}">${icon('pen')}<span>Draw it</span></button>`}
+        </div>
+        <div class="round-slot">
+          <span class="reveal-who">${mini(partnerId())}<b>${p}</b></span>
+          ${theirs
+            ? `<div class="round-card is-hidden">¡No peeking!<small>${mine ? '' : 'Draw yours, then both flip'}</small></div>`
+            : `<div class="round-card is-wait">Not yet</div>`}
+        </div>
+      </div>
+    </section>`;
+}
+
+function drawView() {
+  const p = esc(nameOf(partnerId()));
+  const past = state.rounds.slice(1);
+  const gallery = state.doodles.filter((d) => d.kind !== 'game');
+  return `
+    ${topbar()}
+    ${headline('Dibujitos')}
+    <div class="dmodes">
+      <button class="dmode dm-live" data-action="draw-live">
+        <span class="go-ic">${icon('pen')}</span>
+        <b>Dibujemos juntos</b>
+        <small>${state.partnerDrawing ? `<i class="live-dot"></i>${p} is drawing right now` : 'Draw on the same page, live'}</small>
+      </button>
+      <button class="dmode dm-note" data-action="draw-note">
+        <span class="go-ic">${icon('send')}</span>
+        <b>Notita dibujada</b>
+        <small>Draw something for ${p}’s phone</small>
+      </button>
+    </div>
+    ${sec('Dibújalo', 'Name it, both draw it, reveal')}
+    ${gameSection()}
+    ${past.length ? sec('Earlier rounds') : ''}
+    ${past.map((r) => `
+      <section class="round past-round">
+        <div class="round-head"><h3>${esc(r.prompt)}</h3></div>
+        ${roundDone(r) ? revealPair(r, false)
+          : roundMine(r) ? `<p class="soft">Yours is in. Waiting for ${p}.</p>`
+          : `<button class="btn small" data-action="draw-round" data-id="${r.id}">Draw it</button>`}
+      </section>`).join('')}
+    ${gallery.length ? `${sec('Our drawings', `${gallery.length}`)}
+      <div class="doodle-grid">${gallery.map((d) => `<button class="doodle-paper" data-action="view-doodle" data-id="${d.id}" aria-label="Open drawing">${strokesSvg(d.strokes)}</button>`).join('')}</div>` : ''}`;
+}
+
+// The pads and viewers open over the app, so live updates underneath never wipe a drawing.
+function drawNotePad() {
+  const p = nameOf(partnerId());
+  openPad({
+    title: 'Notita dibujada', sub: `It lands on ${esc(p)}’s phone`, action: 'Send', draftKey: 'note',
+    onDone: async (strokes, ctl) => {
+      const { data: row, error } = await sb.from('doodles').insert({ kind: 'note', strokes }).select().single();
+      if (error) return ctl.setSub(esc(error.message));
+      ctl.clearDraft(); ctl.close();
+      state.doodles.unshift(row);
+      flash(`Dibujito enviado a ${p} ✏️`);
+      notify('doodle', row.id);
+    },
+  });
+}
+function drawRoundPad(r) {
+  if (!r) return;
+  if (roundMine(r)) { flash('You’ve already drawn this one'); return; }
+  const p = esc(nameOf(partnerId()));
+  openPad({
+    title: r.prompt,
+    sub: roundTheirs(r) ? `${p} has drawn theirs. Finish yours to see it` : `${p} won’t see it until they’ve drawn theirs too`,
+    action: 'Done', draftKey: `round-${r.id}`,
+    onDone: async (strokes, ctl) => {
+      const { data: row, error } = await sb.from('doodles').insert({ kind: 'game', round_id: r.id, strokes }).select().single();
+      if (error) return ctl.setSub(esc(error.message));
+      ctl.clearDraft(); ctl.close();
+      state.doodles.unshift(row);
+      if (state.tab !== 'draw') { state.tab = 'draw'; history.replaceState(null, '', '#draw'); }
+      render(); window.scrollTo(0, 0);
+      notify('drawn', row.id);
+    },
+  });
+}
+async function newRound(prompt, surprise = false) {
+  const { data: row, error } = await sb.from('doodle_rounds').insert({ prompt, surprise }).select().single();
+  if (error) throw error;
+  state.rounds.unshift(row); render();
+  notify('round', row.id);
+  drawRoundPad(row);
+}
+function drawLive() {
+  const p = nameOf(partnerId());
+  openLive({
+    sb, me: { id: state.user.id, name: nameOf(state.user.id) }, partnerName: p,
+    onInvite: () => notify('live'),
+    onSave: async (strokes, ctl) => {
+      const { data: row, error } = await sb.from('doodles').insert({ kind: 'together', strokes }).select().single();
+      if (error) return ctl.setSub(esc(error.message));
+      state.doodles.unshift(row); render();
+      ctl.setSub('Saved to your diary ♥');
+      notify('doodle', row.id);
+    },
+  });
+}
+async function viewDoodle(id) {
+  let d = state.doodles.find((x) => x.id === id);
+  if (!d) {   // opened from a notification before the list caught up
+    const { data } = await sb.from('doodles').select('*').eq('id', id).maybeSingle();
+    if (!data) return;
+    d = data; state.doodles.unshift(d);
+  }
+  const p = esc(nameOf(partnerId()));
+  const r = d.round_id && state.rounds.find((x) => x.id === d.round_id);
+  if (r && !roundMine(r) && !isMe(d.author)) { drawRoundPad(r); return; }   // no peeking at their round drawing
+  const title = r ? r.prompt
+    : d.kind === 'together' ? 'Drawn together'
+    : isMe(d.author) ? `For ${nameOf(partnerId())}` : `From ${nameOf(d.author)}`;
+  const sub = `${r ? `${label(d.author)} · ` : ''}${esc(when(d.created_at))}`;
+  const actions = [];
+  if (d.kind === 'note' && !isMe(d.author)) actions.push({ label: `${icon('pen')} Draw back`, cls: 'btn dark', run: (v) => { v.close(); drawNotePad(); } });
+  if (isMe(d.author) && d.kind !== 'game') actions.push({ label: 'Delete', cls: 'btn ghost', run: async (v) => {
+    v.close();
+    state.doodles = state.doodles.filter((x) => x.id !== d.id); render();
+    const { error } = await sb.from('doodles').delete().eq('id', d.id);
+    if (error) fail(error);
+  } });
+  openViewer({ title, sub, strokes: d.strokes, actions });
+}
+// #draw/live and #draw/<id> come from notifications.
+function openDeepLink() {
+  const [t, what] = location.hash.slice(1).split('/');
+  if (t !== 'draw' || !what || !state.user) return;
+  history.replaceState(null, '', '#draw');
+  if (what === 'live') drawLive();
+  else if (/^[0-9a-f-]{36}$/i.test(what)) viewDoodle(what);
+}
+
+
 // Me / settings ───────────────────
 function meView() {
   const p = nameOf(partnerId());
@@ -1453,6 +1677,11 @@ app.addEventListener('click', async (ev) => {
         render(); window.scrollTo(0, 0);
         break;
       case 'compose': state.composing = true; render(); break;
+      case 'draw-note': drawNotePad(); break;
+      case 'draw-live': drawLive(); break;
+      case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
+      case 'surprise-round': await newRound(randomPrompt(state.rounds[0]?.prompt), true); break;
+      case 'view-doodle': await viewDoodle(id); break;
       case 'go': {
         const [t, seg] = el.dataset.go.split('/');
         state.tab = t; if (seg) state.seg = seg; state.message = ''; state.reactFor = null;
@@ -1751,6 +1980,13 @@ app.addEventListener('submit', async (ev) => {
         form.reset(); state.suggestions.unshift(row); state.openLists.suggest = true; state.slipAt = Date.now(); state.slipText = row.body; render();
         setTimeout(() => { state.slipAt = 0; }, SLIP_MS);
         notify('suggest', row.id);
+        break;
+      }
+      case 'round': {
+        const prompt = (data.prompt || '').trim();
+        if (!prompt) break;
+        form.reset();
+        await newRound(prompt);
         break;
       }
       case 'note': {

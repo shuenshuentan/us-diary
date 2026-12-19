@@ -189,6 +189,32 @@ Deno.serve(async (req) => {
         body = `dropped a suggestion in the box 📬${sg ? ` ${sg.body.length > 120 ? sg.body.slice(0, 117) + '…' : sg.body}` : ''}`;
         break;
       }
+      case 'doodle': {   // a drawn note, or a drawing you made together on the live canvas
+        const { data: d } = await admin.from('doodles').select('kind').eq('id', id).maybeSingle();
+        body = d?.kind === 'together' ? `saved your drawing together to the diary 🎨` : `drew you something ✏️`;
+        url = `./#draw/${id}`;
+        break;
+      }
+      case 'live': body = `wants to draw with you right now ✏️ Come draw`; url = './#draw/live'; break;
+      case 'round': {   // Dibújalo: something new to draw
+        const { data: r } = await admin.from('doodle_rounds').select('prompt').eq('id', id).maybeSingle();
+        body = `Dibújalo ✏️ Draw this: ${r?.prompt || 'something new'}`;
+        url = './#draw';
+        break;
+      }
+      case 'drawn': {    // Dibújalo: one of you finished a drawing
+        const { data: d } = await admin.from('doodles').select('round_id').eq('id', id).maybeSingle();
+        if (!d?.round_id) return json({ ok: true, sent: 0 });
+        const [{ data: r }, { data: both }] = await Promise.all([
+          admin.from('doodle_rounds').select('prompt').eq('id', d.round_id).maybeSingle(),
+          admin.from('doodles').select('author').eq('round_id', d.round_id),
+        ]);
+        body = (both?.length || 0) >= 2
+          ? `finished “${r?.prompt || 'it'}” too. Time for the reveal 🎨`
+          : `drew “${r?.prompt || 'it'}”. Your turn ✏️ No peeking`;
+        url = './#draw';
+        break;
+      }
       default: return json({ ok: true, sent: 0 });
     }
 
