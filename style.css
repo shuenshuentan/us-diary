@@ -1104,3 +1104,5 @@ body:not(.pad) .sug-scroll { flex: none; contain: none; max-height: 260px; }
 .qc .ch-arch { margin-bottom: -30%; }
 .qc .ch-cloud { margin-bottom: -10%; }
 .pad .view-question > :not(.q-corners):not(.top):not(.toast):not(.side-peek) { position: relative; z-index: 1; }
+/* How to love: the title always fits on one line, so the list box sits in the same place on both pages */
+body:not(.pad) .view-loved .hl { font-size: min(44px, 8.4vw); white-space: nowrap; }

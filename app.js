@@ -855,7 +855,6 @@ function lovedView() {
 `;
   const head = `
     ${topbar()}
-    <button class="back-home" data-action="tab" data-tab="diary">${icon('back')}Home</button>
     ${p ? `<div class="seg">
       ${[p, state.user.id].map((id) => `<button class="${id === who ? 'on' : ''}" data-action="loved-for" data-id="${id}">${isMe(id) ? 'Me' : esc(nameOf(id))}</button>`).join('')}
     </div>` : ''}
