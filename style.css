@@ -24,12 +24,12 @@
    pastels stay as they are, with dark text on them so they still read. */
 :root[data-theme="dark"] {
   --bg: #191714;
-  --box: #27231F;
-  --box2: #322D28;
+  --box: #34302A;
+  --box2: #403A33;
   --ink: #F3EEE6;
   --mid: #A39B8F;
   --line: rgba(255,255,255,.09);
-  --card: #34302A;
+  --card: #4A433B;
   --on-ink: #191714;
   --glass: #25303A;
   color-scheme: dark;
@@ -1280,8 +1280,8 @@ html, body { overscroll-behavior-y: none; }
    (see packChips), and the chips in a row stretch to fill it edge to edge. */
 .pad-wide .jar-list[open] { display: block; background: none; border-radius: 0; padding: 0 0 12px; }
 .pad-wide .jar-list .list-hint { margin-bottom: 10px; }
-.pad-wide .jar-list .ideas { display: flex; flex-wrap: wrap; gap: 8px; }
-.pad-wide .jar-list .idea { flex: 1 1 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px 9px 9px; border: 0; border-radius: 999px; background: color-mix(in srgb, var(--sc) 38%, var(--card)); }
+.pad-wide .jar-list .ideas { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.pad-wide .jar-list .idea { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px 9px 9px; border: 0; border-radius: 999px; background: none; }
 .pad-wide .jar-list .idea-shape { display: block; width: 24px; height: 24px; flex: none; }
 .pad-wide .jar-list .idea-t { flex: 1; font-size: 15px; font-weight: 600; }
 .pad-wide .jar-list .idea .soft { display: none; }
@@ -1309,6 +1309,7 @@ html, body { overscroll-behavior-y: none; }
 :root[data-theme="dark"] .tapback-menu { background: var(--card); }
 :root[data-theme="dark"] :is(.tapback-pill .rb.on, .es-grid button:active, .es-grid button.on) { background: rgba(143,168,190,.3); }
 :root[data-theme="dark"] :is(.jar-list[open], .been-list[open]) { background: var(--card); }
+:root[data-theme="dark"] .pad-wide .jar-list[open] { background: none; }
 :root[data-theme="dark"] .thing.add .chip { background: var(--box2); }
 :root[data-theme="dark"] :is(.card .card-head .mini, .feed-box .nudge-row .mini) { background: rgba(255,255,255,.1); }
 :root[data-theme="dark"] .scrim { background: rgba(10,9,8,.6); }
