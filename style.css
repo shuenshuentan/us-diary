@@ -974,3 +974,13 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .suggest-list .idea { grid-template-columns: 1fr auto auto; }
 .suggest-list .idea-t { cursor: pointer; }
 .pad .hcol-b .suggest-head { align-self: center; width: 78%; box-sizing: border-box; text-align: center; }
+/* Swipe a page right to reply: the page slides and a reply arrow appears beside it */
+article.card { touch-action: pan-y; }
+article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none; }
+.swipe-ic { position: absolute; left: -48px; top: 50%; translate: 0 -50%; width: 36px; height: 36px; border-radius: 50%; background: var(--box); color: var(--ink); display: grid; place-items: center; opacity: 0; scale: .5; transition: opacity .15s, scale .2s cubic-bezier(.3,1.6,.5,1); pointer-events: none; }
+.swipe-ic .ic { width: 18px; height: 18px; }
+.card.swiping .swipe-ic { opacity: .55; }
+.card.swipe-ready .swipe-ic { opacity: 1; scale: 1; background: var(--blue); }
+.card .actions:empty { display: none; }
+/* On light pages (iPad Today box) the face circle goes back to the darker tone so it still stands out */
+.pad-wide .feed-box .card .card-head .mini { background: var(--box2); }

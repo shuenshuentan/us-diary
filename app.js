@@ -7,6 +7,7 @@ const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me'];
 
 const ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  reply: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/>',
   diary: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
   question: '<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3.1a8.4 8.4 0 0 1 9 8.4z"/><path d="M9.6 9a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 2.2-2.4 2.2M12 15h.01"/>',
   reminders: '<path d="M9 11l3 3L21 5"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
@@ -802,9 +803,7 @@ function entryRow(e) {
       ${replies.length ? `<div class="replies">${replies.map((r) => `
         <div class="reply"><b>${label(r.author)}</b> ${esc(r.body)}
           ${isMe(r.author) ? `<button class="x" data-action="delete-reply" data-id="${r.id}" aria-label="Delete reply">${icon('close')}</button>` : ''}</div>`).join('')}</div>` : ''}
-      <div class="actions">
-        <button data-action="toggle-replies" data-id="${e.id}">Reply${replies.length ? ` (${replies.length})` : ''}</button>
-      </div>
+      <span class="swipe-ic" aria-hidden="true">${icon('reply')}</span>
       ${open ? `
         <form class="line-form" data-form="reply" data-id="${e.id}">
           <input name="body" data-keep="reply-${e.id}" placeholder="Write a reply" autocomplete="off" maxlength="5000">
@@ -1469,6 +1468,46 @@ app.addEventListener('pointerup', cancelPress);
 app.addEventListener('pointercancel', cancelPress);
 app.addEventListener('pointermove', (ev) => {
   if (pressTimer && Math.hypot(ev.clientX - pressStart[0], ev.clientY - pressStart[1]) > 10) cancelPress();
+});
+// Swipe a page to the right to reply (like Messages and WhatsApp).
+let swipe = null;
+app.addEventListener('pointerdown', (ev) => {
+  const card = ev.target.closest('article[data-entry]');
+  if (!card || ev.target.closest('input, textarea, form') || state.reactFor) return;
+  swipe = { card, x: ev.clientX, y: ev.clientY, dx: 0, on: false };
+});
+app.addEventListener('pointermove', (ev) => {
+  if (!swipe) return;
+  const dx = ev.clientX - swipe.x, dy = ev.clientY - swipe.y;
+  if (!swipe.on) {
+    if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { swipe = null; return; }   // scrolling, not swiping
+    if (dx < 12 || dx < Math.abs(dy) * 1.5) return;
+    swipe.on = true; swipe.card.classList.add('swiping');
+  }
+  swipe.dx = Math.max(0, dx);
+  const pull = Math.min(swipe.dx * .55, 90);
+  swipe.card.style.setProperty('--pull', `${pull}px`);
+  swipe.card.classList.toggle('swipe-ready', pull >= 56);
+});
+const endSwipe = () => {
+  if (!swipe) return;
+  const { card, on, dx } = swipe; swipe = null;
+  if (!on) return;
+  card.classList.remove('swiping', 'swipe-ready'); card.style.removeProperty('--pull');
+  if (dx * .55 >= 56) {
+    const id = card.dataset.entry;
+    state.openReplies.add(id); render();
+    app.querySelector(`[data-keep="reply-${id}"]`)?.focus();
+  }
+};
+app.addEventListener('pointerup', endSwipe);
+app.addEventListener('pointercancel', () => { if (swipe) { swipe.card.classList.remove('swiping', 'swipe-ready'); swipe.card.style.removeProperty('--pull'); swipe = null; } });
+// An empty reply box closes again when you tap away from it.
+app.addEventListener('focusout', (ev) => {
+  const inp = ev.target.closest?.('[data-keep^="reply-"]');
+  if (!inp || inp.value.trim()) return;
+  const id = inp.dataset.keep.slice(6);
+  setTimeout(() => { if (!app.contains(document.activeElement) || !document.activeElement.closest?.(`form[data-id="${id}"]`)) { state.openReplies.delete(id); render(); } }, 150);
 });
 app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('[data-entry]')) ev.preventDefault(); });
 
