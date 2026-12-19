@@ -356,6 +356,8 @@ function render() {
   app.querySelectorAll('.idea-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
   feedBars(); alignTop();
+  // The status bar takes the same dimmed colour as the screen while the react menu is open.
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', state.reactFor ? '#CAC7C1' : '#F8F5F0');
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
