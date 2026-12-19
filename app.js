@@ -79,6 +79,7 @@ const state = {
   openLists: {},
   suggestions: [],
   editIdea: null,
+  editEntry: null,
   camOpen: false,
   printed: null,
   jarPick: null,
@@ -373,7 +374,7 @@ function render() {
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
   restoreInputs(kept);
-  app.querySelectorAll('.idea-edit textarea').forEach(fitText);
+  app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
   feedBars(); alignTop();
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
@@ -398,7 +399,7 @@ const syncDateChip = (el) => {
 };
 // The edit box grows to fit the whole idea; Enter saves instead of adding a new line.
 function fitText(ta) { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }
-document.addEventListener('input', (ev) => { if (ev.target.matches?.('.idea-edit textarea')) fitText(ev.target); });
+document.addEventListener('input', (ev) => { if (ev.target.matches?.('.idea-edit textarea, .entry-edit textarea')) fitText(ev.target); });
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && !ev.shiftKey && ev.target.matches?.('.idea-edit textarea')) { ev.preventDefault(); ev.target.form.requestSubmit(); }
 });
@@ -942,7 +943,14 @@ function entryRow(e) {
         <b>${label(e.author)}</b>
         ${tag(`${hhmm(e.created_at)}${m ? ` · ${m.label}` : ''}${e.open_at ? ' · Letter' : ''}`)}
       </div>
-      <div class="body">${esc(e.body)}</div>
+      ${state.editEntry === e.id ? `
+        <form class="entry-edit" data-form="entry-edit" data-id="${e.id}">
+          <textarea name="body" data-keep="edit-${e.id}" maxlength="20000" required>${esc(e.body)}</textarea>
+          <div class="entry-edit-btns">
+            <button type="button" class="btn small white" data-action="edit-entry-cancel">Cancel</button>
+            <button class="btn small dark">Save</button>
+          </div>
+        </form>` : `<div class="body">${esc(e.body)}</div>`}
       ${replies.length ? `<div class="replies">${replies.map((r) => `
         <div class="reply"><b>${label(r.author)}</b> ${esc(r.body)}
           ${isMe(r.author) ? `<button class="x" data-action="delete-reply" data-id="${r.id}" aria-label="Delete reply">${icon('close')}</button>` : ''}</div>`).join('')}</div>` : ''}
@@ -1034,7 +1042,8 @@ function reactBar() {
     </div>
     <div class="tapback-menu ${side} ${enter}" style="top:${below}px;${side}:${x}px">
       ${reacts.map((r) => `<div class="tm-row"><span>${esc(r.emoji)}</span>${label(r.author)}</div>`).join('')}
-      <button class="tm-row" data-action="reply-from-react" data-id="${id}">${icon('pen')}Reply</button>
+      <button class="tm-row" data-action="reply-from-react" data-id="${id}">${icon('reply')}Reply</button>
+      ${own ? `<button class="tm-row" data-action="edit-entry" data-id="${id}">${icon('pen')}Edit page</button>` : ''}
       ${own ? `<button class="tm-row danger" data-action="delete-entry" data-id="${id}">${icon('close')}Delete page</button>` : ''}
     </div>
     ${state.customReact ? emojiSheet(id, mine?.emoji) : ''}`;
@@ -2009,6 +2018,13 @@ app.addEventListener('click', async (ev) => {
         break;
       }
       case 'edit-cancel': state.editIdea = null; render(); break;
+      case 'edit-entry': {
+        state.reactFor = null; state.customReact = false; state.editEntry = id; render();
+        const ta = app.querySelector('.entry-edit textarea');
+        if (ta) { fitText(ta); ta.focus({ preventScroll: true }); ta.setSelectionRange(ta.value.length, ta.value.length); }
+        break;
+      }
+      case 'edit-entry-cancel': state.editEntry = null; render(); break;
       case 'cam-click': {
         // Flash, then the long polaroid prints out.
         const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f);
@@ -2184,6 +2200,15 @@ app.addEventListener('submit', async (ev) => {
         if (error) throw error;
         form.reset(); state.countdowns.push(row); render();
         notify('countdown', row.id);
+        break;
+      }
+      case 'entry-edit': {
+        const body = data.body.trim(), e = state.entries.find((x) => x.id === form.dataset.id);
+        if (!e || !body) break;
+        const before = e.body;
+        e.body = body; state.editEntry = null; render();
+        const { error } = await sb.from('entries').update({ body }).eq('id', e.id);
+        if (error) { e.body = before; render(); throw error; }
         break;
       }
       case 'idea-edit': {

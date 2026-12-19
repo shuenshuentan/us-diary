@@ -108,6 +108,11 @@ h1, h2, h3, p { margin: 0; }
 .card-head b { font-weight: 700; font-size: 15px; }
 .card-head .tag { margin-left: auto; }
 .body { white-space: pre-wrap; margin: 12px 0; font-size: 18px; line-height: 1.3; }
+/* Editing a page: the text becomes a soft box in place, with Cancel and Save under it */
+.entry-edit { margin: 12px 0; display: grid; gap: 10px; }
+.entry-edit textarea { width: 100%; min-height: 120px; padding: 14px 16px; border: 1.5px solid var(--blue); border-radius: 20px; background: #fff; font-size: 18px; line-height: 1.3; resize: none; overflow: hidden; -webkit-appearance: none; appearance: none; }
+.entry-edit textarea:focus { outline: none; }
+.entry-edit-btns { display: flex; justify-content: flex-end; gap: 8px; }
 .replies { margin: 0 0 10px; padding: 10px 14px; background: var(--bg); border-radius: 16px; display: grid; gap: 4px; font-size: 15px; -webkit-user-select: text; user-select: text; }
 .reply { position: relative; padding-right: 22px; }
 .reply b { font-weight: 700; margin-right: 4px; }
