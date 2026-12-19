@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
-import { character, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
+import { character, eyesOnly, annoyedEyes, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages'];
@@ -419,13 +419,13 @@ function flash(msg) {
 
 // A besito: one heart flies from the button into her cloud, and she blushes.
 // A few tiny hearts and sparkles burst off the top of a tapped character.
-function popHearts(el) {
+function popHearts(el, count = 3) {
   // Use only the part of the character you can see (some are cropped by their box).
   const r = el.getBoundingClientRect();
   const box = (el.closest('.panel, .go, .tiles button, .mood-sheet') || el).getBoundingClientRect();
   const left = Math.max(r.left, box.left), right = Math.min(r.right, box.right), top = Math.max(r.top, box.top);
   const cx = (left + right) / 2, cy = el.matches('.ms-char') ? r.top + r.height * .22 : top + 34;
-  const bits = [['#FF5FA2', -34, -54, 16], ['#F2CF63', 4, -70, 12], ['#F98DCB', 36, -50, 14]];
+  const bits = [['#FF5FA2', -34, -54, 16], ['#F2CF63', 4, -70, 12], ['#F98DCB', 36, -50, 14]].slice(0, count);
   bits.forEach(([c, dx, dy, size], i) => {
     const h = document.createElement('div');
     h.className = 'kiss';
@@ -441,6 +441,57 @@ function popHearts(el) {
       { transform: mv(dx, dy, .8), opacity: 0 },
     ], { duration: 700, delay: i * 60, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' }).onfinish = () => h.remove();
   });
+}
+// Too many taps in a row: the eyes go flat, then grumpy, then cross, until you leave them alone for a bit.
+// Each character keeps its own count; a pause of a few seconds and they calm down again.
+const annoy = new Map();
+const ANNOY_AT = [6, 10, 15];   // the tap that tips each step: unimpressed, grumpy, cross
+function annoyLevel(ch) {
+  const kind = ch.querySelector('.ch')?.className.baseVal?.match(/ch-(\w+)/)?.[1] || ch.className.match(/being-(\w+)/)?.[1] || 'cloud';
+  const key = `${kind}:${ch.classList[0]}`;
+  const a = annoy.get(key) || { taps: 0 };
+  a.taps++;
+  const level = ANNOY_AT.filter((n) => a.taps >= n).length;
+  const eyes = [...ch.querySelectorAll('.ch-eyes')];
+  if (level && a.level !== level) {
+    eyes.forEach((g) => { g.dataset.calm ??= g.innerHTML; g.innerHTML = annoyedEyes(kind, level); });
+    if (level >= 2) navigator.vibrate?.(level === 3 ? [20, 40, 20] : 15);
+  }
+  a.level = level;
+  clearTimeout(a.timer);
+  // Left alone for a few seconds, they let it go and their usual face comes back.
+  a.timer = setTimeout(() => {
+    annoy.delete(key);
+    eyes.forEach((g) => { if (g.isConnected && g.dataset.calm != null) { g.innerHTML = g.dataset.calm; delete g.dataset.calm; } });
+  }, level ? 3500 : 2500);
+  annoy.set(key, a);
+  return level;
+}
+// A little grey huff (grumpy) or a red cross mark (cross) pops off the top of the character.
+function popAnnoyed(el, level) {
+  const r = el.getBoundingClientRect();
+  const box = (el.closest('.panel, .go, .tiles button, .mood-sheet') || el).getBoundingClientRect();
+  const left = Math.max(r.left, box.left), right = Math.min(r.right, box.right), top = Math.max(r.top, box.top);
+  const cx = (left + right) / 2 + (right - left) * .22, cy = el.matches('.ms-char') ? r.top + r.height * .22 : top + 30;
+  const h = document.createElement('div');
+  h.className = 'kiss';
+  const size = level === 3 ? 30 : 26;
+  h.style.cssText = `left:${cx}px;top:${cy}px;width:${size}px;height:${size}px`;
+  h.innerHTML = level === 3
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="#E0482F" stroke-width="2.8" stroke-linecap="round"><path d="M9 3 C9 7 7 9 3 9"/><path d="M15 3 C15 7 17 9 21 9"/><path d="M9 21 C9 17 7 15 3 15"/><path d="M15 21 C15 17 17 15 21 15"/></svg>`
+    : `<svg viewBox="0 0 30 24"><circle cx="9" cy="15" r="6" fill="#CFCAC4"/><circle cx="18" cy="10" r="7" fill="#DDD8D2"/><circle cx="24" cy="17" r="4.5" fill="#CFCAC4"/></svg>`;
+  document.body.appendChild(h);
+  const mv = (x, y, sc, rot = 0) => `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${sc}) rotate(${rot}deg)`;
+  h.animate(level === 3 ? [
+    { transform: mv(0, 0, .2), opacity: 0 },
+    { transform: mv(6, -24, 1.35, 8), opacity: 1, offset: .3 },
+    { transform: mv(6, -24, 1, -4), opacity: 1, offset: .55 },
+    { transform: mv(8, -30, 1.1), opacity: 0 },
+  ] : [
+    { transform: mv(0, 0, .3), opacity: 0 },
+    { transform: mv(14, -18, 1), opacity: .95, offset: .35 },
+    { transform: mv(30, -34, 1.3), opacity: 0 },
+  ], { duration: level === 3 ? 900 : 750, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => h.remove();
 }
 function kissFly(from) {
   from.classList.add('sent');
@@ -1700,13 +1751,16 @@ app.addEventListener('click', async (ev) => {
   if (action === 'poke' && ev.target.closest('form, .thing, input, textarea, .being-empty')) return;
   const ch = action === 'poke' ? (el.closest('.being') || el) : null;
   if (ch) {
-    // A different little reaction each time: a big boing, a giggly wiggle, or a spinning hop, plus a pop of hearts.
-    const moves = ['boing', 'giggle'];
-    const move = moves[(Number(ch.dataset.n || 0) + 1) % moves.length];
-    ch.dataset.n = moves.indexOf(move);
-    ch.classList.remove(...moves); void ch.offsetWidth; ch.classList.add(move);
-    ch.addEventListener('animationend', () => ch.classList.remove(move), { once: true });
-    popHearts(ch);
+    // A different little reaction each time: a big boing or a giggly wiggle, plus a pop of hearts.
+    // Keep tapping and they slowly get annoyed: a huff, then a grumpy shake, then properly cross.
+    const level = annoyLevel(ch);
+    const moves = ['boing', 'giggle', 'huff', 'shake'];
+    const move = level >= 2 ? 'shake' : level === 1 ? 'huff' : moves[(Number(ch.dataset.n || 0) + 1) % 2];
+    if (level === 0) ch.dataset.n = moves.indexOf(move);
+    ch.classList.remove(...moves, 'cross'); void ch.offsetWidth; ch.classList.add(move);
+    if (level === 3) ch.classList.add('cross');
+    ch.addEventListener('animationend', () => ch.classList.remove(move, 'cross'), { once: true });
+    if (level === 0) popHearts(ch); else if (level === 1) popHearts(ch, 1); else popAnnoyed(ch, level);
     if (action === 'poke') return;
     await new Promise((ok) => setTimeout(ok, 280));
   }

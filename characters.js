@@ -76,6 +76,8 @@ function eyes(kind, mood) {
     case 'space': out = shut(lx, ly) + shut(rx, ry); break;
     case 'disconnected': out = round(lx, ly, -6, 3) + round(rx, ry, -6, 3) + brow(lx, ly, 0) + brow(rx, ry, 0); break;   // gazing off, a bit far away
     case 'busy': out = round(lx, ly, 7, 0) + round(rx, ry, 7, 0) + brow(lx, ly, 0) + brow(rx, ry, 0); break;
+    case 'meh': out = half(lx, ly, 0) + half(rx, ry, 0); break;   // flat, unimpressed half-lids
+    case 'cross': out = half(lx, ly, 0) + half(rx, ry, 0) + brow(lx, ly + 3, -7) + brow(rx, ry + 3, 7) + `<ellipse cx="${lx - 6}" cy="${ly + (specs ? 28 : 22)}" rx="11" ry="6" fill="#E0482F" opacity=".35"/><ellipse cx="${rx + 6}" cy="${ry + (specs ? 28 : 22)}" rx="11" ry="6" fill="#E0482F" opacity=".35"/>`; break;
     case 'grumpy': out = half(lx, ly, 0) + half(rx, ry, 0) + brow(lx, ly, -2) + brow(rx, ry, 2); break;
     case 'sick': out = shut(lx, ly) + shut(rx, ry) + `<ellipse cx="${lx - 6}" cy="${ly + (specs ? 28 : 22)}" rx="10" ry="6" fill="#9CC45A" opacity=".55"/><ellipse cx="${rx + 6}" cy="${ry + (specs ? 28 : 22)}" rx="10" ry="6" fill="#9CC45A" opacity=".55"/>`; break;
     case 'peekup': out = round(lx, ly, 0, -7) + round(rx, ry, 0, -7); break;
@@ -90,6 +92,9 @@ function eyes(kind, mood) {
     <path d="M${lx + R} ${ly - 3} Q100 ${ly - 10} ${rx - R} ${ry - 3}"/>
     <path d="M${lx - R} ${ly - 4} L${lx - R - 16} ${ly - 8}"/><path d="M${rx + R} ${ry - 4} L${rx + R + 16} ${ry - 8}"/></g>`;
 }
+
+// Tap a character over and over and it slowly gets fed up: 1 = unimpressed, 2 = grumpy, 3 = cross.
+export const annoyedEyes = (kind, level) => eyes(kind, ['', 'meh', 'grumpy', 'cross'][level] || 'none');
 
 // A character peeking up: head only, flat bottom.
 export function character(kind, mood, { label = '' } = {}) {
