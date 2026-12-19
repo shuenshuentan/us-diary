@@ -1137,6 +1137,11 @@ body:not(.pad) .sug-scroll { flex: none; contain: none; max-height: 260px; }
 /* iPad Question: the two of you, giant, peeking in from the bottom corners */
 .q-corners { position: fixed; inset: auto 0 0 0; height: 0; z-index: 0; pointer-events: none; }
 .qc { position: absolute; bottom: 0; width: min(480px, 42vw, 52dvh); pointer-events: auto; cursor: pointer; }
+/* Whenever a card or text would sit on top of one of them, that one ducks down out of the way, and pops back up once there's room
+   (the end of the page leaves room for them) */
+.qc { transition: translate .45s cubic-bezier(.3,1.2,.5,1); }
+.qc.duck { translate: 0 105%; transition: translate .35s ease-in; pointer-events: none; }
+.pad .view-question { padding-bottom: 270px !important; }
 .qc .ch { width: 100%; }
 .qc-l { left: calc(min(480px, 42vw, 52dvh) * -.18); }
 .qc-l .ch { transform: scaleX(-1); }

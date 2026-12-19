@@ -170,6 +170,22 @@ function repaint() {
   requestAnimationFrame(() => requestAnimationFrame(() => { app.style.opacity = ''; }));
 }
 window.addEventListener('pageshow', repaint);
+// iPad Question: when the page's text or cards would cover one of the corner characters, it ducks out of the way.
+function duckCorners() {
+  const qcs = document.querySelectorAll('.q-corners .qc');
+  if (!qcs.length) return;
+  const boxes = [...document.querySelectorAll('.view-question > section, .view-question > .sec > *, .view-question > .hl, .view-question > :not(section):not(.sec):not(.q-corners):not(.top):not(.toast)')]
+    .map((el) => el.getBoundingClientRect()).filter((r) => r.height);
+  qcs.forEach((qc) => {
+    const was = qc.classList.contains('duck');
+    // Measure where the head would be when standing up, even while it's ducked.
+    const head = qc.querySelector('path')?.getBoundingClientRect();
+    if (!head) return;
+    const top = was ? head.top - qc.offsetHeight * 1.05 : head.top;
+    const hit = boxes.some((r) => r.bottom > top + 8 && r.top < innerHeight && r.right > head.left + 8 && r.left < head.right - 8);
+    qc.classList.toggle('duck', hit);
+  });
+}
 function scheduleReload() {
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(async () => {
@@ -248,6 +264,7 @@ async function boot() {
     if (document.visibilityState === 'visible' && state.user) { scheduleReload(); navigator.clearAppBadge?.(); }
   });
   window.addEventListener('scroll', () => { if (state.reactFor) { state.reactFor = null; render(); } }, { passive: true });
+  window.addEventListener('scroll', duckCorners, { passive: true });
   // iPhone only shows :active (press) styles when the page listens for touches.
   document.addEventListener('touchstart', () => {}, { passive: true });
   // Keep the writing page sized to the part of the screen above the keyboard.
@@ -371,6 +388,7 @@ function render() {
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
+  duckCorners();
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
   restoreInputs(kept);
