@@ -371,6 +371,16 @@ document.addEventListener('change', (ev) => {
 
 // A short message that floats at the top and goes away by itself.
 let flashTimer;
+// Easter egg: 5 quick taps on the logo opens the web swing game
+let logoTaps = [];
+function logoTapped() {
+  const now = Date.now();
+  logoTaps = [...logoTaps.filter((t) => now - t < 1500), now];
+  if (logoTaps.length < 5) return false;
+  logoTaps = [];
+  return true;
+}
+
 function flash(msg) {
   state.message = msg; render();
   clearTimeout(flashTimer);
@@ -1415,6 +1425,10 @@ app.addEventListener('click', async (ev) => {
   try {
     switch (action) {
       case 'tab':
+        if (el.classList.contains('logo') && logoTapped()) {
+          import('./webgame.js').then((m) => m.startWebGame({ charSvg: character(kindOf(state.user.id), 'excited') }));
+          break;
+        }
         state.tab = el.dataset.tab; state.message = ''; state.reactFor = null;
         history.replaceState(null, '', `#${state.tab}`);
         render(); window.scrollTo(0, 0);
