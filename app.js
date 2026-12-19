@@ -1684,6 +1684,8 @@ app.addEventListener('click', async (ev) => {
           import('./webgame.js').then((m) => m.startWebGame({ kind: kindOf(state.user.id) }));
           break;
         }
+        // Tapping the tab you're already on glides back to the top, like iPhone apps do.
+        if (el.dataset.tab === state.tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); break; }
         state.tab = el.dataset.tab; state.message = ''; state.reactFor = null;
         history.replaceState(null, '', `#${state.tab}`);
         render(); window.scrollTo(0, 0);
