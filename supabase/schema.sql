@@ -247,3 +247,6 @@ create policy "delete own suggestions"     on public.suggestions for delete to a
 grant select, insert, update, delete on public.suggestions to authenticated;
 grant all on public.suggestions to service_role;
 alter publication supabase_realtime add table public.suggestions;
+
+-- ── Little notes: a nudge can carry a short typed message that's sent as a notification ──
+alter table public.nudges add column if not exists message text check (message is null or char_length(message) between 1 and 200);

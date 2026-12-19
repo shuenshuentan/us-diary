@@ -148,7 +148,11 @@ Deno.serve(async (req) => {
       case 'reply': body = `replied to a page`; break;
       case 'reaction': body = `reacted to your page`; break;
       case 'answer': body = `answered today’s question`; url = './#question'; break;
-      case 'nudge': body = `sent you a besito 💋`; break;
+      case 'nudge': {   // a besito, or a little typed note
+        const { data: n } = await admin.from('nudges').select('message').eq('id', id).maybeSingle();
+        body = n?.message ? n.message : `sent you a besito 💋`;
+        break;
+      }
       case 'mood': body = `is ${MOOD_TEXT[id] || 'checking in'} today`; break;
       case 'love': {
         const { data: l } = await admin.from('love_items').select('title').eq('id', id).maybeSingle();

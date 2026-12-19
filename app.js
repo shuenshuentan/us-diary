@@ -29,6 +29,7 @@ const ICON = {
   menu: '<path d="M5 9h14M5 15h14"/>',
   gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
   tv: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 2.5l4 3.5 4-3.5"/>',
+  send: '<path d="M4 12 20 4l-6 16-3-7z"/><path d="m11 13 9-9"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
@@ -588,6 +589,10 @@ function cover() {
           <span class="t-char">${charFor(me)}</span>${moodProp(todayMood(me))}
         </button>
       </div>
+      ${p ? `<form class="note-form" data-form="note">
+        <input name="message" data-keep="note" placeholder="Escríbele una notita…" maxlength="200" autocomplete="off" enterkeyhint="send" required>
+        <button class="btn" aria-label="Send to ${esc(nameOf(p))}'s phone">${icon('send')}</button>
+      </form>` : ''}
     </section>
     ${lovedTile()}
     ${cds.length ? `${sec('Countdowns')}<div class="nums">${cds.map((c, i) => `
@@ -711,6 +716,10 @@ function suggestionBox() {
 }
 
 function nudgeRow(n) {
+  if (n.message) {
+    const who = isMe(n.author) ? `You → ${esc(nameOf(partnerId()))}` : `${esc(nameOf(n.author))} → you`;
+    return `<div class="nudge-row note-row">${mini(n.author, 'loved')}<span><small>${who}</small>${esc(n.message)}</span>${tag(hhmm(n.created_at))}</div>`;
+  }
   const text = isMe(n.author) ? `You sent ${esc(nameOf(partnerId()))} a besito` : `${esc(nameOf(n.author))} sent you a besito`;
   return `<div class="nudge-row">${mini(n.author, 'loved')}<span>${text}</span>${tag(hhmm(n.created_at))}</div>`;
 }
@@ -1735,6 +1744,16 @@ app.addEventListener('submit', async (ev) => {
         if (error) throw error;
         form.reset(); state.suggestions.unshift(row); state.openLists.suggest = true; state.slipAt = Date.now(); state.slipText = row.body; render();
         setTimeout(() => { state.slipAt = 0; }, SLIP_MS);
+        break;
+      }
+      case 'note': {
+        const message = data.message.trim();
+        if (!message) break;
+        const { data: row, error } = await sb.from('nudges').insert({ message }).select().single();
+        if (error) throw error;
+        form.reset(); state.nudges.unshift(row);
+        flash(`Notita enviada a ${nameOf(partnerId())} ✉️`);
+        notify('nudge', row.id);
         break;
       }
       case 'love': {
