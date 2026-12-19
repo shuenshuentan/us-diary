@@ -1,3 +1,5 @@
+import { headPath, COLORS, EYES } from './characters.js';
+
 // Easter egg: web swing. Tap the logo 3 times fast to open it.
 // Hold anywhere to shoot a web up and ahead and swing on it; let go to fly. Grab hearts, don't fall into the street.
 
@@ -6,7 +8,7 @@ const GRAV = 1500;          // px/s²
 const HEART_PTS = 5;
 const TOWERS = ['#E8262B', '#FFD93B', '#2E6FC7', '#F2F2F2', '#E8262B', '#7A4FD6'];   // comic primaries
 
-export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
+export function startWebGame({ kind = 'arch' } = {}) {
   if (document.querySelector('.webgame')) return;
   const root = document.createElement('div');
   root.className = 'webgame';
@@ -24,16 +26,20 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
   const bestEl = root.querySelector('.wg-best');
   const msg = root.querySelector('.wg-msg');
   const hero = new Image();
-  // The hero wears a red mask: a band behind the eyes, drawn into the character itself
-  const [[lx, ly], [rx]] = eyes;
-  // Superhero eyes: big white lenses with thick black rims, angled up and out, in place of the usual eyes
+  // The hero: the character's whole body (the app only ever shows the top half), with superhero lenses for eyes.
+  // The cloud gets cloud bumps underneath too; the arch gets a rounded bottom.
+  const [[lx, ly], [rx, ry]] = EYES[kind] || EYES.arch;
+  const body = kind === 'cloud'
+    ? [headPath('cloud'), 'M8 190 A20 20 0 0 0 28 210 A32 32 0 0 0 76 222 A34 34 0 0 0 126 222 A32 32 0 0 0 172 210 A20 20 0 0 0 196 188 L196 180 L8 180 Z']
+    : ['M38 172 V106 C38 68 66 42 100 42 C134 42 162 68 162 106 V172 C162 206 134 226 100 226 C66 226 38 206 38 172 Z'];
+  const paths = body.map((d) => `<path d="${d}"/>`).join('');
   const lens = 'M15 6 C10 -12 -8 -22 -26 -24 C-32 -4 -22 18 -3 18 C10 18 17 14 15 6 Z';
-  const [, [rx2, ry2]] = eyes;
-  const mask = `<g fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round">
-    <path d="${lens}" transform="translate(${lx} ${ly}) scale(1.18)"/>
-    <path d="${lens}" transform="translate(${rx2} ${ry2}) scale(-1.18 1.18)"/></g>`;
-  const heroSvg = charSvg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
-    .replace(/\/><g class="ch-eyes">[\s\S]*$/, ` stroke="#111" stroke-width="9" stroke-linejoin="round"/>${mask}</g></svg>`);
+  const heroSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 22 224 224">
+    <g fill="#111" stroke="#111" stroke-width="18" stroke-linejoin="round">${paths}</g>
+    <g fill="${COLORS[kind] || COLORS.arch}">${paths}</g>
+    <g fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round">
+      <path d="${lens}" transform="translate(${lx} ${ly}) scale(1.18)"/>
+      <path d="${lens}" transform="translate(${rx} ${ry}) scale(-1.18 1.18)"/></g></svg>`;
   hero.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(heroSvg);
 
   let W = 0, H = 0, dpr = 1;

@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
-import { character, EYES, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
+import { character, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me'];
@@ -1426,7 +1426,7 @@ app.addEventListener('click', async (ev) => {
     switch (action) {
       case 'tab':
         if (el.classList.contains('logo') && logoTapped()) {
-          import('./webgame.js').then((m) => m.startWebGame({ charSvg: character(kindOf(state.user.id), 'excited'), eyes: EYES[kindOf(state.user.id)] }));
+          import('./webgame.js').then((m) => m.startWebGame({ kind: kindOf(state.user.id) }));
           break;
         }
         state.tab = el.dataset.tab; state.message = ''; state.reactFor = null;
