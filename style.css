@@ -1210,8 +1210,8 @@ form[data-form="reply"] .btn { background: var(--blue); color: var(--ink); }
 
 /* iPad Dates: no little scroll areas inside each column. Columns grow with what's in them and the page scrolls as one. */
 .plans-cols > section, .pad-wide .plans-cols > section { height: auto; min-height: max(400px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 213px)); overflow: hidden; }
-/* iPad: the page doesn't rubber-band when there's nothing to scroll, so the fixed top bar can't get dragged around */
-html:has(body.pad), body.pad { overscroll-behavior-y: none; }
+/* No rubber-band at the top or bottom of a page (iPhone and iPad), so the dock and top bar can't get dragged around */
+html, body { overscroll-behavior-y: none; }
 
 /* iPad Home: the suggestion box's feet line up with the bottom of the box beside it, and the list inside gets more room */
 .pad .hcol-b { padding-bottom: 10px; }

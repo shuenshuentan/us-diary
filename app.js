@@ -301,7 +301,8 @@ async function boot() {
     // made iPhone skip repainting parts of the screen.
     let lastH = -1, lastT = -1;
     const fit = () => {
-      const h = Math.round(vv.height), t = Math.round(vv.offsetTop);
+      // offsetTop is only trusted when it's real (keyboard or zoom), never the brief stretch of a bounce past the end.
+      const h = Math.round(vv.height), t = Math.max(0, Math.round(vv.offsetTop));
       if (h !== lastH) document.documentElement.style.setProperty('--vvh', `${h}px`);
       if (t !== lastT) document.documentElement.style.setProperty('--vvt', `${t}px`);
       lastH = h; lastT = t;
