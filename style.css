@@ -23,8 +23,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; min-height: 4
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .view { position: relative; overflow-x: clip; max-width: 500px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 36px) 20px calc(env(safe-area-inset-bottom) + 120px); }
-/* The top bar (logo and settings) stays still when switching tabs; only the page under it rises in */
-.view.enter > :not(.top) { animation: rise .45s cubic-bezier(.2,.8,.2,1); }
+/* Switching tabs: nothing moves, the new page just fades in under the still top bar */
+.view.enter > :not(.top) { animation: fadein .25s ease-out; }
 .view-loved { padding-bottom: 0; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
 h1, h2, h3, p { margin: 0; }
