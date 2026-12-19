@@ -831,3 +831,111 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .tapback i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--mid); margin-left: 3px; }
 .tapback::after { content: ''; position: absolute; bottom: -5px; width: 8px; height: 8px; background: #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg); }
 .tapback.right::after { left: 6px; } .tapback.left::after { right: 6px; }
+
+/* ── iPad ─────────────────────────────────────────────
+   body.pad: any iPad (tabs along the top). body.pad-wide: iPad on its side (side-by-side layouts). */
+.pad .view { max-width: 1180px; padding: calc(env(safe-area-inset-top) + 92px) 28px calc(env(safe-area-inset-bottom) + 40px); }
+.pad .nav { top: calc(env(safe-area-inset-top) + 14px); bottom: auto; padding: 5px; }
+.pad .nav-b { width: auto; height: 42px; border-radius: 999px; padding: 0 16px; display: flex; gap: 8px; }
+.pad .nav-b span { position: static; width: auto; height: auto; clip: auto; overflow: visible; font-weight: 800; font-size: 14px; white-space: nowrap; }
+.pad .nav-b .ic { width: 18px; height: 18px; }
+.pad .view > .top { position: absolute; top: calc(env(safe-area-inset-top) + 14px); left: 28px; right: 28px; padding: 0; z-index: 5; }
+.pad .sheet { max-width: 620px; bottom: auto; top: 50%; translate: 0 -50%; border-radius: 28px; }
+.pad .view .hl { font-size: 44px; margin: 6px 0 20px; }
+.pad .view-diary .hl { font-size: 36px; line-height: 1.1; white-space: nowrap; margin: 0 0 18px; }
+
+/* Home: three columns that all end on the same line */
+.home-grid { display: grid; grid-template-columns: 1.05fr 1.15fr 1fr; column-gap: 18px; align-items: stretch; }
+.hcol { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.hcol > * { margin: 0 !important; }
+.hcol .sec { display: none; }
+.hcol-a .panel { flex: none; display: flex; flex-direction: column; }
+.hcol-a .panel-top { height: 190px; min-height: 0; }
+.hcol-a .panel-char { width: 180px; right: 24px; left: auto; }
+.hcol-a .piropo { display: flex; margin: 0 0 -12px !important; }
+.hcol-a .piropo span { top: 40px; right: 40px; max-width: 200px; }
+.hcol-a .go-love { flex: 1 1 200px; height: auto; min-height: 200px; }
+.hcol-b { padding-bottom: 12px; }
+.hcol-b .gos { flex: none; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 112px; gap: 3px; }
+.hcol-b .gos .go { min-height: 0; border-radius: 0; grid-column: span 2; padding: 10px 14px; gap: 1px; }
+.hcol-b .gos .go:nth-child(n+4) { grid-column: span 3; }
+.hcol-b .gos .go-q { border-top-left-radius: var(--r); }
+.hcol-b .gos .go-cd { border-top-right-radius: var(--r); }
+.hcol-b .gos .go-been { border-bottom-left-radius: var(--r); }
+.hcol-b .gos .go-watch { border-bottom-right-radius: var(--r); }
+.hcol-b .gos .go-t { font-size: 16px; }
+.hcol-b .gos .go-ic { width: 30px; height: 30px; margin-bottom: 6px; }
+.hcol-b .gos .go-ic .ic { width: 16px; height: 16px; }
+.hcol-b .nums { grid-template-columns: 1fr; }
+.hcol-b .num { min-height: 0; height: 110px; padding: 12px 18px; }
+.hcol-b .num b { font-size: 40px; padding-top: 0; }
+.hcol-b .suggest { flex: 1 1 auto; display: flex; flex-direction: column; margin: 16px 6px 0 !important; }
+.hcol-b .sbox-body { flex: 1; padding: 12px 16px; }
+.hcol-b .suggest-head { margin: 0 auto 10px; padding: 6px 12px; }
+.hcol-b .suggest-head small { display: none; }
+.hcol-c { position: relative; }
+.feed-box { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--box); border-radius: var(--r); padding: 4px 16px 16px; margin: 0 !important; }
+.feed-box .card { background: var(--bg); }
+.feed-box .empty { margin-top: 40px; }
+
+/* iPad upright: two columns, then the pages underneath */
+.pad:not(.pad-wide) .home-grid { grid-template-columns: 1fr 1fr; row-gap: 18px; }
+.pad:not(.pad-wide) .hcol-c { grid-column: 1 / -1; }
+.pad:not(.pad-wide) .feed-box { position: static; overflow: visible; background: none; padding: 0; margin-top: 6px !important; }
+.pad:not(.pad-wide) .feed-box .card { background: var(--box); }
+
+/* Question: the two answers side by side, a shorter Answer button */
+.pad .view-question .q-hl .hl { font-size: 40px; max-width: 900px; margin: 10px 0 24px; }
+.pad .view-question .side-peek { display: none; }
+.pad .answers { grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
+.pad .answer .btn { min-height: 44px; padding: 0 26px; }
+.pad .past { max-width: 760px; }
+
+/* Date jar: same jar, just wider */
+.pad .view-jar .hl { padding: 0; }
+.pad .jar-page { margin: -6px -28px 0; }
+.pad .jar-add { width: min(440px, 100%); }
+
+/* Dates: all three side by side */
+.plans-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: stretch; }
+.plans-cols > section { position: relative; min-width: 0; min-height: calc(100dvh - 260px); margin: 0 !important; padding: 18px !important; background: var(--box); border-radius: var(--r); overflow: hidden; contain: paint; }
+.pc-h { margin: 0 0 12px; font-size: 20px; }
+.plans-cols .jar-add { width: 100%; max-width: none; box-sizing: border-box; }
+.plans-cols .dated-add { flex-wrap: wrap; border-radius: 24px; }
+.plans-cols .dated-add input { flex: 1 1 100%; font-size: 17px; }
+.plans-cols .dated-add .date-chip { margin-left: 6px; }
+.plans-cols .dated-add .btn { margin-left: auto; }
+
+/* Sign-in on iPad: the characters stand fully inside the screen instead of peeking off its edge */
+.pad .solo-art { margin: 0; }
+.pad .sa-back { right: 10px; }
+.pad .sa-front { right: 200px; }
+.pad .sa-one { right: 30px; width: 380px; }
+.plans-cols > section { align-content: start; }
+.plans-cols .pc-h { justify-self: start; width: 100%; text-align: left; }
+.plans-cols .dated-add { align-items: center; }
+.plans-cols .pop-page { margin: 0 !important; }
+.hcol-a .go-love .go-t { font-size: 18px; }
+.ep-mini { margin-top: 6px; gap: 6px; }
+.ep-mini .ep-s { background: var(--bg); }
+.ep-mini .ep-s button { width: 30px; height: 30px; font-size: 16px; }
+.ep-mini .ep-s b { min-width: 30px; font-size: 14px; }
+.pad .view-question .answers { margin-top: 8px; }
+.pad .answer { align-content: start; }
+.pad .answer .btn { height: 44px; align-self: start; }
+.plans-cols > section { min-height: 0; height: max(520px, calc(100dvh - env(safe-area-inset-top) - 200px)); overflow-y: auto; contain: paint; }
+.plans-cols .pop-page { min-height: 0; }
+/* The little face circle on each page: a touch lighter so it stands off the page */
+.card .card-head .mini { background: rgba(255,255,255,.6); }
+
+/* Writing and mood screens on iPad: a comfortable column in the middle, the character a sensible size */
+.pad .compose { padding-left: max(20px, calc(50% - 380px)); padding-right: max(20px, calc(50% - 380px)); }
+.pad .mood-sheet .hl { margin: 26px auto 20px; }
+.pad .ms-char { width: 600px; }
+.pad .ms-arch .ms-char { bottom: -150px; }
+.pad .ms-cloud .ms-char { bottom: -100px; }
+/* The little popup message sits under the tabs, not on top of them */
+.pad .toast { top: calc(env(safe-area-inset-top) + 76px); }
+/* Settings and How to love: a narrower column so the page doesn't stretch across the whole iPad */
+.pad .view-me > :not(.top), .pad .view-loved > :not(.top) { max-width: 680px; margin-left: auto; margin-right: auto; }
+.pad .view-loved > .seg { display: flex; width: fit-content; margin-left: max(0px, calc(50% - 340px)); margin-right: auto; }

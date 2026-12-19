@@ -303,6 +303,19 @@ function restoreInputs({ vals, focus }) {
   }
 }
 
+// iPad: any screen at least 700 wide and 600 tall (phones on their side are too short).
+// Landscape gets the side-by-side layouts; both get the tabs along the top.
+const padMQ = matchMedia('(min-width: 700px) and (min-height: 600px)');
+const wideMQ = matchMedia('(orientation: landscape)');
+const isPad = () => padMQ.matches;
+const isWide = () => padMQ.matches && wideMQ.matches;
+const padClasses = () => { document.body.classList.toggle('pad', isPad()); document.body.classList.toggle('pad-wide', isWide()); };
+padClasses();
+for (const mq of [padMQ, wideMQ]) mq.addEventListener('change', () => { padClasses(); state.reactFor = null; if (state.user) render(); });
+// Split View on iPad changes the width without turning it: redraw so the wide jar fits again.
+let padResize = 0;
+window.addEventListener('resize', () => { if (!isPad() || state.tab !== 'jar') return; clearTimeout(padResize); padResize = setTimeout(() => state.user && render(), 200); });
+
 let lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '', lastReactFor = null;
 function render() {
   if (!configured) return renderSetupNeeded();
@@ -310,15 +323,15 @@ function render() {
   if (!state.profiles[state.user.id]) return renderName();
 
   // Leaving Been on puts the print back in the camera, ready to be tapped again.
-  if (!(state.tab === 'plans' && state.seg === 'been')) { state.camOpen = false; state.printStart = 0; }
+  if (!(state.tab === 'plans' && (state.seg === 'been' || isWide()))) { state.camOpen = false; state.printStart = 0; }
   // Leaving the jar or the watch list closes any open list and puts the pick back.
   if (state.tab !== 'jar') { state.jarPick = null; state.editIdea = null; state.openLists.jar = false; }
-  if (!(state.tab === 'plans' && state.seg === 'watch')) { state.watchPick = null; state.openLists.bucket = false; state.openLists.watched = false; }
+  if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.openLists.bucket = false; state.openLists.watched = false; }
   const kept = captureInputs();
   const scrollY = window.scrollY;
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
   app.innerHTML = `
-    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
+    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
       ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
@@ -569,14 +582,13 @@ function piropo() {
   const [es, en] = PIROPOS[day % PIROPOS.length];
   return `<p class="piropo"><span lang="es" title="${en}">${es}</span></p>`;
 }
-function cover() {
+function coverParts() {
   const me = state.user.id, p = partnerId();
   const myMood = moodOf(todayMood(me)), herMood = p ? moodOf(todayMood(p)) : null;
-  const cds = upcomingCountdowns().slice(0, 2);
-  return `
-    ${topbar()}
-    ${headline(`${greeting()}<br>${esc(nameOf(me))}`)}
-    ${piropo()}
+  const cds = upcomingCountdowns().slice(0, isPad() ? 1 : 2);
+  return {
+    hl: headline(`${greeting()}${isPad() ? ' ' : '<br>'}${esc(nameOf(me))}`),
+    panel: `
     <section class="panel">
       <div class="panel-top">
         <p class="panel-name">${esc(nameOf(p))}</p>
@@ -594,12 +606,14 @@ function cover() {
         <input name="message" data-keep="note" placeholder="Escríbele una notita…" maxlength="200" autocomplete="off" enterkeyhint="send" required>
         <button class="btn" aria-label="Send to ${esc(nameOf(p))}'s phone">${icon('send')}</button>
       </form></div>` : ''}
-    </section>
-    ${lovedTile()}
-    ${cds.length ? `${sec('Countdowns')}<div class="nums">${cds.map((c, i) => `
-      <button class="num ${i === 0 ? 'hot' : ''}" data-action="go" data-go="plans/coming"><span>${esc(c.title)}</span><b>${cdDays(c) === 0 ? 'Today' : cdDays(c)}</b><small>${cdDays(c) === 0 ? '' : cdDays(c) === 1 ? 'day to go' : 'days to go'}</small></button>`).join('')}</div>` : ''}
-    ${places()}
-    ${sec('Pages')}`;
+    </section>`,
+    nums: cds.length ? `${sec('Countdowns')}<div class="nums">${cds.map((c, i) => `
+      <button class="num ${i === 0 ? 'hot' : ''}" data-action="go" data-go="plans/coming"><span>${esc(c.title)}</span><b>${cdDays(c) === 0 ? 'Today' : cdDays(c)}</b><small>${cdDays(c) === 0 ? '' : cdDays(c) === 1 ? 'day to go' : 'days to go'}</small></button>`).join('')}</div>` : '',
+  };
+}
+function cover() {
+  const c = coverParts();
+  return `${topbar()}${c.hl}${piropo()}${c.panel}${lovedTile()}${c.nums}${places()}${sec('Pages')}`;
 }
 
 // Links to every part of the app, so nothing is hidden behind a tab.
@@ -671,14 +685,26 @@ function diaryView() {
     ...state.entries.map((e) => ({ kind: 'entry', at: e.created_at, e })),
     ...state.nudges.map((n) => ({ kind: 'nudge', at: n.created_at, n })),
   ].sort((a, b) => new Date(b.at) - new Date(a.at));
-  if (!items.length) return cover() + `<p class="empty">Escríbeme algo bonito.<br><small>Write me something sweet: the first page is yours.</small></p>` + suggestionBox();
   let lastDay = '';
-  return cover() + `<div class="feed">` + items.map((it) => {
+  const feed = items.map((it) => {
     const day = dateKey(new Date(it.at));
     const header = day !== lastDay ? dayHeader(day) : '';
     lastDay = day;
     return header + (it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
-  }).join('') + `</div>` + suggestionBox();
+  }).join('');
+  const empty = `<p class="empty">Escríbeme algo bonito.<br><small>Write me something sweet: the first page is yours.</small></p>`;
+  // iPad: everything laid out side by side, like a bento box, so Home fits on one screen.
+  if (isPad()) {
+    const c = coverParts();
+    return `${topbar()}${c.hl}
+      <div class="home-grid">
+        <div class="hcol hcol-a">${piropo()}${c.panel}${lovedTile()}</div>
+        <div class="hcol hcol-b">${places()}${c.nums}${suggestionBox()}</div>
+        <div class="hcol hcol-c"><div class="feed feed-box">${feed || empty}</div></div>
+      </div>`;
+  }
+  if (!items.length) return cover() + empty + suggestionBox();
+  return cover() + `<div class="feed">${feed}</div>` + suggestionBox();
 }
 
 // Suggestion box: a little slot at the bottom of home for ideas, wishes and app requests
@@ -756,7 +782,6 @@ function entryRow(e) {
         <div class="reply"><b>${label(r.author)}</b> ${esc(r.body)}
           ${isMe(r.author) ? `<button class="x" data-action="delete-reply" data-id="${r.id}" aria-label="Delete reply">${icon('close')}</button>` : ''}</div>`).join('')}</div>` : ''}
       <div class="actions">
-        <button data-action="open-react" data-id="${e.id}">React</button>
         <button data-action="toggle-replies" data-id="${e.id}">Reply${replies.length ? ` (${replies.length})` : ''}</button>
       </div>
       ${open ? `
@@ -961,13 +986,13 @@ function popcornArt(films) {
     <rect x="${top[0] - 8}" y="${POP_RIM - 14}" width="${top[1] - top[0] + 16}" height="12" rx="6" fill="#F07A6E"/>
   </svg>`;
 }
-function watchSection() {
+function watchSection(head = '') {
   const todo = state.watch.filter((w) => !w.watched_at);
   const done = state.watch.filter((w) => w.watched_at).sort((a, b) => new Date(b.watched_at) - new Date(a.watched_at));
   const pick = todo.find((w) => w.id === state.watchPick);
   const inBucket = todo.filter((w) => w.id !== state.watchPick);
   return `
-    <section class="pop-page">
+    <section class="pop-page">${head}
       <div class="pop-over">
         ${pick ? `
           <div class="pick-card">
@@ -975,11 +1000,7 @@ function watchSection() {
             <p>${esc(pick.title)}</p>
             <small class="soft">${pick.kind === 'show' ? 'TV show' : 'Movie'}</small>
             ${pick.kind === 'show' ? `
-            <div class="ep">
-              <span class="ep-l">Up to</span>
-              <span class="ep-s"><button data-action="watch-step" data-id="${pick.id}" data-field="season" data-d="-1" aria-label="Previous season">−</button><b>S${pick.season || 1}</b><button data-action="watch-step" data-id="${pick.id}" data-field="season" data-d="1" aria-label="Next season">+</button></span>
-              <span class="ep-s"><button data-action="watch-step" data-id="${pick.id}" data-field="episode" data-d="-1" aria-label="Previous episode">−</button><b>E${pick.episode || 1}</b><button data-action="watch-step" data-id="${pick.id}" data-field="episode" data-d="1" aria-label="Next episode">+</button></span>
-            </div>` : ''}
+            ${epSteppers(pick, '', '<span class="ep-l">Up to</span>')}` : ''}
           </div>
           <div class="jar-btns">
             ${pick.kind === 'show'
@@ -1008,13 +1029,22 @@ function watchSection() {
       ${popcornArt(inBucket)}
     </section>`;
 }
+// Season and episode steppers for a show (on the picked card and in the bucket list).
+function epSteppers(w, cls = '', lead = '') {
+  const step = (f, d, lbl) => `<button data-action="watch-step" data-id="${w.id}" data-field="${f}" data-d="${d}" aria-label="${lbl}">${d < 0 ? '−' : '+'}</button>`;
+  return `<div class="ep ${cls}">${lead}
+    <span class="ep-s">${step('season', -1, 'Previous season')}<b>S${w.season || 1}</b>${step('season', 1, 'Next season')}</span>
+    <span class="ep-s">${step('episode', -1, 'Previous episode')}<b>E${w.episode || 1}</b>${step('episode', 1, 'Next episode')}</span>
+  </div>`;
+}
 function watchRow(w) {
   return `
     <div class="watch ${w.watched_at ? 'done' : ''}">
       <button class="check" data-action="watch-toggle" data-id="${w.id}" aria-label="Watched">${icon('check')}</button>
       <div class="watch-main">
         <span class="watch-t">${esc(w.title)}</span>
-        <span class="watch-m">${w.kind === 'show' ? `TV show${w.watched_at ? '' : ` · up to S${w.season || 1} E${w.episode || 1}`}` : 'Movie'}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
+        <span class="watch-m">${w.kind === 'show' ? `TV show${w.watched_at ? '' : ' · up to'}` : 'Movie'}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
+        ${w.kind === 'show' && !w.watched_at ? epSteppers(w, 'ep-mini') : ''}
       </div>
       <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
     </div>`;
@@ -1055,22 +1085,26 @@ const SHAPE_COLORS = ['#F98DCB', '#8E9C4C', '#F2CF63', '#C3B0EE', '#F4B98E', '#F
 const SHAPE_KINDS = [0, 2, 3, 4, 6];
 const shapeOf = (id) => ({ kind: SHAPE_KINDS[seeded(id, SHAPE_KINDS.length)], color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
 function jarArt(ideas) {
-  const body = 'M-20 600 V196 C-20 132 40 112 110 112 H280 C350 112 410 132 410 196 V600 Z';
+  // On iPad the jar is the same picture, just stretched wider to fill the screen.
+  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth / Math.max(400, innerHeight - 168))) : 390;
+  const L = -20, R = W + 20, cx = W / 2;
+  const body = `M${L} 600 V196 C${L} 132 40 112 110 112 H${W - 110} C${W - 40} 112 ${R} 132 ${R} 196 V600 Z`;
   // The jar shows roughly how full it is, not one shape per idea; shapes pile up from the very bottom of the screen.
-  const n = ideas.length ? Math.min(40, 26 + Math.round(ideas.length * .4)) : 0;
+  const n = ideas.length ? Math.round(Math.min(40, 26 + Math.round(ideas.length * .4)) * W / 390) : 0;
   const size = 52;
   let shapes = '', i = 0;
   for (let row = 0; i < n && row < 14; row++) {
     const y = 600 - size * .38 - row * size * .8;
-    for (let x = size * .45 + (row % 2) * size * .48; x < 390 && i < n; x += size * .96, i++) {
+    for (let x = size * .45 + (row % 2) * size * .48; x < W && i < n; x += size * .96, i++) {
       const id = 'jar' + i, sh = shapeOf(id);
       shapes += ideaShape(sh.kind, x + seeded(id + 'x', 10) - 5, y + seeded(id + 'y', 8) - 4, size * (.86 + seeded(id + 's', 4) * .06), seeded(id + 'r', 70) - 35, sh.color);
     }
   }
-  return `<svg class="jar-art" viewBox="0 26 390 574" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  const lid = Math.min(1.6, Math.max(1, W / 560));   // a bigger lid on the wide jar
+  return `<svg class="jar-art" viewBox="0 26 ${W} 574" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><clipPath id="jar-in"><path d="${body}"/></clipPath></defs>
-    <rect x="96" y="82" width="198" height="40" rx="10" fill="#C8D6E2"/>
-    <rect x="80" y="36" width="230" height="58" rx="22" fill="#8FA8BE"/>
+    <rect x="${cx - 99 * lid}" y="82" width="${198 * lid}" height="40" rx="10" fill="#C8D6E2"/>
+    <rect x="${cx - 115 * lid}" y="36" width="${230 * lid}" height="58" rx="22" fill="#8FA8BE"/>
     <path d="${body}" fill="#DCE6EE"/>
     <g clip-path="url(#jar-in)">${shapes}</g>
   </svg>`;
@@ -1229,23 +1263,27 @@ function plansView() {
   const been = state.ideas.filter((i) => i.done_at).sort((a, b) => new Date(b.done_at) - new Date(a.done_at));
   const pick = state.ideas.find((i) => i.id === state.jarPick);
   const byMonth = groupBy(been.map((i) => ({ ...i, month: new Date(i.done_at).toLocaleDateString([], { month: 'long', year: 'numeric' }) })), 'month');
+  // iPad landscape: all three side by side instead of switching between them.
+  const show = (k) => isWide() || state.seg === k;
+  const pcHead = (t) => (isWide() ? `<h3 class="pc-h">${t}</h3>` : '');
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <div class="seg seg-wide">${[['coming', 'Countdowns'], ['been', 'Been on'], ['watch', 'Watch list']].map(([k, l]) =>
-      `<button class="${state.seg === k ? 'on' : ''}" data-action="go" data-go="plans/${k}">${l}</button>`).join('')}</div>
-    ${state.seg === 'coming' ? `
-    <section class="part dock-page">
+    ${isWide() ? '' : `<div class="seg seg-wide">${[['coming', 'Countdowns'], ['been', 'Been on'], ['watch', 'Watch list']].map(([k, l]) =>
+      `<button class="${state.seg === k ? 'on' : ''}" data-action="go" data-go="plans/${k}">${l}</button>`).join('')}</div>`}
+    ${isWide() ? '<div class="plans-cols">' : ''}
+    ${show('coming') ? `
+    <section class="part dock-page">${pcHead('Countdowns')}
     <form class="jar-add dated-add" data-form="countdown">
       <input name="title" data-keep="cd-title" placeholder="+ Add a countdown" maxlength="60" autocomplete="off" required>
       ${dateChip('cd-date', `min="${dateKey()}"`, dateKey())}
       <button class="btn dark small">Add</button>
     </form>
-    <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in iPhone Calendar</button>
+    <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in ${isPad() ? '' : 'iPhone '}Calendar</button>
     ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><b class="cal-n cal-n-empty">?</b><span class="cal-s">Add something to look forward to</span></div><div class="cal-bind"><i></i><i></i><i></i></div></div></div>`}
     </section>` : ''}
-    ${state.seg === 'been' ? `
-    <section class="part dock-page">
+    ${show('been') ? `
+    <section class="part dock-page">${pcHead('Been on')}
     <form class="jar-add dated-add" data-form="log-date">
       <input name="title" data-keep="log-title" placeholder="+ Where did you go?" maxlength="400" autocomplete="off" required>
       ${dateChip('log-date', `max="${dateKey()}"`, dateKey())}
@@ -1253,7 +1291,8 @@ function plansView() {
     </form>
     ${polaroidCamera(been)}
     </section>` : ''}
-    ${state.seg === 'watch' ? watchSection() : ''}
+    ${show('watch') ? watchSection(isWide() ? pcHead('Watch list') : '') : ''}
+    ${isWide() ? '</div>' : ''}
 `;
 }
 
@@ -1390,8 +1429,11 @@ function openReact(id, card) {
     id, side: own ? 'right' : 'left',
     top: Math.max(r.top - 50, 64),
     x: own ? window.innerWidth - r.right : r.left,
-    below: Math.min(r.bottom + 10, window.innerHeight - 150),
+    below: r.bottom + 10,
   };
+  // No room under the page for the menu? Put it above the emoji pill instead.
+  const menuH = 44 * ((state.reactions[id] || []).length + 1 + (own ? 1 : 0)) + 4;
+  if (r.bottom + 10 + menuH > window.innerHeight - 10) state.reactFor.below = Math.max(10, state.reactFor.top - menuH - 8);
   state.customReact = false;
   render();
 }
