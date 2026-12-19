@@ -398,6 +398,16 @@ let padResize = 0;
 window.addEventListener('resize', () => { if (!isPad() || state.tab !== 'jar') return; clearTimeout(padResize); padResize = setTimeout(() => state.user && render(), 200); });
 
 let lastCustomReact = false;
+// Dark mode: follow the phone by default, or stick to light or dark if chosen in Settings.
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+const themePick = () => { try { return localStorage.getItem('us-theme') || 'auto'; } catch { return 'auto'; } };
+const isDark = () => themePick() === 'dark' || (themePick() === 'auto' && darkQuery.matches);
+function applyTheme() {
+  document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+}
+applyTheme();
+darkQuery.addEventListener?.('change', () => { applyTheme(); render(); });
+
 let lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '', lastReactFor = null;
 function render() {
   if (!configured) return renderSetupNeeded();
@@ -431,7 +441,7 @@ function render() {
   window.scrollTo(0, scrollY);
   feedBars(); alignTop();
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', state.reactFor ? '#CAC7C1' : '#F8F5F0');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? (state.reactFor ? '#0F0E0C' : '#191714') : (state.reactFor ? '#CAC7C1' : '#F8F5F0'));
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
@@ -1342,6 +1352,8 @@ const SHAPE_COLORS = ['#F98DCB', '#8E9C4C', '#F2CF63', '#C3B0EE', '#F4B98E', '#F
 // Shapes used for ideas: circle, triangle, star, half-circle and flower (no squares, diamonds or pills).
 const SHAPE_KINDS = [0, 2, 3, 4, 6];
 const shapeOf = (id) => ({ kind: SHAPE_KINDS[seeded(id, SHAPE_KINDS.length)], color: SHAPE_COLORS[seeded(id + 'c', SHAPE_COLORS.length)] });
+// The jar's glass: pale blue, or a deep blue-grey in dark mode.
+const glass = () => isDark() ? { body: '#25303A', neck: '#34414D' } : { body: '#DCE6EE', neck: '#C8D6E2' };
 function jarArt(ideas) {
   // On iPad the jar is the same picture, just stretched wider to fill the screen.
   // iPad landscape keeps the jar to the left half, with the list of ideas beside it.
@@ -1366,17 +1378,18 @@ function jarArt(ideas) {
   const lid = Math.min(1.6, Math.max(1, W / 560));   // a bigger lid on the wide jar
   return `<svg class="jar-art" viewBox="0 26 ${W} 574" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><clipPath id="jar-in"><path d="${body}"/></clipPath></defs>
-    <rect x="${cx - 99 * lid}" y="82" width="${198 * lid}" height="40" rx="10" fill="#C8D6E2"/>
+    <rect x="${cx - 99 * lid}" y="82" width="${198 * lid}" height="40" rx="10" fill="${glass().neck}"/>
     <rect x="${cx - 115 * lid}" y="36" width="${230 * lid}" height="58" rx="22" fill="#8FA8BE"/>
-    <path d="${body}" fill="#DCE6EE"/>
+    <path d="${body}" fill="${glass().body}"/>
     <g clip-path="url(#jar-in)">${shapes}</g>
   </svg>`;
 }
 // Below the jar picture (when the list makes the page longer), the jar keeps going, packed with shapes.
 // One tile, repeated downwards; shapes that cross the tile's edges are drawn on both sides so it joins up.
-let jarTileUrl = '';
+let jarTileUrl = '', jarTileFor = '';
 function jarTile() {
-  if (jarTileUrl) return jarTileUrl;
+  if (jarTileUrl && jarTileFor === glass().body) return jarTileUrl;
+  jarTileFor = glass().body;
   const W = 390, H = 336, size = 52;
   let out = '';
   for (let row = 0; row < 8; row++) {
@@ -1387,7 +1400,7 @@ function jarTile() {
       for (const oy of [0, -H, H]) out += ideaShape(sh.kind, x + dx, y + dy + oy, sz, rot, sh.color);
     }
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#DCE6EE"/>${out}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="${glass().body}"/>${out}</svg>`;
   return (jarTileUrl = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
 }
 function jarView() {
@@ -1627,6 +1640,10 @@ function meView() {
       <div class="set">
         <span class="set-label">Notifications</span>
         <div class="set-line"><p>${pushNote}</p>${pushCtl}</div>
+      </div>
+      <div class="set">
+        <span class="set-label">Appearance</span>
+        <div class="seg seg-theme">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</div>
       </div>
       <div class="set">
         <span class="set-label">Add to Home Screen</span>
@@ -1913,6 +1930,10 @@ app.addEventListener('click', async (ev) => {
         history.replaceState(null, '', `#${state.tab}`);
         render(); window.scrollTo(0, 0);
         break;
+      case 'theme': {
+        try { localStorage.setItem('us-theme', el.dataset.theme); } catch {}
+        applyTheme(); render(); break;
+      }
       case 'compose': state.composing = true; render(); break;
       case 'load-older': {
         const oldest = state.entries[state.entries.length - 1]?.created_at;
