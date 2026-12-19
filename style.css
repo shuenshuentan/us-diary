@@ -992,3 +992,11 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 .suggest-list .idea.holding .idea-t { opacity: .7; }
 /* Crossed-off suggestions stay easy to read */
 .suggest-list .is-done .idea-t { color: rgba(30,30,30,.72); text-decoration: line-through; text-decoration-color: rgba(30,30,30,.4); text-decoration-thickness: 1.5px; }
+/* iPad: the character fills its box like on the phone, with the speech bubble resting on its head */
+.hcol-a .panel-char { width: 250px; right: 6px; bottom: -34px; }
+.hcol-a .piropo span { top: 34px; right: 30px; max-width: 210px; }
+/* iPad: the tabs sit a little lower, clear of the status bar */
+.pad .nav { top: calc(env(safe-area-inset-top) + 24px); }
+.pad .view > .top { top: calc(env(safe-area-inset-top) + 24px); }
+.pad .view { padding-top: calc(env(safe-area-inset-top) + 102px); }
+.pad .toast { top: calc(env(safe-area-inset-top) + 86px); }
