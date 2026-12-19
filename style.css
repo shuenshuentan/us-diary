@@ -958,3 +958,4 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .hcol-a .nums { grid-template-columns: 1fr; flex: 1; }
 .hcol-a .num { min-height: 0; padding: 12px 18px; }
 .hcol-a .num b { font-size: 40px; padding-top: 0; }
+.pad:not(.pad-wide) .hcol-b .go-love { flex: none; height: 150px; min-height: 0; }
