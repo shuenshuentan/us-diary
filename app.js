@@ -1750,6 +1750,7 @@ app.addEventListener('submit', async (ev) => {
         if (error) throw error;
         form.reset(); state.suggestions.unshift(row); state.openLists.suggest = true; state.slipAt = Date.now(); state.slipText = row.body; render();
         setTimeout(() => { state.slipAt = 0; }, SLIP_MS);
+        notify('suggest', row.id);
         break;
       }
       case 'note': {

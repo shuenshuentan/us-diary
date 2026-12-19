@@ -184,6 +184,11 @@ Deno.serve(async (req) => {
         url = './#plans/watch';
         break;
       }
+      case 'suggest': {
+        const { data: sg } = await admin.from('suggestions').select('body').eq('id', id).maybeSingle();
+        body = `dropped a suggestion in the box 📬${sg ? ` ${sg.body.length > 120 ? sg.body.slice(0, 117) + '…' : sg.body}` : ''}`;
+        break;
+      }
       default: return json({ ok: true, sent: 0 });
     }
 
