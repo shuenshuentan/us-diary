@@ -1781,8 +1781,10 @@ function feedBars() {
     if (box.classList.contains('sug-scroll')) {
       // The suggestion list: the bar runs beside the list, below its count.
       const par = box.offsetParent || box.parentElement;
-      bar.style.top = `${box.offsetTop + 24}px`;
-      bar.style.height = `${Math.max(0, box.clientHeight - 28)}px`;
+      // On iPhone it starts level with the first suggestion and stops a little short of the end.
+      const [top, less] = isPad() ? [24, 28] : [36, 66];
+      bar.style.top = `${box.offsetTop + top}px`;
+      bar.style.height = `${Math.max(0, box.clientHeight - less)}px`;
       bar.style.bottom = 'auto';
       bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth - 13}px`;
     }

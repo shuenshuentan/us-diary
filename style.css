@@ -1102,6 +1102,11 @@ article.card.swipe-back { transform: translateX(var(--pull, 0px)); transition: t
 .pad-wide .feed-box::-webkit-scrollbar { display: none; }
 .pad .sbar { display: block; position: absolute; z-index: 3; right: 5px; top: 34px; bottom: 34px; width: 16px; cursor: grab; touch-action: none; }
 .pad .sbar.none { display: none; }
+/* iPhone: the suggestion list gets the same slim bar as iPad instead of the phone's own, which ran up past the list */
+body:not(.pad) .sug-scroll + .sbar { display: block; position: absolute; z-index: 3; width: 16px; touch-action: none; }
+body:not(.pad) .sug-scroll + .sbar.none { display: none; }
+body:not(.pad) .sug-scroll { scrollbar-width: none; }
+body:not(.pad) .sug-scroll::-webkit-scrollbar { display: none; }
 .pad .sug-scroll { scrollbar-width: none; }
 .pad .sug-scroll::-webkit-scrollbar { display: none; }
 .sbar b { position: absolute; right: 5px; top: 0; width: 6px; border-radius: 99px; background: rgba(40,36,30,.42); transition: width .15s, right .15s, background-color .15s; }
