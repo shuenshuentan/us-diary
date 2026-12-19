@@ -1209,3 +1209,8 @@ form[data-form="reply"] .btn { background: var(--blue); color: var(--ink); }
   78% { transform: translateY(0) scale(1.02, .98); }
   100% { transform: translateY(0) scale(1, 1); }
 }
+
+/* iPad Dates: no little scroll areas inside each column. Columns grow with what's in them and the page scrolls as one. */
+.plans-cols > section, .pad-wide .plans-cols > section { height: auto; min-height: max(400px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 213px)); overflow: hidden; }
+/* iPad: the page doesn't rubber-band when there's nothing to scroll, so the fixed top bar can't get dragged around */
+html:has(body.pad), body.pad { overscroll-behavior-y: none; }
