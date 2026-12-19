@@ -525,23 +525,23 @@ function greeting() {
 }
 // A little piropo under the greeting, a new one each day.
 const PIROPOS = [
-  ['Hola, mi cielo.', 'Hi, my love.'],
-  ['Me encantas, bebé.', 'I’m crazy about you, bebé.'],
-  ['Pienso en ti, bebé.', 'I’m thinking of you, bebé.'],
+  ['Hola, mi cielo', 'Hi, my love.'],
+  ['Me encantas, bebé', 'I’m crazy about you, bebé.'],
+  ['Pienso en ti, bebé', 'I’m thinking of you, bebé.'],
   ['¿Un besito, bebé?', 'A little kiss, bebé?'],
-  ['Eres preciosa.', 'You’re beautiful.'],
-  ['Te quiero mucho, bebé.', 'I love you so much, bebé.'],
-  ['Mi persona favorita.', 'My favourite person.'],
-  ['Te extraño, bebé.', 'I miss you, bebé.'],
-  ['Eres mi lugar feliz.', 'You’re my happy place.'],
+  ['Eres preciosa', 'You’re beautiful.'],
+  ['Te quiero mucho, bebé', 'I love you so much, bebé.'],
+  ['Mi persona favorita', 'My favourite person.'],
+  ['Te extraño, bebé', 'I miss you, bebé.'],
+  ['Eres mi lugar feliz', 'You’re my happy place.'],
   ['¿Ya te dije que te amo?', 'Did I tell you I love you yet?'],
-  ['Contigo, siempre.', 'With you, always.'],
-  ['Te como a besos.', 'I’ll smother you in kisses.'],
-  ['Eres mi solecito.', 'You’re my little sunshine.'],
-  ['Mi media naranja.', 'My other half.'],
+  ['Contigo, siempre', 'With you, always.'],
+  ['Te como a besos', 'I’ll smother you in kisses.'],
+  ['Eres mi solecito', 'You’re my little sunshine.'],
+  ['Mi media naranja', 'My other half.'],
   ['¿Abrazo de oso?', 'Bear hug?'],
-  ['Me haces sonreír.', 'You make me smile.'],
-  ['Hoy te quiero más.', 'I love you more today.'],
+  ['Me haces sonreír', 'You make me smile.'],
+  ['Hoy te quiero más', 'I love you more today.'],
 ];
 function piropo() {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
