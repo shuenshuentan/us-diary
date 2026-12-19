@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS,
 import { character, eyesOnly, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 
-const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me'];
+const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages'];
 
 const ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
@@ -148,6 +148,7 @@ async function loadAll() {
   state.suggestions = sg.error ? [] : sg.data;
   state.profiles = Object.fromEntries(p.data.map((row) => [row.id, row]));
   state.entries = e.data;
+  state.entriesMore = e.data.length >= 300;
   state.replies = groupBy(r.data, 'entry_id');
   state.reactions = groupBy(x.data, 'entry_id');
   state.answers = a.data;
@@ -339,7 +340,7 @@ function render() {
   if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.openLists.bucket = false; state.openLists.watched = false; }
   const kept = captureInputs();
   const scrollY = window.scrollY;
-  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
+  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView };
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
       ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
@@ -514,7 +515,7 @@ function nav() {
   const b = (id, ic, lbl, also = false) => `<button class="nav-b ${state.tab === id || also ? 'on' : ''}" data-action="tab" data-tab="${id}">${icon(ic)}<span>${lbl}</span></button>`;
   return `
     <nav class="nav">
-      ${b('diary', 'home', 'Home', state.tab === 'loved')}${b('jar', 'jar', 'Date jar')}
+      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages')}${b('jar', 'jar', 'Date jar')}
       <button class="nav-b nav-plus" data-action="compose">${icon('pen')}<span>Write</span></button>
       ${b('question', 'question', 'Question')}${b('plans', 'cheers', 'Dates')}
     </nav>`;
@@ -694,19 +695,37 @@ function dayHeader(day) {
   return `<div class="day"><h2>${rel || dt.toLocaleDateString([], { weekday: 'long' })}</h2>${tag(shortDay(dt))}</div>`;
 }
 
-function diaryView() {
-  const items = [
+// Pages and besitos, newest first, each tagged with its day.
+function feedItems() {
+  return [
     ...state.entries.map((e) => ({ kind: 'entry', at: e.created_at, e })),
     ...state.nudges.map((n) => ({ kind: 'nudge', at: n.created_at, n })),
-  ].sort((a, b) => new Date(b.at) - new Date(a.at));
-  let lastDay = '';
-  const feed = items.map((it) => {
-    const day = dateKey(new Date(it.at));
-    const header = day !== lastDay ? dayHeader(day) : '';
-    lastDay = day;
-    return header + (it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
+  ].sort((a, b) => new Date(b.at) - new Date(a.at)).map((it) => ({ ...it, day: dateKey(new Date(it.at)) }));
+}
+function feedHtml(items, { months = false } = {}) {
+  let lastDay = '', lastMonth = '';
+  return items.map((it) => {
+    const month = it.day.slice(0, 7);
+    const mh = months && month !== lastMonth ? `<h3 class="month-h">${esc(new Date(`${month}-01T12:00`).toLocaleDateString([], { month: 'long', year: 'numeric' }))}</h3>` : '';
+    const header = it.day !== lastDay ? dayHeader(it.day) : '';
+    lastDay = it.day; lastMonth = month;
+    return mh + header + (it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
   }).join('');
-  const empty = `<p class="empty">Escríbeme algo bonito.<br><small>Write me something sweet: the first page is yours.</small></p>`;
+}
+// Home keeps today and yesterday; everything before that lives on the Older pages screen.
+const recentDays = () => [dateKey(), dateKey(new Date(Date.now() - 86400000))];
+function olderButton(n) {
+  return `<button class="older-btn" data-action="tab" data-tab="pages"><span>Older pages</span>${n ? `<small>${n}</small>` : ''}${icon('back')}</button>`;
+}
+
+function diaryView() {
+  const all = feedItems();
+  const recent = recentDays();
+  const items = all.filter((it) => recent.includes(it.day));
+  const olderCount = all.filter((it) => !recent.includes(it.day) && it.kind === 'entry').length;
+  const more = olderCount || state.entriesMore ? olderButton(olderCount) : '';
+  const feed = items.length ? feedHtml(items) + more : '';
+  const empty = `<p class="empty">Escríbeme algo bonito.<br><small>${all.length ? 'Nothing written today yet.' : 'Write me something sweet: the first page is yours.'}</small></p>${more}`;
   // iPad: everything laid out side by side, like a bento box, so Home fits on one screen.
   if (isPad()) {
     const c = coverParts();
@@ -933,6 +952,18 @@ function composeSheet() {
       </div>
       <textarea id="entry-body" name="body" data-keep="entry-body" placeholder="Dear ${esc(nameOf(partnerId()))}," maxlength="20000"></textarea>
     </form>`;
+}
+
+// Older pages: everything before yesterday, by month, newest first.
+function pagesView() {
+  const recent = recentDays();
+  const items = feedItems().filter((it) => !recent.includes(it.day));
+  return `${topbar()}
+    ${headline('Older pages')}
+    <div class="feed feed-box archive">
+      ${items.length ? feedHtml(items, { months: true }) : '<p class="empty">No older pages yet.<br><small>Pages from before yesterday will collect here.</small></p>'}
+      ${state.entriesMore ? `<button class="btn load-older" data-action="load-older" ${state.busy ? 'disabled' : ''}>${state.busy ? 'Loading…' : 'Load older pages'}</button>` : ''}
+    </div>`;
 }
 
 // Question ────────────────────────
@@ -1691,6 +1722,23 @@ app.addEventListener('click', async (ev) => {
         render(); window.scrollTo(0, 0);
         break;
       case 'compose': state.composing = true; render(); break;
+      case 'load-older': {
+        const oldest = state.entries[state.entries.length - 1]?.created_at;
+        if (!oldest) break;
+        state.busy = true; render();
+        const [e2, n2] = await Promise.all([
+          sb.from('entries').select('*').lt('created_at', oldest).order('created_at', { ascending: false }).limit(300),
+          sb.from('nudges').select('*').lt('created_at', oldest).order('created_at', { ascending: false }).limit(300),
+        ]);
+        state.busy = false;
+        if (e2.error) throw e2.error;
+        const seenN = new Set(state.nudges.map((x) => x.id));
+        state.entries.push(...e2.data);
+        if (!n2.error) state.nudges.push(...n2.data.filter((x) => !seenN.has(x.id)));
+        state.entriesMore = e2.data.length >= 300;
+        render();
+        break;
+      }
       case 'go': {
         const [t, seg] = el.dataset.go.split('/');
         state.tab = t; if (seg) state.seg = seg; state.message = ''; state.reactFor = null;

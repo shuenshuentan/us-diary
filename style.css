@@ -1132,3 +1132,13 @@ body:not(.pad) .view-loved .hl { font-size: min(44px, 8.4vw); white-space: nowra
 form[data-form="reply"] input { border: 1.5px solid var(--blue) !important; }
 form[data-form="reply"] input, form[data-form="reply"] input:focus, form[data-form="reply"] input:focus-visible { outline: none !important; box-shadow: none; }
 form[data-form="reply"] .btn { background: var(--blue); color: var(--ink); }
+
+/* Older pages */
+.older-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; margin: 14px 0 2px; padding: 0 18px; border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 15px; font-weight: 700; justify-content: center; }
+.older-btn .ic { width: 16px; height: 16px; rotate: 180deg; }
+.older-btn small { padding: 2px 8px; border-radius: 99px; background: var(--box2); font-size: 12px; font-weight: 700; }
+.month-h { margin: 26px 4px 0; font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--mid); }
+.archive .month-h:first-child { margin-top: 14px; }
+.load-older { display: block; margin: 18px auto 4px; }
+.pad .view-pages > :not(.top):not(.toast) { max-width: 820px; margin-left: auto !important; margin-right: auto !important; }
+.pad-wide .view-pages .feed-box { position: static; overflow: visible; }
