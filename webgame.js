@@ -26,7 +26,7 @@ export function startWebGame({ charSvg, eyes = [[74, 120], [126, 120]] }) {
   const hero = new Image();
   // The hero wears a red mask: a band behind the eyes, drawn into the character itself
   const [[lx, ly], [rx]] = eyes;
-  const mask = `<rect x="${lx - 34}" y="${ly - 26}" width="${rx - lx + 68}" height="46" rx="23" fill="#E8262B" stroke="#111" stroke-width="6"/>`;
+  const mask = `<rect x="${lx - 34}" y="${ly - 26}" width="${rx - lx + 68}" height="46" rx="23" fill="#D9D9D9" stroke="#111" stroke-width="6"/>`;
   const heroSvg = charSvg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ').replace('/><g class="ch-eyes">', ` stroke="#111" stroke-width="9" stroke-linejoin="round"/>${mask}<g class="ch-eyes">`);
   hero.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(heroSvg);
 
