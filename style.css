@@ -959,9 +959,18 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .hcol-a .num { min-height: 0; padding: 12px 18px; }
 .hcol-a .num b { font-size: 40px; padding-top: 0; }
 .pad:not(.pad-wide) .hcol-b .go-love { flex: none; height: 150px; min-height: 0; }
-/* iPad: the suggestion box keeps its shape; suggestions flip one at a time with arrows */
-.sug-flip { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 15px; }
-.sug-flip .idea { border-bottom: 0; padding: 6px 0; min-width: 0; }
-.sug-arrow { width: 34px; height: 34px; min-height: 0; border-radius: 50%; background: rgba(255,255,255,.55); font-size: 22px; font-weight: 700; line-height: 1; color: rgba(30,30,30,.7); display: grid; place-items: center; padding-bottom: 3px; }
-.sug-arrow:disabled { opacity: .35; }
-.sug-count { margin: 2px 0 0; text-align: center; font-size: 12px; font-weight: 600; color: rgba(30,30,30,.55); }
+/* iPad: the suggestion box keeps its shape; the list scrolls inside it */
+.pad .hcol-b .suggest, .pad .hcol-b .sbox-body { display: flex; flex-direction: column; min-height: 0; }
+.pad .hcol-b .sbox-body { flex: 1; }
+.sug-scroll { flex: 1 1 0; min-height: 60px; contain: size; overflow-y: auto; overscroll-behavior: contain; margin: 8px 0 0 !important; padding-right: 4px; }
+.sug-count { position: sticky; top: 0; z-index: 1; margin: 0; padding: 0 0 4px; background: #D9B892; font-size: 12px; font-weight: 600; color: rgba(30,30,30,.55); }
+
+/* Home on an iPad on its side: scaled to fit each iPad size (see padClasses in app.js) */
+.pad-wide .view-diary { zoom: var(--fit, 1); max-width: 1400px; }
+.plans-cols > section { height: max(440px, calc(100dvh - env(safe-area-inset-top) - 200px)); }
+.pad .jar-page { min-height: max(calc(100dvh - env(safe-area-inset-top) - 168px), 440px); }
+.pad .jar-art { height: max(calc(100dvh - env(safe-area-inset-top) - 168px), 440px); }
+/* Suggestions: no circle; tap the words to mark one done (it gets crossed out) */
+.suggest-list .idea { grid-template-columns: 1fr auto auto; }
+.suggest-list .idea-t { cursor: pointer; }
+.pad .hcol-b .suggest-head { align-self: center; width: 78%; box-sizing: border-box; text-align: center; }
