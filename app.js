@@ -454,18 +454,42 @@ function annoyLevel(ch) {
   const level = ANNOY_AT.filter((n) => a.taps >= n).length;
   const eyes = [...ch.querySelectorAll('.ch-eyes')];
   if (level && a.level !== level) {
-    eyes.forEach((g) => { g.dataset.calm ??= g.innerHTML; g.innerHTML = annoyedEyes(kind, level); });
+    eyes.forEach((g) => { g.dataset.calm ??= g.innerHTML; fadeEyes(g, annoyedEyes(kind, level), 180); });
     if (level >= 2) navigator.vibrate?.(level === 3 ? [20, 40, 20] : 15);
   }
   a.level = level;
   clearTimeout(a.timer);
-  // Left alone for a few seconds, they let it go and their usual face comes back.
-  a.timer = setTimeout(() => {
+  // Left alone for a few seconds, they cool off one step at a time (cross, grumpy, unimpressed),
+  // each face melting into the next, then let out a little sigh as their usual face comes back.
+  const calmDown = () => {
+    if (!a.level) { annoy.delete(key); return; }
+    a.level--;
+    a.taps = a.level ? ANNOY_AT[a.level - 1] : 0;
+    eyes.forEach((g) => {
+      if (!g.isConnected || g.dataset.calm == null) return;
+      fadeEyes(g, a.level ? annoyedEyes(kind, a.level) : g.dataset.calm, 520);
+      if (!a.level) delete g.dataset.calm;
+    });
+    if (a.level) { a.timer = setTimeout(calmDown, 750); return; }
     annoy.delete(key);
-    eyes.forEach((g) => { if (g.isConnected && g.dataset.calm != null) { g.innerHTML = g.dataset.calm; delete g.dataset.calm; } });
-  }, level ? 3500 : 2500);
+    if (ch.isConnected) {
+      ch.classList.remove('boing', 'giggle', 'huff', 'shake', 'cross'); void ch.offsetWidth; ch.classList.add('sigh');
+      ch.addEventListener('animationend', () => ch.classList.remove('sigh'), { once: true });
+    }
+  };
+  a.timer = setTimeout(calmDown, level ? 3000 : 2500);
   annoy.set(key, a);
   return level;
+}
+// Swap a character's face by melting the old one away over the new, so the change never snaps.
+// The glasses are the same in both, so they stay put while the eyes and brows change.
+function fadeEyes(g, html, ms) {
+  g.parentNode.querySelectorAll(':scope > .eyes-old').forEach((x) => x.remove());
+  const old = g.cloneNode(true);
+  old.removeAttribute('class'); old.classList.add('eyes-old'); old.removeAttribute('data-calm');
+  g.after(old);
+  g.innerHTML = html;
+  old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: ms, easing: 'ease-in-out', fill: 'forwards' }).onfinish = () => old.remove();
 }
 // A little grey huff (grumpy) or a red cross mark (cross) pops off the top of the character.
 function popAnnoyed(el, level) {

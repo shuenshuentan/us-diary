@@ -720,6 +720,11 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 .shake.cross { animation: shake-cross .5s ease-in-out; }
 @keyframes shake { 0%, 100% { translate: 0 0; } 20% { translate: -5px 0; } 40% { translate: 5px 0; } 60% { translate: -4px 0; } 80% { translate: 3px 0; } }
 @keyframes shake-cross { 0%, 100% { translate: 0 0; rotate: 0deg; } 15% { translate: -7px 0; rotate: -3deg; } 30% { translate: 7px 0; rotate: 3deg; } 45% { translate: -6px 0; rotate: -2deg; } 60% { translate: 6px 0; rotate: 2deg; } 80% { translate: -3px 0; rotate: 0deg; } }
+/* Calming down: a slow, soft sigh as the usual face comes back */
+.sigh { animation: sigh .9s ease-in-out; transform-origin: 50% 100%; }
+@keyframes sigh { 0%, 100% { scale: 1 1; translate: 0 0; } 35% { scale: 1.03 .96; translate: 0 3px; } 70% { scale: .99 1.01; translate: 0 -1px; } }
+.being.sigh { animation: none; }
+.being.sigh .being-eyes { animation: sigh .9s ease-in-out; transform-origin: 50% 60%; }
 /* On How to love only the face moves, so the big head's edge never shows */
 .being.huff, .being.shake { animation: none; }
 .being.huff .being-eyes { animation: huff .45s ease-out; transform-origin: 50% 60%; }
