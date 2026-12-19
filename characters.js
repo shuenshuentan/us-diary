@@ -53,6 +53,13 @@ function eyes(kind, mood) {
   const round = (x, y, dx = 0, dy = 0, pr = r / 2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + dx}" cy="${y + dy}" r="${pr}" fill="${K}"/>`;
   const arc = (x, y) => `<path d="M${x - 12} ${y + 4} Q${x} ${y - 10} ${x + 12} ${y + 4}" stroke="${K}" stroke-width="5.5" stroke-linecap="round" fill="none"/>`;
   const lid = (x, y, dy = 4) => `<path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z" fill="#fff"/><circle cx="${x}" cy="${y + dy}" r="7" fill="${K}" clip-path="url(#lid-${kind}-${x})"/><clipPath id="lid-${kind}-${x}"><path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z"/></clipPath><path d="M${x - r - 1} ${y} H${x + r + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
+  // Tired: heavy lids that droop down towards the outer corners (a flat lid reads as cross), pupils low.
+  const sleepy = (x, y, out) => {
+    const lo = y + 6, hi = y - 1, [ya, yb] = out < 0 ? [lo, hi] : [hi, lo], id = `sl-${kind}-${x}`;
+    return `<clipPath id="${id}"><path d="M${x - r - 2} ${ya} L${x + r + 2} ${yb} V${y + r + 2} H${x - r - 2} Z"/></clipPath>` +
+      `<g clip-path="url(#${id})"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + out * 1.5}" cy="${y + 9}" r="6.5" fill="${K}"/></g>` +
+      `<path d="M${x - r - 1} ${ya} L${x + r + 1} ${yb}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
+  };
   const soft = (x, y) => `<path d="M${x - 11} ${y - 2} Q${x} ${y + 8} ${x + 11} ${y - 2}" stroke="${K}" stroke-width="5.5" stroke-linecap="round" fill="none"/>`;
   const by = specs ? 32 : 26;
   const brow = (x, y, tilt) => `<path d="M${x - 12} ${y - by + tilt} L${x + 12} ${y - by - tilt}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
@@ -66,7 +73,7 @@ function eyes(kind, mood) {
     case 'calm': out = soft(lx, ly) + soft(rx, ry); break;
     case 'excited': out = round(lx, ly, 0, -3, r * .6) + round(rx, ry, 0, -3, r * .6) + `<circle cx="${lx + 3}" cy="${ly - 7}" r="3" fill="#fff"/><circle cx="${rx + 3}" cy="${ry - 7}" r="3" fill="#fff"/>`; break;
     case 'silly': out = round(lx, ly, -5, -5) + round(rx, ry, 5, 5); break;
-    case 'tired': out = lid(lx, ly + 2, 3) + lid(rx, ry + 2, 3); break;
+    case 'tired': out = sleepy(lx, ly, -1) + sleepy(rx, ry, 1); break;
     case 'stressed': out = round(lx, ly, 0, 0, 4) + round(rx, ry, 0, 0, 4) + brow(lx, ly, -3) + brow(rx, ry, 3); break;
     case 'sad': out = round(lx, ly, -2, 5) + round(rx, ry, 2, 5) + brow(lx, ly, 4) + brow(rx, ry, -4); break;
     case 'horny': out = half(lx, ly, 6) + half(rx, ry, 6) + `<path d="M${rx - 12} ${ry - by - 6} Q${rx} ${ry - by - 14} ${rx + 12} ${ry - by - 6}" stroke="${K}" stroke-width="5" stroke-linecap="round" fill="none"/>` + cheek(lx - 6, ly) + cheek(rx + 6, ry); break;
