@@ -700,8 +700,8 @@ function diaryView() {
       // iPad upright: two columns, the Jump to tiles across both, then the pages.
       return `${topbar()}${c.hl}
       <div class="home-grid">
-        <div class="hcol hcol-a">${piropo()}${c.panel}</div>
-        <div class="hcol hcol-b">${c.nums}${lovedTile()}${suggestionBox()}</div>
+        <div class="hcol hcol-a">${piropo()}${c.panel}${c.nums}</div>
+        <div class="hcol hcol-b">${lovedTile()}${suggestionBox()}</div>
         <div class="hcol hcol-d">${places()}</div>
         <div class="hcol hcol-c"><div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
