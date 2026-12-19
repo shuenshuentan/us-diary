@@ -714,7 +714,7 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 .ms-char svg path, .ms-char svg circle { pointer-events: visiblePainted; }
 
 /* Suggestion box at the bottom of home: drawn as a little box with a lid, a slot and a slip of paper */
-.suggest { position: relative; margin: 76px 6px 18px; }
+.suggest { position: relative; margin: 112px 6px 18px; }
 .sbox-lid { position: relative; height: 40px; margin: 0 -8px; background: #B98A60; border-radius: 16px 16px 6px 6px; box-shadow: inset 0 -4px 0 rgba(30,30,30,.08); }
 .sbox-slot { position: absolute; left: 50%; top: 16px; width: 58%; height: 7px; transform: translateX(-50%); background: #7E7468; border-radius: 999px; }
 /* The resting slip sits in a box that ends at the middle of the slot, so it always looks tucked in */
