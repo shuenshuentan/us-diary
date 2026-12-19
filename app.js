@@ -318,7 +318,7 @@ function render() {
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView };
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' ? 'view-pop' : ''} ${state.tab !== lastTab ? 'enter' : ''}">
-      ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
+      ${state.message ? `<div class="toast ${state.toastKind && state.message === state.lastFlash ? `toast-${state.toastKind}` : ''} ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
     ${state.composing || state.moodSheet ? '' : nav()}
@@ -371,8 +371,8 @@ document.addEventListener('change', (ev) => {
 
 // A short message that floats at the top and goes away by itself.
 let flashTimer;
-function flash(msg) {
-  state.message = msg; render();
+function flash(msg, kind = '') {
+  state.message = msg; state.toastKind = kind; state.lastFlash = msg; render();
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, 2600);
 }
@@ -1577,7 +1577,7 @@ app.addEventListener('click', async (ev) => {
         const { data: row, error } = await sb.from('nudges').insert({}).select().single();
         if (error) throw error;
         state.nudges.unshift(row);
-        flash(`Besito enviado a ${nameOf(partnerId())} 💋`);
+        flash(`Besito enviado a ${nameOf(partnerId())} 💋`, 'kiss');
         notify('nudge', row.id);
         break;
       }
