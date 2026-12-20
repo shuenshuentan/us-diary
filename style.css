@@ -2123,3 +2123,5 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
   .mz .panel-char > svg, .mz-layer *, .mz-layer *::after { animation: none !important; }
 }
 .hcol-a .mz-wifi { width: 84px; }
+/* Drawings in the feed: the box is the drawing itself, square like the page it was drawn on, with rounded corners */
+.doodle-card .doodle-paper { aspect-ratio: 1; border-radius: 18px; }
