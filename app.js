@@ -654,8 +654,8 @@ function layoutLove() {
   // some tall and narrow, so together they fill the space more like a jumble of thoughts.
   bubbles.forEach((el) => {
     const r = rng(`${el.dataset.id}w`)(), len = el.querySelector('p')?.textContent.length || 10;
-    const base = len < 16 ? 170 : len < 40 ? 210 : 250;
-    el.style.width = `${Math.round(Math.max(196, Math.min(W * .46, base * (.85 + r * .7))))}px`;
+    const base = len < 16 ? 160 : len < 40 ? 200 : 236;
+    el.style.width = `${Math.round(Math.max(184, Math.min(W * .42, base * (.85 + r * .6))))}px`;
   });
   // Each thought gets its own puffy cloud drawn to fit it.
   for (const el of [add, ...bubbles].filter(Boolean)) {
@@ -681,9 +681,9 @@ function layoutLove() {
   }
   // Thoughts are laid out in pages that each fit the space (no scrolling): when one is full the next starts,
   // and you swipe or tap the dots to move between them.
-  const gapX = 50, gapY = 52;   // room between clouds
+  const gapX = 40, gapY = 40;   // room between clouds
   // A little "more thoughts…" cloud keeps its own corner at the bottom (on the side away from the character).
-  const MW = 186, MH = 54;
+  const MW = 214, MH = 56;
   const moreBox = bubbles.length > 3 ? { x: left ? W - MW - 20 : 20, y: H - MH - 8, w: MW, h: MH } : null;
   let placed = [];
   const hit = (r) => placed.some((o) => r.x < o.x + o.w + gapX && r.x + r.w + gapX > o.x && r.y < o.y + o.h + gapY && r.y + r.h + gapY > o.y);
@@ -696,7 +696,7 @@ function layoutLove() {
       const rnd = rng(id);
       const gx = rnd() * (W - w);
       let best = null;
-      for (let i = 0; i < 1200; i++) {
+      for (let i = 0; i < 2400; i++) {
         const c = { x: 28 + rnd() * Math.max(1, W - w - 56), y: 24 + rnd() * Math.max(1, H - h - 48), w, h };
         if (hit(c)) continue;
         const d = c.y + Math.abs(c.x - gx) * .15;
@@ -1217,6 +1217,8 @@ const PIROPOS = [
   ['¿Abrazo de oso?', 'Bear hug?'],
   ['Me haces sonreír', 'You make me smile.'],
   ['Hoy te quiero más', 'I love you more today.'],
+  ['Te echo de menos', 'I miss you.'],
+  ['Te quiero, mi amor', 'I love you, my love.'],
 ];
 function piropo() {
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
