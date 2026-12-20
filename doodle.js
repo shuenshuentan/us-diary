@@ -27,6 +27,12 @@ export const randomPrompt = (not = '') => {
   return pool[Math.floor(Math.random() * pool.length)];
 };
 
+// The twists a challenge can come with.
+const TWISTS = {
+  speed: { emoji: '⏱', name: 'Speed round', how: 'One minute, then the pens stop' },
+  turns: { emoji: '🔁', name: 'Line by line', how: 'Take turns, one line each' },
+  colour: { emoji: '🎨', name: 'One colour each', how: 'You each get one colour, no swapping' },
+};
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
 const okColor = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#1E1E1E');
 const okWidth = (w) => Math.min(60, Math.max(2, Number(w) || 12));
@@ -160,6 +166,7 @@ class Pad {
     } else if (this.penSeen && e.pointerType === 'touch') return;
     if (this.mine) return;                                          // one line at a time
     if (e.button > 0) return;
+    if (this.hooks.canDraw && !this.hooks.canDraw()) { this.hooks.onBlocked?.(); return; }
     try { this.cv.setPointerCapture(e.pointerId); } catch {}
     const [x, y] = this.point(e);
     if (this.tool === 'eraser') { this.mine = { pointerId: e.pointerId, type: e.pointerType, erasing: true }; this.erase(x, y); return; }
@@ -238,8 +245,10 @@ export function openPad(opts) {
         <div class="dpad-title"><b>${esc(opts.title)}</b><small class="dpad-sub">${opts.sub || ''}</small></div>
         <button class="dpad-go" disabled>${esc(opts.action || 'Send')}</button>
       </header>
+      <div class="dpad-banner" hidden></div>
       <div class="dpad-paper"><div class="dpad-sheet">
         <canvas></canvas>
+        <div class="dpad-offer" hidden></div>
         <span class="dpad-hint">Draw with your finger or Apple Pencil</span>
         <span class="dpad-them" hidden></span>
       </div></div>
@@ -360,6 +369,7 @@ export function connectLive(sb, me, onPresence) {
     .on('broadcast', { event: 'end' }, h('end'))
     .on('broadcast', { event: 'del' }, h('del'))
     .on('broadcast', { event: 'clear' }, h('clear'))
+    .on('broadcast', { event: 'chal' }, h('chal'))
     .on('presence', { event: 'sync' }, () => {
       const here = Object.keys(ch.presenceState()).some((k) => k !== me.id);
       if (here === live.partnerHere) return;
@@ -397,8 +407,11 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
     title: 'Dibujemos juntos',
     sub: status(live.partnerHere),
     action: 'Save to diary',
-    extraTools: '<button class="dpad-tool dpad-clear">Clear</button>',
+    extraTools: '<button class="dpad-tool dpad-clear">Clear</button><button class="dpad-tool dpad-chal">🎲 Challenge</button>',
     hooks: {
+      canDraw: () => canDraw(),
+      onBlocked: () => { banner.classList.remove('nudge'); void banner.offsetWidth; banner.classList.add('nudge'); },
+      onChange: () => showChal(),
       onStart: (s) => { s.a = me.id; queue(s, s.p.slice(), true); },
       onPoint: (s, x, y) => queue(s, [x, y]),
       onEnd: (s) => {
@@ -413,7 +426,7 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
       return s;
     },
     onDone: async (strokes, c) => { if (strokes.length) await onSave(strokes, c); },
-    onClose: () => { live.handlers = null; ch.untrack().catch(() => {}); },
+    onClose: () => { live.handlers = null; clearInterval(tick); ch.untrack().catch(() => {}); },
   });
   const { pad, root } = ctl;
   const them = root.querySelector('.dpad-them');
@@ -425,12 +438,84 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
     them.classList.toggle('flip', x > 650);
     clearTimeout(themT); themT = setTimeout(() => (them.hidden = true), 1600);
   };
+  // ── Challenges: a random thing to draw together, with a twist ──
+  const banner = root.querySelector('.dpad-banner'), offer = root.querySelector('.dpad-offer');
+  let chal = null, tick = 0, draft = null;
+  const myColour = () => chal?.colours?.[me.id] || chal?.colours?.other;
+  const turnOk = () => {
+    if (pad.remote.size) return false;
+    const last = pad.strokes[pad.strokes.length - 1];
+    return !last || last.a !== me.id;
+  };
+  const canDraw = () => {
+    if (!chal) return true;
+    if (chal.mode === 'speed') return Date.now() < chal.end;
+    if (chal.mode === 'turns') return turnOk();
+    return true;
+  };
+  const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  function showChal() {
+    root.classList.toggle('chal-colour', chal?.mode === 'colour');
+    if (!chal) { banner.hidden = true; clearInterval(tick); tick = 0; return; }
+    if (chal.mode === 'colour' && myColour()) {
+      pad.color = myColour(); if (pad.tool === 'eraser') root.querySelector('.dpad-eraser').click();
+    }
+    const rule = TWISTS[chal.mode];
+    let state = '';
+    if (chal.mode === 'speed') {
+      const left = chal.end - Date.now();
+      state = left > 0 ? `<b class="dpad-clock ${left < 10000 ? 'hurry' : ''}">⏱ ${mmss(left)}</b>` : '<b>Time’s up! Save it to keep it ✨</b>';
+      if (left > 0 && !tick) tick = setInterval(showChal, 250);
+      if (left <= 0) { clearInterval(tick); tick = 0; }
+    } else if (chal.mode === 'turns') {
+      state = turnOk() ? '<b>Your turn: one line</b>' : `<b>${esc(partnerName)}’s turn</b>`;
+    } else {
+      state = `<b>Your colour <i class="dpad-swatch" style="--c:${myColour()}"></i></b>`;
+    }
+    banner.hidden = false;
+    banner.innerHTML = `<span class="dpad-chal-t"><small>Draw together · ${rule.name}</small>${esc(chal.prompt)}</span>${state}`;
+  }
+  function applyChal(c) {
+    if (!c || !c.prompt || !TWISTS[c.mode]) { chal = null; showChal(); return; }
+    chal = { prompt: String(c.prompt).slice(0, 120), mode: c.mode, end: Number(c.end) || 0, colours: c.colours || {} };
+    showChal();
+  }
+  function roll() {
+    const modes = Object.keys(TWISTS);
+    const mode = modes[Math.floor(Math.random() * modes.length)];
+    const cs = INKS.slice(1).sort(() => Math.random() - .5);
+    draft = { prompt: randomPrompt(draft?.prompt || chal?.prompt), mode, colours: { [me.id]: cs[0], other: cs[1] } };
+    offer.hidden = false;
+    offer.innerHTML = `
+      <small>Draw together</small>
+      <b>${esc(draft.prompt)}</b>
+      <span class="dpad-twist">${TWISTS[mode].emoji} ${TWISTS[mode].name}<small>${TWISTS[mode].how}</small></span>
+      ${pad.strokes.length ? '<small class="dpad-fresh">Starts a fresh page</small>' : ''}
+      <span class="dpad-offer-b"><button class="dpad-tool dpad-reroll">🎲 Another</button><button class="dpad-go dpad-start">Start</button></span>
+      <button class="dpad-offer-x" aria-label="Never mind">${X_ICON}</button>`;
+  }
+  function wipe() {
+    pad.remote.clear(); pad.set([]);
+    return sb.from('live_strokes').delete().not('id', 'is', null).then(() => {});
+  }
+  async function start() {
+    const c = { ...draft, end: draft.mode === 'speed' ? Date.now() + 60000 : 0 };
+    offer.hidden = true; draft = null;
+    const wiped = wipe(); send('clear', {});
+    applyChal(c); send('chal', c);
+    // Kept on the canvas too, so it's still there when the other one opens it later
+    await wiped;
+    sb.from('live_strokes').insert({ id: 'challenge', stroke: { chal: c } }).then(() => {});
+  }
+
   root.addEventListener('click', (e) => {
+    if (e.target.closest('.dpad-chal, .dpad-reroll')) roll();
+    if (e.target.closest('.dpad-offer-x')) { offer.hidden = true; draft = null; }
+    if (e.target.closest('.dpad-start')) start();
     if (e.target.closest('.dpad-invite')) { onInvite(); ctl.setSub(`Invite sent. Waiting for ${esc(partnerName)}…`); }
     if (e.target.closest('.dpad-clear')) {
-      if (!pad.strokes.length) return;
-      pad.set([]); send('clear', {});
-      sb.from('live_strokes').delete().not('id', 'is', null).then(() => {});
+      if (!pad.strokes.length && !chal) return;
+      wipe(); send('clear', {}); applyChal(null);
     }
   });
 
@@ -446,13 +531,16 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
     },
     end: (d) => { const s = cleanStroke(d); pad.remote.delete(s.id); if (s.p.length >= 2) pad.add(s); else pad.frame(); },
     del: (d) => { if (Array.isArray(d?.ids)) pad.remove(d.ids.map(String)); },
-    clear: () => { pad.remote.clear(); pad.set([]); },
+    clear: () => { pad.remote.clear(); pad.set([]); applyChal(null); },
+    chal: (c) => applyChal(c),
   };
   ch.track({ name: me.name, at: Date.now() }).catch(() => {});
 
   // What's already on the canvas from before
   const { data, error } = await sb.from('live_strokes').select('id,author,stroke').order('created_at', { ascending: true }).limit(3000);
   if (!error && data) {
+    const c = data.find((r) => r.id === 'challenge');
+    if (c) applyChal(c.stroke?.chal);
     const known = new Set(pad.strokes.map((s) => s.id));
     const saved = cleanStrokes(data.map((r) => ({ ...r.stroke, id: r.id, a: r.author }))).filter((s) => !known.has(s.id));
     if (saved.length) pad.set([...saved, ...pad.strokes]);
