@@ -2,7 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
 import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
-import { strokesSvg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
+import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw'];
 
@@ -2225,7 +2225,7 @@ function doodleRow(d) {
   return `
     <button class="card doodle-card" data-action="view-doodle" data-id="${d.id}">
       <span class="card-head">${mini(d.author, 'loved')}<b>${who}</b>${tag(hhmm(d.created_at))}</span>
-      <span class="doodle-paper">${strokesSvg(d.strokes)}</span>
+      <span class="doodle-paper">${doodleImg(d)}</span>
     </button>`;
 }
 
@@ -2233,7 +2233,7 @@ function revealPair(r, flip) {
   const side = (d) => `
     <div class="reveal-side ${flip ? 'flip-in' : ''}">
       <span class="reveal-who">${mini(d.author, 'loved')}<b>${label(d.author)}</b></span>
-      <button class="doodle-paper" data-action="view-doodle" data-id="${d.id}">${strokesSvg(d.strokes)}</button>
+      <button class="doodle-paper" data-action="view-doodle" data-id="${d.id}">${doodleImg(d)}</button>
     </div>`;
   const mine = roundMine(r), theirs = roundTheirs(r);
   return `<div class="reveal">${side(mine)}${side(theirs)}</div>`;
@@ -2308,7 +2308,7 @@ function drawView() {
           : `<button class="btn small" data-action="draw-round" data-id="${r.id}">Draw it</button>`}
       </section>`).join('')}
     ${gallery.length ? `${sec('Our drawings', `${gallery.length}`)}
-      <div class="doodle-grid">${gallery.map((d) => `<button class="doodle-paper" data-action="view-doodle" data-id="${d.id}" aria-label="Open drawing">${strokesSvg(d.strokes)}</button>`).join('')}</div>` : ''}`;
+      <div class="doodle-grid">${gallery.map((d) => `<button class="doodle-paper" data-action="view-doodle" data-id="${d.id}" aria-label="Open drawing">${doodleImg(d)}</button>`).join('')}</div>` : ''}`;
 }
 
 // The pads and viewers open over the app, so live updates underneath never wipe a drawing.

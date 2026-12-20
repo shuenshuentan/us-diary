@@ -1926,3 +1926,6 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 :root[data-theme="dark"] .dpad-ink[data-c="#1E1E1E"].on { box-shadow: inset 0 0 0 2px rgba(255,255,255,.22), 0 0 0 3px var(--bg), 0 0 0 5.5px var(--ink); }
 /* Dibújalo: "Draw it" is a soft pink card, not a black one */
 .round-card.is-go { background: #FCD6EC; color: var(--dark); border: 2px dashed rgba(30,30,30,.18); }
+/* Drawings in lists are pictures: fit inside the paper, never stretched */
+.doodle-img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; pointer-events: none; }
+.doodle-paper { contain: content; }

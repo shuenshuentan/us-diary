@@ -100,6 +100,31 @@ export function strokesSvg(strokes, cls = '') {
   return `<svg class="doodle-svg ${cls}" viewBox="0 0 ${SIZE} ${SIZE}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
 
+// Drawings in lists (Home, Dibujitos) are shown as a picture made once and kept, not as live vector shapes:
+// a Pencil line can be hundreds of small pieces, and scrolling past many of those made the page lag.
+const pictures = new Map();
+const PIC = 640;
+function pictureOf(id, strokes) {
+  const key = `${id}:${Array.isArray(strokes) ? strokes.length : 0}`;
+  if (pictures.has(key)) return pictures.get(key);
+  const c = document.createElement('canvas');
+  c.width = c.height = PIC;
+  const ctx = c.getContext('2d');
+  ctx.setTransform(PIC / SIZE, 0, 0, PIC / SIZE, 0, 0);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const s of cleanStrokes(strokes)) drawStroke(ctx, s);
+  // A short blob: address instead of the picture's data itself, so redrawing the page stays cheap.
+  const bin = atob(c.toDataURL('image/png').split(',')[1]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+  c.width = c.height = 0;
+  if (pictures.size > 300) { const [k, old] = pictures.entries().next().value; pictures.delete(k); URL.revokeObjectURL(old); }
+  pictures.set(key, url);
+  return url;
+}
+export const doodleImg = (d, alt = '') => `<img class="doodle-img" src="${pictureOf(d.id, d.strokes)}" alt="${alt}" decoding="async" draggable="false">`;
+
 // Distance from a point to the segment a–b, for the eraser.
 function segDist(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
