@@ -2343,7 +2343,7 @@ window.addEventListener('resize', () => alignTop());
 // each one is a little wider or narrower, quicker or lazier, with a faint flutter on top, and it can set off
 // either way. The swings fade out and the drop eases to a stop, so it comes to rest softly in the middle of
 // the screen. The heart is the same shape and size as the opening screen's, so landing is seamless.
-const LEAF_MS = 2800;
+const LEAF_MS = 3600;
 const HEART_SPLASH = '<svg class="ic ptr-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg>';
 function leafFall(el, landed) {
   const pull = parseFloat(el.style.getPropertyValue('--pull')) || 0;
@@ -2363,6 +2363,7 @@ function leafFall(el, landed) {
   for (let i = 1; i <= N; i++) cum.push(cum[i - 1] + 1 + .3 * speed((i - .5) / N));
   const ths = cum.map((c) => c / cum[N] * n * Math.PI);
   const thAt = (u) => { const x = u * N, i = Math.min(N - 1, Math.floor(x)); return ths[i] + (ths[i + 1] - ths[i]) * (x - i); };
+  const smooth = (t) => t * t * (3 - 2 * t);
   const fl = rnd(0, 6.28), drift = rnd(-.25, .25) * swing;
   el.classList.add('ptr-leaf');
   const t0 = performance.now();
@@ -2371,9 +2372,9 @@ function leafFall(el, landed) {
     const th = thAt(u);
     const amp = 1 + .22 * width(u);                           // this swing a bit wider, the next a bit narrower
     const calm = .5 + .5 * Math.cos(Math.PI * Math.pow(u, 1.5)); // swings die down late, reaching zero gently
-    const sway = dir * Math.sin(th) * amp;                    // out to one side, back through the middle, out to the other
+    const sway = dir * Math.sin(th) * amp * smooth(Math.min(1, u / .22));                 // out to one side, back through the middle, out to the other
     // overall drop: lets go gently, drifts down, then eases to a stop right on the spot
-    const fall = .35 * (1 - (1 - u) * (1 - u)) + .65 * u * u * (3 - 2 * u);
+    const fall = .12 * (1 - (1 - u) * (1 - u)) + .88 * u * u * (3 - 2 * u);
     const lift = -14 * sway * sway * calm;                    // floats up a little at the ends of each swing
     const flutter = Math.sin(u * 23 + fl) * 3 * calm;         // a faint wobble, like air under a leaf
     const x = dx * fall + (swing * sway + drift * Math.sin(Math.PI * u)) * calm;
