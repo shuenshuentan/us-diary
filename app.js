@@ -272,14 +272,26 @@ async function vapidKey() {
   return data.publicKey;
 }
 const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+// iPads say they're a Mac, so also look for a touch screen.
+const appleTouch = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const deviceName = () => (/iPhone|iPod/.test(navigator.userAgent) ? 'iPhone' : appleTouch() ? 'iPad' : 'device');
+// Re-save this device's subscription each launch, so the server always has it (iOS can swap or drop it quietly).
+function savePushSub(sub) {
+  const j = sub.toJSON();
+  return sb.from('push_subscriptions').upsert(
+    { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: state.user.id },
+    { onConflict: 'endpoint' }
+  );
+}
 async function checkPush() {
   if (!pushConfigured) return (state.push = 'off-config');
-  if (/iP(hone|ad|od)/.test(navigator.userAgent) && !standalone()) return (state.push = 'install-first');
+  if (appleTouch() && !standalone()) return (state.push = 'install-first');
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return (state.push = 'install-first');
   if (Notification.permission === 'denied') return (state.push = 'denied');
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
   state.push = sub ? 'on' : 'off';
+  if (sub) savePushSub(sub).then(() => {}, () => {});
 }
 async function enablePush() {
   const perm = await Notification.requestPermission();
@@ -287,11 +299,7 @@ async function enablePush() {
   const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription())
     || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(await vapidKey()) }));
-  const j = sub.toJSON();
-  const { error } = await sb.from('push_subscriptions').upsert(
-    { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_id: state.user.id },
-    { onConflict: 'endpoint' }
-  );
+  const { error } = await savePushSub(sub);
   if (error) throw error;
   state.push = 'on';
 }
@@ -1762,10 +1770,10 @@ function meView() {
     'off': `<button class="btn small" data-action="push-on">Turn on</button>`,
   }[state.push] || '';
   const pushNote = {
-    'on': `You’ll get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
-    'off': `Get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
-    'denied': 'They’re blocked for this app. Turn them on in iPhone Settings → Notifications → Us.',
-    'install-first': 'iPhone only allows notifications once the app is on your Home Screen. Add it (below), open it from there, then come back here.',
+    'on': `On for this ${deviceName()}. You’ll get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
+    'off': `Off on this ${deviceName()}. Each device needs its own switch. Get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
+    'denied': `They’re blocked for this app. Turn them on in ${deviceName()} Settings → Notifications → Us.`,
+    'install-first': `Your ${deviceName()} only allows notifications once the app is on your Home Screen. Add it (below), open it from there, then come back here.`,
     'off-config': 'Not available here.',
   }[state.push] || 'Checking…';
   return `
