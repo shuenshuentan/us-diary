@@ -1673,7 +1673,7 @@ const glass = () => isDark() ? { body: '#3C4B59', neck: '#4E5E6D' } : { body: '#
 function jarArt(ideas) {
   // On iPad the jar is the same picture, just stretched wider to fill the screen.
   // iPad landscape keeps the jar to the left half, with the list of ideas beside it.
-  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - (isWide() ? 186 : 168)))) : 390;
+  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - (isWide() ? 200 : 168)))) : 390;
   // Beside the list, the whole jar shows with a little room around it; elsewhere its sides run off the screen.
   const inset = isWide() ? 28 : -20;
   const L = inset, R = W - inset, cx = W / 2;
@@ -1692,7 +1692,7 @@ function jarArt(ideas) {
     }
   }
   const lid = Math.min(1.6, Math.max(1, W / 560));   // a bigger lid on the wide jar
-  return `<svg class="jar-art" viewBox="0 26 ${W} 574" preserveAspectRatio="${isWide() ? 'xMidYMid meet' : 'xMidYMax slice'}" aria-hidden="true">
+  return `<svg class="jar-art" viewBox="0 26 ${W} 574" preserveAspectRatio="${isWide() ? 'xMidYMax meet' : 'xMidYMax slice'}" aria-hidden="true">
     <defs><clipPath id="jar-in"><path d="${body}"/></clipPath></defs>
     <rect x="${cx - 99 * lid}" y="82" width="${198 * lid}" height="40" rx="10" fill="${glass().neck}"/>
     <rect x="${cx - 115 * lid}" y="36" width="${230 * lid}" height="58" rx="22" fill="#8FA8BE"/>
@@ -2444,7 +2444,11 @@ app.addEventListener('click', async (ev) => {
       case 'edit-entry-cancel': state.editEntry = null; render(); break;
       case 'cam-click': {
         // Flash, then the long polaroid prints out.
-        const f = document.createElement('div'); f.className = 'flash'; document.body.appendChild(f);
+        // A glow from the camera itself rather than a full white screen, so it never meets the status bar in a hard edge.
+        const f = document.createElement('div'); f.className = 'flash';
+        const cr = el.getBoundingClientRect();
+        f.style.setProperty('--fx', `${cr.left + cr.width / 2}px`); f.style.setProperty('--fy', `${cr.top + cr.height * .45}px`);
+        document.body.appendChild(f);
         setTimeout(() => f.remove(), 700);
         await new Promise((ok) => setTimeout(ok, 220));
         state.camOpen = true; state.camPrint = true; render();
