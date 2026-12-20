@@ -24,12 +24,12 @@
    pastels stay as they are, with dark text on them so they still read. */
 :root[data-theme="dark"] {
   --bg: #191714;
-  --box: #34302A;
-  --box2: #403A33;
+  --box: #47403A;
+  --box2: #544C45;
   --ink: #F3EEE6;
   --mid: #A39B8F;
   --line: rgba(255,255,255,.09);
-  --card: #4A433B;
+  --card: #5C544C;
   --on-ink: #191714;
   --glass: #3C4B59;
   color-scheme: dark;
