@@ -243,6 +243,7 @@ function watchPresence() {
     const now = !!(pid && here.presenceState?.()[pid]?.length);
     if (now === partnerHere) return;
     partnerHere = now;
+    if (now) findSecret('together');
     if (now && state.tab === 'diary') {
       // She just opened the app while you're here: a little wave from her character.
       requestAnimationFrame(() => {
@@ -533,6 +534,7 @@ const SECRETS = [
   { key: 'swipe', name: 'Quick reply', how: 'Swipe a page to the right to reply to it.' },
   { key: 'hold', name: 'Hold that thought', how: 'Press and hold a page to react to it.' },
   { key: 'game', name: 'Swing time', how: 'Tap the logo three times quickly for a secret game.' },
+  { key: 'together', name: 'Together at last', how: 'Be on the app at the same time as each other.' },
 ];
 const localSecretsKey = () => `us-secrets-${state.user?.id}`;
 function secretsFound() {
