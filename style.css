@@ -498,9 +498,9 @@ body.typing .view { padding-bottom: 50vh; }
 .jar-add { display: flex; gap: 6px; width: min(300px, 100%); padding: 5px; background: var(--card); border-radius: 999px; }
 .jar-add input { flex: 1; min-height: 40px; padding: 0 14px; border: 0; background: none; font-size: 16px; }
 .jar-add input:focus { outline: none; }
-.pick-card { display: grid; justify-items: center; gap: 6px; width: 100%; max-width: 300px; padding: 18px 20px 20px; background: var(--card); border-radius: 26px; box-shadow: 0 18px 30px -18px rgba(0,0,0,.3); animation: popup .7s cubic-bezier(.2,.9,.3,1.25); }
+.pick-card { display: grid; justify-items: center; gap: 6px; width: 100%; max-width: 300px; padding: 20px 22px; background: var(--card); border-radius: 26px; box-shadow: 0 18px 30px -18px rgba(0,0,0,.3); animation: popup .7s cubic-bezier(.2,.9,.3,1.25); }
 @keyframes popup { from { opacity: 0; transform: translateY(90px) scale(.5) rotate(6deg); } }
-.pick-card svg { width: 54px; height: 54px; margin-top: -46px; filter: drop-shadow(0 6px 8px rgba(0,0,0,.12)); }
+.pick-card svg { width: 54px; height: 54px; margin: 0 0 4px; filter: drop-shadow(0 6px 8px rgba(0,0,0,.12)); }
 .pick-card p { font-size: 26px; line-height: 1.05; font-weight: 800; letter-spacing: -.03em; }
 
 .doodle-heart { width: 46px; height: 42px; display: block; }
@@ -688,7 +688,7 @@ body.locked main.view { visibility: hidden; }
   .jar-over { padding-top: 64px; }
   .jar-top { grid-template-rows: 236px auto; }
 }
-.jar-top .pick-card { align-content: center; min-height: 150px; }
+.jar-top .pick-card { align-content: start; }
 .jar-top .pick-card p { font-size: 21px; line-height: 1.2; letter-spacing: -.02em; }
 .list-hint { margin: -4px 0 6px; text-align: center; font-size: 12px; color: var(--mid); }
 .idea-t { min-height: 0; padding: 0; text-align: left; font: inherit; color: inherit; }
@@ -729,8 +729,8 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
 /* Question of the day: a little more room between the question and the answers */
 .view-question .answers { margin-top: 100px; }
-/* Date jar: the picked card always starts at the same spot and grows downward */
-.jar-top .pick-card { align-self: start; margin-top: 30px; min-height: 140px; }
+/* Date jar: the picked card sits just above its buttons (growing upward), never up on the jar neck */
+.jar-top .pick-card { align-self: end; margin: 0 0 4px; }
 
 /* Tap a character and it does a little squash-and-hop */
 .panel-char, .being-head, .being { cursor: pointer; -webkit-tap-highlight-color: transparent; }
@@ -1045,7 +1045,8 @@ body:not(.pad) .nav { bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dv
 /* Home on an iPad on its side: scaled to fit each iPad size (see padClasses in app.js) */
 .pad-wide .view-diary { zoom: var(--fit, 1); max-width: 1400px; }
 .plans-cols > section { height: max(440px, calc(100dvh - env(safe-area-inset-top) - 200px)); }
-.pad .jar-page { min-height: max(calc(100dvh - env(safe-area-inset-top) - 168px), 440px); }
+.pad .jar-page { min-height: 440px; }
+.pad:not(.pad-wide) .jar-list { width: min(560px, 100%); }
 .pad .jar-art { height: max(calc(100dvh - env(safe-area-inset-top) - 168px), 440px); }
 /* Suggestions: no circle; tap the words to mark one done (it gets crossed out) */
 .suggest-list .idea { grid-template-columns: 1fr auto auto; }
@@ -1401,3 +1402,7 @@ body.pad .go-t { font-size: 17px !important; }
 /* Dark mode: placeholder text in boxes is easy to read */
 :root[data-theme="dark"] ::placeholder { color: #9A9AA0; opacity: 1; }
 :root[data-theme="dark"] :is(.pola, .jar-stage, .webgame, .cal-page, .sbox-body) ::placeholder { color: #A9A296; }
+
+/* Dark mode: the picked date (and film) card is a light card with dark grey writing, like a slip of paper */
+:root[data-theme="dark"] .pick-card { background: #F3EEE6; color: #3A3A3C; }
+:root[data-theme="dark"] .pick-card .soft { color: #7D776D; }
