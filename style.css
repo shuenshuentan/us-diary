@@ -2304,3 +2304,14 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 :root[data-theme="dark"] .suggest .sbox-body input { background: rgba(0,0,0,.22); color: #F3EEE6; }
 :root[data-theme="dark"] .suggest .sbox-body ::placeholder { color: #CDBBA3; }
 :root[data-theme="dark"] .suggest .sug-count { background: #7A5E44; }
+
+/* iPhone on its side (iPads still rotate): a cover asking to turn the phone back up. */
+#turn-back { display: none; }
+@media (orientation: landscape) and (max-height: 599px) and (hover: none) and (pointer: coarse) {
+  #turn-back { display: flex; position: fixed; inset: 0; z-index: 9999; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--bg); color: var(--ink); text-align: center; }
+  #turn-back svg { width: 74px; height: 74px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); animation: turn-back 2.4s ease-in-out infinite; margin-bottom: 10px; }
+  #turn-back p { margin: 0; font: 400 26px "Permanent Marker", "Figtree", sans-serif; }
+  #turn-back span { font-size: 15px; opacity: .65; }
+  html, body { overflow: hidden; }
+}
+@keyframes turn-back { 0%, 25% { transform: rotate(90deg); } 55%, 100% { transform: rotate(0deg); } }
