@@ -2184,3 +2184,20 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 :root[data-theme="dark"] .mz-care-card { --mz-tint: #6690BC; }
 :root[data-theme="dark"] .panel-top.mz { --mid: #2E2A25; }
 :root[data-theme="dark"] :is(.mz-fogfill, .mz-fogblobs circle) { fill: rgba(255,255,255,.13); }
+/* Dark mode mood scenes, final (Shuen): charcoal like the rest of dark mode, each with only a faint hint of its
+   mood colour, and the usual light writing */
+:root[data-theme="dark"] :is(.panel-top.mz, .mz-care-card) { --ink: #F3EEE6; --mid: #A1A1A6; --line: rgba(255,255,255,.09); color: #F3EEE6; }
+:root[data-theme="dark"] .mz-neutral { --mz-tint: #2E2D2C; } :root[data-theme="dark"] .mz-happy { --mz-tint: #33302A; } :root[data-theme="dark"] .mz-excited { --mz-tint: #342E2B; }
+:root[data-theme="dark"] .mz-horny { --mz-tint: #342C31; } :root[data-theme="dark"] .mz-tired { --mz-tint: #2E2D35; } :root[data-theme="dark"] .mz-stressed { --mz-tint: #342D2B; }
+:root[data-theme="dark"] .mz-sad { --mz-tint: #2B2F34; } :root[data-theme="dark"] .mz-grumpy { --mz-tint: #302E2B; } :root[data-theme="dark"] .mz-disconnected { --mz-tint: #2C2F32; }
+:root[data-theme="dark"] .mz-space { --mz-tint: #2D302A; } :root[data-theme="dark"] .mz.mz-pair.mz-horny { --mz-tint: #362C32; }
+:root[data-theme="dark"] .mz-care-card { --mz-tint: #2B2F34; }
+:root[data-theme="dark"] :is(.mz-fogfill, .mz-fogblobs circle) { fill: rgba(255,255,255,.12); }
+:root[data-theme="dark"] .mz-gc { fill: #77726A; stroke: #77726A; }
+:root[data-theme="dark"] .mz-knot { stroke: #CFC8BF; }
+:root[data-theme="dark"] .mz-rain i { background: #7FB2E5; }
+:root[data-theme="dark"] .mz-steam i { background: rgba(255,255,255,.5); }
+:root[data-theme="dark"] .mz-static { background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.25) 0 1px, transparent 1px 4px); }
+:root[data-theme="dark"] .mz-bubble { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.04); }
+:root[data-theme="dark"] .mz-puff svg { fill: rgba(255,255,255,.22); }
+:root[data-theme="dark"] .mz-puff-say { color: #F3EEE6; }
