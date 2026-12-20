@@ -1353,3 +1353,10 @@ html, body { overscroll-behavior-y: none; }
 .card.pressing { transform: scale(.975); transition: transform .4s cubic-bezier(.3,.7,.4,1); }
 /* The dimmed backdrop fades out towards the top, so there's no hard edge under the status bar */
 .scrim { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 90px); mask-image: linear-gradient(to bottom, transparent 0, #000 90px); }
+
+/* Both on the app at once: a little "Here now" tag with a soft beating dot next to her name */
+.here-now { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 4px 10px 4px 8px; vertical-align: middle; border-radius: 999px; background: color-mix(in srgb, var(--pink) 28%, var(--card)); color: var(--ink); font-size: 12px; font-weight: 800; letter-spacing: 0; animation: here-in .5s cubic-bezier(.2,.9,.3,1.3); }
+.here-now i { width: 8px; height: 8px; border-radius: 50%; background: #FF5FA2; animation: here-beat 1.6s ease-in-out infinite; }
+@keyframes here-in { from { opacity: 0; transform: scale(.6); } }
+@keyframes here-beat { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,95,162,.5); } 50% { transform: scale(1.15); box-shadow: 0 0 0 5px rgba(255,95,162,0); } }
+@media (prefers-reduced-motion: reduce) { .here-now, .here-now i { animation: none; } }

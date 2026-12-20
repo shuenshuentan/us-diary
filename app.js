@@ -229,6 +229,34 @@ function subscribe() {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
   }
   channel.subscribe();
+  watchPresence();
+}
+
+// Here together: each of you is marked "here" while the app is open on screen, so the other sees it live.
+// (Realtime presence: nothing is stored, it goes away when the app closes or goes to the background.)
+let here, partnerHere = false, hereToldAt = 0;
+function watchPresence() {
+  if (here || !sb.channel) return;
+  here = sb.channel('here', { config: { presence: { key: state.user.id } } });
+  const update = () => {
+    const pid = partnerId();
+    const now = !!(pid && here.presenceState?.()[pid]?.length);
+    if (now === partnerHere) return;
+    partnerHere = now;
+    if (now && state.tab === 'diary') {
+      // She just opened the app while you're here: a little wave from her character.
+      requestAnimationFrame(() => {
+        const ch = app.querySelector('.panel-char');
+        if (ch) { ch.classList.remove('boing', 'giggle'); void ch.offsetWidth; ch.classList.add('boing'); ch.addEventListener('animationend', () => ch.classList.remove('boing'), { once: true }); }
+      });
+    }
+    // The "is here too" message shows at most every 10 minutes, so popping in and out of the app doesn't spam it.
+    if (now && Date.now() - hereToldAt > 600000) { hereToldAt = Date.now(); flash(`${nameOf(partnerId())} is here too 👀`); } else render();
+  };
+  here.on?.('presence', { event: 'sync' }, update);
+  const show = () => (document.visibilityState === 'visible' ? here.track?.({ at: Date.now() }) : here.untrack?.())?.catch?.(() => {});
+  here.subscribe((status) => { if (status === 'SUBSCRIBED') show(); });
+  document.addEventListener('visibilitychange', show);
 }
 
 // ── push notifications ──────────────────────────────────────────
@@ -862,7 +890,7 @@ function coverParts() {
     panel: `
     <section class="panel">
       <div class="panel-top">
-        <p class="panel-name">${esc(nameOf(p))}</p>
+        <p class="panel-name">${esc(nameOf(p))}${partnerHere ? '<span class="here-now" title="On the app right now"><i></i>Here now</span>' : ''}</p>
         <p class="panel-sub">${p ? (herMood ? `Feeling ${herMood.label.toLowerCase()} today` : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
         <span class="panel-char ${state.kissed ? 'kissed' : ''}" data-action="poke" role="button" aria-label="Poke ${esc(nameOf(p))}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>
       </div>
