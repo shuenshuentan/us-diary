@@ -1549,3 +1549,22 @@ body.locked .peek-stay { display: none; }
 .lv-pages .lv-more:active { scale: .95; }
 /* iPad: the tab bar sits at the top, so the refresh heart slides out from underneath it */
 .pad .ptr { z-index: 14; top: calc(env(safe-area-inset-top) + 60px); }
+/* no native scroll bars anywhere (the app draws its own where needed) */
+html, body { scrollbar-width: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
+/* iPad How to love, iPhone style: big character on one side, cards in columns on the other */
+.love-cards .dot, .love-cards .cloud-bg { display: none; }
+.love-cards .love-thought > .thing { width: auto; padding: 16px 18px 14px; background: var(--box); border-radius: var(--r); text-align: left; }
+.love-cards .love-thought > .thing p { margin: 4px 26px 12px 0; font-size: 18px; line-height: 1.25; font-weight: 700; }
+.love-cards .love-thought > .thing .x { top: 8px; right: 8px; }
+.love-cards .lv-add .thing.add { background: var(--box); border-radius: 999px; padding: 6px 6px 6px 18px; }
+.love-cards .lv-pages { transform: translateX(-100%); }
+.lv-pages .lv-next { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; width: auto; height: auto; padding: 0 16px 0 20px; border-radius: 999px; background: var(--blue); color: #1E1E1E; font-size: 15px; font-weight: 800; white-space: nowrap; }
+.lv-pages .lv-next .ic { width: 16px; height: 16px; transform: rotate(180deg); }
+/* the character stands really big on its side */
+.pad-wide .love-cards .love-char { width: 44%; }
+.pad-wide .love-cards.love-cloud .love-thought { left: 47%; }
+.pad-wide .love-cards.love-arch .love-thought { right: 47%; }
+.pad:not(.pad-wide) .love-cards .love-char { width: 76%; left: auto; right: auto; }
+.pad:not(.pad-wide) .love-cards.love-cloud .love-char { left: -8%; }
+.pad:not(.pad-wide) .love-cards.love-arch .love-char { right: -8%; }

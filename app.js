@@ -634,6 +634,39 @@ function render() {
 
 // iPad How to love: the character stands on the very bottom of the screen, and the little thought dots
 // rise from the top of its head toward the bubbles, small near the head and bigger near the thoughts.
+// iPad How to love, iPhone style: the big character on one side, and on the other the add bar across the top
+// with the cards in tidy columns below it. When they don't all fit, the next ones are a tap of "More" away.
+function layoutCards(pad, box, field, F, add, cards) {
+  const W = F.width, H = F.height, GAP = 14;
+  const n = Math.max(1, Math.floor((W + GAP) / (240 + GAP))), colW = (W - GAP * (n - 1)) / n;
+  if (add) { add.style.left = '0px'; add.style.top = '0px'; add.style.width = `${Math.min(W, 560)}px`; }
+  const top0 = add ? add.offsetHeight + 20 : 0, bottom = H - 62;
+  const pages = [];
+  let tops = null;
+  cards.forEach((el) => {
+    el.style.width = `${colW}px`;
+    const h = el.offsetHeight;
+    if (!tops) { tops = Array(n).fill(top0); pages.push([]); }
+    let c = tops.indexOf(Math.min(...tops));
+    if (tops[c] + h > bottom && tops[c] > top0) { tops = Array(n).fill(top0); pages.push([]); c = 0; }
+    el.style.left = `${c * (colW + GAP)}px`; el.style.top = `${tops[c]}px`;
+    el.dataset.page = pages.length - 1; pages[pages.length - 1].push(el);
+    tops[c] += h + GAP;
+  });
+  state.lovePage = Math.min(state.lovePage || 0, Math.max(0, pages.length - 1));
+  const cur = state.lovePage;
+  cards.forEach((el) => {
+    const p = +el.dataset.page;
+    el.classList.toggle('off-page', p !== cur);
+    el.style.setProperty('--away', `${(p - cur) * 60}px`);
+  });
+  const more = pad.querySelector('.lv-pages');
+  if (more) {
+    more.dataset.n = pages.length;
+    more.innerHTML = pages.length > 1 ? `<button class="lv-next" data-action="love-more">${cur === pages.length - 1 ? 'Back to the start' : `More (${cur + 1}/${pages.length})`} ${icon('back')}</button>` : '';
+    more.style.left = `${F.right - box.left}px`; more.style.top = `${F.bottom - box.top - 46}px`;
+  }
+}
 function layoutLove() {
   const pad = document.querySelector('.love-pad');
   if (!pad) return;
@@ -650,6 +683,7 @@ function layoutLove() {
   const headBox = { x: head.left - F.left - 20, y: head.top - F.top - 30, w: head.width + 40, h: 9999 };
   const add = field.querySelector('.lv-add');
   const bubbles = [...field.querySelectorAll('.thing[data-id]')];
+  if (pad.classList.contains('love-cards')) return layoutCards(pad, box, field, F, add, bubbles);
   // Odd shapes: each thought gets its own width (from its id, so it keeps it), some wide and flat,
   // some tall and narrow, so together they fill the space more like a jumble of thoughts.
   bubbles.forEach((el) => {
@@ -1546,7 +1580,7 @@ function lovedView() {
   // iPad: the character stands big on one side, thinking everything on the list in a bubble beside it
   // (Claudia's cloud on the left, Shuen's arch on the right).
   if (isPad()) return `${head}
-    <section class="love-pad love-${kind}" style="--c:${COLORS[kind]}">
+    <section class="love-pad love-cards love-${kind}" style="--c:${COLORS[kind]}">
       <div class="love-thought">
         <div class="lv-add">${addForm}</div>
         ${items.map(thingCard).join('') || `<p class="being-empty">Nothing in here yet.</p>`}</div>
@@ -2325,6 +2359,9 @@ window.addEventListener('resize', () => alignTop());
     if (y0 == null) return;
     const t = e.touches[0];
     dy = t.clientY - y0;
+    // Pulling down at the top: hold the page still so iPhone/iPad don't stretch it and flash their own
+    // long scroll bar at the side; the heart is the only thing that moves.
+    if (dy > 0 && Math.abs(t.clientX - x0) <= Math.abs(dy) && e.cancelable) e.preventDefault();
     if (!live) {
       if (Math.abs(t.clientX - x0) > Math.abs(dy) || dy < 8) { if (dy < -4 || Math.abs(t.clientX - x0) > 12) y0 = null; return; }
       live = true;
@@ -2336,7 +2373,7 @@ window.addEventListener('resize', () => alignTop());
     ind.style.setProperty('--grow', Math.min(1, pull / TRIGGER).toFixed(2));
     ind.style.setProperty('--op', Math.min(1, pull / 40).toFixed(2));
     ind.classList.toggle('ready', pull >= TRIGGER);
-  }, { passive: true });
+  }, { passive: false });
   addEventListener('touchend', async () => {
     if (y0 == null || !live) return (y0 = null);
     y0 = null; live = false;
