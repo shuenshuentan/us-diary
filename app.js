@@ -2992,7 +2992,9 @@ function popFit() {
   if (sec.querySelector('details[open]')) { art.style.width = popW?.key === key ? popW.w + 'px' : ''; return; }
   art.style.width = '';
   const r = art.getBoundingClientRect(), over = sec.scrollHeight - sec.clientHeight;
-  const w = over > 0 && r.height ? Math.max(120, r.width * (r.height - over) / r.height) : r.width;
+  // Never smaller than the camera next door (about 72% of the column): on a short screen (iPad mini, a long
+  // watch list) the bucket stays big and its bottom tucks under the edge of the card instead of shrinking away.
+  const w = over > 0 && r.height ? Math.min(r.width, Math.max(sec.clientWidth * .72, r.width * (r.height - over) / r.height)) : r.width;
   if (over > 0) art.style.width = w + 'px';
   popW = { key, w };
 }

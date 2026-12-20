@@ -2210,3 +2210,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 :root[data-theme="dark"] .go-love { background: #352E33; } :root[data-theme="dark"] .go-love-arch { background: #30332A; }
 :root[data-theme="dark"] .game-card { background: color-mix(in srgb, var(--gc) 9%, #2C2C2E); }
 :root[data-theme="dark"] .go-ic { background: rgba(255,255,255,.1); }
+/* iPad watch list: with both lists closed, "See all in the bucket" and "Watched" sit side by side on one line, which
+   gives the popcorn bucket more room; opening one puts them back one under the other */
+.plans-cols .pop-over .pop-lists:not(:has(details[open])) { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 22px; }
+.plans-cols .pop-over .pop-lists:not(:has(details[open])) > details { width: auto; }
