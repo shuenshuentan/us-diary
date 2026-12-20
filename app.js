@@ -2303,20 +2303,25 @@ app.addEventListener('submit', async (ev) => {
         break;
       }
       case 'answer': {
+        // Show the answer straight away and save it in the background, instead of waiting for the
+        // save and a full reload of everything (which made the button feel stuck and the flip glitchy).
         const body = data.body.trim();
         if (!body) return;
-        state.busy = true;
+        const day = dateKey(), prev = state.answers;
+        const draft = { id: `tmp-${Date.now()}`, question_date: day, author: state.user.id, body, created_at: new Date().toISOString() };
+        state.answers = [...prev.filter((a) => !(a.question_date === day && a.author === state.user.id)), draft];
+        form.reset(); document.activeElement?.blur?.();
+        const firstTime = !state.editingAnswer;
+        state.editingAnswer = false;
+        if (firstTime) { state.flipAnswer = day; setTimeout(() => { state.flipAnswer = null; }, 800); }   // their card flips over once
+        render();
         const { data: row, error } = await sb.from('answers').upsert(
-          { question_date: dateKey(), author: state.user.id, body },
+          { question_date: day, author: state.user.id, body },
           { onConflict: 'question_date,author' }
         ).select().single();
-        if (error) throw error;
-        form.reset();
-        const firstTime = !state.editingAnswer;
-        state.editingAnswer = false; state.busy = false;
-        if (firstTime) { state.flipAnswer = dateKey(); setTimeout(() => { state.flipAnswer = null; }, 800); }   // their card flips over once
-        await loadAll(); render();
-        if (firstTime) notify('answer', row.id);
+        if (error) { state.answers = prev; render(); throw error; }
+        if (row) state.answers = state.answers.map((a) => (a === draft ? row : a));
+        if (firstTime && row) notify('answer', row.id);
         break;
       }
       case 'suggest': {
