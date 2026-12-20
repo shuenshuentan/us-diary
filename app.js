@@ -266,12 +266,10 @@ function watchPresence() {
     const hello = same && arrived && greet(pid);
     hereStay(same ? pid : null, hello);
   };
-  // Say hi at most once a minute, and only after the opening heart has gone so you actually see it.
+  // Say hi at most once a minute (she says it from the side of the screen, see hereStay).
   const greet = (pid) => {
     if (Date.now() - hereToldAt < 60000) return false;
     hereToldAt = Date.now();
-    const go = (tries = 0) => (document.getElementById('splash') && tries < 40 ? setTimeout(() => go(tries + 1), 200) : peekHello(pid));
-    go();
     return true;
   };
   here.on?.('presence', { event: 'sync' }, update);
@@ -288,51 +286,6 @@ function hereMoved() {
   hereSync();
 }
 
-// She just opened the app: her character peeks up from behind the top of your Today box and says hi.
-// If Today isn't on screen (another page, or scrolled away) she leans in from the right edge instead.
-// It lives outside #app so redraws don't wipe it, and it goes away on its own, on a tap, or when you scroll.
-function peekHello(pid) {
-  if (!pid || document.hidden) return;
-  document.querySelector('.peek')?.remove();
-  const r = app.querySelector('.feed-box')?.getBoundingClientRect();
-  const onBox = r && r.width > 200 && r.top > 120 && r.top < innerHeight - 160;
-  const size = isPad() ? 120 : 96;
-  const el = document.createElement('div');
-  el.className = `peek ${onBox ? 'peek-box' : 'peek-side'}`;
-  el.setAttribute('role', 'status');
-  el.style.setProperty('--ps', `${size}px`);
-  el.innerHTML = `<span class="peek-clip"><span class="hp-char">${charFor(pid, 'happy')}</span></span><span class="peek-bubble">¡Hola! I’m here too 👀</span>`;
-  if (onBox) {
-    el.style.left = `${r.right - size - 28}px`; el.style.top = `${r.top - size + 2}px`;
-    // If something sits right above Today (like the iPad tiles), the hello bubble goes just inside the box instead.
-    const zone = { l: r.right - size - 260, r: r.right, t: r.top - 56, b: r.top - 2 };
-    const busy = [...app.querySelectorAll('.hcol > *, .view > *, .gos > *')].some((n) => {
-      if (n.contains(app.querySelector('.feed-box'))) return false;
-      // A heading block spans the whole row, so measure only its words.
-      const rg = document.createRange(); rg.selectNodeContents(n);
-      const b = n.matches('h1, h2, .hl, header') ? rg.getBoundingClientRect() : n.getBoundingClientRect();
-      return b.width && b.left < zone.r && b.right > zone.l && b.top < zone.b && b.bottom > zone.t;
-    });
-    if (busy) el.classList.add('bubble-in');
-  }
-  document.body.appendChild(el);
-  let gone = false;
-  const bye = () => {
-    if (gone) return; gone = true;
-    el.classList.add('out');
-    removeEventListener('scroll', bye, true);
-    setTimeout(() => { el.remove(); document.querySelector('.peek-stay')?.classList.remove('wait'); }, 600);
-  };
-  // A tap makes her wave again (and keeps her a little longer) instead of sending her away.
-  let timer = setTimeout(() => bye(), 4800);
-  el.addEventListener('click', () => {
-    const c = el.querySelector('.hp-char');
-    c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
-    clearTimeout(timer); timer = setTimeout(() => bye(), 3500);
-  });
-  setTimeout(() => addEventListener('scroll', bye, { capture: true, passive: true }), 300);
-}
-
 // While you're both in the app she peeks in from the edge of the screen with "¡Aquí estoy!",
 // from a different side and height on each page (head and eyes in view, the rest of her off screen).
 // Tap her and she wiggles. She slides back out when she closes the app.
@@ -347,14 +300,24 @@ function hereStay(pid, afterHello) {
     el = document.createElement('button');
     el.className = `peek-stay ps-${kindOf(pid)}`;
     el.setAttribute('aria-label', `${nameOf(pid)} is here now`);
-    // If she's just said hi, she waits until the hello has gone (or 10 seconds at most).
-    if (afterHello) { el.classList.add('wait'); setTimeout(() => el.classList.remove('wait'), 10000); }
+    // She comes in from the side straight away (never upright first). When she's just opened the app she waits
+    // for the opening heart to go so you see her arrive, and says hi before settling on ¡Aquí estoy!
+    if (afterHello) {
+      el.classList.add('wait');
+      const go = (tries = 0) => (document.getElementById('splash') && tries < 40 ? setTimeout(() => go(tries + 1), 200) : el.classList.remove('wait'));
+      go();
+    }
     el.innerHTML = `<span class="hs-clip"><span class="hp-char">${charFor(pid)}</span></span><span class="peek-bubble">¡Aquí estoy! 👀</span>`;
     el.addEventListener('click', () => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); });
     // Turn her the right way before she's on screen, so she never shows upright for a moment.
     el.dataset.side = (HERE_SPOTS[state.tab] || ['right'])[0];
     el.style.setProperty('--hs', `${isPad() ? 120 : 96}px`);
     document.body.appendChild(el);
+  } else if (afterHello) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
+  if (afterHello) {
+    const b = el.querySelector('.peek-bubble');
+    b.textContent = '¡Hola! Estoy aquí 👀';
+    clearTimeout(el._hi); el._hi = setTimeout(() => { b.textContent = '¡Aquí estoy! 👀'; }, 6000);
   }
   placeHere();
 }
@@ -2390,19 +2353,19 @@ window.addEventListener('resize', () => alignTop());
       if (Math.abs(t.clientX - x0) > Math.abs(dy) || dy < 8) { if (dy < -4 || Math.abs(t.clientX - x0) > 12) y0 = null; return; }
       live = true;
       ind = document.querySelector('.ptr') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ptr', innerHTML: icon('heart') }));
-      ind.classList.remove('go', 'back');
+      ind.classList.remove('ptr-go', 'ptr-back');
     }
     const pull = Math.min(130, dy * .55);
     ind.style.setProperty('--pull', `${pull}px`);
     ind.style.setProperty('--grow', Math.min(1, pull / TRIGGER).toFixed(2));
     ind.style.setProperty('--op', Math.min(1, pull / 40).toFixed(2));
-    ind.classList.toggle('ready', pull >= TRIGGER);
+    ind.classList.toggle('ptr-ready', pull >= TRIGGER);
   }, { passive: false });
   addEventListener('touchend', async () => {
     if (y0 == null || !live) return (y0 = null);
     y0 = null; live = false;
-    if (!ind.classList.contains('ready')) { ind.classList.add('back'); setTimeout(() => ind.remove(), 300); return; }
-    ind.classList.add('go');
+    if (!ind.classList.contains('ptr-ready')) { ind.classList.add('ptr-back'); setTimeout(() => ind.remove(), 300); return; }
+    ind.classList.add('ptr-go');
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
       await Promise.race([reg?.update(), new Promise((ok) => setTimeout(ok, 2500))]);

@@ -1495,11 +1495,11 @@ body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 /* Pull to refresh: just a heart that drops in from the top and grows as you pull, turns pink when it's far enough, then beats while it reloads */
 .ptr { position: fixed; z-index: 70; left: 50%; top: calc(env(safe-area-inset-top) - 30px); width: 28px; height: 28px; margin-left: -14px; color: var(--mid); opacity: var(--op, 0); transform: translateY(var(--pull, 0)) scale(calc(.6 + var(--grow, 0) * .5)); pointer-events: none; }
 .ptr .ic { width: 28px; height: 28px; display: block; transition: color .2s; }
-.ptr.ready { color: #F98DCB; }
-.ptr.ready .ic { fill: currentColor; }
-.ptr.go { transition: transform .25s; transform: translateY(70px) scale(1.1); opacity: 1; }
-.ptr.go .ic { animation: ptr-beat .7s ease-in-out infinite; }
-.ptr.back { transition: transform .25s ease-in, opacity .25s; transform: translateY(0) scale(.6); opacity: 0; }
+.ptr.ptr-ready { color: #F98DCB; }
+.ptr.ptr-ready .ic { fill: currentColor; }
+.ptr.ptr-go { transition: transform .25s; transform: translateY(70px) scale(1.1); opacity: 1; }
+.ptr.ptr-go .ic { animation: ptr-beat .7s ease-in-out infinite; }
+.ptr.ptr-back { transition: transform .25s ease-in, opacity .25s; transform: translateY(0) scale(.6); opacity: 0; }
 @keyframes ptr-beat { 50% { transform: scale(.85); } }
 /* Watch list: with the lists closed it all fits on one screen, so nothing scrolls until you open one */
 .pop-over:not(:has(details[open], .pick-card)) { padding-bottom: 0 !important; }
