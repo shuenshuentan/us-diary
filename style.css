@@ -1294,7 +1294,6 @@ html, body { overscroll-behavior-y: none; }
 .pad-wide .jar-add { width: min(400px, 80%); margin-top: 14px; align-self: start; }
 .pad-wide .jar-page { grid-template-rows: max-content minmax(0, 1fr); }
 .pad-wide .jar-top { align-self: start; }
-.pad-wide .jar-top:not(:has(.pick-card)) { grid-template-rows: auto auto; padding-top: 150px; gap: 22px; }
 .pad-wide .jar-page .jar-list { grid-column: 2; grid-row: 1 / span 2; min-height: 0; width: auto; margin: 0 28px 0 20px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-self: stretch; text-align: left; }
 .pad-wide .jar-page .jar-list > summary { pointer-events: none; list-style: none; text-align: left; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); padding: 6px 0 2px; }
 .pad-wide .jar-page .jar-list > summary::-webkit-details-marker { display: none; }
