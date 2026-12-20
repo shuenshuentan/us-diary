@@ -3427,162 +3427,67 @@ function askSheet() {
     setTimeout(() => askScene({ q, note, preview: true }), 320);
   };
 }
-// The scene, hide and seek: the page melts into soft pink with a blank sheet of paper in the middle. Shuen's
-// character plays peekaboo: it peeks in from the side of the screen, from behind the paper, up from the bottom
-// and over the top of the paper, ducking away each time, then jumps out holding a bunch of flowers. It leans
-// the flowers against the paper, turns its back and writes the question with a marker: the letters are drawn
-// stroke by stroke (no font), the marker tip travelling along each stroke and the character shuffling along
-// underneath it. Then it hops down, turns round, and the buttons come up at the bottom: a comically huge Yes
-// and a smaller No beside it. No hops somewhere else every time it's pressed, always clear of Yes, saying
-// something new each time, and if she keeps at it long enough it gives up and becomes a Yes too. Yes bursts
-// into hearts and Claudia's character waddles in to join him.
+// The scene: the page melts into soft pink with a sheet of paper, and the question writes itself on in
+// hand-drawn marker strokes (no font). The buttons come up at the bottom: a comically huge Yes and a smaller
+// No beside it. No hops somewhere else every time it's pressed, always clear of Yes, saying something new
+// each time, and if she keeps at it long enough it gives up and becomes a Yes too. On Yes, Shuen's character
+// walks in from one side and Claudia's from the other; they meet in the middle, touch, and hearts burst out.
 const ASK_NO = ['Are you sure?', 'I think the button you’re looking for is over there POINT', 'Really?? 🥺', 'Wrong button 🙃',
   'Try the big one', 'Nice try 😝', 'Error 404: No not found', 'Pretty please?', 'You missed. It’s right there POINT',
   'Ok now you’re just being mean', 'Think about it…', 'Last chance to say yes'];
-function askBack(kind) {   // the character from behind: just its shape, no face
-  return `<svg class="ch ch-${kind}" viewBox="0 0 200 200" aria-hidden="true"><g class="ch-bob"><path d="${headPath(kind)}" fill="${COLORS[kind]}"/></g></svg>`;
-}
-const ASK_FLOWERS = `<svg class="ask-flowers" viewBox="0 0 120 150" aria-hidden="true">
-  <g stroke="#5E8C3A" stroke-width="5" stroke-linecap="round" fill="none"><path d="M60 140 C58 110 40 80 30 52"/><path d="M60 140 C60 100 62 70 62 40"/><path d="M60 140 C64 108 82 84 92 56"/></g>
-  <path d="M44 98 c-14 -2 -18 -12 -12 -18 c8 2 12 10 12 18z M74 102 c14 -4 18 -14 12 -20 c-8 4 -12 12 -12 20z" fill="#6FA34A"/>
-  ${[[30, 46, '#FF8FC6'], [62, 34, '#FFD25E'], [92, 50, '#B9A2FF']].map(([x, y, c]) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((r) => `<ellipse rx="9" ry="13" cy="-11" fill="${c}" transform="rotate(${r})"/>`).join('')}<circle r="7" fill="#FFF3C4"/></g>`).join('')}
-  <path d="M46 118 l14 8 l14 -8 l-4 16 l-10 -4 l-10 4z" fill="#F98DCB"/></svg>`;
 function askScene({ q, note, preview }) {
   document.querySelector('.ask')?.remove();
-  const me = state.user.id, her = partnerId(), kind = kindOf(me);
+  const me = state.user.id, her = partnerId(), kind = kindOf(me), herKind = kindOf(her);
   const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask' }));
   el.innerHTML = `
     ${preview ? '<div class="ask-preview">Preview · only on your phone <button type="button" class="ask-replay">Replay</button><button type="button" class="ask-x" aria-label="Close">✕</button></div>' : ''}
     <div class="ask-paper"><svg class="ask-ink"></svg></div>
-    <div class="ask-walk"><div class="ask-who"><div class="ask-face">${character(kind, 'happy')}</div></div></div>
-    <div class="ask-bunch">${ASK_FLOWERS}</div>
-    <svg class="ask-marker" viewBox="0 0 20 64" aria-hidden="true"><path d="M10 0 L14 10 L6 10Z" fill="#1E1E1E"/><rect x="4" y="9" width="12" height="9" rx="2" fill="#1E1E1E"/><rect x="3" y="17" width="14" height="44" rx="5" fill="#F98DCB"/><rect x="3" y="17" width="14" height="8" fill="#E06BAE"/></svg>
-    <span class="ask-giggle"></span>
-    <div class="ask-her">${character(kindOf(her), 'excited')}</div>
+    <div class="ask-pair">
+      <div class="ask-me"><div class="ask-bob">${character(kind, 'happy')}</div></div>
+      <div class="ask-her"><div class="ask-bob">${character(herKind, 'happy')}</div></div>
+    </div>
     <div class="ask-btns"><button type="button" class="ask-yes"></button><button type="button" class="ask-no"></button></div>
     <div class="ask-done"><div class="ask-yay"></div><p>Official since ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
   const $ = (c) => el.querySelector(c);
-  const face = $('.ask-face'), yes = $('.ask-yes'), no = $('.ask-no'), paper = $('.ask-paper'), walk = $('.ask-walk'), who = $('.ask-who');
-  const ink = $('.ask-ink'), marker = $('.ask-marker'), bunch = $('.ask-bunch'), giggle = $('.ask-giggle');
+  const yes = $('.ask-yes'), no = $('.ask-no'), paper = $('.ask-paper'), ink = $('.ask-ink');
+  const meEl = $('.ask-me'), herEl = $('.ask-her');
   let alive = true;
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const stage = (c) => el.classList.add(c);
-  const flip = (html) => {   // turn round: squash to nothing, swap the drawing, spring back out
-    face.classList.add('turning');
-    setTimeout(() => { face.innerHTML = html; face.classList.remove('turning'); }, 180);
-  };
-  // the character and the flowers are placed by their top-left corner on the screen
-  let pos = { x: -400, y: 0, r: 0 };
-  const tf = (p) => `translate(${p.x}px, ${p.y}px) rotate(${p.r || 0}deg)`;
-  const move = async (to, ms, easing = 'cubic-bezier(.35,.1,.4,1)') => {
-    const from = pos; pos = { r: 0, ...to }; walk.style.transform = tf(pos);
-    if (ms) await walk.animate([{ transform: tf(from) }, { transform: tf(pos) }], { duration: ms, easing }).finished.catch(() => {});
-  };
-  const say = (text, x, y) => { giggle.textContent = text; giggle.style.left = `${x}px`; giggle.style.top = `${y}px`; giggle.classList.remove('pop'); void giggle.offsetWidth; giggle.classList.add('pop'); };
+  let hw;
   const run = async () => {
-    const hw = await import('./handwriting.js');
+    hw = await import('./handwriting.js');
     yes.innerHTML = hw.handSVG('YES', { size: 54, maxWidth: 400, stroke: 9, seed: 5 });
     no.innerHTML = hw.handSVG('No', { size: 24, maxWidth: 200, stroke: 4.5, seed: 9 });
-    const W = innerWidth, H = innerHeight, ch = walk.offsetWidth;
-    // the paper: sized to fit the question and note, written in hand-drawn strokes
+    // the paper: sized to fit the question and note, written in hand-drawn marker strokes
     const pw = paper.offsetWidth, padX = 20, padY = 24, tw = pw - padX * 2;
     const big = hw.layoutHand(q, { size: Math.min(36, tw / 10.5), maxWidth: tw, seed: 11 });
     const small = note ? hw.layoutHand(note, { size: Math.min(18, tw / 19), maxWidth: tw, lineGap: 1.7, seed: 23 }) : null;
-    const gap = small ? 16 : 0, ph = padY * 2 + big.height + gap + (small?.height || 0) + ch * .2;
+    const gap = small ? 16 : 0, ph = padY * 2 + big.height + gap + (small?.height || 0);
     paper.style.height = `${ph}px`;
     ink.setAttribute('viewBox', `0 0 ${pw} ${ph}`); ink.setAttribute('width', pw); ink.setAttribute('height', ph);
     const strokes = [];
-    const addLines = (L, dx, dy, width, color, speed) => L.lines.forEach((line) => line.strokes.forEach((pts) => {
+    const addLines = (L, dx, dy, width, color) => L.lines.forEach((line) => line.strokes.forEach((pts) => {
       const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       p.setAttribute('d', hw.strokePath(pts.map(([x, y]) => [x + dx, y + dy])));
       Object.assign(p.style, { fill: 'none', stroke: color, strokeWidth: width, strokeLinecap: 'round', strokeLinejoin: 'round' });
       ink.appendChild(p);
       const len = p.getTotalLength(); p.style.strokeDasharray = `${len + 1}`; p.style.strokeDashoffset = `${len + 1}`;
-      strokes.push({ p, len, speed, line: { bottom: line.bottom + dy } });
+      strokes.push({ p, len });
     }));
-    addLines(big, padX, padY, 5.5, '#1E1E1E', .62);
-    if (small) addLines(small, padX, padY + big.height + gap, 3, '#5A544B', 1.1);
-    const pr = paper.getBoundingClientRect();
-    const ground = $('.ask-btns').getBoundingClientRect().top - 18;
-    walk.style.transform = tf(pos);
+    addLines(big, padX, padY, 5.5, '#1E1E1E');
+    if (small) addLines(small, padX, padY + big.height + gap, 3, '#5A544B');
     requestAnimationFrame(() => stage('on'));
-    await wait(900); if (!alive) return;
-    // Peekaboo 1: in from the left edge of the screen
-    const midY = pr.top + pr.height * .55;
-    pos = { x: -ch, y: midY - ch / 2, r: 0 };
-    await move({ x: -ch * .42, y: midY - ch / 2, r: 14 }, 450, 'cubic-bezier(.3,1.4,.5,1)');
-    say('hehe', ch * .5, midY - ch * .55); await wait(650);
-    await move({ x: -ch, y: midY - ch / 2, r: 0 }, 300, 'ease-in'); if (!alive) return;
-    await wait(500);
-    // Peekaboo 2: from behind the right side of the paper
-    stage('behind');
-    pos = { x: pr.right - ch, y: pr.top + pr.height * .3, r: 0 }; walk.style.transform = tf(pos);
-    await move({ x: pr.right - ch * .3, y: pr.top + pr.height * .3, r: 12 }, 420, 'cubic-bezier(.3,1.4,.5,1)');
-    await wait(600);
-    await move({ x: pr.right - ch, y: pr.top + pr.height * .3, r: 0 }, 280, 'ease-in'); if (!alive) return;
-    await wait(450);
-    // Peekaboo 3: up from the bottom of the screen
-    el.classList.remove('behind');
-    pos = { x: W * .62 - ch / 2, y: H, r: 0 }; walk.style.transform = tf(pos);
-    await move({ x: W * .62 - ch / 2, y: H - ch * .5, r: -6 }, 420, 'cubic-bezier(.3,1.4,.5,1)');
-    say('hihi', W * .62 - ch * .9, H - ch * .75); await wait(650);
-    await move({ x: W * .62 - ch / 2, y: H, r: 0 }, 280, 'ease-in'); if (!alive) return;
-    await wait(450);
-    // Peekaboo 4: just its eyes over the top of the paper
-    stage('behind');
-    pos = { x: pr.left + pr.width * .22, y: pr.top + 4, r: 0 }; walk.style.transform = tf(pos);
-    await move({ x: pr.left + pr.width * .22, y: pr.top - ch * .48, r: 0 }, 500, 'cubic-bezier(.3,1.2,.5,1)');
-    await wait(800);
-    await move({ x: pr.left + pr.width * .22, y: pr.top + 4, r: 0 }, 260, 'ease-in'); if (!alive) return;
-    await wait(500);
-    // Boo! jumps up from the bottom with the flowers
-    el.classList.remove('behind');
-    stage('flowers');
-    const stand = { x: (W - ch) / 2, y: ground - ch, r: 0 };
-    pos = { x: stand.x, y: H + 20, r: 0 }; walk.style.transform = tf(pos);
-    flip(character(kind, 'loved'));
-    await move({ x: stand.x, y: stand.y - 50, r: -4 }, 380, 'cubic-bezier(.2,.8,.4,1)');
-    await move(stand, 300, 'cubic-bezier(.5,0,.7,1.4)');
-    say('for you!', stand.x + ch * .9, stand.y - 8);
-    await wait(1300); if (!alive) return;
-    // lean the flowers against the bottom corner of the paper
-    stage('flowers-down');
-    bunch.style.left = `${pr.left - 18}px`; bunch.style.top = `${pr.bottom - bunch.offsetHeight * .8}px`;
     await wait(700); if (!alive) return;
-    flip(askBack(kind)); await wait(400);
-    // Write: the marker tip runs along every stroke in order, lifting between strokes; the character
-    // shuffles along underneath, holding the marker up to the paper.
-    stage('writing');
-    let cx = pos.x, cy = pos.y;
-    const follow = (mx, my, line) => {   // ease the character towards its spot under the marker
-      const tx = Math.max(4, Math.min(W - ch - 4, mx - ch * .62)), ty = Math.min(ground - ch, pr.top + line.bottom + 26);
-      cx += (tx - cx) * .18; cy += (ty - cy) * .2;
-      pos = { x: cx, y: cy, r: 0 }; walk.style.transform = tf(pos);
-    };
-    const tip = (x, y) => { marker.style.transform = `translate(${x - 10}px, ${y}px) rotate(-28deg)`; };
-    for (const st of strokes) {
-      if (!alive) return;
-      const t0 = performance.now(), ms = Math.max(70, st.len / st.speed);
-      await new Promise((done) => {
-        const frame = (now) => {
-          if (!alive) return done();
-          const u = Math.min(1, (now - t0) / ms), l = st.len * u;
-          st.p.style.strokeDashoffset = `${st.len + 1 - l}`;
-          const pt = st.p.getPointAtLength(l);
-          tip(pr.left + pt.x, pr.top + pt.y); follow(pr.left + pt.x, pr.top + pt.y, st.line);
-          if (u < 1) requestAnimationFrame(frame); else done();
-        };
-        requestAnimationFrame(frame);
-      });
-      st.p.style.strokeDashoffset = '0';
-      await wait(35);   // pen up
-    }
-    el.classList.remove('writing'); if (!alive) return;
-    // hop down beside the paper, turn round, and ask
-    await move({ x: Math.min(W - ch - 4, pr.right - ch * .7), y: ground - ch, r: 0 }, 500, 'cubic-bezier(.3,1.3,.5,1)');
-    cx = pos.x; cy = pos.y;
-    flip(character(kind, 'loved'));
-    await wait(500); if (!alive) return;
+    // the words write themselves on, quickly, one stroke after another
+    const total = strokes.reduce((t, st) => t + st.len, 0), budget = Math.min(3400, 900 + strokes.length * 22);
+    let at = 0;
+    strokes.forEach((st) => {
+      const ms = Math.max(30, (st.len / total) * budget);
+      st.p.animate([{ strokeDashoffset: st.len + 1 }, { strokeDashoffset: 0 }], { duration: ms, delay: at, easing: 'ease-in-out', fill: 'forwards' });
+      at += ms;
+    });
+    await wait(at + 250); if (!alive) return;
     stage('asking');
   };
   run();
@@ -3605,9 +3510,9 @@ function askScene({ q, note, preview }) {
       el.appendChild(no); no.classList.add('free'); no.style.left = `${r.left}px`; no.style.top = `${r.top}px`; void no.offsetWidth;
     }
     no.textContent = line.replace(' POINT', '');
-    // somewhere new, clear of Yes, the paper and the character, so it's always readable and never on top of Yes
+    // somewhere new, clear of Yes and the paper, so it's always readable and never on top of Yes
     const w = innerWidth, h = innerHeight, nw = no.offsetWidth, nh = no.offsetHeight;
-    const avoid = [yes, paper, who].map((x) => x.getBoundingClientRect());
+    const avoid = [yes, paper].map((x) => x.getBoundingClientRect());
     const hits = (x, y) => avoid.some((r) => x < r.right + 12 && x + nw > r.left - 12 && y < r.bottom + 12 && y + nh > r.top - 12);
     let x, y, n = 0;
     do { x = 12 + Math.random() * (w - nw - 24); y = 60 + Math.random() * (h - nh - 80); n++; } while (n < 150 && hits(x, y));
@@ -3615,19 +3520,47 @@ function askScene({ q, note, preview }) {
     no.style.setProperty('--r', `${(Math.random() * 14 - 7).toFixed(0)}deg`);
     if (line.includes('POINT')) setTimeout(() => { if (no.textContent === line.replace(' POINT', '')) no.textContent = `${line.replace(' POINT', '')} ${point()}`; }, 460);
     yes.style.setProperty('--grow', Math.min(1.08, 1 + tries * .01).toFixed(3));
-    face.innerHTML = character(kind, 'sad');
-    clearTimeout(dodge.t); dodge.t = setTimeout(() => { if (!el.classList.contains('said-yes')) face.innerHTML = character(kind, 'loved'); }, 1100);
   };
   no.addEventListener('pointerdown', dodge);
   no.addEventListener('touchstart', dodge, { passive: false });
+  // Yes: the paper and buttons clear away, and the two of you walk in from either side, meet in the
+  // middle, lean in until you touch, and hearts burst out from where you meet.
   const sayYes = async () => {
     if (el.classList.contains('said-yes')) return;
     stage('said-yes');
-    face.innerHTML = character(kind, 'excited');
-    askHearts(el, yes.getBoundingClientRect());
     navigator.vibrate?.([20, 40, 20]);
-    const hw = await import('./handwriting.js');
+    hw ||= await import('./handwriting.js');
     $('.ask-yay').innerHTML = hw.handSVG('YAY!!', { size: 60, maxWidth: 400, stroke: 9, seed: 31 });
+    const W = innerWidth, ch = meEl.offsetWidth, touch = ch * .08;   // they overlap a touch so they really meet
+    const meTo = W / 2 - ch + touch, herTo = W / 2 - touch;
+    const walkIn = (node, from, to, ms) => {
+      node.style.transform = `translateX(${to}px)`;
+      const bob = node.firstElementChild;
+      bob.animate([{ transform: 'translateY(0) rotate(-6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(-6deg)' }],
+        { duration: 560, iterations: Math.round(ms / 560), easing: 'linear' });
+      return node.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: ms, easing: 'cubic-bezier(.3,.05,.45,1)' }).finished.catch(() => {});
+    };
+    await wait(380); if (!alive) return;
+    stage('walking');
+    const ms = 1680;
+    await Promise.all([walkIn(meEl, -ch * 1.2, meTo - ch * .12, ms), walkIn(herEl, W + ch * .2, herTo + ch * .12, ms)]);
+    if (!alive) return;
+    await wait(220); if (!alive) return;
+    // a shy little lean in until they touch
+    const lean = (node, from, to, r) => {
+      node.style.transform = `translateX(${to}px)`;
+      node.firstElementChild.style.transformOrigin = '50% 100%';
+      node.firstElementChild.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${r}deg)` }, { transform: `rotate(${r * .4}deg)` }], { duration: 900, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
+      return node.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1.3)' }).finished.catch(() => {});
+    };
+    await Promise.all([lean(meEl, meTo - ch * .12, meTo, 7), lean(herEl, herTo + ch * .12, herTo, -7)]);
+    if (!alive) return;
+    meEl.querySelector('.ask-bob').innerHTML = character(kind, 'loved');
+    herEl.querySelector('.ask-bob').innerHTML = character(herKind, 'loved');
+    stage('met');
+    const pr = meEl.getBoundingClientRect();
+    askHearts(el, { left: W / 2 - 4, top: pr.top + pr.height * .3, width: 8, height: 8 });
+    navigator.vibrate?.(30);
   };
   yes.onclick = sayYes;
   const close = () => { alive = false; el.classList.remove('on'); setTimeout(() => el.remove(), 500); };
