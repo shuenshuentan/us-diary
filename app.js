@@ -2790,7 +2790,7 @@ function leafFall(el, landed, target) {
     if (y0 == null || !live) return (y0 = null);
     y0 = null; live = false;
     if (!ind.classList.contains('ptr-ready')) { ind.classList.add('ptr-back'); setTimeout(() => ind.remove(), 300); return; }
-    refreshing = true;
+    refreshing = true; window.__ptr = true;   // a new version arriving now mustn't reload the page mid-fall
     // Melt into the opening screen: the page fades to the background while the heart drifts down like a
     // falling leaf and lands where the opening heart sits, so the reload starts on exactly what you see.
     const veil = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ptr-veil',

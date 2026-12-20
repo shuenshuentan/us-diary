@@ -48,7 +48,8 @@
       });
       let reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (reloaded || document.querySelector('.compose, .mood-sheet, .idea-edit')) return;
+        // (not mid pull-to-refresh: that reloads by itself once its heart has landed, picking up the new version)
+        if (reloaded || window.__ptr || document.querySelector('.compose, .mood-sheet, .idea-edit')) return;
         reloaded = true; location.reload();
       });
     }

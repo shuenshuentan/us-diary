@@ -1130,6 +1130,11 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 /* iPad Today box: the besito line lines up with the pages' faces, with a lighter circle */
 .feed-box .nudge-row { padding-left: 20px; padding-right: 20px; }
 .feed-box .nudge-row .mini { background: rgba(255,255,255,.7); }
+/* Besitos (and hugs and snacks) are slim pink pills, so they stand apart from the rest of the day;
+   other activity gets a little more room around it */
+.feed-box .nudge-row:not(.act-row):not(.note-row) { margin: 0 0 6px; padding: 6px 16px 6px 8px; border-radius: 999px; background: color-mix(in srgb, #F98DCB 16%, transparent); font-size: 14px; }
+.feed-box .nudge-row:not(.act-row):not(.note-row) .mini { width: 30px; height: 30px; }
+.feed-box .act-row { margin: 8px 0 14px; }
 /* iPad Home: the bubble's point comes from between the eyes, where the mouth would be */
 .hcol-a .piropo span::after { right: 104px; }
 /* Swipe to reply: the card springs back slowly when you let go, like Messages */
