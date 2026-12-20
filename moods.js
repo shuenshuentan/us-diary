@@ -148,14 +148,22 @@ function bits(box, x, y, kind) {
   if (kind === 'steam') burst(() => `<i style="display:block;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9)"></i>`, 4);
 }
 // Swap the eyes for a moment (only while they aren't busy getting annoyed).
-function blinkFace(ch, kind, face) {
+// A face that should outlast a redraw (her smile while she eats your cookie): the app puts it back after each one.
+let held = null;
+const holdFace = (kind, face, ms) => { held = { kind, face, until: Date.now() + ms }; };
+export function keepFace(root) {
+  const left = held ? held.until - Date.now() : 0;
+  const ch = left > 0 && root.querySelector(`.panel-top .panel-char[data-kind="${held.kind}"]`);
+  if (ch) blinkFace(ch, held.kind, held.face, left);
+}
+function blinkFace(ch, kind, face, ms = 1400) {
   const g = ch.querySelector('.ch-eyes');
   if (!g || g.dataset.calm != null) return;
   const was = g.innerHTML;
   const tmp = document.createElement('div'); tmp.innerHTML = character(kind, face);
   const eyes = tmp.querySelector('.ch-eyes'); if (!eyes) return;
   g.innerHTML = eyes.innerHTML;
-  setTimeout(() => { if (g.isConnected && g.dataset.calm == null) g.innerHTML = was; }, 1400);
+  setTimeout(() => { if (g.isConnected && g.dataset.calm == null) g.innerHTML = was; }, ms);
 }
 // Returns true when the mood had its own reaction.
 export function moodTap(ch, mood, kind) {
@@ -217,7 +225,14 @@ function fogFrame(now) {
 // ── a hug or a snack for the other person ──
 export const HUG = 'sent you a hug 🤗', SNACK = 'sent you a snack 🍪';
 const arms = (col) => `<svg viewBox="0 0 230 120"><path d="M6 120 C0 60 40 40 70 64 C84 76 80 92 66 92 C52 92 50 78 40 80 C28 84 30 110 34 120Z" fill="${col}"/><path d="M224 120 C230 60 190 40 160 64 C146 76 150 92 164 92 C178 92 180 78 190 80 C202 84 200 110 196 120Z" fill="${col}"/></svg>`;
-const cookie = `<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" fill="#D9A066"/><circle cx="27" cy="27" r="24" fill="none" stroke="#B57E45" stroke-width="3"/>${[[18, 18], [34, 22], [22, 34], [36, 36], [28, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#6B3E1E"/>`).join('')}</svg>`;
+const COOKIE = `<circle cx="27" cy="27" r="24" fill="#D9A066"/><circle cx="27" cy="27" r="24" fill="none" stroke="#B57E45" stroke-width="3"/>${[[18, 18], [34, 22], [22, 34], [36, 36], [28, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#6B3E1E"/>`).join('')}`;
+// Each chomp takes a round bite out of the top right, until it's gone.
+const BITES = [[[50, 6, 11], [56, 22, 10]], [[36, 10, 12], [44, 30, 12], [56, 40, 10]], [[22, 22, 14], [30, 40, 14], [14, 44, 10], [12, 8, 10]]];
+let biteN = 0;
+const cookie = (bites = 0) => { const id = `mzbite${++biteN}`; return `<svg viewBox="0 0 54 54"><defs><mask id="${id}"><rect width="54" height="54" fill="#fff"/>${BITES.slice(0, bites).flat().map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000"/>`).join('')}</mask></defs><g mask="url(#${id})">${COOKIE}</g></svg>`; };
+const crumbs = (box, x, y) => { for (let i = 0; i < 5; i++) { const e = document.createElement('span'); e.className = 'mz-p mz-crumb'; e.style.cssText = `left:${x + Math.random() * 30 - 15}px;top:${y}px;--dx:${Math.random() * 40 - 20}px;--dy:${30 + Math.random() * 30}px`; box.append(e); setTimeout(() => e.remove(), 900); } };
+// Where her mouth would be: just under her eyes, kept inside the box.
+const mouth = (ch, b) => { const e = (ch.querySelector('.ch-eyes') || ch).getBoundingClientRect(); return { x: (e.left + e.right) / 2 - b.left, y: Math.min(b.height - 34, e.bottom - b.top + 22) }; };
 // Plays on her character in the Home mood box when you send one.
 // fromKind is whoever is sending it, so the arms are their colour.
 export function playCare(panel, ch, type, fromKind, kind) {
@@ -235,10 +250,13 @@ export function playCare(panel, ch, type, fromKind, kind) {
     box.append(a); setTimeout(() => a.remove(), 2700);
     setTimeout(() => { blinkFace(ch, kind, 'loved'); bits(box, (r.left + r.right) / 2 - b.left - 20, Math.max(40, r.top - b.top + 50), 'hearts'); }, 400);
   } else {
-    const s = document.createElement('div'); s.className = 'mz-snack';
-    s.style.cssText = `left:${(r.left + r.right) / 2 - b.left - 27}px;--land:${Math.max(60, r.top - b.top + r.height * .3) + 60}px`;
-    s.innerHTML = cookie; box.append(s); setTimeout(() => s.remove(), 2700);
-    setTimeout(() => { blinkFace(ch, kind, 'happy'); ch.classList.remove(...MOVES); void ch.offsetWidth; ch.classList.add('mz-giggle'); ch.addEventListener('animationend', () => ch.classList.remove('mz-giggle'), { once: true }); }, 1100);
+    // You toss it in from your side of the box; she catches it and eats it in three chomps.
+    const m = mouth(ch, b), s = document.createElement('div'); s.className = 'mz-snack';
+    s.style.cssText = `left:${m.x - 24}px;top:${m.y - 24}px;--fx:${24 - m.x}px;--fy:${b.height - m.y}px`;
+    s.innerHTML = cookie(); box.append(s); setTimeout(() => s.remove(), 2600);
+    setTimeout(() => { holdFace(kind, 'happy', 1900); blinkFace(ch, kind, 'happy', 1900); }, 700);
+    [900, 1300, 1700].forEach((t, i) => setTimeout(() => { s.innerHTML = cookie(i + 1); s.classList.remove('mz-chomp'); void s.offsetWidth; s.classList.add('mz-chomp'); crumbs(box, m.x, m.y + 10); }, t));
+    setTimeout(() => { bits(box, m.x - 20, m.y - 40, 'hearts'); ch.classList.remove(...MOVES); void ch.offsetWidth; ch.classList.add('mz-giggle'); ch.addEventListener('animationend', () => ch.classList.remove('mz-giggle'), { once: true }); }, 2000);
   }
 }
 // One arrives for you: it plays on her, right in the mood box. Her own arms (a shade darker, so they show
@@ -256,12 +274,14 @@ export function careFrom(panel, ch, type, kind) {
     a.style.cssText = `left:${r.left - b.left + r.width * .05}px;width:${r.width * .9}px;bottom:${b.bottom - r.bottom + r.height * .02}px`;
     a.innerHTML = arms(shade(COLORS[kind] || COLORS.cloud));
     box.append(a); setTimeout(() => a.remove(), 2700);
-    blinkFace(ch, kind, 'loved');
+    holdFace(kind, 'loved', 1800); blinkFace(ch, kind, 'loved', 1800);
     setTimeout(() => bits(box, cx - 20, Math.max(40, r.top - b.top + 50), 'hearts'), 500);
   } else {
-    const s = document.createElement('div'); s.className = 'mz-snack mz-snack-out';
-    s.style.cssText = `left:${Math.max(10, cx - 90)}px;top:${Math.min(b.height - 80, r.top - b.top + r.height * .45)}px`;
-    s.innerHTML = cookie; box.append(s); setTimeout(() => s.remove(), 2700);
-    blinkFace(ch, kind, 'happy');
+    // She holds one up in her own little hand, gives it a wiggle, and it comes flying out to you.
+    const m = mouth(ch, b), o = document.createElement('div'); o.className = 'mz-offer';
+    o.style.cssText = `left:${Math.max(8, m.x - 76)}px;top:${Math.max(10, Math.min(m.y - 40, b.height - 96))}px`;
+    o.innerHTML = `<div class="mz-offer-c">${cookie()}</div><i style="background:${shade(COLORS[kind] || COLORS.cloud)}"></i>`;
+    box.append(o); setTimeout(() => o.remove(), 2700);
+    holdFace(kind, 'happy', 2300); blinkFace(ch, kind, 'happy', 2300);
   }
 }

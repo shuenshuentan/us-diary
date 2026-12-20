@@ -2142,8 +2142,13 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .mz-arms { position: absolute; z-index: 5; opacity: 0; animation: mz-hug 2.6s ease-in-out forwards; }
 .mz-arms svg { display: block; width: 100%; }
 @keyframes mz-hug { 0% { opacity: 0; transform: scaleX(1.5); } 15% { opacity: 1; transform: scaleX(1.02); } 25%,75% { opacity: 1; transform: scaleX(.96); } 100% { opacity: 0; transform: scaleX(1.4); } }
-.mz-snack { position: absolute; z-index: 6; top: -60px; width: 54px; animation: mz-snack 2.6s cubic-bezier(.3,.8,.5,1) forwards; }
-@keyframes mz-snack { 0% { transform: translateY(0) rotate(-20deg); } 30% { transform: translateY(var(--land)) rotate(10deg); } 38% { transform: translateY(calc(var(--land) - 10px)) rotate(0); } 46%,72% { transform: translateY(var(--land)); opacity: 1; } 100% { transform: translateY(var(--land)) scale(.2); opacity: 0; } }
+.mz-snack { position: absolute; z-index: 6; width: 48px; animation: mz-toss .75s cubic-bezier(.3,.6,.4,1) both; }
+.mz-snack svg { display: block; width: 100%; }
+@keyframes mz-toss { 0% { transform: translate(var(--fx), var(--fy)) rotate(-200deg) scale(.7); } 50% { transform: translate(calc(var(--fx) * .45), calc(var(--fy) * .45 - 70px)) rotate(-80deg) scale(.9); } 100% { transform: translate(0, 0) rotate(0) scale(1); } }
+.mz-snack.mz-chomp { animation: mz-chomp .25s ease-out; }
+@keyframes mz-chomp { 0% { transform: scale(1); } 40% { transform: scale(.86) rotate(-6deg); } 100% { transform: scale(1); } }
+.mz-crumb { width: 6px; height: 6px; border-radius: 2px; background: #B57E45; animation: mz-crumb .8s ease-in forwards; }
+@keyframes mz-crumb { 0% { transform: translate(0, 0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(90deg); opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .mz .panel-char > svg, .mz-layer *, .mz-layer *::after { animation: none !important; }
@@ -2244,8 +2249,12 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 /* a hug or a snack arriving: she gives the air a squeeze, or holds a cookie out to you */
 .mz-arms-air { animation-name: mz-hugair; }
 @keyframes mz-hugair { 0% { opacity: 0; transform: scaleX(1.6) translateY(20px); } 18% { opacity: 1; transform: scaleX(1.5) translateY(0); } 40%,70% { opacity: 1; transform: scaleX(.9); } 100% { opacity: 0; transform: scaleX(.9) translateY(14px); } }
-.mz-snack-out { animation: mz-snackout 2.6s cubic-bezier(.3,.8,.5,1) forwards; }
-@keyframes mz-snackout { 0% { transform: translateY(70px) scale(.6); opacity: 0; } 25% { transform: translateY(0) scale(1) rotate(-8deg); opacity: 1; } 35%,60% { transform: translateY(-4px) rotate(6deg); } 100% { transform: translateY(-10px) scale(2.6); opacity: 0; } }
+.mz-offer { position: absolute; z-index: 6; width: 52px; animation: mz-offer 2.6s ease-in-out both; }
+.mz-offer > i { position: absolute; left: 8px; top: 34px; width: 36px; height: 26px; border-radius: 50% 50% 40% 40%; }
+.mz-offer-c { position: relative; z-index: 1; width: 48px; animation: mz-offerc 2.6s ease-in both; }
+.mz-offer-c svg { display: block; width: 100%; }
+@keyframes mz-offer { 0% { transform: translateY(70px); opacity: 0; } 18% { transform: translateY(0); opacity: 1; } 24%,36%,48% { rotate: -8deg; } 30%,42% { rotate: 8deg; } 55% { rotate: 0deg; transform: translateY(0); opacity: 1; } 85% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(60px); opacity: 0; } }
+@keyframes mz-offerc { 0%,55% { transform: none; opacity: 1; } 62% { transform: translate(4px, -14px) scale(1.1); } 100% { transform: translate(-30px, -10px) scale(3.2); opacity: 0; } }
 /* her bubble asks for a hug (Sad) or a snack (Grumpy), in place of the piropo */
 .mz-ask { position: absolute; z-index: 4; right: 150px; top: 70px; padding: 10px 15px 11px; background: var(--card); border-radius: 24px 20px 22px 18px; font-size: 16px; font-weight: 800; color: var(--ink); transform: rotate(-4deg); animation: mz-askbob 2.4s ease-in-out infinite; }
 .mz-ask::after { content: ""; position: absolute; right: 14px; bottom: -15px; width: 18px; height: 18px; background: var(--card); clip-path: path("M0 0 H18 C15 7 14 13 12 18 C9 12 5 6 0 0 Z"); transform: scaleX(-1); }
