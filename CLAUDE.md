@@ -5,3 +5,8 @@
 - New games go in `GAMES` in app.js (the Juegos page). The swing game stays a logo easter egg, not a Juegos card.
 - Ship by bumping `VERSION` in sw.js.
 - Universal by default: every change applies to iPhone and iPad (portrait and landscape), adapted to each, unless Shuen says otherwise.
+- Test like an app developer before every ship (Shuen's standing rule): check each change for bugs and
+  regressions on iPhone and iPad (portrait and landscape), in light and dark mode. Run
+  `pip install playwright && python3 tools/smoke/smoke.py . /tmp/smoke-out` (uses /usr/bin/google-chrome and
+  stand-in data from tools/smoke/fake-supabase.js): it loads every tab on each device and theme, fails on any
+  page error, and saves screenshots to look over. Also exercise the specific thing you changed.

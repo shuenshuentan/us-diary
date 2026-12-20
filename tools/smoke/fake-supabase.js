@@ -1,0 +1,140 @@
+// Stand-in for supabase-js so the real app renders with sample data (mockup only).
+const ME = 'u-me', YOU = 'u-you';
+const now = Date.now(), h = 3600e3, d = 86400e3;
+const iso = (t) => new Date(t).toISOString();
+const key = (t) => { const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`; };
+
+// ── tiny hand-drawn sketch generator ──
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5);
+const jit = (v, a = 4) => Math.round(v + rnd() * a);
+function line(x1, y1, x2, y2, n = 10) { const p = []; for (let i = 0; i <= n; i++) p.push(jit(x1 + (x2 - x1) * i / n), jit(y1 + (y2 - y1) * i / n)); return p; }
+function arc(cx, cy, rx, ry, a0, a1, n = 28) { const p = []; for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; p.push(jit(cx + Math.cos(a) * rx, 3), jit(cy + Math.sin(a) * ry, 3)); } return p; }
+function curve(pts) { return pts.flatMap(([x, y]) => [jit(x, 3), jit(y, 3)]); }
+const S = (c, w, p) => ({ c, w, p });
+const INK = '#2b2320', TER = '#c8553d', SAGE = '#5b7f6e', OCH = '#d29b3c', BLUE = '#4f6d9a';
+const PI = Math.PI;
+
+const mugs = { v: 1, strokes: [
+  // left mug
+  S(INK, 14, [...line(190, 430, 215, 760), ...line(215, 760, 445, 760), ...line(445, 760, 470, 430)]),
+  S(INK, 14, arc(330, 430, 140, 34, 0, 2 * PI)),
+  S(INK, 14, arc(480, 560, 60, 75, -PI / 2.2, PI / 2.2)),
+  S(TER, 34, line(225, 600, 438, 600, 12)),
+  // right mug
+  S(INK, 14, [...line(560, 470, 580, 760), ...line(580, 760, 790, 760), ...line(790, 760, 810, 470)]),
+  S(INK, 14, arc(685, 470, 125, 30, 0, 2 * PI)),
+  S(INK, 14, arc(820, 590, 55, 68, -PI / 2.2, PI / 2.2)),
+  S(SAGE, 34, line(590, 640, 795, 640, 12)),
+  // steam
+  S(INK, 6, curve([[300, 380], [280, 330], [320, 290], [300, 230], [330, 180]])),
+  S(INK, 6, curve([[360, 380], [345, 335], [385, 300], [365, 250]])),
+  S(INK, 6, curve([[680, 420], [660, 370], [700, 330], [680, 270], [705, 225]])),
+  // little heart between
+  S(TER, 14, curve([[515, 300], [490, 270], [470, 300], [515, 350], [560, 300], [540, 270], [515, 300]])),
+  S(INK, 6, line(150, 790, 850, 790, 16)),
+]};
+
+const plant = { v: 1, strokes: [
+  S(TER, 14, [...line(360, 620, 390, 860), ...line(390, 860, 610, 860), ...line(610, 860, 640, 620), ...line(640, 620, 360, 620)]),
+  S(TER, 14, line(345, 620, 655, 620)),
+  S(SAGE, 14, curve([[500, 620], [495, 520], [480, 420], [450, 320], [430, 220]])),
+  S(SAGE, 14, curve([[495, 560], [560, 470], [640, 420], [720, 400]])),
+  S(SAGE, 14, curve([[490, 500], [420, 450], [350, 440], [280, 460]])),
+  S(SAGE, 14, curve([[430, 230], [370, 170], [390, 110], [460, 140], [470, 210], [430, 230]])),
+  S(SAGE, 14, curve([[720, 400], [790, 340], [840, 380], [790, 450], [720, 400]])),
+  S(SAGE, 14, curve([[280, 460], [200, 420], [170, 480], [240, 520], [280, 460]])),
+  S(SAGE, 14, curve([[470, 360], [540, 300], [590, 330], [540, 390], [470, 360]])),
+  S(SAGE, 6, line(470, 360, 560, 340, 6)), S(SAGE, 6, line(430, 230, 420, 150, 6)),
+  S(INK, 6, line(300, 880, 700, 880, 12)),
+]};
+
+const night = { v: 1, strokes: [
+  S(OCH, 34, arc(720, 250, 85, 85, PI * 0.35, PI * 1.65)),
+  S(OCH, 14, curve([[275, 190], [275, 240]])), S(OCH, 14, curve([[250, 215], [300, 215]])),
+  S(OCH, 6, curve([[460, 130], [460, 160]])), S(OCH, 6, curve([[445, 145], [475, 145]])),
+  S(OCH, 6, curve([[540, 330], [540, 355]])), S(OCH, 6, curve([[528, 342], [552, 342]])),
+  ...[[90, 560, 190], [190, 470, 270], [270, 380, 330], [330, 620, 420], [420, 500, 580], [580, 640, 650], [650, 520, 760], [760, 600, 860]].map(([x1, top, x2]) =>
+    S(INK, 14, [...line(x1, 860, x1, top, 6), ...line(x1, top, x2, top, 4), ...line(x2, top, x2, 860, 6)])),
+  S(INK, 6, line(295, 380, 295, 320, 3)),
+  ...[[130, 620], [150, 700], [230, 540], [300, 450], [300, 530], [470, 560], [540, 590], [700, 580], [800, 660], [440, 720]].map(([x, y]) => S(OCH, 14, line(x, y, x + 14, y, 2))),
+  S(BLUE, 34, curve([[60, 900], [200, 880], [360, 905], [520, 880], [680, 905], [840, 885], [950, 900]])),
+]};
+
+const sea = { v: 1, strokes: [
+  S(OCH, 34, arc(500, 470, 150, 150, PI, 2 * PI)),
+  ...[0, 1, 2, 3, 4].map((i) => { const a = PI + PI * (i + 1) / 6; return S(OCH, 6, line(500 + Math.cos(a) * 190, 470 + Math.sin(a) * 190, 500 + Math.cos(a) * 250, 470 + Math.sin(a) * 250, 4)); }),
+  S(BLUE, 14, curve([[80, 470], [920, 470]])),
+  S(BLUE, 14, curve([[120, 560], [200, 535], [280, 560], [360, 535], [440, 560]])),
+  S(BLUE, 14, curve([[540, 600], [620, 575], [700, 600], [780, 575], [860, 600]])),
+  S(BLUE, 6, curve([[220, 680], [300, 660], [380, 680], [460, 660]])),
+  S(BLUE, 6, curve([[560, 760], [640, 740], [720, 760]])),
+  S(INK, 6, curve([[640, 300], [660, 285], [680, 300], [700, 285], [720, 300]])),
+]};
+
+const db = {
+  profiles: [{ id: ME, name: 'Shuen', email: 'shuen@example.com' }, { id: YOU, name: 'Claudia', email: 'claudia@example.com' }],
+  love_items: [{ id: 'l1', for_user: YOU, added_by: YOU, title: 'I like to be part of your day: photos, videos, phone calls', done_count: 3, last_done_at: iso(now - 2*d) },
+    { id: 'l2', for_user: YOU, added_by: YOU, title: 'Doing hobbies together', done_count: 0 }, { id: 'l3', for_user: ME, added_by: ME, title: 'Long hugs', done_count: 1 }],
+  suggestions: [{ id: 'g1', added_by: YOU, body: 'Add a calendar widget', created_at: iso(now - d) }, { id: 'g2', added_by: ME, body: 'Darker dock in dark mode', created_at: iso(now - 2*d) },
+    { id: 'g3', added_by: YOU, body: 'Make the jar shake when you pick', created_at: iso(now - 3*d) }, { id: 'g4', added_by: YOU, body: 'Bigger photos on Our dates', created_at: iso(now - 4*d), done_at: iso(now - d) }],
+  entries: [
+    { id: 'e1', author: YOU, mood: '🥰', body: 'You left a note in my lunchbox today and I grinned at my desk like an idiot. Thank you for being you.', created_at: iso(now - 1.5*h) },
+    { id: 's1', author: YOU, drawing: mugs, body: 'Saturday plan: two flat whites and zero alarms', created_at: iso(now - 4*h) },
+    { id: 'e2', author: ME, mood: '😴', body: 'Long day. Rain the whole way home, but the dumplings at the corner place fixed everything.', created_at: iso(now - 7*h) },
+    { id: 's2', author: ME, drawing: plant, body: 'Monty grew a new leaf!', created_at: iso(now - d - 2*h) },
+    { id: 'e3', author: ME, mood: '🤪', body: 'Got completely lost on the Dragon’s Back trail. Best wrong turn ever.', created_at: iso(now - d - 5*h) },
+    { id: 's3', author: YOU, drawing: night, body: 'view from the ferry tonight', created_at: iso(now - 3*d) },
+    { id: 's4', author: ME, drawing: sea, body: null, created_at: iso(now - 5*d) },
+  ],
+  replies: [
+    { id: 'r1', entry_id: 'e1', author: ME, body: 'Next one is already hidden somewhere 👀', created_at: iso(now - h) },
+    { id: 'r2', entry_id: 'e1', author: YOU, body: 'WHERE', created_at: iso(now - 0.5*h) },
+  ],
+  reactions: [
+    { entry_id: 'e1', author: ME, emoji: '❤️' },
+    { entry_id: 's1', author: ME, emoji: '😂' },
+    { entry_id: 'e2', author: YOU, emoji: '🙏' },
+    { entry_id: 's2', author: YOU, emoji: '😮' }, { entry_id: 's2', author: ME, emoji: '❤️' },
+    { entry_id: 's3', author: ME, emoji: '❤️' },
+  ],
+  answers: [
+    { id: 'a1', question_date: key(now), author: YOU, body: 'The way you hum when you cook. Every single time.' },
+    { id: 'a2', question_date: key(now - d), author: ME, body: 'A tiny café in Lisbon, by the water.' },
+    { id: 'a3', question_date: key(now - d), author: YOU, body: 'Lisbon too!! Pastéis de nata for dinner.' },
+  ],
+  reminders: [
+    { id: 'm1', title: 'Book dinner for our anniversary', due_at: iso(now - 3*h), assignee: ME, done: false, created_at: iso(now - 2*d) },
+    { id: 'm2', title: 'Pick up dry cleaning', due_at: iso(now + 4*h), assignee: YOU, done: false, created_at: iso(now - d) },
+    { id: 'm3', title: 'Call Mum about Christmas', due_at: iso(now + 26*h), assignee: null, done: false, created_at: iso(now - d) },
+    { id: 'm4', title: 'Renew Octopus card', due_at: iso(now + 4*d), assignee: ME, done: false, created_at: iso(now - d) },
+    { id: 'm5', title: 'Try that new ramen place', due_at: null, assignee: null, done: false, created_at: iso(now - 3*d) },
+    { id: 'm6', title: 'Water Monty', due_at: null, assignee: YOU, done: false, created_at: iso(now - 3*d) },
+    { id: 'm7', title: 'Buy a gift for Jamie', due_at: iso(now - 2*d), assignee: null, done: true, done_at: iso(now - 2*d), created_at: iso(now - 6*d) },
+    { id: 'm8', title: 'Pay electricity bill', due_at: iso(now - 3*d), assignee: ME, done: true, done_at: iso(now - 3*d), created_at: iso(now - 6*d) },
+  ],
+};
+window.__SKETCHES = { mugs, plant, night, sea };
+
+function q(table) {
+  const res = { data: db[table] ?? [], error: null };
+  const b = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad)
+    : k === 'single' || k === 'maybeSingle' ? () => Promise.resolve({ data: res.data[0] ?? null, error: null }) : () => b });
+  return b;
+}
+
+export function createClient() {
+  const signedIn = !new URLSearchParams(location.search).has('signedout');
+  const user = { id: ME, email: 'shuen@example.com' };
+  return {
+    from: q,
+    rpc: async () => ({ data: true, error: null }),
+    functions: { invoke: async () => ({}) },
+    auth: {
+      getSession: async () => ({ data: { session: signedIn ? { user } : null } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      signOut: async () => ({}), getUser: async () => ({ data: { user: signedIn ? user : null } }), signInWithOtp: async () => ({}),
+    },
+    channel: () => { const c = { on: () => c, subscribe: () => c, send: async () => ({}), track: async () => ({}), presenceState: () => ({}), unsubscribe: async () => ({}) }; return c; },
+    removeChannel: async () => ({}), storage: { from: () => ({ upload: async () => ({}), getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: {} }) }) },
+  };
+}
