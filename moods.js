@@ -225,9 +225,10 @@ function fogFrame(now) {
 // ── a hug or a snack for the other person ──
 export const HUG = 'sent you a hug 🤗', SNACK = 'sent you a snack 🍪';
 const arms = (col) => `<svg viewBox="0 0 230 120"><path d="M6 120 C0 60 40 40 70 64 C84 76 80 92 66 92 C52 92 50 78 40 80 C28 84 30 110 34 120Z" fill="${col}"/><path d="M224 120 C230 60 190 40 160 64 C146 76 150 92 164 92 C178 92 180 78 190 80 C202 84 200 110 196 120Z" fill="${col}"/></svg>`;
-// A baked cookie: golden dough with a darker rim, grainy specks and chocolate chips.
-const GRAIN = (() => { let z = 11; const r = () => ((z = (z * 16807) % 2147483647) / 2147483647); const out = []; for (let i = 0; i < 70; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 21; out.push(`<circle cx="${(27 + Math.cos(a) * d).toFixed(1)}" cy="${(27 + Math.sin(a) * d).toFixed(1)}" r="${(.45 + r() * .7).toFixed(2)}" fill="${r() < .55 ? '#B98245' : '#F0C88E'}" opacity="${(.55 + r() * .45).toFixed(2)}"/>`); } return out.join(''); })();
-const COOKIE = `<circle cx="27" cy="27" r="24" fill="#C98E52"/><circle cx="26" cy="26" r="21" fill="#DCA567"/>${GRAIN}<path d="M12 17 A17 17 0 0 1 24 9" stroke="#F3D3A0" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>${[[18, 18, 3.6], [34, 22, 3.2], [22, 34, 3.8], [37, 36, 3], [29, 13, 2.8], [40, 30, 2.2], [15, 28, 2.4]].map(([x, y, r]) => `<path d="M${x - r} ${y} q${r * .3} ${-r * 1.1} ${r} ${-r} q${r * .9} ${r * .1} ${r} ${r} q${-r * .2} ${r * .9} ${-r} ${r * .9} q${-r * .9} 0 ${-r} ${-r * .9}z" fill="#5A321A"/>`).join('')}`;
+// A baked cookie, drawn flat like the rest of the box: golden dough, a darker rim, a few light flecks
+// (like the dashes on the cactus) and chocolate chips.
+const FLECKS = [[14, 22, -30], [24, 40, 20], [33, 29, 60], [41, 19, -10], [30, 21, 80], [16, 36, 40], [42, 39, -50]];
+const COOKIE = `<circle cx="27" cy="27" r="24" fill="#C98E52"/><circle cx="26" cy="26" r="21" fill="#DCA567"/>${FLECKS.map(([x, y, a]) => `<rect x="${x - 2.2}" y="${y - .8}" width="4.4" height="1.6" rx=".8" fill="#F3D3A0" transform="rotate(${a} ${x} ${y})"/>`).join('')}${[[18, 18, 3.6], [34, 22, 3.2], [22, 34, 3.8], [37, 36, 3], [29, 13, 2.8], [40, 30, 2.2], [15, 28, 2.4]].map(([x, y, r]) => `<path d="M${x - r} ${y} q${r * .3} ${-r * 1.1} ${r} ${-r} q${r * .9} ${r * .1} ${r} ${r} q${-r * .2} ${r * .9} ${-r} ${r * .9} q${-r * .9} 0 ${-r} ${-r * .9}z" fill="#5A321A"/>`).join('')}`;
 // Each chomp takes round bites out of it, from the top right, until the last chunk goes.
 const BITES = [[[50, 6, 11], [56, 22, 10]], [[36, 10, 12], [44, 30, 12], [56, 40, 10]], [[22, 22, 14], [30, 40, 14], [14, 44, 10], [12, 8, 10]], [[0, 27, 30], [27, 54, 30]]];
 const eat = (box, el, m, start, step = 400) => BITES.forEach((_, i) => setTimeout(() => {
