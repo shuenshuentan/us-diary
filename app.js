@@ -518,10 +518,45 @@ function layoutLove() {
   const t = thought.querySelector('.love-thought-in').getBoundingClientRect();
   const tx = isWide() ? (left ? t.left + 30 : t.right - 30) - box.left : Math.min(Math.max(hx + (left ? 110 : -110), t.left + 40 - box.left), t.right - 40 - box.left);
   const ty = isWide() ? Math.min(Math.max(hy - 90, t.top + 40 - box.top), t.bottom - 30 - box.top) : t.bottom - box.top;
-  [[.22, 14], [.46, 22], [.72, 32]].forEach(([f, d], i) => {
+  [[.2, 18], [.45, 28], [.72, 40]].forEach(([f, d], i) => {
     const dot = pad.querySelector(`.d${i + 1}`);
     dot.style.cssText = `width:${d}px;height:${d}px;left:${hx + (tx - hx) * f - d / 2}px;top:${hy + (ty - hy) * f - d / 2}px`;
+    if (!dot.firstChild) dot.innerHTML = cloudSvg(d, d, 7 + i * 13, 3 + i);
   });
+  // Each thought gets its own lumpy cloud drawn to fit it.
+  pad.querySelectorAll('.love-thought-in .thing:not(.add)').forEach((el, i) => {
+    const w = el.offsetWidth, h = el.offsetHeight, key = `${w}x${h}`;
+    if (el.dataset.cloud === key) return;
+    el.dataset.cloud = key;
+    el.querySelector(':scope > .cloud-bg')?.remove();
+    el.insertAdjacentHTML('afterbegin', cloudSvg(w, h, i * 31 + w, 0));
+  });
+}
+// A cloud outline around a w × h box: puffs of uneven size all the way round a rounded shape, so it reads
+// as drawn by hand rather than a row of perfect circles. `n` forces the number of puffs (for the little dots).
+function cloudSvg(w, h, seed, n) {
+  let r = seed * 9301 + 49297;
+  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  const m = n ? 0 : 18;                       // how far the puffs reach outside the box
+  const W = w + m * 2, H = h + m * 2, cx = W / 2, cy = H / 2;
+  const a = n ? w * .36 : w / 2 + 2, b = n ? h * .36 : h / 2 + 2;
+  const count = n || Math.max(7, Math.round((2 * (a + b)) / 30));
+  const pts = [];
+  let t = rnd() * Math.PI * 2;
+  const steps = Array.from({ length: count }, () => .7 + rnd() * .6), sum = steps.reduce((x, y) => x + y, 0);
+  for (const st of steps) {
+    const c = Math.cos(t), s2 = Math.sin(t);
+    // a squarish ellipse, so long thoughts get a long cloud
+    pts.push([cx + a * Math.sign(c) * Math.abs(c) ** .6, cy + b * Math.sign(s2) * Math.abs(s2) ** .6]);
+    t += (st / sum) * Math.PI * 2;
+  }
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % pts.length], ch = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const rad = ch * (.52 + rnd() * .18);
+    d += `A${rad.toFixed(1)} ${(rad * (.9 + rnd() * .2)).toFixed(1)} 0 0 1 ${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
+  });
+  return `<svg class="cloud-bg" viewBox="0 0 ${W} ${H}" style="${m ? `left:${-m}px;top:${-m}px;` : ''}width:${W}px;height:${H}px" aria-hidden="true"><path d="${d}Z"/></svg>`;
 }
 addEventListener('resize', () => requestAnimationFrame(layoutLove));
 
