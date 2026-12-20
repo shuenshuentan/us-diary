@@ -462,7 +462,19 @@ applyTheme();
 darkQuery.addEventListener?.('change', () => { applyTheme(); render(); });
 
 let lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '', lastReactFor = null;
+// The opening heart stays for at least one heartbeat, then fades as the first real screen appears.
+setTimeout(() => hideSplash(), 6000);   // never stuck on the heart, whatever happens
+function hideSplash() {
+  const sp = document.getElementById('splash');
+  if (!sp || sp.dataset.going) return;
+  sp.dataset.going = '1';
+  setTimeout(() => {
+    sp.classList.add('out');
+    setTimeout(() => sp.remove(), 500);
+  }, Math.max(0, 900 - performance.now()));
+}
 function render() {
+  hideSplash();
   if (!configured) return renderSetupNeeded();
   if (!state.user) return renderAuth();
   if (!state.profiles[state.user.id]) return renderName();

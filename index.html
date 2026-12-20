@@ -29,9 +29,10 @@
       <feDisplacementMap in="SourceGraphic" scale="3.2"/>
     </filter>
   </svg>
-  <div id="app">
-    <div class="splash"><div class="splash-heart">♥</div></div>
-  </div>
+  <div id="app"></div>
+  <!-- Opening screen: the page colour (same as iPhone's own launch screen, so there's no flash), a heart that
+       pops in and beats while the app loads, then melts away as the app fades in underneath. -->
+  <div id="splash" aria-hidden="true"><svg class="splash-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg></div>
   <script type="module" src="app.js"></script>
   <script>
     if ('serviceWorker' in navigator) {

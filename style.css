@@ -325,8 +325,15 @@ form[data-form=idea].inline-form { grid-template-columns: 1fr auto; }
 .log-form, form[data-form=countdown].inline-form { grid-template-columns: 1fr auto; }
 .log-form input[name=title], form[data-form=countdown] input[name=title] { grid-column: 1 / -1; }
 .log-form input[type=date], form[data-form=countdown] input[type=date] { width: 100%; }
-.splash { min-height: 100dvh; display: grid; place-items: center; }
-.splash-heart { font-size: 40px; color: var(--pink); animation: breathe 1.6s ease-in-out infinite; }
+#splash { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--bg); transition: opacity .45s ease; }
+#splash .splash-heart { width: 54px; height: auto; fill: var(--pink); animation: heart-in .5s cubic-bezier(.3,1.5,.5,1) both, heartbeat 1.1s .5s ease-in-out infinite; }
+#splash.out { opacity: 0; pointer-events: none; }
+#splash.out .splash-heart { animation: heart-out .45s ease-in forwards; }
+@keyframes heart-in { from { transform: scale(.4); opacity: 0; } }
+/* lub-dub, then a rest */
+@keyframes heartbeat { 0%, 40%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 22% { transform: scale(1.04); } 30% { transform: scale(1.12); } }
+@keyframes heart-out { to { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #splash .splash-heart { animation: none; } }
 
 /* no bottom bar while writing, picking a mood or typing */
 html:has(body.locked), body.locked { overflow: hidden; }
