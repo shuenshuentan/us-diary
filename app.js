@@ -1595,7 +1595,7 @@ function jarArt(ideas) {
     }
   }
   const lid = Math.min(1.6, Math.max(1, W / 560));   // a bigger lid on the wide jar
-  return `<svg class="jar-art" viewBox="0 26 ${W} 574" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  return `<svg class="jar-art" viewBox="0 26 ${W} 574" preserveAspectRatio="${isWide() ? 'xMidYMid meet' : 'xMidYMax slice'}" aria-hidden="true">
     <defs><clipPath id="jar-in"><path d="${body}"/></clipPath></defs>
     <rect x="${cx - 99 * lid}" y="82" width="${198 * lid}" height="40" rx="10" fill="${glass().neck}"/>
     <rect x="${cx - 115 * lid}" y="36" width="${230 * lid}" height="58" rx="22" fill="#8FA8BE"/>

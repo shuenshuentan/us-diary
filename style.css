@@ -1239,8 +1239,17 @@ form[data-form="reply"] .btn { background: var(--blue); color: var(--ink); }
   100% { transform: translateY(0) scale(1, 1); }
 }
 
-/* iPad Dates: no little scroll areas inside each column. Columns grow with what's in them and the page scrolls as one. */
-.plans-cols > section, .pad-wide .plans-cols > section { height: auto; min-height: max(400px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 213px)); overflow: hidden; }
+/* iPad Dates: the three columns fit the screen exactly, so the page itself never scrolls (a long list scrolls
+   inside its own column, with no bar showing). The popcorn bucket sits on the bottom of its column. */
+.plans-cols > section, .pad-wide .plans-cols > section { height: max(400px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 213px)); min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.plans-cols > section::-webkit-scrollbar { display: none; }
+/* Smaller iPads (mini, 10th gen): the calendar and camera shrink so they fit without scrolling */
+@media (max-height: 800px) {
+  .pad-wide .plans-cols .cal-wrap { zoom: .8; }
+  .pad-wide .plans-cols .cam { width: min(240px, 80%); }
+  .pad-wide .plans-cols .pc-h { margin-bottom: 0; }
+}
+@media (max-height: 900px) { .pad-wide .plans-cols .pop-art { width: 62%; bottom: -52px; } }
 /* No rubber-band at the top or bottom of a page (iPhone and iPad), so the dock and top bar can't get dragged around */
 html, body { overscroll-behavior-y: none; }
 
@@ -1266,11 +1275,11 @@ html, body { overscroll-behavior-y: none; }
 .pad-wide .jar-top, .pad-wide .jar-add { grid-column: 1; position: relative; z-index: 1; justify-self: center; }
 .pad-wide .jar-top { padding-top: 120px; }
 .pad-wide .jar-add { width: min(400px, 80%); margin-top: 12px; }
-.pad-wide .jar-list { grid-column: 2; grid-row: 1 / span 2; width: auto; margin: 0 28px 0 20px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-self: stretch; text-align: left; }
-.pad-wide .jar-list > summary { pointer-events: none; list-style: none; text-align: left; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); padding: 6px 0 2px; }
-.pad-wide .jar-list > summary::-webkit-details-marker { display: none; }
-.pad-wide .jar-list .list-hint { text-align: left; margin: 0 0 8px; }
-.pad-wide .jar-list .to-top { display: none; }
+.pad-wide .jar-page .jar-list { grid-column: 2; grid-row: 1 / span 2; width: auto; margin: 0 28px 0 20px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-self: stretch; text-align: left; }
+.pad-wide .jar-page .jar-list > summary { pointer-events: none; list-style: none; text-align: left; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); padding: 6px 0 2px; }
+.pad-wide .jar-page .jar-list > summary::-webkit-details-marker { display: none; }
+.pad-wide .jar-page .jar-list .list-hint { text-align: left; margin: 0 0 8px; }
+.pad-wide .jar-page .jar-list .to-top { display: none; }
 
 
 
@@ -1282,10 +1291,10 @@ html, body { overscroll-behavior-y: none; }
 
 /* iPad landscape: the ideas sit as soft colour chips beside the jar. Each row is packed so short ideas fill the gaps
    (see packChips), and the chips in a row stretch to fill it edge to edge. */
-.pad-wide .jar-list[open] { display: block; background: none; border-radius: 0; padding: 0 0 12px; }
-.pad-wide .jar-list .list-hint { margin-bottom: 10px; }
-.pad-wide .jar-list .ideas { display: flex; flex-wrap: wrap; gap: 2px 14px; }
-.pad-wide .jar-list .idea { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px 9px 9px; border: 0; border-radius: 999px; background: none; }
+.pad-wide .jar-page .jar-list[open] { display: block; background: none; border-radius: 0; padding: 0 0 12px; }
+.pad-wide .jar-page .jar-list .list-hint { margin-bottom: 10px; }
+.pad-wide .jar-list .ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.pad-wide .jar-list .idea { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px 8px 10px; border: 0; border-radius: 16px; background: var(--card); }
 .pad-wide .jar-list .idea-shape { display: block; width: 24px; height: 24px; flex: none; }
 .pad-wide .jar-list .idea-t { flex: 1; font-size: 15px; font-weight: 600; }
 .pad-wide .jar-list .idea .soft { display: none; }
@@ -1313,7 +1322,7 @@ html, body { overscroll-behavior-y: none; }
 :root[data-theme="dark"] .tapback-menu { background: var(--card); }
 :root[data-theme="dark"] :is(.tapback-pill .rb.on, .es-grid button:active, .es-grid button.on) { background: rgba(143,168,190,.3); }
 :root[data-theme="dark"] :is(.jar-list[open], .been-list[open]) { background: var(--card); }
-:root[data-theme="dark"] .pad-wide .jar-list[open] { background: none; }
+:root[data-theme="dark"] .pad-wide .jar-page .jar-list[open] { background: none; }
 :root[data-theme="dark"] .thing.add .chip { background: var(--box2); }
 :root[data-theme="dark"] :is(.card .card-head .mini, .feed-box .nudge-row .mini) { background: #5A5A5D; }
 :root[data-theme="dark"] .sbar b { background: rgba(243,238,230,.4); }
@@ -1363,3 +1372,10 @@ html, body { overscroll-behavior-y: none; }
 @keyframes here-in { from { opacity: 0; transform: scale(.6); } }
 @keyframes here-beat { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255,95,162,.5); } 50% { transform: scale(1.15); box-shadow: 0 0 0 5px rgba(255,95,162,0); } }
 @media (prefers-reduced-motion: reduce) { .here-now, .here-now i { animation: none; } }
+
+/* iPad: small print is never much smaller than the pages in Today (about 18px), so nothing reads as tiny.
+   Labels and hints go to 14px, list items and secondary lines to 16px. */
+body.pad :is(small, .sug-count, .go-n, .list-hint, .watch-m, .link, .pop-kind button, .idea-list > summary, .tag, .who,
+  .thing-foot, .thing-foot button, .set-label, .secret-count, .t-kiss span, .seg button, .date-chip span) { font-size: 14px !important; }
+body.pad :is(.panel-sub, .sug-scroll .idea-t, .jar-list .idea-t, .cal-s, .cam-empty, .jar-n, p.soft, .answer p, .watch-t, .tm-row) { font-size: 16px !important; }
+body.pad .go-t { font-size: 17px !important; }
