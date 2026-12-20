@@ -604,7 +604,7 @@ function layoutCards(pad, box, field, F, add, cards) {
   // not the glasses' arms), and in case it would still cover the cards it slides further off the side.
   const ch = pad.querySelector('.love-char');
   if (ch) {
-    ch.style.translate = ''; ch.style.width = '';
+    ch.style.left = ''; ch.style.right = ''; ch.style.width = '';
     const body = [...ch.querySelectorAll('svg path')].map((n) => n.getBoundingClientRect()).sort((x, y) => y.width * y.height - x.width * x.height)[0];
     if (body?.width) {
       const leftSide = pad.classList.contains('love-cloud');
@@ -617,7 +617,11 @@ function layoutCards(pad, box, field, F, add, cards) {
         const b2 = [...ch.querySelectorAll('svg path')].map((n) => n.getBoundingClientRect()).sort((x, y) => y.width * y.height - x.width * x.height)[0];
         shift = leftSide ? -b2.left : innerWidth - b2.right;
       }
-      ch.style.translate = `${shift}px 0`;
+      // Moved with left/right, not translate: the tap animations (hop, shake, sigh) use translate and would
+      // otherwise snap her back to where she started for as long as they play.
+      const cs = getComputedStyle(ch);
+      if (leftSide) ch.style.left = `${(parseFloat(cs.left) || 0) + shift}px`;
+      else ch.style.right = `${(parseFloat(cs.right) || 0) - shift}px`;
     }
   }
   const W = F.width - (isWide() ? 0 : 20), H = F.height, GAP = 9;   // upright: room on the right for the scroll bar
