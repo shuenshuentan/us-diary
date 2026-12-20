@@ -1617,7 +1617,7 @@ function jarView() {
           <button class="btn dark small">Add</button>
         </form>
     ${ideas.length ? `<details class="idea-list jar-list" data-open="jar" ${state.openLists.jar || isWide() ? 'open' : ''}>
-      <summary>${isWide() ? `${ideas.length} ideas in the jar` : `See all ${ideas.length} ideas`}</summary>
+      <summary>${isWide() ? `${ideas.length} ideas in the jar` : 'See all ideas'}</summary>
       <p class="list-hint">Tap an idea to change it</p>
       <div class="ideas">${ideas.map((i) => state.editIdea === i.id ? `
         <form class="idea idea-edit" data-form="idea-edit" data-id="${i.id}">
