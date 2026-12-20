@@ -4,7 +4,7 @@
 // A drawing is a list of strokes on a 1000 × 1000 square, whatever the screen size:
 //   { id, c: '#RRGGBB', w: width, p: [x0, y0, x1, y1, …], a: author id (live canvas only) }
 
-export const INKS = ['#1E1E1E', '#F98DCB', '#E4473F', '#F2CF63', '#8E9C4C', '#7FB2E5', '#B0815A'];
+export const INKS = ['#1E1E1E', '#F98DCB', '#E4473F', '#F2CF63', '#8E9C4C', '#7FB2E5', '#B0815A', '#FFFFFF'];
 export const SIZES = [7, 14, 28];
 const SIZE = 1000;
 const MAX_POINTS = 2500;
@@ -22,8 +22,15 @@ export const PROMPTS = [
   'your favourite memory of us', 'a tiny house in the woods', 'a robot falling in love', 'a sleepy moon',
   'what we’ll do this weekend', 'a dog driving a car', 'a mermaid at the supermarket', 'my hair in the morning',
 ];
-export const randomPrompt = (not = '') => {
-  const pool = PROMPTS.filter((p) => p !== not);
+// Simple things for the live challenges: quick to draw together.
+export const SIMPLE_PROMPTS = [
+  'a cat', 'a dog', 'a house', 'a tree', 'a flower', 'the sun', 'a fish', 'a heart', 'a pizza', 'a car',
+  'a cloud', 'a star', 'a boat', 'an apple', 'a cake', 'a bird', 'a snowman', 'a rainbow', 'a moon', 'a cup of coffee',
+  'an ice cream', 'a butterfly', 'a bunny', 'a duck', 'a mushroom', 'a frog', 'a banana', 'a balloon', 'a turtle', 'a dumpling',
+  'a bike', 'a cactus', 'a penguin', 'a strawberry', 'a ghost', 'a pig', 'a bee', 'a snail', 'a whale', 'a robot',
+];
+export const randomPrompt = (not = '', list = PROMPTS) => {
+  const pool = list.filter((p) => p !== not);
   return pool[Math.floor(Math.random() * pool.length)];
 };
 
@@ -271,8 +278,11 @@ export function openPad(opts) {
   const sync = () => {
     const any = pad.strokes.length > 0;
     if (!opts.live) go.disabled = !any;
-    hint.hidden = any;
+    hint.hidden = any || touched;
   };
+  // The hint goes away the moment a finger or the Pencil touches the page.
+  let touched = false;
+  $('canvas').addEventListener('pointerdown', () => { touched = true; hint.hidden = true; });
   const pad = new Pad($('canvas'), {
     ...opts.hooks,
     onChange: () => {
@@ -483,8 +493,8 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
   function roll() {
     const modes = Object.keys(TWISTS);
     const mode = modes[Math.floor(Math.random() * modes.length)];
-    const cs = INKS.slice(1).sort(() => Math.random() - .5);
-    draft = { prompt: randomPrompt(draft?.prompt || chal?.prompt), mode, colours: { [me.id]: cs[0], other: cs[1] } };
+    const cs = INKS.filter((c) => c !== '#1E1E1E' && c !== '#FFFFFF').sort(() => Math.random() - .5);
+    draft = { prompt: randomPrompt(draft?.prompt || chal?.prompt, SIMPLE_PROMPTS), mode, colours: { [me.id]: cs[0], other: cs[1] } };
     offer.hidden = false;
     offer.innerHTML = `
       <small>Draw together</small>

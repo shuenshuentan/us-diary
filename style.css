@@ -1912,3 +1912,15 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .dpad-offer-x svg { width: 16px; height: 16px; }
 /* iPad: the Dibujitos page stays a comfortable column so the drawings are not giant */
 .pad .view-draw { max-width: 860px; }
+/* White ink: a soft outline so the white dot shows on the page */
+.dpad-ink[data-c="#FFFFFF"] { box-shadow: inset 0 0 0 2px #DDD3C3; }
+.dpad-ink[data-c="#FFFFFF"].on { box-shadow: inset 0 0 0 2px #DDD3C3, 0 0 0 3px var(--bg), 0 0 0 5.5px var(--ink); }
+/* Doodles in dark mode: text on dark buttons uses the page colour, and pastel boxes keep dark text */
+.dpad-go, .dpad-tool.on, .round-card.is-go { color: var(--on-ink); }
+.dpad-size.on, .round-card.is-in, .round-card.is-hidden { background: var(--card); }
+.dmode, .dpad-banner, .dpad-twist, .dpad-offer, .dpad-them { color: var(--dark); }
+/* Finished drawings sit on plain white paper: the dots are only there while you draw */
+.doodle-paper, .dpad-view .dpad-sheet { background: #fff; }
+.dpad-offer .dpad-tool, .dpad-offer-x { background: #ECE5D9; color: var(--dark); }
+:root[data-theme="dark"] .dpad-ink[data-c="#1E1E1E"] { box-shadow: inset 0 0 0 2px rgba(255,255,255,.22); }
+:root[data-theme="dark"] .dpad-ink[data-c="#1E1E1E"].on { box-shadow: inset 0 0 0 2px rgba(255,255,255,.22), 0 0 0 3px var(--bg), 0 0 0 5.5px var(--ink); }

@@ -2659,10 +2659,10 @@ function leafFall(el, landed, target) {
   const TRIGGER = 80;
   let y0 = null, x0 = 0, dy = 0, live = false, ind = null, refreshing = false;
   const atTop = (t) => {
-    if (window.scrollY > 0 || document.body.classList.contains('locked')) return false;
+    if (window.scrollY > 0 || document.body.classList.contains('locked') || document.body.classList.contains('dpad-open')) return false;
     // inside a box that scrolls on its own, only when that box is at its top too
     for (let n = t; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return false;
-    return !t.closest('input, textarea, select, .compose, .mood-sheet');
+    return !t.closest('input, textarea, select, .compose, .mood-sheet, .dpad');
   };
   addEventListener('touchstart', (e) => {
     if (refreshing || e.touches.length !== 1 || !atTop(e.target)) return (y0 = null);
