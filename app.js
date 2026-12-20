@@ -2338,51 +2338,58 @@ window.addEventListener('resize', () => alignTop());
 // (not while typing, so the box you're in can still move above the keyboard).
 // Pull down from the very top to refresh: a little heart follows your finger, and letting go past the line
 // checks for a new version of the app and reloads everything (new pages, notes and fixes).
-// A falling leaf: it rocks from side to side like a pendulum, dipping fastest through the middle of each
-// swing and floating (even lifting a touch) at the ends, tilting the way it's moving. No two swings are alike:
-// each one is a little wider or narrower, quicker or lazier, with a faint flutter on top, and it can set off
-// either way. The swings fade out and the drop eases to a stop, so it comes to rest softly in the middle of
-// the screen. The heart is the same shape and size as the opening screen's, so landing is seamless.
-const LEAF_MS = 3600;
+// A falling leaf: it doesn't drop at a steady speed. It glides out to one side along a shallow arc, slowing
+// and almost stopping (even lifting a touch) at the end of each glide, tips over and slides back the other way,
+// dropping mostly through the middle of each swoop. Only a few long, lazy swoops; no two the same (each a
+// little wider or narrower, quicker or lazier, with a faint flutter), setting off either way at random. It lets
+// go of the pull gently, the swoops fade out, and it eases to a stop in the middle of the screen. The heart
+// is the same shape and size as the opening screen's, so landing is seamless.
+const LEAF_MS = 4200;
 const HEART_SPLASH = '<svg class="ic ptr-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg>';
 function leafFall(el, landed) {
   const pull = parseFloat(el.style.getPropertyValue('--pull')) || 0;
   const s0 = .6 + (parseFloat(el.style.getPropertyValue('--grow')) || 1) * .5, s1 = 54 / el.offsetWidth;
   const cx = el.offsetLeft + el.offsetWidth / 2, cy = el.offsetTop + el.offsetHeight / 2;
   const dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
-  const swing = Math.min(46, innerWidth * .1);
+  const swing = Math.min(72, innerWidth * .17);
   const rnd = (a, b) => a + Math.random() * (b - a);
-  // Uneven swings: the swing speed and width drift smoothly over the fall (a few slow waves with random
-  // offsets), so each side-to-side is a little different, but nothing ever jerks. The speeds are scaled so it
-  // makes exactly n half-swings and finishes back in the middle.
-  const n = 5, dir = Math.random() < .5 ? -1 : 1;
-  const wave = () => { const p1 = rnd(0, 6.28), p2 = rnd(0, 6.28), f1 = rnd(1, 1.6), f2 = rnd(2, 2.8);
+  const smooth = (t) => t * t * (3 - 2 * t);
+  const n = 4, dir = Math.random() < .5 ? -1 : 1;              // four swoops, ending back in the middle
+  const wave = () => { const p1 = rnd(0, 6.28), p2 = rnd(0, 6.28), f1 = rnd(.8, 1.3), f2 = rnd(1.8, 2.5);
     return (u) => Math.sin(6.28 * f1 * u + p1) * .6 + Math.sin(6.28 * f2 * u + p2) * .4; };
   const speed = wave(), width = wave();
-  const N = 240, cum = [0];
-  for (let i = 1; i <= N; i++) cum.push(cum[i - 1] + 1 + .3 * speed((i - .5) / N));
-  const ths = cum.map((c) => c / cum[N] * n * Math.PI);
-  const thAt = (u) => { const x = u * N, i = Math.min(N - 1, Math.floor(x)); return ths[i] + (ths[i + 1] - ths[i]) * (x - i); };
-  const smooth = (t) => t * t * (3 - 2 * t);
-  const fl = rnd(0, 6.28), drift = rnd(-.25, .25) * swing;
+  // Swing position over time (uneven pace), and the drop, which happens mostly mid-swoop: both are built up
+  // step by step and scaled to finish exactly on time.
+  const N = 300, ths = [0], ys = [0];
+  for (let i = 1; i <= N; i++) ths.push(ths[i - 1] + 1 + .3 * speed((i - .5) / N));
+  for (let i = 0; i <= N; i++) ths[i] *= n * Math.PI / ths[N];
+  for (let i = 1; i <= N; i++) {
+    const u = (i - .5) / N, c = Math.cos((ths[i] + ths[i - 1]) / 2);
+    ys.push(ys[i - 1] + (.3 + c * c) * smooth(Math.min(1, u / .18)) * (.25 + .75 * smooth(Math.min(1, (1 - u) / .2))));
+  }
+  for (let i = 0; i <= N; i++) ys[i] /= ys[N];
+  const at = (arr, u) => { const x = u * N, i = Math.min(N - 1, Math.floor(x)); return arr[i] + (arr[i + 1] - arr[i]) * (x - i); };
+  const fl = rnd(0, 6.28), tilt0 = -dir * rnd(10, 20), tiltW = wave();
   el.classList.add('ptr-leaf');
   const t0 = performance.now();
   const step = (now) => {
     const u = Math.min(1, (now - t0) / LEAF_MS);
-    const th = thAt(u);
-    const amp = 1 + .22 * width(u);                           // this swing a bit wider, the next a bit narrower
-    const calm = .5 + .5 * Math.cos(Math.PI * Math.pow(u, 1.5)); // swings die down late, reaching zero gently
-    const sway = dir * Math.sin(th) * amp * smooth(Math.min(1, u / .22));                 // out to one side, back through the middle, out to the other
-    // overall drop: lets go gently, drifts down, then eases to a stop right on the spot
-    const fall = .12 * (1 - (1 - u) * (1 - u)) + .88 * u * u * (3 - 2 * u);
-    const lift = -14 * sway * sway * calm;                    // floats up a little at the ends of each swing
-    const flutter = Math.sin(u * 23 + fl) * 3 * calm;         // a faint wobble, like air under a leaf
-    const x = dx * fall + (swing * sway + drift * Math.sin(Math.PI * u)) * calm;
+    const th = at(ths, u);
+    const amp = (1 + .22 * width(u)) * smooth(Math.min(1, u / .25));   // grows into its first swoop
+    const calm = .5 + .5 * Math.cos(Math.PI * Math.pow(u, 1.8));        // swoops fade out, reaching zero gently
+    const sway = dir * Math.sin(th) * amp * calm;
+    const fall = at(ys, u);
+    const lift = -18 * sway * sway;                           // the ends of each swoop curl up a little
+    const flutter = Math.sin(u * 17 + fl) * 2.5 * calm;       // a faint wobble, like air under a leaf
+    const x = dx * fall + swing * sway;
     const y = pull + (dy - pull) * fall + lift;
-    const lean = dir * Math.cos(th) * amp;                    // leans the way it's swinging
-    const rot = (22 * lean + flutter) * calm * Math.min(1, u / .08);
+    // Never quite upright while it falls: it hangs at its own lazy angle (which slowly drifts), tips down into
+    // the way it's gliding, and turns a little in depth like a leaf showing its edge, all settling level on landing.
+    const ease = smooth(Math.min(1, u / .12));
+    const rot = (tilt0 + 7 * tiltW(u) + 26 * dir * Math.cos(th) * amp) * calm * ease + flutter * ease;
+    const turnY = 32 * Math.sin(th + .7) * calm * ease, turnX = 16 * Math.cos(th * .5 + fl) * calm * ease;
     const sc = s0 + (s1 - s0) * fall;
-    el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${sc})`;
+    el.style.transform = `translate(${x}px, ${y}px) perspective(320px) rotateY(${turnY}deg) rotateX(${turnX}deg) rotate(${rot}deg) scale(${sc})`;
     if (u < 1) requestAnimationFrame(step);
     else { landed?.(); requestAnimationFrame(() => { el.style.opacity = '0'; }); }
   };
