@@ -961,11 +961,30 @@ document.addEventListener('toggle', (ev) => {
 function feedMason() {
   // the open Yesterday first, since its height feeds into the outer list
   [...app.querySelectorAll('.pad:not(.pad-wide) .home-grid .feed-box, .pad:not(.pad-wide) .home-grid .feed-box > .day-fold[open] > .fold-body')].reverse().forEach((box) => {
-    for (const el of box.children) {
+    const span = (el) => {
       el.style.gridRowEnd = '';
       const cs = getComputedStyle(el), h = el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
       el.style.gridRowEnd = `span ${Math.max(1, Math.ceil(h / 2))}`;
-    }
+    };
+    const kids = [...box.children].filter((el) => !el.classList.contains('tl-line'));
+    kids.forEach((el) => { el.classList.remove('tl-l', 'tl-r', 'tl-first'); el.style.removeProperty('--zig'); });
+    kids.forEach(span);
+    // Time runs in a zigzag down a line in the middle: the right column starts a little lower, so the newest
+    // thing is top left, the next one top right just under it, then back to the left, and so on.
+    const things = kids.filter((el) => getComputedStyle(el).gridColumnEnd !== '-1' && !el.matches('.day, .month-h, .day-fold, .older-btn, .empty, summary'));
+    const mid = box.getBoundingClientRect().left + box.clientWidth / 2;
+    let right = null;
+    for (const el of things) { el.classList.add(el.getBoundingClientRect().left > mid - 4 ? 'tl-r' : 'tl-l'); if (!right && el.classList.contains('tl-r')) right = el; }
+    if (right) { right.classList.add('tl-first'); right.style.setProperty('--zig', '46px'); span(right); things.forEach((el) => el.classList.remove('tl-l', 'tl-r')); for (const el of things) el.classList.add(el.getBoundingClientRect().left > mid - 4 ? 'tl-r' : 'tl-l'); }
+    let line = box.querySelector(':scope > .tl-line');
+    if (things.length < 2) { line?.remove(); return; }
+    if (!line) { line = document.createElement('i'); line.className = 'tl-line'; box.append(line); }
+    const top = box.getBoundingClientRect().top - box.scrollTop;
+    const ys = things.map((el) => el.getBoundingClientRect());
+    line.style.top = `${Math.min(...ys.map((r) => r.top)) - top + 18}px`;
+    line.style.height = `${Math.max(0, Math.max(...ys.map((r) => r.top)) - Math.min(...ys.map((r) => r.top)))}px`;
+    const t0 = Math.min(...ys.map((r) => r.top));
+    line.innerHTML = ys.map((r, i) => `<b class="${things[i].classList.contains('tl-r') ? 'r' : 'l'}" style="top:${r.top - t0}px"></b>`).join('');
   });
 }
 app.addEventListener('load', (e) => { if (e.target.closest?.('.home-grid .feed-box')) requestAnimationFrame(feedMason); }, true);

@@ -2274,9 +2274,20 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ms-cloud .ms-char { bottom: -8vw; }
 /* iPad upright Home: Today's things sit in two columns, packed like a pinboard (see feedMason), so a drawing is
    half as big and more fits on screen. Day titles, folded days and the Older pages button run across both columns. */
-.pad:not(.pad-wide) .home-grid .feed-box { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 2px; column-gap: 14px; align-items: start; }
+.pad:not(.pad-wide) .home-grid .feed-box { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 2px; column-gap: 30px; align-items: start; }
 .pad:not(.pad-wide) .home-grid .feed-box > :is(.day, .month-h, .day-fold, .older-btn, .empty) { grid-column: 1 / -1; }
 .pad:not(.pad-wide) .home-grid .feed-box > * { min-width: 0; }
-.pad:not(.pad-wide) .home-grid .feed-box > .day-fold > .fold-body { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 2px; column-gap: 14px; align-items: start; }
+.pad:not(.pad-wide) .home-grid .feed-box > .day-fold > .fold-body { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 2px; column-gap: 30px; align-items: start; }
 .pad:not(.pad-wide) .home-grid .feed-box > .day-fold > .fold-body > * { min-width: 0; }
 .pad:not(.pad-wide) .home-grid .feed-box > .day-fold > .fold-body > :is(.day, .month-h) { grid-column: 1 / -1; }
+/* iPad upright Today: a thin line runs down between the two columns and each thing hangs off it by a dot at its
+   top, newest first, zigzagging left, right, left (the right column starts a little lower) */
+.pad:not(.pad-wide) .home-grid .feed-box { position: relative; }
+.pad:not(.pad-wide) .home-grid :is(.feed-box, .fold-body) > .tl-line { position: absolute; left: 50%; width: 2px; margin-left: -1px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); pointer-events: none; }
+.pad:not(.pad-wide) .home-grid :is(.feed-box, .fold-body) > .tl-first { margin-top: var(--zig, 0px) !important; }
+.pad:not(.pad-wide) .home-grid .tl-line > b { position: absolute; left: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 3px var(--box); }
+.pad:not(.pad-wide) .home-grid .tl-line > b::after { content: ''; position: absolute; top: 4px; width: 10px; height: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.pad:not(.pad-wide) .home-grid .tl-line > b.l::after { right: 10px; }
+.pad:not(.pad-wide) .home-grid .tl-line > b.r::after { left: 10px; }
+/* Things she adds (a film, a date idea, a suggestion) sit in their own bubble, like the stacks of them do */
+.feed-box > .act-row, .fold-body > .act-row { padding: 10px 16px 10px 10px; border-radius: 22px; background: color-mix(in srgb, var(--box) 55%, var(--card)); }
