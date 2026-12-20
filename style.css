@@ -2042,9 +2042,6 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 @keyframes mz-huh { 0% { translate: 20px 0; } 30% { translate: -4px -10px; } 60%,100% { translate: 0 0; } }
 .panel-char.mz-duck { animation: mz-duck 1.6s ease-in-out; }
 @keyframes mz-duck { 0%,100% { translate: 0 0; } 25%,70% { translate: 0 110px; } }
-.mz-say { position: absolute; z-index: 8; background: #fff; color: #1E1E1E; font-weight: 800; font-size: 17px; padding: 8px 16px; border-radius: 18px; white-space: nowrap; animation: mz-say 1.9s ease-out forwards; pointer-events: none; }
-.mz-say::after { content: ''; position: absolute; left: 60%; bottom: -8px; border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; }
-@keyframes mz-say { 0% { opacity: 0; transform: scale(.6) translateY(8px); } 12% { opacity: 1; transform: scale(1.05); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 .mz-p { position: absolute; pointer-events: none; z-index: 7; }
 .mz-pop { animation: mz-pop 1s ease-out forwards; }
 @keyframes mz-pop { 0% { opacity: 0; transform: translate(0,0) scale(.3); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1) rotate(var(--rot, 0deg)); } }
@@ -2139,20 +2136,13 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .mz-pair.mz-horny .mz-b > svg { animation-delay: .25s; }
 @keyframes mz-duckdown { 0%,15% { translate: 0 0; } 28%,80% { translate: 0 150px; } 92%,100% { translate: 0 0; } }
 
-/* a hug or a snack: Sad and Grumpy get a button for the other person */
-.mz-care { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; background: var(--box); border-top: 2px solid var(--bg); font-weight: 700; font-size: 15px; }
-.mz-care:active { background: var(--box2); }
-.mz-care .ic { width: 22px; height: 22px; }
+/* a hug or a snack you send plays over the mood box */
 .mz-stage { position: absolute; z-index: 60; pointer-events: none; overflow: hidden; border-radius: var(--r) var(--r) 0 0; }
 .mz-arms { position: absolute; z-index: 5; opacity: 0; animation: mz-hug 2.6s ease-in-out forwards; }
 .mz-arms svg { display: block; width: 100%; }
 @keyframes mz-hug { 0% { opacity: 0; transform: scaleX(1.5); } 15% { opacity: 1; transform: scaleX(1.02); } 25%,75% { opacity: 1; transform: scaleX(.96); } 100% { opacity: 0; transform: scaleX(1.4); } }
 .mz-snack { position: absolute; z-index: 6; top: -60px; width: 54px; animation: mz-snack 2.6s cubic-bezier(.3,.8,.5,1) forwards; }
 @keyframes mz-snack { 0% { transform: translateY(0) rotate(-20deg); } 30% { transform: translateY(var(--land)) rotate(10deg); } 38% { transform: translateY(calc(var(--land) - 10px)) rotate(0); } 46%,72% { transform: translateY(var(--land)); opacity: 1; } 100% { transform: translateY(var(--land)) scale(.2); opacity: 0; } }
-.mz-care-pop { position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.25); animation: fadein .2s ease-out; }
-.mz-care-pop.out { opacity: 0; transition: opacity .3s; }
-.mz-care-card { width: min(360px, 100%); background: var(--mz-tint, var(--box)); border-radius: var(--r) !important; --mz-tint: #D3DFEA; }
-.mz-care-card .panel-char { z-index: 2; }
 
 @media (prefers-reduced-motion: reduce) {
   .mz .panel-char > svg, .mz-layer *, .mz-layer *::after { animation: none !important; }
@@ -2253,3 +2243,21 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .pad .mood-pie { width: min(100%, 380px); }
 .pad-wide .moods-seg { max-width: 420px; }
 .pad .moods-card { max-width: 900px; }
+
+/* a hug or a snack arriving: she gives the air a squeeze, or holds a cookie out to you */
+.mz-arms-air { animation-name: mz-hugair; }
+@keyframes mz-hugair { 0% { opacity: 0; transform: scaleX(1.6) translateY(20px); } 18% { opacity: 1; transform: scaleX(1.5) translateY(0); } 40%,70% { opacity: 1; transform: scaleX(.9); } 100% { opacity: 0; transform: scaleX(.9) translateY(14px); } }
+.mz-snack-out { animation: mz-snackout 2.6s cubic-bezier(.3,.8,.5,1) forwards; }
+@keyframes mz-snackout { 0% { transform: translateY(70px) scale(.6); opacity: 0; } 25% { transform: translateY(0) scale(1) rotate(-8deg); opacity: 1; } 35%,60% { transform: translateY(-4px) rotate(6deg); } 100% { transform: translateY(-10px) scale(2.6); opacity: 0; } }
+/* her bubble asks for a hug (Sad) or a snack (Grumpy), in place of the piropo */
+.mz-ask { position: absolute; z-index: 4; right: 150px; top: 70px; padding: 10px 15px 11px; background: var(--card); border-radius: 24px 20px 22px 18px; font-size: 16px; font-weight: 800; color: var(--ink); transform: rotate(-4deg); animation: mz-askbob 2.4s ease-in-out infinite; }
+.mz-ask::after { content: ""; position: absolute; right: 14px; bottom: -15px; width: 18px; height: 18px; background: var(--card); clip-path: path("M0 0 H18 C15 7 14 13 12 18 C9 12 5 6 0 0 Z"); transform: scaleX(-1); }
+.mz-ask:active { scale: .95; }
+@keyframes mz-askbob { 0%,100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+.mz-k-arch .mz-ask { right: 140px; }
+.hcol-a .mz-ask { right: 150px; top: 96px; }
+/* on a matching day the bubble comes from her side of the pair */
+.mz-pair .mz-ask { right: 22px; top: 64px; }
+.mz-pair.mz-k-arch .mz-ask { right: 128px; }
+.hcol-a .mz-pair .mz-ask { right: 22px; top: 70px; }
+.hcol-a .mz-pair.mz-k-arch .mz-ask { right: 140px; }

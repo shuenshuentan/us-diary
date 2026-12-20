@@ -136,6 +136,10 @@ window.__SKETCHES = { mugs, plant, night, sea };
     db.answers.unshift({ id: 'ask1', question_date: day, author: ME, body: '\u2063ask:' + JSON.stringify({ q: 'Claudia, will you be my girlfriend?', note: u.get('note') || '' }), created_at: iso(now - d) });
     if (u.has('yes')) db.answers.unshift({ id: 'ask2', question_date: day, author: YOU, body: 'YES 💗', created_at: iso(now - h) });
   } }
+// window.__fakeIn('nudges', { message: null }) plays a row arriving from the other person, as the realtime feed would.
+const ON = [];
+window.__fakeIn = (table, row) => { const r = { id: `in-${Date.now()}`, author: YOU, created_at: iso(Date.now()), ...row }; ON.filter(([t]) => t === table).forEach(([, cb]) => cb({ new: r })); };
+
 function q(table) {
   const res = { data: db[table] ?? [], error: null };
   let added = null;   // an insert hands back the new row, like the real thing
@@ -158,7 +162,7 @@ export function createClient() {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signOut: async () => ({}), getUser: async () => ({ data: { user: signedIn ? user : null } }), signInWithOtp: async () => ({}),
     },
-    channel: () => { const c = { on: () => c, subscribe: () => c, send: async () => ({}), track: async () => ({}), presenceState: () => ({}), unsubscribe: async () => ({}) }; return c; },
+    channel: () => { const c = { on: (ev, f, cb) => { if (ev === 'postgres_changes') ON.push([f?.table, cb]); return c; }, subscribe: () => c, send: async () => ({}), track: async () => ({}), presenceState: () => ({}), unsubscribe: async () => ({}) }; return c; },
     removeChannel: async () => ({}), storage: { from: () => ({ upload: async () => ({}), getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: {} }) }) },
   };
 }

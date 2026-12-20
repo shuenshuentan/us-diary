@@ -2,7 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
 import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
-import { scene, pairScene, dressed, moodTap, setupFog, playCare, careArrives, HUG, SNACK, hugIcon, cookieIcon, SCENE_MOODS } from './moods.js';
+import { scene, pairScene, dressed, moodTap, setupFog, playCare, careFrom, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods'];
@@ -250,7 +250,8 @@ function besitoIn(n) {
   if (n.message === HUG || n.message === SNACK) {
     const type = n.message === HUG ? 'hug' : 'snack';
     navigator.vibrate?.(20);
-    careArrives(type, kindOf(n.author), kindOf(state.user.id), esc(nameOf(n.author)));
+    flash(`${nameOf(n.author)} ${n.message}`);
+    requestAnimationFrame(() => { const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(n.author)}"]`) || app.querySelector('.panel-top .panel-char'); careFrom(ch?.closest('.panel-top'), ch, type, kindOf(n.author)); });
     return;
   }
   besitoRun = Date.now() - besitoRunT < 4000 ? besitoRun + 1 : 1; besitoRunT = Date.now();
@@ -600,6 +601,33 @@ function hideSplash() {
 }
 // While a pull to refresh is falling into the reload, nothing redraws, so the heart never stutters.
 let leaving = false;
+// A redraw (a besito, a toast) rebuilds the mood box, which would start its weather and moves over.
+// Note where each looping animation was, by name and order, and carry on from there afterwards.
+// One-off animations (a kiss's squish, a tap's move) aren't carried, so they still play when they start.
+function animClock() {
+  const box = state.tab === 'diary' && app.querySelector('.panel');
+  if (!box?.getAnimations) return null;
+  const seen = {}, out = {};
+  for (const a of box.getAnimations({ subtree: true })) {
+    const n = a.animationName, t = a.effect?.getTiming?.();
+    if (!n || !t || t.iterations !== Infinity) continue;
+    seen[n] = (seen[n] || 0) + 1; out[`${n}#${seen[n]}`] = a.currentTime;
+  }
+  return out;
+}
+function animResume(clock) {
+  if (!clock) return;
+  const box = state.tab === 'diary' && app.querySelector('.panel');
+  if (!box?.getAnimations) return;
+  const seen = {};
+  for (const a of box.getAnimations({ subtree: true })) {
+    const n = a.animationName;
+    if (!n || a.effect?.getTiming?.().iterations !== Infinity) continue;
+    seen[n] = (seen[n] || 0) + 1;
+    const t = clock[`${n}#${seen[n]}`];
+    if (t != null) a.currentTime = t;
+  }
+}
 function render() {
   if (leaving) return;
   if (state.tab !== 'question') state.askPreview = null;   // Shuen's preview ends when he leaves the page
@@ -614,6 +642,7 @@ function render() {
   if (state.tab !== 'jar') { state.jarPick = null; state.editIdea = null; state.openLists.jar = false; }
   if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.openLists.bucket = false; state.openLists.watched = false; }
   const kept = captureInputs();
+  const clock = animClock();
   const scrollY = window.scrollY;
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView };
   app.innerHTML = `
@@ -637,6 +666,7 @@ function render() {
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
   restoreInputs(kept);
+  animResume(clock);
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
   feedBars(); alignTop(); layoutLove(); noBounce(); placeHere(); hereMoved();
@@ -1309,6 +1339,7 @@ function piropo() {
   // Two of you together fill the box, so the bubble steps aside for the day.
   const p = partnerId(), her = p && todayMood(p);
   if (her && her === todayMood(state.user.id) && SCENE_MOODS.includes(her)) return '';
+  if (her === 'sad' || her === 'grumpy') return '';   // her own bubble asks for a hug or a snack instead
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   const [es, en] = PIROPOS[day % PIROPOS.length];
   return `<p class="piropo"><span lang="es" title="${en}">${es}</span></p>`;
@@ -1332,12 +1363,11 @@ function moodChars(p) {
   }
   return `<span class="panel-char ${kissed}" data-action="poke" data-kind="${kindOf(p)}" data-mood="${her}" role="button" aria-label="Poke ${esc(nameOf(p))}">${dressed(kindOf(p), her, state.kissed ? 'loved' : her, nameOf(p))}</span>`;
 }
-// Sad gets a hug, Grumpy gets a snack.
-function careButton(p) {
-  const her = p && todayMood(p);
-  if (her === 'sad') return `<button class="mz-care" data-action="care" data-care="hug">${hugIcon}<span>Send ${esc(nameOf(p))} a hug</span></button>`;
-  if (her === 'grumpy') return `<button class="mz-care" data-action="care" data-care="snack">${cookieIcon}<span>Send ${esc(nameOf(p))} a snack</span></button>`;
-  return '';
+// Sad gets a hug, Grumpy gets a snack: on those days her speech bubble asks for one, in place of the piropo.
+function careAsk(p) {
+  const her = p && todayMood(p), type = her === 'sad' ? 'hug' : her === 'grumpy' ? 'snack' : '';
+  if (!type) return '';
+  return `<button class="mz-ask" data-action="care" data-care="${type}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
 }
 function coverParts() {
   const me = state.user.id, p = partnerId();
@@ -1354,8 +1384,8 @@ function coverParts() {
         <p class="panel-sub">${mz.pair ? (mz.mood === 'space' ? 'Both need space' : `Both ${herMood.label.toLowerCase()}`) : p ? (herMood ? (mz.mood === 'space' ? 'Needs a little space today' : `Feeling ${herMood.label.toLowerCase()} today`) : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
         ${moodChars(p)}
         <div class="mz-layer mz-front">${mz.front}</div>
+        ${careAsk(p)}
       </div>
-      ${careButton(p)}
       <div class="tiles tiles-2">
         <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Mándale un besito</span></button>
         <button class="t-mood" data-action="open-mood" data-mood="${todayMood(me) || ''}">

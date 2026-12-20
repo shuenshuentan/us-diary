@@ -126,15 +126,15 @@ export function pairScene(mood) {
 // ── tapping a character ──
 // At first, each mood has its own reaction. Keep tapping and the usual getting-annoyed takes over.
 export const MOOD_TAP = {
-  happy: { move: 'mz-giggle', say: 'hehe', fx: 'sparks' },
-  excited: { move: 'mz-wiggle', say: 'yay!!', fx: 'confetti' },
-  horny: { move: 'mz-shimmy', say: '😏', fx: 'hearts', redraw: true },
-  tired: { move: 'mz-yawn', say: 'yaaawn', face: 'space' },
-  stressed: { move: 'mz-eep', say: 'eep!', fx: 'sweat' },
-  sad: { move: 'mz-sniffle', say: 'sniff', fx: 'tear' },
-  grumpy: { move: 'mz-huff', say: 'hmph', fx: 'steam', face: 'cross' },
-  disconnected: { move: 'mz-huh', say: 'huh?', face: 'peekup' },
-  space: { move: 'mz-duck', say: 'not now' },
+  happy: { move: 'mz-giggle', fx: 'sparks' },
+  excited: { move: 'mz-wiggle', fx: 'confetti' },
+  horny: { move: 'mz-shimmy', fx: 'hearts', redraw: true },
+  tired: { move: 'mz-yawn', face: 'space' },
+  stressed: { move: 'mz-eep', fx: 'sweat' },
+  sad: { move: 'mz-sniffle', fx: 'tear' },
+  grumpy: { move: 'mz-huff', fx: 'steam', face: 'cross' },
+  disconnected: { move: 'mz-huh', face: 'peekup' },
+  space: { move: 'mz-duck' },
 };
 const MOVES = Object.values(MOOD_TAP).map((t) => t.move);
 function bits(box, x, y, kind) {
@@ -146,12 +146,6 @@ function bits(box, x, y, kind) {
   if (kind === 'sweat') add(drop('#7FB2E5', 16), 'mz-fall', { left: `${x + 30}px`, top: `${y - 10}px` });
   if (kind === 'tear') add(drop('#7FB2E5', 14), 'mz-fall', { left: `${x - 20}px`, top: `${y + 20}px` });
   if (kind === 'steam') burst(() => `<i style="display:block;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9)"></i>`, 4);
-}
-function say(box, text, ch) {
-  const r = box.getBoundingClientRect(), c = ch.getBoundingClientRect();
-  const e = document.createElement('span'); e.className = 'mz-say'; e.textContent = text;
-  e.style.left = `${Math.max(10, Math.min(r.width - 110, c.left - r.left + 30))}px`; e.style.top = `${Math.max(46, c.top - r.top + 50)}px`;
-  box.append(e); setTimeout(() => e.remove(), 1950);
 }
 // Swap the eyes for a moment (only while they aren't busy getting annoyed).
 function blinkFace(ch, kind, face) {
@@ -171,7 +165,6 @@ export function moodTap(ch, mood, kind) {
   ch.classList.remove(...MOVES); void ch.offsetWidth; ch.classList.add(t.move);
   ch.addEventListener('animationend', () => ch.classList.remove(t.move), { once: true });
   if (t.face) blinkFace(ch, kind, t.face);
-  say(box, t.say, ch);
   const r = box.getBoundingClientRect(), c = ch.getBoundingClientRect();
   if (t.fx) bits(box, (c.left + c.right) / 2 - r.left - 20, Math.max(40, c.top - r.top + 50), t.fx);
   if (t.redraw) fogT0 = performance.now();
@@ -225,11 +218,9 @@ function fogFrame(now) {
 export const HUG = 'sent you a hug 🤗', SNACK = 'sent you a snack 🍪';
 const arms = (col) => `<svg viewBox="0 0 230 120"><path d="M6 120 C0 60 40 40 70 64 C84 76 80 92 66 92 C52 92 50 78 40 80 C28 84 30 110 34 120Z" fill="${col}"/><path d="M224 120 C230 60 190 40 160 64 C146 76 150 92 164 92 C178 92 180 78 190 80 C202 84 200 110 196 120Z" fill="${col}"/></svg>`;
 const cookie = `<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" fill="#D9A066"/><circle cx="27" cy="27" r="24" fill="none" stroke="#B57E45" stroke-width="3"/>${[[18, 18], [34, 22], [22, 34], [36, 36], [28, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#6B3E1E"/>`).join('')}</svg>`;
-export const cookieIcon = `<svg class="ic" viewBox="0 0 24 24" style="stroke:none"><circle cx="12" cy="12" r="9" fill="#D9A066"/><circle cx="9" cy="9" r="1.6" fill="#6B3E1E"/><circle cx="15" cy="11" r="1.6" fill="#6B3E1E"/><circle cx="11" cy="15" r="1.6" fill="#6B3E1E"/></svg>`;
-export const hugIcon = `<svg class="ic" viewBox="0 0 24 24" style="stroke:none"><path d="${HEART_D}" fill="#FF5FA2"/></svg>`;
-// Plays on a character inside a box (the Home panel, or the pop-up when one arrives for you).
+// Plays on her character in the Home mood box when you send one.
 // fromKind is whoever is sending it, so the arms are their colour.
-export function playCare(panel, ch, type, fromKind, kind, thanks) {
+export function playCare(panel, ch, type, fromKind, kind) {
   if (!panel || !ch) return;
   // The app redraws the page often, so the hug plays on a see-through layer laid over the box, not inside it.
   const pb = panel.getBoundingClientRect(), r = ch.getBoundingClientRect();
@@ -249,17 +240,28 @@ export function playCare(panel, ch, type, fromKind, kind, thanks) {
     s.innerHTML = cookie; box.append(s); setTimeout(() => s.remove(), 2700);
     setTimeout(() => { blinkFace(ch, kind, 'happy'); ch.classList.remove(...MOVES); void ch.offsetWidth; ch.classList.add('mz-giggle'); ch.addEventListener('animationend', () => ch.classList.remove('mz-giggle'), { once: true }); }, 1100);
   }
-  setTimeout(() => say(box, thanks ?? (type === 'hug' ? 'thank you' : '…ok fine'), ch), type === 'hug' ? 700 : 1100);
 }
-// One arrives for you: a little card pops up with you in it, getting the hug or the snack.
-export function careArrives(type, fromKind, kind, fromName) {
-  document.querySelector('.mz-care-pop')?.remove();
-  const pop = document.createElement('div');
-  pop.className = 'mz-care-pop';
-  pop.innerHTML = `<div class="mz-care-card panel-top"><p class="panel-name">${type === 'hug' ? 'A hug' : 'A snack'}</p><p class="panel-sub">from ${fromName}</p><span class="panel-char" data-kind="${kind}">${character(kind, type === 'hug' ? 'sad' : 'grumpy')}</span></div>`;
-  document.body.append(pop);
-  const close = () => { pop.classList.add('out'); setTimeout(() => pop.remove(), 300); };
-  pop.addEventListener('click', close);
-  requestAnimationFrame(() => playCare(pop.querySelector('.mz-care-card'), pop.querySelector('.panel-char'), type, fromKind, kind));
-  setTimeout(close, 3400);
+// One arrives for you: it plays on her, right in the mood box. Her own arms (a shade darker, so they show
+// against her) give the air a squeeze, or she holds a cookie out and it comes your way.
+const shade = (hex, k = .78) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+export function careFrom(panel, ch, type, kind) {
+  if (!panel || !ch) return;
+  const pb = panel.getBoundingClientRect(), r = ch.getBoundingClientRect();
+  const box = document.createElement('div'); box.className = 'mz-stage';
+  box.style.cssText = `left:${pb.left + scrollX}px;top:${pb.top + scrollY}px;width:${pb.width}px;height:${pb.height}px`;
+  document.body.append(box); setTimeout(() => box.remove(), 3000);
+  const b = box.getBoundingClientRect(), cx = (r.left + r.right) / 2 - b.left;
+  if (type === 'hug') {
+    const a = document.createElement('div'); a.className = 'mz-arms mz-arms-air';
+    a.style.cssText = `left:${r.left - b.left + r.width * .05}px;width:${r.width * .9}px;bottom:${b.bottom - r.bottom + r.height * .02}px`;
+    a.innerHTML = arms(shade(COLORS[kind] || COLORS.cloud));
+    box.append(a); setTimeout(() => a.remove(), 2700);
+    blinkFace(ch, kind, 'loved');
+    setTimeout(() => bits(box, cx - 20, Math.max(40, r.top - b.top + 50), 'hearts'), 500);
+  } else {
+    const s = document.createElement('div'); s.className = 'mz-snack mz-snack-out';
+    s.style.cssText = `left:${Math.max(10, cx - 90)}px;top:${Math.min(b.height - 80, r.top - b.top + r.height * .45)}px`;
+    s.innerHTML = cookie; box.append(s); setTimeout(() => s.remove(), 2700);
+    blinkFace(ch, kind, 'happy');
+  }
 }
