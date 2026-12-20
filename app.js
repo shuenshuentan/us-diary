@@ -1531,7 +1531,58 @@ function diaryView() {
 }
 
 // Suggestion box: a little slot at the bottom of home for ideas, wishes and app requests
-const SLIP_MS = 1100;
+// Posting a suggestion: the note lifts out of the text box at a readable size, folds in half and slides
+// into the slot. It lives in its own layer on top of the page, so live redraws don't interrupt it, and it
+// follows the box if the page scrolls or the list grows while it plays.
+async function postSlip(text, from) {
+  const slot0 = document.querySelector('.suggest .sbox-slot');
+  if (!slot0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const S = slot0.getBoundingClientRect(), slotY = S.top + S.height / 2;
+  const W = Math.round(Math.min(S.width * .86, 300));
+  const cx = S.left + S.width / 2 - W / 2;
+  const wrap = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'slip-post', ariaHidden: 'true' }));
+  wrap.innerHTML = '<div class="slip-free"></div><div class="slip-clip"></div>';
+  const free = wrap.firstChild, clip = wrap.lastChild;
+  clip.style.height = `${slotY}px`;
+  let on = true;
+  const track = () => {   // keep lined up with the slot wherever it moves
+    if (!on) return;
+    const now = document.querySelector('.suggest .sbox-slot')?.getBoundingClientRect();
+    if (now) wrap.style.transform = `translate(${now.left - S.left}px, ${now.top - S.top}px)`;
+    requestAnimationFrame(track);
+  };
+  track();
+  const tf = (x, y, r = 0, s = 1) => `translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;
+  const go = (el, frames, ms, easing) => el.animate(frames, { duration: ms, easing, fill: 'forwards' }).finished.catch(() => {});
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const slip = free.appendChild(Object.assign(document.createElement('div'), { className: 'slip-note' }));
+  slip.style.width = `${W}px`;
+  const txt = Object.assign(document.createElement('div'), { className: 'slip-txt', textContent: text });
+  slip.appendChild(txt);
+  const H = slip.offsetHeight, half = H / 2, above = slotY - H - 46;
+  const sx = from ? from.left + 12 : cx, sy = from ? from.top + (from.height - H) / 2 : slotY + 40;
+  // lift out of the text box and up over the slot
+  await go(slip, [{ transform: tf(sx, sy, 0, .96), opacity: 0 }, { transform: tf(sx, sy - 8, -1), opacity: 1, offset: .2 }, { transform: tf(cx, above, -3), opacity: 1 }], 650, 'cubic-bezier(.3,.7,.3,1)');
+  await wait(450);
+  // fold: the bottom half swings up over the top half, showing the back of the paper
+  slip.style.height = `${H}px`;
+  const top = Object.assign(document.createElement('div'), { className: 'slip-half' });
+  top.style.height = `${half}px`; top.appendChild(txt);
+  const flap = Object.assign(document.createElement('div'), { className: 'slip-flap' });
+  flap.style.top = `${half}px`; flap.style.height = `${half}px`;
+  flap.innerHTML = '<div class="slip-face slip-front"></div><div class="slip-face slip-back"></div>';
+  const low = txt.cloneNode(true); low.style.cssText = `position:absolute;left:14px;top:${12 - half}px;width:${W - 28}px`;
+  flap.firstChild.appendChild(low);
+  slip.replaceChildren(top, flap); slip.classList.add('folding');
+  await go(flap, [{ transform: 'rotateX(0)' }, { transform: 'rotateX(180deg)' }], 520, 'cubic-bezier(.5,0,.3,1)');
+  slip.style.height = `${half}px`;
+  // and post it
+  await go(slip, [{ transform: tf(cx, above, -3) }, { transform: tf(cx, slotY - half - 4, 0) }], 300, 'ease-out');
+  clip.appendChild(slip);
+  document.querySelector('.suggest .sbox-lid')?.animate([{ transform: 'none' }, { transform: 'translateY(3px) scaleY(.94)' }, { transform: 'translateY(-3px)' }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  await go(slip, [{ transform: tf(cx, slotY - half - 4, 0) }, { transform: tf(cx, slotY + 10, 0) }], 380, 'cubic-bezier(.5,0,.8,.6)');
+  on = false; wrap.remove();
+}
 const suggestRow = (s) => `
           <div class="idea ${s.done_at ? 'is-done' : ''}">
             <span class="idea-t" data-hold="suggest-done" data-id="${s.id}" role="button" aria-label="${s.done_at ? 'Hold to mark not done' : 'Hold to mark done'}">${esc(s.body)}</span>
@@ -1541,11 +1592,9 @@ const suggestRow = (s) => `
 function suggestionBox() {
   const list = state.suggestions;
   const open = list.filter((s) => !s.done_at).length;
-  const fly = state.slipAt && Date.now() - state.slipAt < SLIP_MS;   // keeps playing through live redraws
   return `
     <section class="suggest">
       <div class="sbox-lid" aria-hidden="true">
-        <span class="sbox-mouth">${fly ? `<span class="sbox-fly" style="animation-delay:-${Date.now() - state.slipAt}ms">${esc(state.slipText)}</span>` : ''}</span>
         <span class="sbox-rest"><span class="sbox-slip"></span></span><span class="sbox-slot"></span>
       </div>
       <div class="sbox-body">
@@ -3340,10 +3389,11 @@ app.addEventListener('submit', async (ev) => {
         break;
       }
       case 'suggest': {
+        const field = form.querySelector('input'), from = field.getBoundingClientRect();
+        field.blur(); form.reset(); postSlip(data.body.trim(), from);
         const { data: row, error } = await sb.from('suggestions').insert({ body: data.body.trim() }).select().single();
-        if (error) throw error;
-        form.reset(); state.suggestions.unshift(row); state.openLists.suggest = true; state.slipAt = Date.now(); state.slipText = row.body; render();
-        setTimeout(() => { state.slipAt = 0; }, SLIP_MS);
+        if (error) { field.value = data.body; throw error; }
+        state.suggestions.unshift(row); state.openLists.suggest = true; render();
         notify('suggest', row.id);
         break;
       }

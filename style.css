@@ -789,15 +789,19 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 /* The resting slip sits in a box that ends at the middle of the slot, so it always looks tucked in */
 .sbox-rest { position: absolute; left: 0; right: 0; bottom: 20px; height: 60px; overflow: hidden; pointer-events: none; }
 .sbox-slip { position: absolute; left: 50%; bottom: -10px; width: 46%; height: 46px; transform: translateX(-50%) rotate(-3deg); background: #fff; border-radius: 4px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-/* A new note flies in and slides down through the slot (the mouth clips it at the slot line) */
-.sbox-mouth { position: absolute; left: 0; right: 0; bottom: 20px; height: 160px; overflow: hidden; pointer-events: none; z-index: 1; }
-.sbox-fly { position: absolute; left: 50%; bottom: 0; width: 50%; height: 74px; padding: 9px 10px; background: #fff; border-radius: 5px; box-shadow: 0 6px 14px -6px rgba(0,0,0,.25); font-size: 11px; font-weight: 700; line-height: 1.3; color: var(--ink); overflow: hidden; text-align: left; transform: translate(-50%, 110%); animation: sbox-fly 1.1s cubic-bezier(.45,0,.35,1) both; }
-@keyframes sbox-fly {
-  0%   { transform: translate(-50%, -60%) rotate(-12deg) scale(.9); opacity: 0; }
-  15%  { opacity: 1; }
-  45%  { transform: translate(-50%, -20%) rotate(0deg) scale(1); }
-  100% { transform: translate(-50%, 110%) rotate(0deg) scale(1); }
-}
+/* A new note lifts out of the text box, folds in half and is posted through the slot (see postSlip) */
+.slip-post { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.slip-free, .slip-clip { position: absolute; left: 0; top: 0; right: 0; }
+.slip-free { bottom: 0; }
+.slip-clip { overflow: hidden; }
+.slip-note { position: absolute; left: 0; top: 0; box-sizing: border-box; padding: 12px 14px; background: #FFFDF8; color: #1E1E1E; border-radius: 6px; box-shadow: 0 10px 22px -10px rgba(0,0,0,.35); font-size: 15px; font-weight: 600; line-height: 1.35; text-align: left; perspective: 500px; }
+.slip-txt { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.slip-note.folding { padding: 0; }
+.slip-half { overflow: hidden; padding: 12px 14px; box-sizing: border-box; }
+.slip-flap { position: absolute; left: 0; right: 0; transform-origin: 50% 0; transform-style: preserve-3d; }
+.slip-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 0 0 6px 6px; }
+.slip-front { background: #FFFDF8; }
+.slip-back { background: #F1EADC; transform: rotateX(180deg); border-radius: 6px 6px 0 0; }
 .sbox-slot { z-index: 2; }
 .sbox-body { position: relative; padding: 22px 18px 18px; background: #D9B892; border-radius: 6px 6px 18px 18px; }
 .sbox-foot { position: absolute; bottom: -10px; width: 34px; height: 12px; background: #B98A60; border-radius: 0 0 8px 8px; }
