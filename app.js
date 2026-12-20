@@ -244,27 +244,36 @@ let here, partnerHere = false, hereToldAt = 0;
 function watchPresence() {
   if (here || !sb.channel) return;
   here = sb.channel('here', { config: { presence: { key: state.user.id } } });
+  // Which page she has open right now (shared through presence), so her character only shows
+  // up on the page you're both on.
+  const herTab = (pid) => here.presenceState?.()[pid]?.slice(-1)[0]?.tab;
   const update = () => {
     const pid = partnerId();
     const now = !!(pid && here.presenceState?.()[pid]?.length);
-    if (now === partnerHere) return;
-    partnerHere = now;
-    if (now) findSecret('together');
-    if (now && state.tab === 'diary') {
-      // She just opened the app while you're here: a little wave from her character.
-      requestAnimationFrame(() => {
-        const ch = app.querySelector('.panel-char');
-        if (ch) { ch.classList.remove('boing', 'giggle'); void ch.offsetWidth; ch.classList.add('boing'); ch.addEventListener('animationend', () => ch.classList.remove('boing'), { once: true }); }
-      });
+    const arrived = now && !partnerHere;
+    if (now !== partnerHere) {
+      partnerHere = now;
+      if (now) findSecret('together');
+      if (now && state.tab === 'diary') {
+        // She just opened the app while you're here: a little wave from her character.
+        requestAnimationFrame(() => {
+          const ch = app.querySelector('.panel-char');
+          if (ch) { ch.classList.remove('boing', 'giggle'); void ch.offsetWidth; ch.classList.add('boing'); ch.addEventListener('animationend', () => ch.classList.remove('boing'), { once: true }); }
+        });
+      }
+      render();
     }
-    // Her character pops up to say hi (over your Today box, or in from the side of the screen),
-    // then her little head stays peeking in from the corner while you're both in.
-    const hello = now && greet(pid);
-    render();
-    hereStay(now ? pid : null, hello);
+    hereSync(arrived);
   };
-  // Say hi when she arrives, and again each time you open the app while she's in (at most once a minute,
-  // and only after the opening heart has gone so you actually see it).
+  // Show her (and say hi when she's just come in) only while she's on the same page as you.
+  hereSync = (arrived = false) => {
+    const pid = partnerId();
+    const tab = partnerHere && pid ? herTab(pid) : null;
+    const same = !!tab && tab === state.tab;
+    const hello = same && arrived && greet(pid);
+    hereStay(same ? pid : null, hello);
+  };
+  // Say hi at most once a minute, and only after the opening heart has gone so you actually see it.
   const greet = (pid) => {
     if (Date.now() - hereToldAt < 60000) return false;
     hereToldAt = Date.now();
@@ -272,15 +281,18 @@ function watchPresence() {
     go();
     return true;
   };
-  document.addEventListener('visibilitychange', () => {
-    const pid = partnerId();
-    if (document.visibilityState !== 'visible' || !partnerHere || !pid) return;
-    hereStay(pid, greet(pid));
-  });
   here.on?.('presence', { event: 'sync' }, update);
-  const show = () => (document.visibilityState === 'visible' ? here.track?.({ at: Date.now() }) : here.untrack?.())?.catch?.(() => {});
-  here.subscribe((status) => { if (status === 'SUBSCRIBED') show(); });
-  document.addEventListener('visibilitychange', show);
+  hereTrack = () => (document.visibilityState === 'visible' ? here.track?.({ at: Date.now(), tab: state.tab }) : here.untrack?.())?.catch?.(() => {});
+  here.subscribe((status) => { if (status === 'SUBSCRIBED') hereTrack(); });
+  document.addEventListener('visibilitychange', () => { hereTrack(); if (document.visibilityState === 'visible') hereSync(true); });
+}
+// Tell her which page you've moved to, and show or hide her for the page you're on now.
+let hereSync = () => {}, hereTrack = () => {}, trackedTab = null;
+function hereMoved() {
+  if (state.tab === trackedTab) return;
+  trackedTab = state.tab;
+  hereTrack();
+  hereSync();
 }
 
 // She just opened the app: her character peeks up from behind the top of your Today box and says hi.
@@ -332,7 +344,7 @@ function peekHello(pid) {
 // from a different side and height on each page (head and eyes in view, the rest of her off screen).
 // Tap her and she wiggles. She slides back out when she closes the app.
 let herePid = null;
-const HERE_SPOTS = { diary: ['right', .56], jar: ['left', .34], question: ['left', .62], plans: ['right', .4], loved: ['right', .26], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
+const HERE_SPOTS = { diary: ['right', .56], jar: ['left', .34], question: ['left', .44], plans: ['right', .4], loved: ['right', .26], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
 function hereStay(pid, afterHello) {
   herePid = pid;
   let el = document.querySelector('.peek-stay');
@@ -612,7 +624,7 @@ function render() {
   restoreInputs(kept);
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  feedBars(); alignTop(); layoutLove(); noBounce(); placeHere();
+  feedBars(); alignTop(); layoutLove(); noBounce(); placeHere(); hereMoved();
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
   // A redraw can remove the box you were typing in without a focusout, so check again.
