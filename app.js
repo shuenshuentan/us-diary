@@ -3147,74 +3147,99 @@ function askSheet() {
       <p class="ask-soft">Only you can see this. Try it out here: nothing is sent to ${esc(her)}.</p>
       <input name="q" maxlength="80" value="${esc(saved.q || `${her}, will you be my girlfriend?`)}" autocomplete="off">
       <textarea name="note" maxlength="240" rows="3" placeholder="Add a little note under the question (optional)">${esc(saved.note || '')}</textarea>
+      <div class="ask-fonts">${ASK_FONTS.map((f, i) => `<button type="button" data-font="${i}" class="${(saved.font ?? 0) === i ? 'on' : ''}" style="font-family:'${f.name}';font-size:${Math.round(20 * f.size)}px">${esc(her)}</button>`).join('')}</div>
       <button class="ask-go" type="submit">Preview on my phone 💗</button>
       <button class="ask-close" type="button">Close</button>
     </form>`;
   requestAnimationFrame(() => wrap.classList.add('on'));
   const form = wrap.querySelector('form');
+  let font = saved.font ?? 0;
+  wrap.querySelectorAll('[data-font]').forEach((b) => b.onclick = () => {
+    font = +b.dataset.font; wrap.querySelectorAll('[data-font]').forEach((x) => x.classList.toggle('on', x === b));
+  });
   const close = () => { wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 300); };
   wrap.querySelector('.ask-dim').onclick = close;
   wrap.querySelector('.ask-close').onclick = close;
   form.onsubmit = (e) => {
     e.preventDefault();
     const q = form.q.value.trim() || `${her}, will you be my girlfriend?`, note = form.note.value.trim();
-    try { localStorage.setItem(askKey, JSON.stringify({ q, note })); } catch {}
+    try { localStorage.setItem(askKey, JSON.stringify({ q, note, font })); } catch {}
     document.activeElement?.blur?.();
     close();
-    setTimeout(() => askScene({ q, note, preview: true }), 320);
+    setTimeout(() => askScene({ q, note, font, preview: true }), 320);
   };
 }
-// The scene, a little cutscene: the page melts into soft pink and Shuen's character waddles in from the side
-// with a rolled-up poster under its arm. In the middle it turns its back to you and scribbles away (pencil
-// wiggling, "scribble scribble" drifting up), turns back round with the poster held up on its head, and the
-// poster unrolls to show the question written in a child's handwriting. Then a comically huge Yes and a tiny No.
-// No hops somewhere else every time it's pressed, each time saying something new ("Are you sure?", "I think the
-// button you're looking for is over there 👉"…), and if she keeps at it long enough it gives up and becomes a
-// Yes too. Yes bursts into hearts and Claudia's character bounces in to join him.
+// The scene, a little cutscene along the bottom of the screen: the page melts into soft pink and Shuen's
+// character waddles in along the bottom. In the middle it turns its back to you and scribbles away (pencil
+// wiggling, "scribble scribble" drifting up), turns back round with a little folded note on its head, and the note
+// floats up and unfolds (one fold, then the other), and the question writes itself in a child's handwriting.
+// Then a comically huge Yes with a smaller No beside it. No hops somewhere else every time it's pressed, always
+// clear of Yes, saying something new each time ("Are you sure?", "I think the button you're looking for is over
+// there 👉"…), and if she keeps at it long enough it gives up and becomes a Yes too. Yes bursts into hearts and
+// Claudia's character waddles in along the bottom to join him.
+const ASK_FONTS = [{ name: 'Indie Flower', size: 1.05 }, { name: 'Gloria Hallelujah', size: .86 }, { name: 'Short Stack', size: .82 }];
 const ASK_NO = ['Are you sure?', 'I think the button you’re looking for is over there POINT', 'Really?? 🥺', 'Wrong button 🙃',
   'Try the big one', 'Nice try 😝', 'Error 404: No not found', 'Pretty please?', 'You missed. It’s right there POINT',
   'Ok now you’re just being mean', 'Think about it…', 'Last chance to say yes'];
-function askBack(kind) {
-  // the character from behind: just its shape, no face
-  return `<svg class="ch ch-${kind}" viewBox="0 0 200 200" aria-hidden="true"><g class="ch-bob"><path d="${headPath(kind)}" fill="${COLORS[kind]}"/>
-</g></svg>`;
+function askBack(kind) {   // the character from behind: just its shape, no face
+  return `<svg class="ch ch-${kind}" viewBox="0 0 200 200" aria-hidden="true"><g class="ch-bob"><path d="${headPath(kind)}" fill="${COLORS[kind]}"/></g></svg>`;
 }
-function askScene({ q, note, preview }) {
+function askScene({ q, note, font = 0, preview }) {
   document.querySelector('.ask')?.remove();
-  const me = state.user.id, her = partnerId(), kind = kindOf(me);
+  const me = state.user.id, her = partnerId(), kind = kindOf(me), f = ASK_FONTS[font] || ASK_FONTS[0];
   const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask' }));
+  el.style.setProperty('--hand', `'${f.name}'`); el.style.setProperty('--hs', f.size);
   el.innerHTML = `
     ${preview ? '<div class="ask-preview">Preview · only on your phone <button type="button" class="ask-replay">Replay</button><button type="button" class="ask-x" aria-label="Close">✕</button></div>' : ''}
-    <div class="ask-poster"><div class="ask-paper"><h2>${esc(q)}</h2>${note ? `<p>${esc(note)}</p>` : ''}</div><i class="ask-roll"></i></div>
-    <div class="ask-walk"><div class="ask-who"><div class="ask-face">${character(kind, 'happy')}</div><i class="ask-scroll"></i><span class="ask-pencil">✏️</span></div></div>
+    <div class="ask-note">
+      <div class="nq tl"></div><div class="nq bl"></div>
+      <div class="nr"><div class="nq tr"></div><div class="nq br"></div></div>
+      <i class="crease ch-h"></i><i class="crease ch-v"></i>
+      <div class="ink"><h2>${esc(q)}</h2>${note ? `<p>${esc(note)}</p>` : ''}</div>
+    </div>
+    <div class="ask-walk"><div class="ask-who"><div class="ask-face">${character(kind, 'happy')}</div><span class="ask-pencil">✏️</span></div></div>
     <div class="ask-her">${character(kindOf(her), 'excited')}</div>
     <div class="ask-scribbles"></div>
-    <div class="ask-btns"><button type="button" class="ask-yes">YES</button></div>
-    <button type="button" class="ask-no">No</button>
+    <div class="ask-btns"><button type="button" class="ask-yes">YES</button><button type="button" class="ask-no">No</button></div>
     <div class="ask-done"><h2>YAY!! 💗</h2><p>Official since ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
   const $ = (c) => el.querySelector(c);
-  const face = $('.ask-face'), yes = $('.ask-yes'), no = $('.ask-no');
+  const face = $('.ask-face'), yes = $('.ask-yes'), no = $('.ask-no'), paper = $('.ask-note');
   const timers = [];
-  const at = (ms, f) => timers.push(setTimeout(() => el.isConnected && f(), ms));
+  const at = (ms, fn) => timers.push(setTimeout(() => el.isConnected && fn(), ms));
   const stage = (c) => el.classList.add(c);
   const flip = (html) => {   // turn round: squash to nothing, swap the drawing, spring back out
     face.classList.add('turning');
     setTimeout(() => { face.innerHTML = html; face.classList.remove('turning'); }, 180);
   };
-  (document.fonts?.load('40px Schoolbell') || Promise.resolve()).catch(() => {}).then(() => {
+  // The note is laid out open, in its final spot; folded, it's just its top-left quarter. Work out how far that
+  // quarter has to move to sit on the character's head.
+  const place = () => {
+    const ink = $('.ink');
+    paper.style.setProperty('--h', `${Math.ceil(ink.offsetHeight)}px`);
+    // sit it in the middle of the space between the top bar and the buttons
+    const top = (el.querySelector('.ask-preview')?.getBoundingClientRect().bottom || 40) + 12, bottom = $('.ask-btns').getBoundingClientRect().top - 16;
+    paper.style.top = `${Math.max(top, top + (bottom - top - ink.offsetHeight) / 2.4)}px`;
+    const n = paper.getBoundingClientRect(), w = $('.ask-who').getBoundingClientRect();
+    const qx = n.left + n.width / 4, qy = n.top + n.height / 4;
+    paper.style.setProperty('--fx', `${w.left + w.width / 2 - qx}px`);
+    paper.style.setProperty('--fy', `${w.top + 10 - n.height * .16 - qy}px`);
+  };
+  (document.fonts?.load(`40px '${f.name}'`) || Promise.resolve()).catch(() => {}).then(() => {
     requestAnimationFrame(() => requestAnimationFrame(() => stage('on')));
-    at(400, () => stage('walking'));                            // waddle in from the side
+    at(400, () => stage('walking'));                            // waddle in along the bottom
     at(2900, () => { stage('arrived'); flip(askBack(kind)); }); // stop, turn its back
     at(3300, () => stage('writing'));                           // scribble scribble
     ['scribble', 'scribble', 'hmm…', 'scribble'].forEach((w, i) => at(3500 + i * 650, () => {
-      const s = $('.ask-scribbles').appendChild(Object.assign(document.createElement('span'), { textContent: w }));
-      s.style.setProperty('--x', `${(i % 2 ? 1 : -1) * (30 + Math.random() * 40)}px`);
-      setTimeout(() => s.remove(), 1800);
+      const sc = $('.ask-scribbles').appendChild(Object.assign(document.createElement('span'), { textContent: w }));
+      sc.style.setProperty('--x', `${(i % 2 ? 1 : -1) * (30 + Math.random() * 40)}px`);
+      setTimeout(() => sc.remove(), 1800);
     }));
-    at(6300, () => { el.classList.remove('writing'); flip(character(kind, 'loved')); });   // turn back round…
-    at(6700, () => stage('poster'));                            // …lift the poster onto its head and unroll it
-    at(7900, () => stage('words'));
-    at(9600, () => stage('asking'));                               // the huge Yes, then the tiny No
+    at(6300, () => { el.classList.remove('writing'); place(); flip(character(kind, 'loved')); stage('held'); });   // turn round, note on its head
+    at(7200, () => stage('up'));                                // the note floats up…
+    at(8200, () => stage('unfold1'));                           // …opens one fold…
+    at(8900, () => stage('unfold2'));                           // …then the other
+    at(9600, () => stage('words'));                             // and the words write themselves in
+    at(11400, () => stage('asking'));                           // the huge Yes and the smaller No
   });
   let tries = 0;
   const point = () => {   // which way is the big button from where No just landed?
@@ -3229,18 +3254,22 @@ function askScene({ q, note, preview }) {
       no.classList.add('gave-up'); no.textContent = 'Fine… YES 💗'; no.onclick = sayYes; return;
     }
     const line = ASK_NO[tries++];
-    if (!no.classList.contains('free')) { const r = no.getBoundingClientRect(); no.classList.add('free'); no.style.left = `${r.left}px`; no.style.top = `${r.top}px`; void no.offsetWidth; }
+    if (!no.classList.contains('free')) {   // leave the row from exactly where it is; a spacer keeps Yes where it was
+      const r = no.getBoundingClientRect();
+      no.insertAdjacentHTML('beforebegin', `<span class="ask-no-gap" style="width:${r.width}px"></span>`);
+      el.appendChild(no); no.classList.add('free'); no.style.left = `${r.left}px`; no.style.top = `${r.top}px`; void no.offsetWidth;
+    }
     no.textContent = line.replace(' POINT', '');
-    // somewhere new, clear of the Yes button, the poster and the character, so it's always readable
+    // somewhere new, clear of Yes, the note and the character, so it's always readable and never on top of Yes
     const w = innerWidth, h = innerHeight, nw = no.offsetWidth, nh = no.offsetHeight;
-    const avoid = [yes, $('.ask-paper'), face].map((x) => x.getBoundingClientRect());
-    const hits = (x, y) => avoid.some((r) => x < r.right + 10 && x + nw > r.left - 10 && y < r.bottom + 10 && y + nh > r.top - 10);
+    const avoid = [yes, paper, $('.ask-who')].map((x) => x.getBoundingClientRect());
+    const hits = (x, y) => avoid.some((r) => x < r.right + 12 && x + nw > r.left - 12 && y < r.bottom + 12 && y + nh > r.top - 12);
     let x, y, n = 0;
-    do { x = 12 + Math.random() * (w - nw - 24); y = 70 + Math.random() * (h - nh - 110); n++; } while (n < 80 && hits(x, y));
+    do { x = 12 + Math.random() * (w - nw - 24); y = 70 + Math.random() * (h - nh - 90); n++; } while (n < 120 && hits(x, y));
     no.style.left = `${x}px`; no.style.top = `${y}px`;
-    no.style.setProperty('--r', `${(Math.random() * 16 - 8).toFixed(0)}deg`);
-    if (line.includes('POINT')) requestAnimationFrame(() => setTimeout(() => { no.textContent = `${line.replace(' POINT', '')} ${point()}`; }, 460));
-    yes.style.setProperty('--grow', Math.min(1.25, 1 + tries * .03).toFixed(2));
+    no.style.setProperty('--r', `${(Math.random() * 14 - 7).toFixed(0)}deg`);
+    if (line.includes('POINT')) setTimeout(() => { if (no.textContent === line.replace(' POINT', '')) no.textContent = `${line.replace(' POINT', '')} ${point()}`; }, 460);
+    yes.style.setProperty('--grow', Math.min(1.12, 1 + tries * .015).toFixed(3));
     face.innerHTML = character(kind, 'sad');
     clearTimeout(dodge.t); dodge.t = setTimeout(() => { if (!el.classList.contains('said-yes')) face.innerHTML = character(kind, 'loved'); }, 1100);
   };
@@ -3256,7 +3285,7 @@ function askScene({ q, note, preview }) {
   yes.onclick = sayYes;
   const close = () => { timers.forEach(clearTimeout); el.classList.remove('on'); setTimeout(() => el.remove(), 500); };
   $('.ask-x')?.addEventListener('click', close);
-  $('.ask-replay')?.addEventListener('click', () => { timers.forEach(clearTimeout); el.remove(); askScene({ q, note, preview }); });
+  $('.ask-replay')?.addEventListener('click', () => { timers.forEach(clearTimeout); el.remove(); askScene({ q, note, font, preview }); });
 }
 // A burst of hearts from the Yes button: they fly up and out, tumble, and drift down as they fade.
 function askHearts(el, from) {
