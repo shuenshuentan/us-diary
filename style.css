@@ -1680,42 +1680,75 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .ask-sheet textarea { font-weight: 500; }
 .ask-go { min-height: 52px; border-radius: 999px; background: #F98DCB; color: #1E1E1E; font-size: 17px; font-weight: 800; }
 .ask-close { min-height: 40px; color: var(--mid); font-weight: 700; }
-.ask { position: fixed; inset: 0; z-index: 300; overflow: hidden; background: color-mix(in srgb, var(--bg) 80%, #F98DCB); opacity: 0; transition: opacity .7s ease; touch-action: none; -webkit-user-select: none; user-select: none; }
+@font-face { font-family: "Schoolbell"; src: url("fonts/schoolbell.woff2") format("woff2"); font-display: block; }
+.ask { --ch: 170px; --floor: calc(env(safe-area-inset-bottom) + 200px); position: fixed; inset: 0; z-index: 300; overflow: hidden; background: color-mix(in srgb, var(--bg) 80%, #F98DCB); opacity: 0; transition: opacity .7s ease; touch-action: none; -webkit-user-select: none; user-select: none; }
 .ask.on { opacity: 1; }
-.ask-preview { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px; border-radius: 999px; background: var(--box); color: var(--mid); font-size: 13px; font-weight: 700; white-space: nowrap; z-index: 5; }
-.ask-x { min-height: 32px; width: 32px; border-radius: 50%; color: var(--ink); }
-.ask-stage { position: absolute; clip-path: inset(-300% -60% 0 -60%); left: 50%; top: calc(env(safe-area-inset-top) + 64px); bottom: 150px; width: min(360px, 92vw); transform: translateX(-50%); }
-.ask-sign { position: absolute; left: 50%; top: 0; z-index: 2; width: 100%; padding: 20px 20px 18px; background: #fff; color: #1E1E1E; border-radius: 12px; text-align: center; box-shadow: 0 10px 24px rgba(0,0,0,.12); transform-origin: 50% -200px; transform: translate(-50%, -140%) rotate(-8deg); }
-.ask-sign::after { content: ""; position: absolute; left: 50%; top: 100%; width: 8px; height: 100vh; margin-left: -4px; background: #B98A60; border-radius: 0 0 4px 4px; z-index: -1; }
-.ask-sign h2 { margin: 0; font-size: 27px; line-height: 1.12; font-weight: 800; letter-spacing: -.02em; opacity: 0; transform: translateY(6px); transition: opacity .6s 1.5s, transform .6s 1.5s; }
-.ask-sign p { margin: 10px 0 0; font-size: 15px; line-height: 1.35; font-weight: 600; color: #7D776D; opacity: 0; transition: opacity .6s 2.1s; }
-.ask.on .ask-sign { animation: ask-sign 1.6s cubic-bezier(.3,1.1,.4,1) .5s both; }
-.ask.on .ask-sign h2 { opacity: 1; transform: none; }
-.ask.on .ask-sign p { opacity: 1; }
-@keyframes ask-sign { 0% { transform: translate(-50%, -140%) rotate(-8deg); } 45% { transform: translate(-50%, 0) rotate(5deg); } 65% { transform: translate(-50%, 0) rotate(-3deg); } 82% { transform: translate(-50%, 0) rotate(1.5deg); } 100% { transform: translate(-50%, 0) rotate(-1deg); } }
-.ask-who, .ask-her { position: absolute; bottom: 0; z-index: 3; width: min(230px, 58vw); }
-.ask-who { left: 50%; transform: translate(-50%, 110%); transition: transform 1.1s cubic-bezier(.3,1.2,.4,1) .7s, left .7s cubic-bezier(.3,1.2,.4,1); }
-.ask-her { left: -10%; width: min(190px, 48vw); opacity: 0; transform: translate(-120%, 0); transition: transform .8s cubic-bezier(.3,1.4,.4,1) .3s; }
+.ask-preview { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--box); color: var(--mid); font-size: 13px; font-weight: 700; white-space: nowrap; z-index: 8; }
+.ask-preview button { min-height: 32px; padding: 0 10px; border-radius: 999px; color: var(--ink); font-weight: 700; }
+.ask-x { width: 32px; padding: 0 !important; }
 .ask .ch { display: block; width: 100%; height: auto; }
-.ask.on .ask-who { transform: translate(-50%, 0); }
-.ask-who, .ask-her { transform-origin: 50% 100%; }
-.ask.said-yes .ask-who { left: 72%; transform: translate(-50%, 0) scale(.74); transition: transform .7s cubic-bezier(.3,1.2,.4,1), left .7s cubic-bezier(.3,1.2,.4,1); }
-.ask.said-yes .ask-her { opacity: 1; transform: translate(0, 0); left: 0; transition: opacity .3s .2s, transform .8s cubic-bezier(.3,1.4,.4,1) .2s, left .8s cubic-bezier(.3,1.4,.4,1) .2s; }
-.ask-btns { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 50px); display: flex; justify-content: center; align-items: center; gap: 14px; opacity: 0; transform: translateY(20px); transition: opacity .5s 2.6s, transform .5s 2.6s; }
-.ask.on .ask-btns { opacity: 1; transform: none; }
-.ask-yes { min-width: 150px; min-height: 58px; border-radius: 999px; background: #F98DCB; color: #1E1E1E; font-size: 20px; font-weight: 800; box-shadow: 0 6px 16px rgba(249,141,203,.5); transform: scale(var(--grow, 1)); transition: transform .35s cubic-bezier(.3,1.6,.5,1); }
-.ask-no { min-width: 110px; min-height: 58px; border-radius: 999px; background: var(--box2); color: var(--ink); font-size: 18px; font-weight: 700; }
-.ask-no.free { position: fixed; z-index: 4; min-width: 80px; min-height: 44px; font-size: 15px; transform: rotate(var(--r, 0deg)); transition: left .45s cubic-bezier(.3,1.5,.5,1), top .45s cubic-bezier(.3,1.5,.5,1), transform .45s; }
-.ask-no.free::after { content: attr(data-say); position: absolute; left: 50%; top: 100%; margin-top: 4px; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; color: var(--mid); }
-.ask.said-yes .ask-btns, .ask.said-yes .ask-no { opacity: 0; pointer-events: none; transition: opacity .4s; }
-.ask.said-yes .ask-sign { opacity: 0; transition: opacity .5s; }
-.ask-done { position: absolute; left: 0; right: 0; top: 28%; z-index: 3; text-align: center; opacity: 0; transform: scale(.7); pointer-events: none; }
-.ask-done h2 { margin: 0; font-size: 46px; font-weight: 800; letter-spacing: -.03em; }
-.ask-done p { margin: 10px 0 0; font-size: 16px; font-weight: 600; color: var(--mid); }
-.ask.said-yes .ask-done { opacity: 1; transform: none; transition: opacity .5s .3s, transform .6s cubic-bezier(.3,1.6,.5,1) .3s; }
-.ask-heart { position: fixed; left: 0; top: 0; z-index: 6; pointer-events: none; height: auto; }
-.pad .ask-stage { width: 420px; bottom: 170px; }
-.pad .ask-who { width: 260px; } .pad .ask-her { width: 220px; }
+/* walking in: the whole character slides across while it waddles (a hop and a rock from side to side) */
+.ask-walk { position: absolute; left: 50%; bottom: var(--floor); width: var(--ch); margin-left: calc(var(--ch) / -2); z-index: 4; transform: translateX(calc(-50vw - var(--ch))); }
+.ask.walking .ask-walk { transform: none; transition: transform 2.5s cubic-bezier(.35,.1,.4,1); }
+.ask.walking:not(.arrived) .ask-who { animation: ask-waddle .42s ease-in-out infinite; }
+@keyframes ask-waddle { 0%, 100% { transform: translateY(0) rotate(-5deg); } 25% { transform: translateY(-12px) rotate(0); } 50% { transform: translateY(0) rotate(5deg); } 75% { transform: translateY(-12px) rotate(0); } }
+.ask-who { position: relative; isolation: isolate; transform-origin: 50% 100%; }
+.ask-face { transition: transform .18s ease-in; }
+.ask-face.turning { transform: scaleX(0); }
+/* the rolled-up poster tucked under its arm on the way in */
+.ask-scroll { position: absolute; z-index: -1; left: 46%; top: 50%; width: 66%; height: 18px; border-radius: 9px; background: #fff; box-shadow: inset -6px 0 0 #EFE6D8, 0 3px 6px rgba(0,0,0,.12); transform: rotate(-24deg); transition: opacity .2s; }
+.ask.arrived .ask-scroll { opacity: 0; }
+/* writing with its back to you: the pencil wiggles above its shoulder and the head jiggles */
+.ask-pencil { position: absolute; right: 2%; top: 6%; font-size: 34px; opacity: 0; transition: opacity .2s; }
+.ask.writing .ask-pencil { opacity: 1; animation: ask-pencil .32s ease-in-out infinite; }
+.ask.writing .ask-face { animation: ask-jiggle .5s ease-in-out infinite; }
+@keyframes ask-pencil { 0%, 100% { transform: translate(0, 0) rotate(-10deg); } 50% { transform: translate(-10px, 6px) rotate(8deg); } }
+@keyframes ask-jiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) translateY(2px); } }
+.ask-scribbles { position: absolute; left: 50%; bottom: calc(var(--floor) + var(--ch) * .9); z-index: 5; }
+.ask-scribbles span { position: absolute; left: var(--x); bottom: 0; transform: translateX(-50%); font: 28px/1 "Schoolbell", cursive; color: var(--mid); white-space: nowrap; animation: ask-scribble 1.8s ease-out forwards; }
+@keyframes ask-scribble { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.8); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70px) rotate(-6deg) scale(1.05); } }
+/* the poster, held up on its head: a roll that unrolls downwards to show the handwriting */
+.ask-poster { position: absolute; left: 50%; bottom: calc(var(--floor) + var(--ch) * .84); z-index: 3; width: min(340px, 88vw); transform: translate(-50%, 40px) scale(.4); transform-origin: 50% 100%; opacity: 0; transition: transform .45s cubic-bezier(.3,1.4,.5,1), opacity .2s; }
+.ask.poster .ask-poster { opacity: 1; transform: translate(-50%, 0); }
+.ask-paper { padding: 22px 22px 20px; background: #fff; color: #1E1E1E; border-radius: 6px; box-shadow: 0 10px 24px rgba(0,0,0,.14); text-align: center; clip-path: inset(0 0 100% 0); transition: clip-path 1.1s cubic-bezier(.4,0,.3,1) .35s; }
+.ask.poster .ask-paper { clip-path: inset(0 -20px -30px -20px); }
+.ask-roll { position: absolute; left: -8px; right: -8px; top: -6px; height: 22px; border-radius: 11px; background: #fff; box-shadow: inset 0 -5px 0 #EFE6D8, 0 4px 8px rgba(0,0,0,.14); transition: top 1.1s cubic-bezier(.4,0,.3,1) .35s; }
+.ask.poster .ask-roll { top: calc(100% - 12px); }
+.ask-paper h2 { margin: 0; font: 400 40px/1.08 "Schoolbell", "Figtree", cursive; color: #1E1E1E; clip-path: inset(0 100% 0 0); }
+.ask-paper p { margin: 12px 0 0; font: 400 21px/1.25 "Schoolbell", "Figtree", cursive; color: #6E665B; clip-path: inset(0 100% 0 0); }
+.ask.words .ask-paper h2 { clip-path: inset(-10px -10px -10px -10px); transition: clip-path 1.2s steps(14); }
+.ask.words .ask-paper p { clip-path: inset(-10px -10px -10px -10px); transition: clip-path 1s steps(16) 1.1s; }
+/* the comically big Yes and the tiny No */
+.ask-btns { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 34px); display: flex; justify-content: center; z-index: 6; pointer-events: none; }
+.ask-yes { width: min(86vw, 420px); min-height: 128px; border-radius: 40px; background: #F98DCB; color: #1E1E1E; font: 400 72px/1 "Schoolbell", "Figtree", cursive; letter-spacing: .02em; box-shadow: 0 10px 0 #E06BAE, 0 18px 30px rgba(249,141,203,.5); transform: scale(0); pointer-events: auto; transition: transform .5s cubic-bezier(.3,1.7,.5,1); }
+.ask.asking .ask-yes { transform: scale(var(--grow, 1)); animation: ask-yes-wobble 2.4s ease-in-out 1s infinite; }
+@keyframes ask-yes-wobble { 0%, 80%, 100% { rotate: 0deg; } 85% { rotate: -2deg; } 90% { rotate: 2deg; } 95% { rotate: -1deg; } }
+.ask-yes:active { translate: 0 6px; box-shadow: 0 4px 0 #E06BAE, 0 10px 20px rgba(249,141,203,.5); }
+.ask-no { position: absolute; z-index: 7; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 8px); transform: translateX(-50%); min-height: 0; padding: 4px 10px; border-radius: 999px; background: var(--card); box-shadow: 0 4px 12px rgba(0,0,0,.16); color: var(--ink); font: 400 15px/1.2 "Schoolbell", "Figtree", cursive; opacity: 0; pointer-events: none; transition: opacity .4s .6s; white-space: nowrap; }
+.ask.asking .ask-no { opacity: 1; pointer-events: auto; }
+.ask-no.free { position: fixed; bottom: auto; transform: rotate(var(--r, 0deg)); max-width: 220px; white-space: normal; text-align: center; transition: left .4s cubic-bezier(.3,1.5,.5,1), top .4s cubic-bezier(.3,1.5,.5,1), transform .4s; }
+.ask-no.gave-up { background: #F98DCB; color: #1E1E1E; font-size: 20px; padding: 8px 16px; }
+/* Yes: the question and buttons clear away, he hops, she bounces in beside him */
+.ask-her { position: absolute; bottom: var(--floor); right: 50%; width: calc(var(--ch) * .9); z-index: 4; transform: translateX(calc(50vw + 110%)); }
+.ask.said-yes .ask-her { transform: translateX(-6%); transition: transform .9s cubic-bezier(.3,1.3,.4,1) .3s; }
+.ask.said-yes .ask-walk { transform: translateX(52%); transition: transform .7s cubic-bezier(.3,1.3,.4,1); }
+.ask.said-yes .ask-who { animation: ask-hop .6s cubic-bezier(.3,1.5,.5,1) 3; }
+@keyframes ask-hop { 50% { transform: translateY(-30px); } }
+.ask.said-yes :is(.ask-poster, .ask-btns, .ask-no) { opacity: 0 !important; pointer-events: none !important; transition: opacity .4s; }
+.ask-done { position: absolute; left: 0; right: 0; top: 24%; z-index: 5; text-align: center; opacity: 0; transform: scale(.6); pointer-events: none; }
+.ask-done h2 { margin: 0; font: 400 76px/1 "Schoolbell", "Figtree", cursive; }
+.ask-done p { margin: 12px 0 0; font: 400 22px/1.3 "Schoolbell", "Figtree", cursive; color: var(--mid); }
+.ask.said-yes .ask-done { opacity: 1; transform: none; transition: opacity .5s .4s, transform .7s cubic-bezier(.3,1.6,.5,1) .4s; }
+.ask-heart { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; height: auto; }
+.pad .ask { --ch: 230px; --floor: calc(env(safe-area-inset-bottom) + 240px); }
+.pad .ask-poster { width: 440px; }
+.pad .ask-paper h2 { font-size: 52px; }
+.pad .ask-yes { min-height: 150px; font-size: 88px; }
+@media (max-height: 700px) { .ask { --ch: 130px; --floor: calc(env(safe-area-inset-bottom) + 170px); } .ask-yes { min-height: 104px; font-size: 58px; } .ask-paper h2 { font-size: 32px; } }
+/* iPad Dates watch list: the bucket never disappears. It always sits at the bottom of the column at its full size,
+   and when the column is too full (a picked film, an open list, a short screen) the column scrolls and the films
+   slide down into the bucket; at the end of the scroll everything is clear of it. */
+.plans-cols > section.pop-page { overflow-y: auto !important; }
 /* iPad Dates watch list, like the iPhone: the column doesn't scroll until you open one of the lists. The bucket
    sits at the bottom and takes the room that's left (a little smaller when a picked film is showing), so nothing
    sits on top of it. With a list open the column scrolls and the bucket waits at the end. */

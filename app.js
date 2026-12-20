@@ -3164,58 +3164,99 @@ function askSheet() {
     setTimeout(() => askScene({ q, note, preview: true }), 320);
   };
 }
-// The scene: the page melts into soft pink, the sign swings down on its stick as Shuen's character rises up
-// from below holding it, the words write in, then Yes and No. No never lets itself be pressed: it hops away
-// each time a finger comes near, the character gets a bit sadder and Yes a bit bigger. Yes bursts into hearts
-// and Claudia's character bounces in beside him.
+// The scene, a little cutscene: the page melts into soft pink and Shuen's character waddles in from the side
+// with a rolled-up poster under its arm. In the middle it turns its back to you and scribbles away (pencil
+// wiggling, "scribble scribble" drifting up), turns back round with the poster held up on its head, and the
+// poster unrolls to show the question written in a child's handwriting. Then a comically huge Yes and a tiny No.
+// No hops somewhere else every time it's pressed, each time saying something new ("Are you sure?", "I think the
+// button you're looking for is over there 👉"…), and if she keeps at it long enough it gives up and becomes a
+// Yes too. Yes bursts into hearts and Claudia's character bounces in to join him.
+const ASK_NO = ['Are you sure?', 'I think the button you’re looking for is over there POINT', 'Really?? 🥺', 'Wrong button 🙃',
+  'Try the big one', 'Nice try 😝', 'Error 404: No not found', 'Pretty please?', 'You missed. It’s right there POINT',
+  'Ok now you’re just being mean', 'Think about it…', 'Last chance to say yes'];
+function askBack(kind) {
+  // the character from behind: just its shape, no face
+  return `<svg class="ch ch-${kind}" viewBox="0 0 200 200" aria-hidden="true"><g class="ch-bob"><path d="${headPath(kind)}" fill="${COLORS[kind]}"/>
+</g></svg>`;
+}
 function askScene({ q, note, preview }) {
   document.querySelector('.ask')?.remove();
-  const me = state.user.id, her = partnerId();
+  const me = state.user.id, her = partnerId(), kind = kindOf(me);
   const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask' }));
   el.innerHTML = `
-    ${preview ? '<div class="ask-preview">Preview · only on your phone <button type="button" class="ask-x" aria-label="Close">✕</button></div>' : ''}
-    <div class="ask-stage">
-      <div class="ask-sign"><h2>${esc(q)}</h2>${note ? `<p>${esc(note)}</p>` : ''}</div>
-      <div class="ask-who">${character(kindOf(me), 'loved')}</div>
-      <div class="ask-her">${character(kindOf(her), 'excited')}</div>
-    </div>
-    <div class="ask-btns"><button type="button" class="ask-yes">Yes 💗</button><button type="button" class="ask-no">No</button></div>
-    <div class="ask-done"><h2>Yes!! 💗</h2><p>Official since ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
-  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
-  const yes = el.querySelector('.ask-yes'), no = el.querySelector('.ask-no'), who = el.querySelector('.ask-who');
-  let dodges = 0;
-  const lines = ['nice try 😝', 'nope', 'try the other one', 'not that one', 'are you sure? 🥺', 'hmm?'];
+    ${preview ? '<div class="ask-preview">Preview · only on your phone <button type="button" class="ask-replay">Replay</button><button type="button" class="ask-x" aria-label="Close">✕</button></div>' : ''}
+    <div class="ask-poster"><div class="ask-paper"><h2>${esc(q)}</h2>${note ? `<p>${esc(note)}</p>` : ''}</div><i class="ask-roll"></i></div>
+    <div class="ask-walk"><div class="ask-who"><div class="ask-face">${character(kind, 'happy')}</div><i class="ask-scroll"></i><span class="ask-pencil">✏️</span></div></div>
+    <div class="ask-her">${character(kindOf(her), 'excited')}</div>
+    <div class="ask-scribbles"></div>
+    <div class="ask-btns"><button type="button" class="ask-yes">YES</button></div>
+    <button type="button" class="ask-no">No</button>
+    <div class="ask-done"><h2>YAY!! 💗</h2><p>Official since ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
+  const $ = (c) => el.querySelector(c);
+  const face = $('.ask-face'), yes = $('.ask-yes'), no = $('.ask-no');
+  const timers = [];
+  const at = (ms, f) => timers.push(setTimeout(() => el.isConnected && f(), ms));
+  const stage = (c) => el.classList.add(c);
+  const flip = (html) => {   // turn round: squash to nothing, swap the drawing, spring back out
+    face.classList.add('turning');
+    setTimeout(() => { face.innerHTML = html; face.classList.remove('turning'); }, 180);
+  };
+  (document.fonts?.load('40px Schoolbell') || Promise.resolve()).catch(() => {}).then(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => stage('on')));
+    at(400, () => stage('walking'));                            // waddle in from the side
+    at(2900, () => { stage('arrived'); flip(askBack(kind)); }); // stop, turn its back
+    at(3300, () => stage('writing'));                           // scribble scribble
+    ['scribble', 'scribble', 'hmm…', 'scribble'].forEach((w, i) => at(3500 + i * 650, () => {
+      const s = $('.ask-scribbles').appendChild(Object.assign(document.createElement('span'), { textContent: w }));
+      s.style.setProperty('--x', `${(i % 2 ? 1 : -1) * (30 + Math.random() * 40)}px`);
+      setTimeout(() => s.remove(), 1800);
+    }));
+    at(6300, () => { el.classList.remove('writing'); flip(character(kind, 'loved')); });   // turn back round…
+    at(6700, () => stage('poster'));                            // …lift the poster onto its head and unroll it
+    at(7900, () => stage('words'));
+    at(9600, () => stage('asking'));                               // the huge Yes, then the tiny No
+  });
+  let tries = 0;
+  const point = () => {   // which way is the big button from where No just landed?
+    const y = yes.getBoundingClientRect(), n = no.getBoundingClientRect();
+    const dx = y.left + y.width / 2 - (n.left + n.width / 2), dy = y.top + y.height / 2 - (n.top + n.height / 2);
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '👉' : '👈') : (dy > 0 ? '👇' : '👆');
+  };
   const dodge = (e) => {
     e?.preventDefault?.();
-    if (el.classList.contains('said-yes')) return;
-    dodges++;
-    if (dodges === 1) {   // leave the row and float free, starting from exactly where it was
-      const r = no.getBoundingClientRect();
-      no.classList.add('free'); no.style.left = `${r.left}px`; no.style.top = `${r.top}px`;
-      void no.offsetWidth;
-      who.innerHTML = character(kindOf(me), 'sad');
+    if (!el.classList.contains('asking') || el.classList.contains('said-yes') || no.classList.contains('gave-up')) return;
+    if (tries >= ASK_NO.length) {   // she's earned it: No gives up and turns into a Yes
+      no.classList.add('gave-up'); no.textContent = 'Fine… YES 💗'; no.onclick = sayYes; return;
     }
-    const w = innerWidth, h = innerHeight, nw = no.offsetWidth, nh = no.offsetHeight, yr = yes.getBoundingClientRect();
-    let x, y, tries = 0;
-    do { x = 16 + Math.random() * (w - nw - 32); y = 70 + Math.random() * (h - nh - 160); tries++; }
-    while (tries < 30 && x < yr.right + 20 && x + nw > yr.left - 20 && y < yr.bottom + 20 && y + nh > yr.top - 20);
+    const line = ASK_NO[tries++];
+    if (!no.classList.contains('free')) { const r = no.getBoundingClientRect(); no.classList.add('free'); no.style.left = `${r.left}px`; no.style.top = `${r.top}px`; void no.offsetWidth; }
+    no.textContent = line.replace(' POINT', '');
+    // somewhere new, clear of the Yes button, the poster and the character, so it's always readable
+    const w = innerWidth, h = innerHeight, nw = no.offsetWidth, nh = no.offsetHeight;
+    const avoid = [yes, $('.ask-paper'), face].map((x) => x.getBoundingClientRect());
+    const hits = (x, y) => avoid.some((r) => x < r.right + 10 && x + nw > r.left - 10 && y < r.bottom + 10 && y + nh > r.top - 10);
+    let x, y, n = 0;
+    do { x = 12 + Math.random() * (w - nw - 24); y = 70 + Math.random() * (h - nh - 110); n++; } while (n < 80 && hits(x, y));
     no.style.left = `${x}px`; no.style.top = `${y}px`;
-    no.style.setProperty('--r', `${(Math.random() * 30 - 15).toFixed(0)}deg`);
-    no.dataset.say = lines[(dodges - 1) % lines.length];
-    yes.style.setProperty('--grow', Math.min(1.6, 1 + dodges * .1).toFixed(2));
+    no.style.setProperty('--r', `${(Math.random() * 16 - 8).toFixed(0)}deg`);
+    if (line.includes('POINT')) requestAnimationFrame(() => setTimeout(() => { no.textContent = `${line.replace(' POINT', '')} ${point()}`; }, 460));
+    yes.style.setProperty('--grow', Math.min(1.25, 1 + tries * .03).toFixed(2));
+    face.innerHTML = character(kind, 'sad');
+    clearTimeout(dodge.t); dodge.t = setTimeout(() => { if (!el.classList.contains('said-yes')) face.innerHTML = character(kind, 'loved'); }, 1100);
   };
-  no.addEventListener('touchstart', dodge, { passive: false });
   no.addEventListener('pointerdown', dodge);
-  no.addEventListener('click', dodge);
-  yes.onclick = () => {
+  no.addEventListener('touchstart', dodge, { passive: false });
+  const sayYes = () => {
     if (el.classList.contains('said-yes')) return;
-    el.classList.add('said-yes');
-    who.innerHTML = character(kindOf(me), 'loved');
+    stage('said-yes');
+    face.innerHTML = character(kind, 'excited');
     askHearts(el, yes.getBoundingClientRect());
     navigator.vibrate?.([20, 40, 20]);
   };
-  const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 500); };
-  el.querySelector('.ask-x')?.addEventListener('click', close);
+  yes.onclick = sayYes;
+  const close = () => { timers.forEach(clearTimeout); el.classList.remove('on'); setTimeout(() => el.remove(), 500); };
+  $('.ask-x')?.addEventListener('click', close);
+  $('.ask-replay')?.addEventListener('click', () => { timers.forEach(clearTimeout); el.remove(); askScene({ q, note, preview }); });
 }
 // A burst of hearts from the Yes button: they fly up and out, tumble, and drift down as they fade.
 function askHearts(el, from) {
