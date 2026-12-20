@@ -1667,3 +1667,5 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .ptr.ptr-home .ic { fill: currentColor; animation: none; }
 /* After a pull to refresh the opening heart doesn't pop in again: it simply keeps beating */
 #splash.soft .splash-heart { animation: heartbeat 1.1s ease-in-out infinite; }
+/* Date jar "See all ideas" sits over the colourful shapes, so it gets its own little pill to stay readable (light and dark) */
+body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 0 auto; padding: 8px 16px; border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 6px 18px -10px rgba(0,0,0,.45); }
