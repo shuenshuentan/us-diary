@@ -652,7 +652,8 @@ function layoutCards(pad, box, field, F, add, cards) {
   const W = F.width - (isWide() ? 0 : 20), H = F.height, GAP = 9;   // upright: room on the right for the scroll bar
   // Upright iPad: one column down the side, like the pages on Home; sideways: as many as fit (3 on most iPads)
   const n = isWide() ? Math.max(1, Math.floor((W + GAP) / (210 + GAP))) : 1, colW = (W - GAP * (n - 1)) / n;
-  const X0 = isWide() ? 0 : 20;   // upright: the scroll bar runs down the left of the cards
+  // upright: the scroll bar runs down the side away from the character (left of the cards when she's on the right)
+  const X0 = !isWide() && pad.classList.contains('love-arch') ? 20 : 0;
   if (add) { add.style.left = `${X0}px`; add.style.top = '0px'; add.style.width = `${W}px`; }   // same ends as the columns
   const top0 = add ? add.offsetHeight + 20 : 0, bottom = Infinity;   // one long list you scroll
   const pages = [];
@@ -2558,8 +2559,8 @@ function feedBars() {
       bar.style.bottom = 'auto';
       bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth + 2}px`;
       bar.style.left = 'auto';
-      // iPad upright How to love: the bar sits on the left of the cards (the character is on the other side)
-      if (box.classList.contains('love-thought')) { bar.style.right = 'auto'; bar.style.left = `${box.offsetLeft + 2}px`; bar.style.height = `${Math.max(0, box.clientHeight - 28 - 34)}px`; }
+      // iPad upright How to love with the character on the right: the bar sits on the left of the cards
+      if (box.classList.contains('love-thought') && box.closest('.love-arch')) { bar.style.right = 'auto'; bar.style.left = `${box.offsetLeft + 2}px`; bar.style.height = `${Math.max(0, box.clientHeight - 28 - 34)}px`; }
     }
     const { scrollTop: t, scrollHeight: h, clientHeight: c } = box;
     bar.classList.toggle('none', h <= c + 2 || getComputedStyle(box).overflowY === 'hidden');
