@@ -1984,6 +1984,20 @@ function alignTop() {
   top.style.right = `${edge - (innerWidth - view.right)}px`;
 }
 window.addEventListener('resize', () => alignTop());
+// Coming back from the background (or the app switcher), iPadOS and iOS can hand the page a stale screen size
+// and then never send a resize for the real one, leaving Home scaled for the wrong screen. So measure everything
+// again whenever the app comes back, a few times while the screen settles, and whenever the page box changes size.
+function resync() {
+  const was = [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join();
+  padClasses();
+  if (state.user && was !== [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join()) return render();
+  alignTop(); feedBars(); layoutLove(); packChips();
+}
+const resyncSoon = () => [0, 150, 500, 1200].forEach((ms) => setTimeout(() => requestAnimationFrame(resync), ms));
+window.addEventListener('pageshow', resyncSoon); window.addEventListener('focus', resyncSoon);
+window.addEventListener('orientationchange', resyncSoon);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncSoon(); });
+if ('ResizeObserver' in window) { let ro = 0; new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(resync); }).observe(document.documentElement); }
 const SCROLLERS = '.feed-box, .sug-scroll';
 function feedBars() {
   app.querySelectorAll(SCROLLERS).forEach((box) => {
