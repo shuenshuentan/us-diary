@@ -1022,7 +1022,7 @@ body:not(.pad) .nav { bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dv
 /* iPad upright: Jump to tiles stretch across both columns */
 .pad:not(.pad-wide) .hcol-d { grid-column: 1 / -1; }
 .hcol-d .sec { display: none; }
-.hcol-d .gos { grid-template-columns: repeat(6, 1fr); grid-auto-rows: 112px; gap: 3px; }
+.hcol-d .gos { grid-template-columns: repeat(6, 1fr); grid-auto-rows: minmax(112px, auto); gap: 3px; }
 .hcol-d .gos .go { min-height: 0; border-radius: 0; grid-column: auto; padding: 10px 12px; gap: 1px; }
 .hcol-d .gos .go-q { border-radius: var(--r) 0 0 var(--r); }
 .hcol-d .gos .go-games { border-radius: 0 var(--r) var(--r) 0; }
@@ -1453,34 +1453,64 @@ body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 .lv-add .thing.add, :root[data-theme="dark"] .lv-add .thing.add { background: #fff; }
 .lv-add .thing.add input::placeholder { color: #A39C90; }
 /* buttons in blue, like the tab you're on */
-.love-thought .thing-foot button, .lv-add .thing.add .btn { background: var(--blue); color: #1E1E1E; }
-.love-thought .thing-foot button.done { background: color-mix(in srgb, var(--blue) 35%, #fff); color: #1E1E1E; }
+.view-loved .thing-foot button, .view-loved .thing.add .btn { background: var(--blue); color: #1E1E1E; }
+.view-loved .thing-foot button.done { background: color-mix(in srgb, var(--blue) 35%, #fff); color: #1E1E1E; }
 /* Did it today: the cloud puffs up and settles */
-.love-thought > .thing.popped { animation: cloud-pop .42s cubic-bezier(.3,1.6,.5,1); }
+.view-loved .thing.popped { animation: cloud-pop .42s cubic-bezier(.3,1.6,.5,1); }
 @keyframes cloud-pop { 0% { scale: 1; } 35% { scale: 1.14; } 60% { scale: .96; } 100% { scale: 1; } }
 
 /* Here now: her character peeks up over your Today box (or in from the side) to say hi */
 .peek { position: fixed; z-index: 58; width: var(--ps); height: var(--ps); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .peek-side { right: 0; top: 40%; }
 .peek-clip { position: absolute; inset: 0; overflow: hidden; }
-.peek-char { position: absolute; inset: 0; display: block; }
-.peek .peek-char svg { width: 100% !important; height: 100% !important; display: block; margin: 0; }
-.peek-box .peek-char { transform: translateY(105%); animation: peek-up .55s cubic-bezier(.2,.9,.3,1.25) .05s forwards, peek-wave 1.1s ease-in-out .7s 2; transform-origin: 50% 100%; }
+.hp-char { position: absolute; inset: 0; display: block; }
+.peek .hp-char svg { width: 100% !important; height: 100% !important; display: block; margin: 0; }
+.peek-box .hp-char { transform: translateY(105%); animation: peek-up .55s cubic-bezier(.2,.9,.3,1.25) .05s forwards, peek-wave 1.1s ease-in-out .7s 2; transform-origin: 50% 100%; }
 .peek-side .peek-clip { overflow: visible; }
-.peek-side .peek-char { transform: translateX(130%) rotate(-14deg); animation: peek-in .55s cubic-bezier(.2,.9,.3,1.25) .05s forwards; transform-origin: 50% 100%; }
+.peek-side .hp-char { transform: translateX(130%) rotate(-14deg); animation: peek-in .55s cubic-bezier(.2,.9,.3,1.25) .05s forwards; transform-origin: 50% 100%; }
 .peek-bubble { position: absolute; right: calc(100% - 8px); bottom: 26px; width: max-content; max-width: 220px; padding: 9px 14px; background: var(--box); color: var(--ink); border-radius: 18px 18px 4px 18px; box-shadow: 0 10px 24px -14px rgba(0,0,0,.35); font-size: 14px; font-weight: 800; line-height: 18px; opacity: 0; transform: scale(.6); transform-origin: 100% 100%; animation: peek-pop .35s cubic-bezier(.2,.9,.3,1.3) .55s forwards; }
 .peek-side .peek-bubble { right: calc(78% + 2px); bottom: auto; top: 6px; }
 :root[data-theme="dark"] .peek-bubble { background: var(--card); }
-.peek.out .peek-char { animation: none; transition: transform .45s ease-in; }
-.peek-box.out .peek-char { transform: translateY(105%); }
-.peek-side.out .peek-char { transform: translateX(130%) rotate(-14deg); }
+.peek.out .hp-char { animation: none; transition: transform .45s ease-in; }
+.peek-box.out .hp-char { transform: translateY(105%); }
+.peek-side.out .hp-char { transform: translateX(130%) rotate(-14deg); }
 .peek.out .peek-bubble { animation: none; opacity: 0; transform: scale(.6); transition: opacity .2s, transform .2s; }
 @keyframes peek-up { to { transform: translateY(6%); } }
 @keyframes peek-in { to { transform: translateX(2%) rotate(-14deg); } }
 @keyframes peek-wave { 0%, 100% { transform: translateY(6%) rotate(0); } 30% { transform: translateY(4%) rotate(-7deg); } 70% { transform: translateY(4%) rotate(7deg); } }
 @keyframes peek-pop { to { opacity: 1; transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .peek-char, .peek-bubble { animation-duration: .01s !important; } }
+@media (prefers-reduced-motion: reduce) { .hp-char, .peek-bubble { animation-duration: .01s !important; } }
 
 /* iPad upright: the buttons and add box sit low in the jar like on iPhone (about two thirds down the jar), the count stays up top */
 .pad:not(.pad-wide) .jar-top { grid-template-rows: clamp(262px, calc(262px + (100dvh - 844px) * .63), 640px) auto; }
 .pad:not(.pad-wide) .jar-top > .jar-n { align-self: start; margin-top: 88px; }
+/* Here now over Today: the hello bubble sits just inside the Today box, so it never covers the tiles above it */
+.peek-box.bubble-in .peek-bubble { bottom: auto; top: calc(100% + 10px); right: calc(100% - 4px); border-radius: 18px 4px 18px 18px; transform-origin: 100% 0; }
+/* ...and her head stays peeking up from the bottom-right corner while you're both in */
+.peek-stay { position: fixed; z-index: 40; right: 6px; bottom: 0; width: 58px; height: 46px; padding: 0; min-height: 0; background: none; border: 0; overflow: visible; -webkit-tap-highlight-color: transparent; animation: stay-in .5s cubic-bezier(.2,.9,.3,1.25) both; }
+.peek-stay .hp-char { position: absolute; left: 0; bottom: 0; width: 58px; height: 46px; overflow: hidden; }
+.peek-stay .hp-char svg { position: absolute; left: -10px; top: -12px; width: 78px !important; height: 78px !important; }
+.peek-stay.ps-cloud .hp-char svg { top: -26px; }
+.peek-stay .peek-bubble { right: 20px; bottom: 54px; top: auto; font-size: 13px; padding: 7px 12px; animation: none; transition: opacity .2s, transform .25s cubic-bezier(.2,.9,.3,1.3); }
+.peek-stay.wave .peek-bubble { opacity: 1; transform: scale(1); }
+.peek-stay.wave .hp-char svg { animation: peek-wiggle .6s ease-in-out 2; transform-origin: 50% 100%; }
+.peek-stay.out { animation: stay-out .4s ease-in forwards; }
+.pad .peek-stay { right: 14px; width: 72px; height: 56px; }
+.pad .peek-stay .hp-char { width: 72px; height: 56px; }
+.pad .peek-stay .hp-char svg { left: -12px; top: -16px; width: 96px !important; height: 96px !important; }
+.pad .peek-stay.ps-cloud .hp-char svg { top: -32px; }
+body.locked .peek-stay { display: none; }
+@keyframes stay-in { from { transform: translateY(100%); } }
+@keyframes stay-out { to { transform: translateY(110%); } }
+@keyframes peek-wiggle { 30% { transform: rotate(-8deg); } 70% { transform: rotate(8deg); } }
+/* iPhone: the tab bar fills the bottom, so she leans in sideways from the right edge, just above it */
+body:not(.pad) .peek-stay { right: 0; bottom: calc(env(safe-area-inset-bottom) + 92px); width: 52px; height: 58px; animation-name: stay-side; }
+body:not(.pad) .peek-stay.out { animation: stay-side-out .4s ease-in forwards; }
+body:not(.pad) .peek-stay .hp-char { left: 0; right: auto; width: 52px; height: 58px; }
+body:not(.pad) .peek-stay .hp-char svg { transform: rotate(-90deg); left: 0; top: -10px; }
+body:not(.pad) .peek-stay.ps-cloud .hp-char svg { left: -18px; top: -10px; }
+body:not(.pad) .peek-stay.wave .hp-char svg { animation: peek-wiggle-side .6s ease-in-out 2; transform-origin: 50% 50%; }
+body:not(.pad) .peek-stay .peek-bubble { right: 44px; bottom: 34px; }
+@keyframes stay-side { from { transform: translateX(100%); } }
+@keyframes stay-side-out { to { transform: translateX(110%); } }
+@keyframes peek-wiggle-side { 0%, 100% { transform: rotate(-90deg); } 30% { transform: rotate(-98deg); } 70% { transform: rotate(-82deg); } }

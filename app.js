@@ -260,6 +260,8 @@ function watchPresence() {
     // The "is here too" message shows at most every 10 minutes, so popping in and out of the app doesn't spam it.
     // Her character pops up to say hi (over your Today box, or in from the side of the screen).
     if (now && Date.now() - hereToldAt > 600000) { hereToldAt = Date.now(); render(); peekHello(pid); } else render();
+    // And while you're both in, her little head stays peeking up from the bottom corner.
+    hereStay(now ? pid : null, !!document.querySelector('.peek'));
   };
   here.on?.('presence', { event: 'sync' }, update);
   const show = () => (document.visibilityState === 'visible' ? here.track?.({ at: Date.now() }) : here.untrack?.())?.catch?.(() => {});
@@ -280,8 +282,20 @@ function peekHello(pid) {
   el.className = `peek ${onBox ? 'peek-box' : 'peek-side'}`;
   el.setAttribute('role', 'status');
   el.style.setProperty('--ps', `${size}px`);
-  el.innerHTML = `<span class="peek-clip"><span class="peek-char">${charFor(pid, 'happy')}</span></span><span class="peek-bubble">¡Hola! I’m here too 👀</span>`;
-  if (onBox) { el.style.left = `${r.right - size - 28}px`; el.style.top = `${r.top - size + 2}px`; }
+  el.innerHTML = `<span class="peek-clip"><span class="hp-char">${charFor(pid, 'happy')}</span></span><span class="peek-bubble">¡Hola! I’m here too 👀</span>`;
+  if (onBox) {
+    el.style.left = `${r.right - size - 28}px`; el.style.top = `${r.top - size + 2}px`;
+    // If something sits right above Today (like the iPad tiles), the hello bubble goes just inside the box instead.
+    const zone = { l: r.right - size - 260, r: r.right, t: r.top - 56, b: r.top - 2 };
+    const busy = [...app.querySelectorAll('.hcol > *, .view > *, .gos > *')].some((n) => {
+      if (n.contains(app.querySelector('.feed-box'))) return false;
+      // A heading block spans the whole row, so measure only its words.
+      const rg = document.createRange(); rg.selectNodeContents(n);
+      const b = n.matches('h1, h2, .hl, header') ? rg.getBoundingClientRect() : n.getBoundingClientRect();
+      return b.width && b.left < zone.r && b.right > zone.l && b.top < zone.b && b.bottom > zone.t;
+    });
+    if (busy) el.classList.add('bubble-in');
+  }
   document.body.appendChild(el);
   let gone = false;
   const bye = () => {
@@ -293,6 +307,25 @@ function peekHello(pid) {
   el.addEventListener('click', bye);
   setTimeout(() => addEventListener('scroll', bye, { capture: true, passive: true }), 300);
   setTimeout(bye, 4800);
+}
+
+// While you're both in the app: her character's head peeks up from the bottom-right corner (clear of the tab bar).
+// Tap it and she wiggles and says she's here. It slides away when she closes the app.
+function hereStay(pid, afterHello) {
+  let el = document.querySelector('.peek-stay');
+  if (!pid) { if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 500); } return; }
+  if (el && !el.classList.contains('out')) return;
+  el?.remove();
+  el = document.createElement('button');
+  el.className = `peek-stay ps-${kindOf(pid)}`;
+  el.setAttribute('aria-label', `${nameOf(pid)} is here now`);
+  el.style.animationDelay = afterHello ? '5.2s' : '0s';
+  el.innerHTML = `<span class="hp-char">${charFor(pid, 'happy')}</span><span class="peek-bubble">${esc(nameOf(pid))} is here 👀</span>`;
+  el.addEventListener('click', () => {
+    el.classList.remove('wave'); void el.offsetWidth; el.classList.add('wave');
+    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('wave'), 2200);
+  });
+  document.body.appendChild(el);
 }
 
 // ── push notifications ──────────────────────────────────────────
@@ -584,8 +617,15 @@ function layoutLove() {
   // The add bar floats in the biggest thought, up top and towards the middle, with room above for its puffs.
   let addBox = null;
   if (add) {
-    const ax = Math.max(26, Math.min(W - add.offsetWidth - 26, W * (left ? .42 : .58) - add.offsetWidth / 2)), ay = 30;
+    // Same spot on screen for both of you: centred, or as close as fits beside the character (the two sides mirror).
+    const edge = left ? F.left : innerWidth - F.right;
+    const sx = Math.max(innerWidth / 2 - add.offsetWidth / 2, edge + 26);
+    const ax = Math.max(8, Math.min(W - add.offsetWidth - 8, sx - F.left));
+    let ay = 30;
     add.style.left = `${ax}px`; add.style.top = `${ay}px`;
+    // Some clouds puff out further than others: nudge it down so its top never gets cut off.
+    const puffTop = add.querySelector('.cloud-bg path')?.getBoundingClientRect().top;
+    if (puffTop != null && puffTop < F.top + 6) { ay += Math.ceil(F.top + 6 - puffTop); add.style.top = `${ay}px`; }
     addBox = { x: ax, y: ay, w: add.offsetWidth, h: add.offsetHeight + 26 };   // a little extra room under it
   }
   // Thoughts are laid out in pages that each fit the space (no scrolling): when one is full the next starts,
