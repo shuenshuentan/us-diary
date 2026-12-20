@@ -5,7 +5,7 @@ import { dateKey, questionFor } from './questions.js';
 import { scene, pairScene, dressed, moodTap, setupFog, playCare, careArrives, HUG, SNACK, hugIcon, cookieIcon, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 
-const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw'];
+const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods'];
 
 const ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
@@ -65,6 +65,7 @@ const state = {
   loveItems: [],
   lovedFor: null,
   moodSheet: false,
+  moodLog: null, moodsRange: 'month', moodsWho: null,   // Our moods page: every mood pick, the week/month/year switch, whose pie
   draftMoodKey: null,
   editingAnswer: false,
   reactFor: null,      // { id, top }
@@ -176,7 +177,7 @@ async function loadAll() {
   state.nudges = n.data;
   state.countdowns = c.data;
   state.ideas = j.data;
-  state.moods = dm.data;
+  state.moods = dm.data; state.moodLogStale = true;   // the Our moods page fetches its history again, with any new picks
   state.loveItems = li.data;
   syncSecrets();
 }
@@ -614,7 +615,7 @@ function render() {
   if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.openLists.bucket = false; state.openLists.watched = false; }
   const kept = captureInputs();
   const scrollY = window.scrollY;
-  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView };
+  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView };
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''}">
       ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
@@ -1223,7 +1224,7 @@ function nav() {
   const b = (id, ic, lbl, also = false) => `<button class="nav-b ${state.tab === id || also ? 'on' : ''}" data-action="tab" data-tab="${id}">${icon(ic)}<span>${lbl}</span></button>`;
   return `
     <nav class="nav">
-      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages' || state.tab === 'games')}${b('jar', 'jar', 'Date jar')}
+      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages' || state.tab === 'games' || state.tab === 'moods')}${b('jar', 'jar', 'Date jar')}
       <button class="nav-b nav-plus" data-action="compose">${icon('pen')}<span>Write</span></button>
       ${b('question', 'question', 'Question')}${b('plans', 'cheers', 'Dates')}
     </nav>`;
@@ -1736,6 +1737,7 @@ function moodSheet() {
       <p class="ms-sub">How are you feeling?</p>
       <div class="chips">${MOODS.map((x) => `<button class="chip ${x.key === key ? 'on' : ''}" data-action="draft-mood" data-mood="${x.key}">${x.label}</button>`).join('')}</div>
       <button class="btn dark ms-save" data-action="save-mood">Save my mood</button>
+      <button class="ms-stats" data-action="open-moods">See our moods 🥧</button>
       <div class="ms-char" data-action="poke" role="button" aria-label="Poke your character">${charFor(state.user.id, key)}</div>
     </div>`;
 }
@@ -1870,6 +1872,91 @@ function pagesView() {
 const GAMES = [
   { action: 'open-draw', title: 'Dibujitos', note: 'Draw together live, send a drawn notita, or play Dibújalo', bg: '#DCE6EE' },
 ];
+// Our moods: a baked pie of how you've felt. Every mood you pick counts (from the mood history, mood_log), so a
+// tired-then-happy day adds to both slices. The biggest slice is pulled out with its own crust, casting a shadow.
+const MOOD_PIE = { neutral: '#C9BFAE', happy: '#F2CF63', excited: '#F4B98E', horny: '#F98DCB', tired: '#C3B0EE', stressed: '#FF8F6B',
+  sad: '#8FA8BE', grumpy: '#A99F90', space: '#8E9C4C', disconnected: '#B8C4CF', missing: '#F7A8B8', cuddly: '#F6C1D9', hangry: '#E8A25B', busy: '#9DB0A0', sick: '#B5D3A8' };
+const MOOD_EMO = { neutral: '😐', happy: '😊', excited: '🤩', horny: '🔥', tired: '😴', stressed: '😣', sad: '😢', grumpy: '😠',
+  space: '🌿', disconnected: '📵', missing: '🥺', cuddly: '🤗', hangry: '🍔', busy: '💼', sick: '🤒' };
+async function loadMoodLog() {
+  const since = new Date(Date.now() - 400 * 86400000).toISOString();
+  const { data, error } = await sb.from('mood_log').select('user_id,mood,at').gte('at', since);
+  if (!error && data?.length) { state.moodLog = data; return; }
+  // No history yet (or the table isn't there): fall back to one mood per day.
+  const r = await sb.from('daily_moods').select('*').gte('day', dateKey(new Date(Date.now() - 400 * 86400000)));
+  state.moodLog = (r.data || state.moods || []).map((m) => ({ user_id: m.user_id, mood: m.mood, at: m.updated_at || `${m.day}T12:00:00` }));
+}
+function moodsRangeStart(range) {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (range === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  else if (range === 'month') d.setDate(1);
+  else d.setMonth(0, 1);
+  return d;
+}
+let moodPieN = 0;
+function moodPie(counts) {
+  const cx = 150, cy = 135, r = 100, pop = 22, CR = '#E0A85E', CR2 = '#ECBD78', CRD = '#C98B45';
+  const total = counts.reduce((a, [, n]) => a + n, 0);
+  const sector = (x, y, rr, a, b) => `M${x} ${y} L${x + rr * Math.cos(a)} ${y + rr * Math.sin(a)} A${rr} ${rr} 0 ${b - a > Math.PI ? 1 : 0} 1 ${x + rr * Math.cos(b)} ${y + rr * Math.sin(b)}Z`;
+  let edge = ''; const N = 18;
+  for (let i = 0; i <= N * 8; i++) { const t = i / (N * 8) * 2 * Math.PI, rr = r + 12 + 4 * Math.cos(N * t); edge += `${i ? 'L' : 'M'}${(cx + rr * Math.cos(t)).toFixed(1)} ${(cy + rr * Math.sin(t)).toFixed(1)}`; }
+  const crust = `<path d="${edge}Z" fill="${CRD}" transform="translate(0 6)"/><path d="${edge}Z" fill="${CR2}" stroke="${CR}" stroke-width="3"/><circle cx="${cx}" cy="${cy}" r="${r + 2}" fill="${CRD}"/>`;
+  const shadow = `<ellipse class="mp-shadow" cx="${cx}" cy="${cy + 12}" rx="${r + 20}" ry="${r + 12}"/>`;
+  if (counts.length === 1) {   // one mood only: a whole pie
+    return `<svg class="mood-pie" viewBox="-10 -5 320 280" aria-hidden="true">${shadow}${crust}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${MOOD_PIE[counts[0][0]] || '#C9BFAE'}" stroke="${CR}" stroke-width="4"/></svg>`;
+  }
+  let a = -Math.PI / 2 + .5;
+  const segs = counts.map(([k, n], i) => { const b = a + n / total * 2 * Math.PI, o = { k, i, a, b, m: (a + b) / 2 }; a = b; return o; });
+  const big = segs[0], R = r + 30, id = `mp${++moodPieN}`;
+  const fills = segs.map((o) => `<path d="${sector(cx, cy, r, o.a, o.b)}" fill="${MOOD_PIE[o.k] || '#C9BFAE'}" stroke="${CR}" stroke-width="4" stroke-linejoin="round"/>`).join('');
+  const whole = (clip) => `<g clip-path="url(#${clip})">${crust}${fills}</g>`;
+  const dx = pop * Math.cos(big.m), dy = pop * Math.sin(big.m);
+  let crumbs = '';
+  for (let j = 0; j < 6; j++) { const t = big.a + (big.b - big.a) * ((j * .618 + .1) % 1), q = 25 + 65 * ((j * .37 + .2) % 1); crumbs += `<circle cx="${(cx + q * Math.cos(t)).toFixed(1)}" cy="${(cy + q * Math.sin(t)).toFixed(1)}" r="${1.8 + (j % 3)}" fill="${CR}"/>`; }
+  return `<svg class="mood-pie" viewBox="-10 -5 320 280" aria-hidden="true">
+    <defs><clipPath id="${id}r"><path d="${sector(cx, cy, R, big.b, big.a + 2 * Math.PI)}"/></clipPath><clipPath id="${id}b"><path d="${sector(cx, cy, R, big.a, big.b)}"/></clipPath></defs>
+    ${shadow}<path class="mp-dish" d="${sector(cx, cy, r + 6, big.a, big.b)}"/>${crumbs}
+    ${whole(`${id}r`)}
+    <g transform="translate(${(dx + 4).toFixed(1)} ${(dy + 10).toFixed(1)})" opacity=".22"><path d="${sector(cx, cy, r + 12, big.a, big.b)}" fill="#000"/></g>
+    <g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})">${whole(`${id}b`)}</g></svg>`;
+}
+function moodsView() {
+  if ((state.moodLog === null || state.moodLogStale) && !state.moodLogLoading) {
+    state.moodLogStale = false; state.moodLogLoading = true;
+    loadMoodLog().finally(() => { state.moodLogLoading = false; if (state.tab === 'moods') render(); });
+  }
+  const p = partnerId();
+  const who = state.moodsWho || state.user.id;
+  const range = state.moodsRange;
+  const from = moodsRangeStart(range);
+  const picks = (state.moodLog || []).filter((m) => m.user_id === who && new Date(m.at) >= from);
+  const tally = {};
+  picks.forEach((m) => { tally[m.mood] = (tally[m.mood] || 0) + 1; });
+  const counts = Object.entries(tally).sort((x, y) => y[1] - x[1]);
+  const max = counts[0]?.[1] || 1;
+  const when = range === 'week' ? 'This week' : range === 'month' ? new Date().toLocaleDateString([], { month: 'long' }) : String(new Date().getFullYear());
+  const top = counts[0] && (moodOf(counts[0][0])?.label || counts[0][0]).toLowerCase();
+  const tie = counts[1] && counts[1][1] === counts[0][1];
+  const line = !counts.length ? 'No moods yet' : tie ? `${counts[0] && (moodOf(counts[0][0])?.label || '')} and ${(moodOf(counts[1][0])?.label || '').toLowerCase()}, tied` : `Mostly ${top} ✨`;
+  const seg = (k, l) => `<button class="${range === k ? 'on' : ''}" data-action="moods-range" data-range="${k}">${l}</button>`;
+  const person = (id) => `<button class="${who === id ? 'on' : ''}" data-action="moods-who" data-id="${id}">${esc(isMe(id) ? nameOf(id) : nameOf(id))}</button>`;
+  const times = (n) => `${n} time${n === 1 ? '' : 's'}`;
+  return `${topbar(true)}
+    ${headline('Our moods.')}
+    <div class="seg moods-seg">${seg('week', 'Week')}${seg('month', 'Month')}${seg('year', 'Year')}</div>
+    <section class="moods-card">
+      <div class="moods-who">${person(state.user.id)}${p ? person(p) : ''}</div>
+      <div class="moods-pie-wrap">
+        ${counts.length ? moodPie(counts) : `<div class="moods-empty">${charFor(who, 'neutral')}</div>`}
+        <p class="moods-line"><span class="soft">${esc(when)}</span>${esc(line)}</p>
+      </div>
+      <div class="moods-list">${counts.length ? counts.map(([k, n]) => `
+        <div class="moods-row"><span class="mr-e">${MOOD_EMO[k] || '🙂'}</span><span class="mr-l">${esc(moodOf(k)?.label || k)}</span>
+          <span class="mr-bar"><i style="width:${(n / max * 100).toFixed(1)}%;background:${MOOD_PIE[k] || '#C9BFAE'}"></i></span><span class="mr-n">${times(n)}</span></div>`).join('')
+        : `<p class="soft moods-hint">${isMe(who) ? 'Pick a mood from Home and it shows up here.' : `When ${esc(nameOf(who))} picks a mood, it shows up here.`}</p>`}</div>
+    </section>`;
+}
+
 function gamesView() {
   return `${topbar()}
     ${headline('Juegos.')}
@@ -3212,6 +3299,9 @@ app.addEventListener('click', async (ev) => {
       case 'close-compose': state.composing = false; render(); break;
       case 'open-mood': state.moodSheet = true; state.draftMoodKey = todayMood(state.user.id); render(); break;
       case 'close-mood': state.moodSheet = false; render(); break;
+      case 'open-moods': state.moodSheet = false; state.tab = 'moods'; state.moodsWho = state.user.id; state.message = ''; history.replaceState(null, '', '#moods'); render(); window.scrollTo(0, 0); break;
+      case 'moods-range': state.moodsRange = el.dataset.range; render(); break;
+      case 'moods-who': state.moodsWho = id; render(); break;
       case 'draft-mood': state.draftMoodKey = el.dataset.mood; render(); break;
       case 'save-mood': {
         const mood = state.draftMoodKey || 'happy';
@@ -3224,6 +3314,7 @@ app.addEventListener('click', async (ev) => {
         // Every pick also goes in the mood history (for the mood stats), so changing your mood during the day
         // counts each mood, not just the last one. Quietly does nothing until the mood_log table exists.
         sb.from('mood_log').insert({ user_id: state.user.id, mood }).then(() => {}, () => {});
+        state.moodLog?.push({ user_id: state.user.id, mood, at: new Date().toISOString() });
         notify('mood', mood);
         break;
       }

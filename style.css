@@ -2216,3 +2216,39 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
   background: #2C2C2E; color: var(--ink); }
 /* How to love on iPhone: the add box sits at exactly the same height on Claudia's page and Shuen's (the cloud's was 2px higher) */
 .being-cloud .being-body { padding-top: calc(max(0px, calc(min(100vw, 500px) * (150 / 118 - 150 / 200) - 118px - var(--drop))) + 2px); }
+/* iPad watch list: with both lists closed, "See all in the bucket" and "Watched" sit side by side on one line, which
+   gives the popcorn bucket more room; opening one puts them back one under the other */
+.plans-cols .pop-over .pop-lists:not(:has(details[open])) { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 22px; }
+.plans-cols .pop-over .pop-lists:not(:has(details[open])) > details { width: auto; }
+/* Our moods: the baked mood pie with the list of moods under it */
+.ms-stats { position: relative; z-index: 2; align-self: center; margin-top: 10px; padding: 0 16px; border-radius: 999px; font-weight: 700; font-size: 15px; color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.moods-seg { margin: 0 0 14px; }
+.moods-card { display: grid; gap: 6px; padding: 16px 16px 10px; border-radius: var(--r); background: var(--box); }
+.moods-who { display: flex; justify-content: center; gap: 6px; }
+.moods-who button { min-height: 34px; padding: 0 16px; border-radius: 999px; font-weight: 800; font-size: 14px; color: var(--mid); }
+.moods-who button.on { background: var(--card); color: var(--ink); box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.moods-pie-wrap { display: grid; justify-items: center; }
+.mood-pie { display: block; width: min(100%, 320px); height: auto; }
+.mood-pie .mp-shadow { fill: rgba(0,0,0,.07); }
+.mood-pie .mp-dish { fill: var(--box2); }
+.moods-empty { width: 120px; margin: 24px 0 6px; }
+.moods-empty svg { width: 100%; height: auto; display: block; }
+.moods-line { display: grid; justify-items: center; margin: 4px 0 6px; font-size: 21px; font-weight: 800; letter-spacing: -.02em; text-align: center; }
+.moods-line .soft { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mid); }
+.moods-row { display: flex; align-items: center; gap: 8px; padding: 9px 2px; border-top: 1px solid var(--line); font-weight: 800; font-size: 15px; }
+.moods-row .mr-l { flex: none; min-width: 74px; }
+.mr-bar { flex: 1; height: 8px; border-radius: 9px; background: color-mix(in srgb, var(--ink) 7%, transparent); overflow: hidden; }
+.mr-bar i { display: block; height: 100%; border-radius: 9px; }
+.mr-n { flex: none; font-size: 13px; color: var(--mid); }
+.moods-hint { text-align: center; padding: 6px 0 12px; }
+:root[data-theme="dark"] .mood-pie .mp-shadow { fill: rgba(0,0,0,.35); }
+/* iPad: the pie on one side, the list on the other */
+.pad .view-moods .moods-card, .pad .moods-card { max-width: 760px; }
+.pad-wide .moods-card { grid-template-columns: 1fr 1fr; align-items: center; column-gap: 28px; padding: 20px 28px; }
+.pad-wide .moods-who { grid-column: 1 / -1; }
+.pad-wide .moods-list { align-self: center; }
+.moods-seg { display: flex; width: 100%; }
+.moods-seg button { flex: 1; }
+.pad .mood-pie { width: min(100%, 380px); }
+.pad-wide .moods-seg { max-width: 420px; }
+.pad .moods-card { max-width: 900px; }
