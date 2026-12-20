@@ -1752,9 +1752,10 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .qa-yes:active { translate: 0 5px; box-shadow: 0 2px 0 #E06BAE; }
 @keyframes qa-wobble { 0%, 80%, 100% { rotate: 0deg; } 85% { rotate: -2deg; } 90% { rotate: 2deg; } 95% { rotate: -1deg; } }
 .qa-slot { flex: none; width: 88px; display: grid; }
-.qa-no { position: relative; z-index: 40; min-height: 56px; padding: 6px 14px; border-radius: 20px; background: var(--card); color: var(--ink); font-size: 18px; font-weight: 800; box-shadow: 0 4px 12px rgba(0,0,0,.1), inset 0 0 0 1.5px var(--line); transition: transform .4s cubic-bezier(.3,1.5,.5,1); touch-action: none; }
+.qa-no { position: relative; z-index: 40; min-height: 56px; padding: 6px 14px; border-radius: 20px; background: var(--card); color: var(--ink); font-size: 18px; font-weight: 800; box-shadow: 0 5px 0 color-mix(in srgb, var(--card), #000 20%), 0 8px 16px rgba(0,0,0,.12); transition: transform .4s cubic-bezier(.3,1.5,.5,1); touch-action: none; }
 .qa-no.free { justify-self: start; width: max-content; max-width: min(230px, 70vw); font-size: 15px; line-height: 1.25; }
-.qa-no.gave-up { background: var(--pink); color: #1E1E1E; }
+.qa-no.gave-up { background: var(--pink); color: #1E1E1E; box-shadow: 0 5px 0 #E06BAE; }
+.qa-no.gave-up:active { translate: 0 4px; box-shadow: 0 1px 0 #E06BAE; }
 .qa-said { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
 .pad .qa-yes { min-height: 116px; font-size: 48px; }
 .pad .qa-slot { width: 110px; }

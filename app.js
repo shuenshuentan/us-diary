@@ -2136,12 +2136,11 @@ function askDodge(e) {
   const vr = no.closest('.view')?.getBoundingClientRect() || { left: 0, width: innerWidth };   // the page clips anything wider
   do { x = vr.left + 12 + Math.random() * (vr.width - nw - 24); y = 70 + Math.random() * (innerHeight - nh - 170); n++; } while (n < 150 && hits(x, y));
   no.style.transform = `translate(${(x - baseX).toFixed(0)}px, ${(y - baseY).toFixed(0)}px) rotate(${(Math.random() * 14 - 7).toFixed(0)}deg)`;
-  if (line.includes('POINT')) setTimeout(() => {
-    if (no.textContent !== text) return;
-    const a = yes.getBoundingClientRect(), b = no.getBoundingClientRect();
-    const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+  if (line.includes('POINT')) {   // the hand is there from the start, pointing from where No is going to land
+    const a = yes.getBoundingClientRect();
+    const dx = a.left + a.width / 2 - (x + nw / 2), dy = a.top + a.height / 2 - (y + nh / 2);
     no.textContent = `${text} ${Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '👉' : '👈') : (dy > 0 ? '👇' : '👆')}`;
-  }, 460);
+  }
   yes.style.setProperty('--grow', Math.min(1.08, 1 + (tries + 1) * .01).toFixed(3));
 }
 document.addEventListener('pointerdown', askDodge);
