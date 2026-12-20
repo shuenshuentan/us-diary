@@ -1764,7 +1764,7 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .pad-wide .plans-cols .pop-over .pick-card { margin-top: 8px; }
 
 /* Suggestion box sign: a torn strip of masking tape stuck on a little crooked, written on in thick marker */
-@font-face { font-family: "Permanent Marker"; src: url("fonts/permanent-marker.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Permanent Marker"; src: url("fonts/permanent-marker.woff2") format("woff2"); font-display: block; }
 .suggest .sbox-body .suggest-head { width: max-content !important; max-width: 92%; margin: 2px auto 14px !important; padding: 7px 22px 5px !important; align-self: center;
   background: #EFE3C2; border-radius: 0; color: #2B241E; transform: rotate(-2.5deg);
   clip-path: polygon(2% 0, 98% 4%, 100% 30%, 97% 55%, 100% 100%, 3% 96%, 0 70%, 2% 40%, 0 12%);
@@ -1807,3 +1807,5 @@ html:has(body.pad .view-loved), body.pad:has(.view-loved) { overflow: hidden; he
 .jar-top .pick-card.pc-long p { font-size: 15px; line-height: 1.25; }
 .pad-wide .jar-top .pick-card { width: min(40vw, 480px); }
 .pad .jar-top .pick-card.pc-long p { font-size: 17px; } .pad .jar-top .pick-card.pc-mid p { font-size: 20px; }
+/* iPad: the Write sheet stays put at the top while the keyboard opens (only its height follows the keyboard) */
+.pad .compose { top: 0; }

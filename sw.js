@@ -2,7 +2,7 @@
 const VERSION = 'us-v279';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'questions.js',
-  'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'fonts/figtree.woff2', 'characters.js', 'webgame.js',
+  'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'fonts/figtree.woff2', 'fonts/permanent-marker.woff2', 'characters.js', 'webgame.js',
 ];
 
 self.addEventListener('install', (e) => {

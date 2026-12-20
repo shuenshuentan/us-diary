@@ -621,7 +621,8 @@ function render() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
-  if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
+  // preventScroll: iOS otherwise nudges the page to show the box, and the sheet jumps up and down as it settles
+  if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus({ preventScroll: true });
 }
 
 // iPad How to love: the character stands on the very bottom of the screen, and the little thought dots
