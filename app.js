@@ -1315,7 +1315,33 @@ function feedItems() {
   return [
     ...state.entries.map((e) => ({ kind: 'entry', at: e.created_at, e })),
     ...state.nudges.map((n) => ({ kind: 'nudge', at: n.created_at, n })),
+    ...activityItems(),
   ].sort((a, b) => new Date(b.at) - new Date(a.at)).map((it) => ({ ...it, day: dateKey(new Date(it.at)) }));
+}
+// Everything that sends a notification also shows under Today, as a small line you can tap to go to it.
+function activityItems() {
+  // Only hers, like the notifications you get (yours you already know about).
+  const act = (who, at, text, go) => (who && at && !isMe(who) ? [{ kind: 'act', at, who, text, go }] : []);
+  const t = (x) => `<b>${esc(x)}</b>`;
+  const flat = (g) => Object.values(g || {}).flat();
+  return [
+    ...flat(state.replies).flatMap((r) => act(r.author, r.created_at, 'replied to a page', 'diary')),
+    ...flat(state.reactions).flatMap((r) => act(r.author, r.created_at, `reacted ${esc(r.emoji || '')} to a page`, 'diary')),
+    ...(state.answers || []).flatMap((a) => act(a.author, a.created_at, 'answered the question of the day', 'question')),
+    ...(state.moods || []).flatMap((m) => act(m.user_id, m.updated_at, `is feeling ${esc((moodOf(m.mood)?.label || 'something').toLowerCase())} today`, 'diary')),
+    ...(state.loveItems || []).filter((l) => l.last_done_at).flatMap((l) => act(state.profiles && Object.keys(state.profiles).find((id) => id !== l.for_user), l.last_done_at, `did something from How to love: ${t(l.title)}`, 'loved')),
+    ...(state.countdowns || []).flatMap((c) => act(c.created_by, c.created_at, `added a countdown: ${t(c.title)}`, 'plans/coming')),
+    ...(state.ideas || []).flatMap((i) => (i.done_at && new Date(i.done_at) < new Date(i.created_at)
+      ? act(i.added_by, i.created_at, `added a date you’ve been on: ${t(i.title)}`, 'plans/been')
+      : act(i.added_by, i.created_at, `dropped a date idea in the jar: ${t(i.title)}`, 'jar'))),
+    ...(state.watch || []).flatMap((w) => act(w.added_by, w.created_at, `added to the watch list: ${t(w.title)} 🍿`, 'plans/watch')),
+    ...(state.suggestions || []).flatMap((g) => act(g.added_by, g.created_at, 'dropped a suggestion in the box 📬', 'diary')),
+    ...(state.reminders || []).flatMap((r) => act(r.created_by, r.created_at, `added a reminder: ${t(r.title)}`, 'diary')),
+  ];
+}
+function actRow(a) {
+  const who = isMe(a.who) ? 'You' : esc(nameOf(a.who));
+  return `<button class="nudge-row act-row" data-action="go" data-go="${a.go}">${mini(a.who)}<span>${who} ${a.text}</span>${tag(hhmm(a.at))}</button>`;
 }
 function feedHtml(items, { months = false } = {}) {
   let lastDay = '', lastMonth = '';
@@ -1324,7 +1350,7 @@ function feedHtml(items, { months = false } = {}) {
     const mh = months && month !== lastMonth ? `<h3 class="month-h">${esc(new Date(`${month}-01T12:00`).toLocaleDateString([], { month: 'long', year: 'numeric' }))}</h3>` : '';
     const header = it.day !== lastDay ? dayHeader(it.day) : '';
     lastDay = it.day; lastMonth = month;
-    return mh + header + (it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
+    return mh + header + (it.kind === 'act' ? actRow(it) : it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
   }).join('');
 }
 // Home keeps today and yesterday; everything before that lives on the Older pages screen.
@@ -1584,7 +1610,7 @@ function composeSheet() {
 // Older pages: everything before yesterday, by month, newest first.
 function pagesView() {
   const recent = recentDays();
-  const items = feedItems().filter((it) => !recent.includes(it.day));
+  const items = feedItems().filter((it) => !recent.includes(it.day) && it.kind !== 'act');
   return `${topbar()}
     ${headline('Older pages')}
     <div class="feed feed-box archive">
@@ -2293,7 +2319,8 @@ window.addEventListener('resize', () => alignTop());
     }
     const pull = Math.min(130, dy * .55);
     ind.style.setProperty('--pull', `${pull}px`);
-    ind.style.setProperty('--spin', `${pull * 3}deg`);
+    ind.style.setProperty('--grow', Math.min(1, pull / TRIGGER).toFixed(2));
+    ind.style.setProperty('--op', Math.min(1, pull / 40).toFixed(2));
     ind.classList.toggle('ready', pull >= TRIGGER);
   }, { passive: true });
   addEventListener('touchend', async () => {
