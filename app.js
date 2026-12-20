@@ -2338,6 +2338,36 @@ window.addEventListener('resize', () => alignTop());
 // (not while typing, so the box you're in can still move above the keyboard).
 // Pull down from the very top to refresh: a little heart follows your finger, and letting go past the line
 // checks for a new version of the app and reloads everything (new pages, notes and fixes).
+// A falling leaf: it rocks from side to side like a pendulum, dipping fastest through the middle of each
+// swing and floating (even lifting a touch) at the ends, tilting the way it's moving. The swings get smaller
+// as it nears the ground, so it settles softly in the middle of the screen.
+const LEAF_MS = 2600;
+function leafFall(el, landed) {
+  const pull = parseFloat(el.style.getPropertyValue('--pull')) || 0;
+  const s0 = .6 + (parseFloat(el.style.getPropertyValue('--grow')) || 1) * .5, s1 = 1.93;
+  const cx = el.offsetLeft + el.offsetWidth / 2, cy = el.offsetTop + el.offsetHeight / 2;
+  const dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
+  const swing = Math.min(46, innerWidth * .1), swings = 2.5;   // two and a half swings, ending in the middle
+  el.classList.add('ptr-leaf');
+  const t0 = performance.now();
+  const step = (now) => {
+    const u = Math.min(1, (now - t0) / LEAF_MS);
+    const th = swings * Math.PI * u;                          // where it is in its swing
+    const calm = Math.pow(1 - u, .8);                         // swings die down towards the ground
+    const sway = Math.sin(th);
+    // overall drop: picks up gently, drifts, then eases down onto the spot
+    const fall = .2 * u + .8 * (.5 - .5 * Math.cos(Math.PI * u));
+    const lift = -14 * sway * sway * calm;                    // floats up a little at the ends of each swing
+    const x = dx * fall + swing * sway * calm;
+    const y = pull + (dy - pull) * fall + lift;
+    const rot = 22 * Math.cos(th) * calm * (u < .05 ? u / .05 : 1);   // leans into the way it's swinging
+    const sc = s0 + (s1 - s0) * fall;
+    el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${sc})`;
+    if (u < 1) requestAnimationFrame(step);
+    else { landed?.(); el.style.opacity = '0'; }
+  };
+  requestAnimationFrame(step);
+}
 (function pullToRefresh() {
   const TRIGGER = 80;
   let y0 = null, x0 = 0, dy = 0, live = false, ind = null, refreshing = false;
@@ -2377,22 +2407,19 @@ window.addEventListener('resize', () => alignTop());
     y0 = null; live = false;
     if (!ind.classList.contains('ptr-ready')) { ind.classList.add('ptr-back'); setTimeout(() => ind.remove(), 300); return; }
     refreshing = true;
-    ind.classList.add('ptr-go');
-    // Melt into the opening screen: the page fades to the background while the heart glides to the middle
-    // and becomes the opening heart, beating, so the reload starts on exactly what you're already seeing.
+    // Melt into the opening screen: the page fades to the background while the heart drifts down like a
+    // falling leaf and lands where the opening heart sits, so the reload starts on exactly what you see.
     const veil = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ptr-veil',
       innerHTML: document.querySelector('#splash')?.innerHTML || '<svg class="splash-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg>' }));
-    // measured from where the heart sits before any movement, so it lands dead centre like the opening heart
-    ind.style.setProperty('--tx', `${innerWidth / 2 - (ind.offsetLeft + ind.offsetWidth / 2)}px`);
-    ind.style.setProperty('--ty', `${innerHeight / 2 - (ind.offsetTop + ind.offsetHeight / 2)}px`);
-    requestAnimationFrame(() => requestAnimationFrame(() => { veil.classList.add('on'); ind.classList.add('ptr-home'); }));
+    requestAnimationFrame(() => veil.classList.add('on'));
+    leafFall(ind, () => veil.classList.add('landed'));
     const started = Date.now();
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
       await Promise.race([reg?.update(), new Promise((ok) => setTimeout(ok, 2500))]);
     } catch {}
     try { sessionStorage.setItem('ptr', '1'); } catch {}
-    setTimeout(() => location.reload(), Math.max(0, 2000 - (Date.now() - started)));
+    setTimeout(() => location.reload(), Math.max(0, LEAF_MS + 250 - (Date.now() - started)));
   });
 })();
 
