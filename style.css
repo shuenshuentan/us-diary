@@ -1101,7 +1101,7 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 .love-char .ch { display: block; width: 100%; height: auto; }
 .love-cloud .love-char { left: -3%; }
 .love-arch .love-char { right: -3%; }
-.love-thought { position: absolute; top: 0; bottom: 16px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; }
+.love-thought { position: absolute; top: 0; bottom: 34px; overflow: hidden; touch-action: pan-y; }
 .love-thought::-webkit-scrollbar { display: none; }
 .love-cloud .love-thought { left: 30%; right: 12px; }
 .love-arch .love-thought { left: 12px; right: 30%; }
@@ -1408,7 +1408,7 @@ body.pad .go-t { font-size: 17px !important; }
 :root[data-theme="dark"] .pick-card .soft { color: #7D776D; }
 
 /* iPad: inner lists use the drawn bar instead of the native one */
-.pad-wide .jar-page .jar-list, .love-thought, .plans-cols > section { scrollbar-width: none; }
+.pad-wide .jar-page .jar-list, .plans-cols > section { scrollbar-width: none; }
 .pad-wide .jar-page .jar-list::-webkit-scrollbar, .love-thought::-webkit-scrollbar { display: none; }
 .plans-cols { position: relative; }
 
@@ -1438,3 +1438,23 @@ body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 :root[data-theme="dark"] .lv-add .cloud-bg path { fill: #F3EEE6; }
 :root[data-theme="dark"] .lv-add .thing.add { background: #fff; }
 .pick-card.still { animation: none; }
+
+/* iPad How to love, round 3 */
+.love-cloud .love-char { left: 12px; }
+.love-arch .love-char { right: 12px; }
+.pad:not(.pad-wide) .love-cloud .love-char { left: 12px; }
+.pad:not(.pad-wide) .love-arch .love-char { right: 12px; }
+.love-thought > .thing { transition: opacity .35s ease, translate .45s cubic-bezier(.2,.8,.2,1); }
+.love-thought > .thing.off-page { opacity: 0; translate: var(--away) 0; pointer-events: none; }
+.lv-pages { position: absolute; z-index: 3; display: flex; gap: 10px; transform: translateX(-50%); }
+.lv-pages button { width: 9px; height: 9px; min-height: 0; padding: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: background-color .2s, scale .2s; }
+.lv-pages button.on { background: var(--blue); scale: 1.3; }
+/* the box to type in is just the white of the cloud */
+.lv-add .thing.add, :root[data-theme="dark"] .lv-add .thing.add { background: #fff; }
+.lv-add .thing.add input::placeholder { color: #A39C90; }
+/* buttons in blue, like the tab you're on */
+.love-thought .thing-foot button, .lv-add .thing.add .btn { background: var(--blue); color: #1E1E1E; }
+.love-thought .thing-foot button.done { background: color-mix(in srgb, var(--blue) 35%, #fff); color: #1E1E1E; }
+/* Did it today: the cloud puffs up and settles */
+.love-thought > .thing.popped { animation: cloud-pop .42s cubic-bezier(.3,1.6,.5,1); }
+@keyframes cloud-pop { 0% { scale: 1; } 35% { scale: 1.14; } 60% { scale: .96; } 100% { scale: 1; } }

@@ -552,42 +552,60 @@ function layoutLove() {
     el.querySelector(':scope > .cloud-bg')?.remove();
     el.insertAdjacentHTML('afterbegin', cloudSvg(w, h, el.dataset.id || 'add-bubble'));
   }
-  // The add bar floats in the biggest thought, up top and towards the middle.
-  const placed = [headBox];
+  // The add bar floats in the biggest thought, up top and towards the middle, with room above for its puffs.
+  let addBox = null;
   if (add) {
-    const ax = Math.max(10, Math.min(W - add.offsetWidth - 10, W * (left ? .42 : .58) - add.offsetWidth / 2)), ay = 16;
+    const ax = Math.max(26, Math.min(W - add.offsetWidth - 26, W * (left ? .42 : .58) - add.offsetWidth / 2)), ay = 30;
     add.style.left = `${ax}px`; add.style.top = `${ay}px`;
-    placed.push({ x: ax, y: ay, w: add.offsetWidth, h: add.offsetHeight });
+    addBox = { x: ax, y: ay, w: add.offsetWidth, h: add.offsetHeight + 26 };   // a little extra room under it
   }
+  // Thoughts are laid out in pages that each fit the space (no scrolling): when one is full the next starts,
+  // and you swipe or tap the dots to move between them.
   const gapX = 34, gapY = 36;
+  let placed = [];
   const hit = (r) => placed.some((o) => r.x < o.x + o.w + gapX && r.x + r.w + gapX > o.x && r.y < o.y + o.h + gapY && r.y + r.h + gapY > o.y);
-  let bottom = H;
+  const pages = [[]];
   bubbles.forEach((el) => {
-    const id = el.dataset.id, w = el.offsetWidth, h = el.offsetHeight;
-    let r = null;
-    {
-      // Scatter: aim each thought at its own spot spread over the space (from its id, so it stays put),
-      // then take the free place nearest to that spot.
+    const id = el.dataset.id, w = el.offsetWidth, h = Math.min(el.offsetHeight, H - 60);
+    const find = () => {
+      // Scatter: aim each thought at its own spot across the space (from its id, so it stays put),
+      // and take the free place nearest the top there.
       const rnd = rng(id);
-      const gx = rnd() * (W - w), gy = 20 + rnd() * Math.max(40, H * .75 - h);
+      const gx = rnd() * (W - w);
       let best = null;
       for (let i = 0; i < 1200; i++) {
-        const c = { x: 28 + rnd() * Math.max(1, W - w - 56), y: 24 + rnd() * Math.max(1, Math.max(H, bottom) - h - 48), w, h };
+        const c = { x: 28 + rnd() * Math.max(1, W - w - 56), y: 24 + rnd() * Math.max(1, H - h - 48), w, h };
         if (hit(c)) continue;
-        const d = c.y + Math.abs(c.x - gx) * .15;   // fill from the top, each at its own spot across
+        const d = c.y + Math.abs(c.x - gx) * .15;
         if (!best || d < best.d) best = { ...c, d };
       }
-      // No room left: start a new row underneath, and the thoughts area scrolls
-      r = best || { x: 28 + rnd() * Math.max(1, W - w - 56), y: bottom + 10, w, h };
-    }
-    r.x = Math.max(24, Math.min(W - w - 24, r.x)); r.y = Math.max(20, r.y);
+      return best;
+    };
+    // First page with room for it, else a new page
+    let r = null, pg = 0;
+    for (; pg < pages.length && !r; pg++) { placed = [headBox, addBox, ...pages[pg]].filter(Boolean); r = find(); }
+    pg--;
+    if (!r) { pages.push([]); pg = pages.length - 1; placed = [headBox, addBox].filter(Boolean); r = find(); }
+    r = r || { x: 28, y: (addBox ? addBox.y + addBox.h + gapY : 24), w, h };
     el.style.left = `${r.x}px`; el.style.top = `${r.y}px`;
-    placed.push(r); bottom = Math.max(bottom, r.y + h + 30);
+    el.dataset.page = pg; pages[pg].push(r);
   });
-  field.querySelector('.lv-space').style.height = `${bottom}px`;
+  state.lovePage = Math.min(state.lovePage || 0, pages.length - 1);
+  const cur = state.lovePage;
+  bubbles.forEach((el) => {
+    const p = +el.dataset.page;
+    el.classList.toggle('off-page', p !== cur);
+    el.style.setProperty('--away', `${(p - cur) * 60}px`);
+  });
+  const dotsBox = pad.querySelector('.lv-pages');
+  if (dotsBox) {
+    dotsBox.innerHTML = pages.length > 1 ? pages.map((_, i) => `<button class="${i === cur ? 'on' : ''}" data-action="love-page" data-i="${i}" aria-label="Thoughts page ${i + 1}"></button>`).join('') : '';
+    dotsBox.style.left = `${F.left - box.left + W / 2}px`; dotsBox.style.top = `${F.bottom - box.top - 8}px`;
+  }
+  const onPage = [addBox, ...pages[cur]].filter(Boolean);
   // Thought dots rise from the top of the head, small near it and bigger toward the closest thought.
   const hx = head.left + head.width * (left ? .74 : .26) - box.left, hy = head.top + head.height * .06 - box.top;
-  const near = placed.slice(1).map((p) => ({ x: p.x + F.left - box.left + (left ? 0 : p.w), y: p.y + F.top - box.top - field.scrollTop + p.h }))
+  const near = (pages[cur].length ? pages[cur] : onPage).map((p) => ({ x: p.x + F.left - box.left + (left ? 0 : p.w), y: p.y + F.top - box.top - field.scrollTop + p.h }))
     .sort((a, b) => Math.hypot(a.x - hx, a.y - hy) - Math.hypot(b.x - hx, b.y - hy))[0];
   if (!near) return;
   const tx = near.x + (left ? 24 : -24), ty = near.y - 12;
@@ -597,6 +615,19 @@ function layoutLove() {
     if (!dot.firstChild) dot.innerHTML = cloudSvg(d, d * .82, `dot${i}`, true);
   });
 }
+// Swipe the thoughts sideways to move between pages of them.
+let loveSwipe = null;
+document.addEventListener('pointerdown', (ev) => { if (ev.target.closest?.('.love-thought') && !ev.target.closest('input, button')) loveSwipe = { x: ev.clientX, y: ev.clientY }; });
+document.addEventListener('pointerup', (ev) => {
+  const s0 = loveSwipe; loveSwipe = null;
+  if (!s0) return;
+  const dx = ev.clientX - s0.x, dy = ev.clientY - s0.y;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+  const n = document.querySelectorAll('.lv-pages button').length;
+  if (n < 2) return;
+  state.lovePage = Math.max(0, Math.min(n - 1, (state.lovePage || 0) + (dx < 0 ? 1 : -1)));
+  layoutLove();
+});
 // A well-mixed random sequence from a string, so ids that differ by one letter still land far apart.
 function rng(str) {
   let h = 1779033703;
@@ -1360,9 +1391,10 @@ function lovedView() {
   // (Claudia's cloud on the left, Shuen's arch on the right).
   if (isPad()) return `${head}
     <section class="love-pad love-${kind}" style="--c:${COLORS[kind]}">
-      <div class="love-thought"><div class="lv-space"></div>
+      <div class="love-thought">
         <div class="lv-add">${addForm}</div>
         ${items.map(thingCard).join('') || `<p class="being-empty">Nothing in here yet.</p>`}</div>
+      <div class="lv-pages"></div>
       <i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i>
       <span class="love-char" data-action="poke" role="button" aria-label="Poke">${character(kind, 'loved')}</span>
     </section>`;
@@ -2329,11 +2361,16 @@ app.addEventListener('click', async (ev) => {
         notify('mood', mood);
         break;
       }
-      case 'loved-for': state.lovedFor = id; render(); break;
+      case 'loved-for': state.lovePage = 0; state.lovedFor = id; render(); break;
+      case 'love-page': state.lovePage = Number(el.dataset.i); layoutLove(); break;
       case 'love-done': {
         const it = state.loveItems.find((x) => x.id === id);
         if (it.last_done_at && dateKey(new Date(it.last_done_at)) === dateKey()) break;
-        it.done_count = (it.done_count || 0) + 1; it.last_done_at = new Date().toISOString(); render();
+        it.done_count = (it.done_count || 0) + 1; it.last_done_at = new Date().toISOString();
+        // The thought's cloud gives a happy little pop before it shows "Done today"
+        const cloud = el.closest('.thing');
+        if (cloud) { cloud.classList.remove('popped'); void cloud.offsetWidth; cloud.classList.add('popped'); await new Promise((ok) => setTimeout(ok, 420)); }
+        render();
         const { error } = await sb.from('love_items').update({ done_count: it.done_count, last_done_at: it.last_done_at }).eq('id', id);
         if (error) throw error;
         notify('love', id);
