@@ -478,13 +478,38 @@ function render() {
   restoreInputs(kept);
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  feedBars(); alignTop();
+  feedBars(); alignTop(); layoutLove();
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus();
 }
+
+// iPad How to love: the character stands on the very bottom of the screen, and the little thought dots
+// rise from the top of its head toward the bubbles, small near the head and bigger near the thoughts.
+function layoutLove() {
+  const pad = document.querySelector('.love-pad');
+  if (!pad) return;
+  const top = pad.getBoundingClientRect().top + scrollY;
+  pad.style.height = `${Math.max(innerHeight - top, 420)}px`;
+  const box = pad.getBoundingClientRect(), head = pad.querySelector('.love-char path')?.getBoundingClientRect();
+  const thought = pad.querySelector('.love-thought');
+  if (!head || !thought) return;
+  const left = pad.classList.contains('love-cloud');   // the cloud stands left and thinks to the right
+  const hx = head.left + head.width * (left ? .74 : .26) - box.left, hy = head.top + head.height * .06 - box.top;
+  // Upright iPad: the thoughts sit above the head; sideways: beside it.
+  if (!isWide()) thought.style.bottom = `${box.bottom - head.top + 64}px`;
+  else thought.style.bottom = '';
+  const t = thought.querySelector('.love-thought-in').getBoundingClientRect();
+  const tx = isWide() ? (left ? t.left + 30 : t.right - 30) - box.left : Math.min(Math.max(hx + (left ? 110 : -110), t.left + 40 - box.left), t.right - 40 - box.left);
+  const ty = isWide() ? Math.min(Math.max(hy - 90, t.top + 40 - box.top), t.bottom - 30 - box.top) : t.bottom - box.top;
+  [[.22, 14], [.46, 22], [.72, 32]].forEach(([f, d], i) => {
+    const dot = pad.querySelector(`.d${i + 1}`);
+    dot.style.cssText = `width:${d}px;height:${d}px;left:${hx + (tx - hx) * f - d / 2}px;top:${hy + (ty - hy) * f - d / 2}px`;
+  });
+}
+addEventListener('resize', () => requestAnimationFrame(layoutLove));
 
 // A date button: a calendar chip with the real date input laid invisibly over it,
 // so tapping it opens the iPhone date picker and the chip shows what you chose.
@@ -1197,8 +1222,8 @@ function lovedView() {
   // (Claudia's cloud on the left, Shuen's arch on the right).
   if (isPad()) return `${head}
     <section class="love-pad love-${kind}" style="--c:${COLORS[kind]}">
-      <div class="love-thought"><div class="love-thought-in">${things}</div>
-        <i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i></div>
+      <div class="love-thought"><div class="love-thought-in">${things}</div></div>
+      <i class="dot d1"></i><i class="dot d2"></i><i class="dot d3"></i>
       <span class="love-char" data-action="poke" role="button" aria-label="Poke">${character(kind, 'loved')}</span>
     </section>`;
   return `${head}

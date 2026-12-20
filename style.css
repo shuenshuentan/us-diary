@@ -1086,34 +1086,37 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 /* iPad How to love: a giant character on one side, a thought bubble with the list on the other */
 .pad .view-loved > :not(.top) { max-width: none; }
 .pad .view-loved > .seg { margin-left: 8px; }
-.love-pad { position: relative; display: grid; grid-template-columns: 1fr 1.1fr; align-items: end; gap: 10px; min-height: calc(100dvh - env(safe-area-inset-top) - 260px); margin: 0 -28px; padding: 0 28px; overflow: hidden; }
-.love-cloud { grid-template-columns: 1fr 1.1fr; }
-.love-cloud .love-char { grid-column: 1; grid-row: 1; }
-.love-cloud .love-thought { grid-column: 2; grid-row: 1; }
-.love-arch { grid-template-columns: 1.1fr 1fr; }
-.love-arch .love-char { grid-column: 2; grid-row: 1; }
-.love-arch .love-thought { grid-column: 1; grid-row: 1; }
-.love-char { display: block; align-self: end; margin-bottom: -2px; cursor: pointer; }
-.love-char .ch { width: 100%; max-height: calc(100dvh - env(safe-area-inset-top) - 260px); }
-.love-thought { position: relative; align-self: start; margin-top: 10px; }
-.love-thought-in { position: relative; z-index: 1; display: grid; gap: 10px; align-content: start; max-height: calc(100dvh - env(safe-area-inset-top) - 330px); overflow-y: auto; overscroll-behavior: contain; padding: 22px; background: var(--box); border-radius: 44px; }
-.love-thought-in .thing { background: var(--bg); }
-.love-thought .dot { position: absolute; border-radius: 50%; background: var(--box); }
-.love-thought .d1 { width: 34px; height: 34px; bottom: -42px; }
-.love-thought .d2 { width: 22px; height: 22px; bottom: -78px; }
-.love-thought .d3 { width: 14px; height: 14px; bottom: -104px; }
-.love-cloud .d1 { left: 40px; } .love-cloud .d2 { left: 14px; } .love-cloud .d3 { left: -4px; }
-.love-arch .d1 { right: 40px; } .love-arch .d2 { right: 14px; } .love-arch .d3 { right: -4px; }
+/* The character stands right on the bottom of the screen (layoutLove sizes the box to reach it), each thing
+   is its own little cloud of a thought, and the dots rise from the head toward them. */
+.love-pad { position: relative; display: block; min-height: 420px; margin: 0 -28px; overflow: hidden; }
+.love-char { position: absolute; bottom: -2px; width: 44%; cursor: pointer; }
+.love-char .ch { display: block; width: 100%; height: auto; }
+.love-cloud .love-char { left: 28px; }
+.love-arch .love-char { right: 28px; }
+.love-thought { position: absolute; top: 6px; bottom: 24px; }
+.love-cloud .love-thought { left: 50%; right: 28px; }
+.love-arch .love-thought { left: 28px; right: 50%; }
+.love-thought-in { display: flex; flex-direction: column; gap: 22px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 22px 16px 18px; scrollbar-width: none; }
+.love-thought-in::-webkit-scrollbar { display: none; }
+.love-thought-in > * { flex: none; }
+.love-thought-in .thing:not(.add) { position: relative; align-self: flex-start; max-width: 82%; min-width: 220px; padding: 18px 24px 14px; background: var(--box); border-radius: 42px; }
+.love-thought-in .thing:not(.add):nth-child(odd) { align-self: flex-end; }
+/* little puffs along the top edge make each box a cloud */
+.love-thought-in .thing:not(.add)::before, .love-thought-in .thing:not(.add)::after { content: ""; position: absolute; z-index: -1; border-radius: 50%; background: var(--box); }
+.love-thought-in .thing:not(.add)::before { width: 54px; height: 54px; top: -16px; left: 22%; }
+.love-thought-in .thing:not(.add)::after { width: 40px; height: 40px; top: -11px; left: 52%; }
+.love-thought-in .thing:not(.add):nth-child(3n)::before { left: 14%; } .love-thought-in .thing:not(.add):nth-child(3n)::after { left: 60%; }
+.love-thought-in .thing { isolation: isolate; }
+.love-thought-in .thing.add { align-self: stretch; }
+.love-pad .dot { position: absolute; border-radius: 50%; background: var(--box); }
 .love-thought .being-empty { padding: 6px; }
 .view-loved > .back-home, .view-loved > .seg { vertical-align: middle; margin-top: 0; margin-bottom: 0; }
 .view-loved > .back-home { margin-right: 6px; }
 .pad .view-loved > .seg { margin-left: 0; display: inline-flex; width: auto; }
-/* iPad upright: a much bigger character, the thought bubble level with its head */
-.pad:not(.pad-wide) .love-pad { grid-template-columns: 1fr 1fr; align-items: center; }
-.pad:not(.pad-wide) .love-char { align-self: end; }
-.pad:not(.pad-wide) .love-char .ch { width: 150%; max-height: none; }
-.pad:not(.pad-wide) .love-arch .love-char .ch { margin-left: -50%; }
-.pad:not(.pad-wide) .love-thought { align-self: center; margin-top: -120px; position: relative; z-index: 2; }
+/* iPad upright: a much bigger character at the bottom, its thoughts floating above its head */
+.pad:not(.pad-wide) .love-char { width: 66%; }
+.pad:not(.pad-wide) .love-thought { left: 28px; right: 28px; }
+.pad:not(.pad-wide) .love-thought-in .thing:not(.add) { max-width: 70%; }
 /* iPad Today box: the besito line lines up with the pages' faces, with a lighter circle */
 .feed-box .nudge-row { padding-left: 20px; padding-right: 20px; }
 .feed-box .nudge-row .mini { background: rgba(255,255,255,.7); }
