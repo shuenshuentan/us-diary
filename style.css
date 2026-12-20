@@ -1514,3 +1514,16 @@ body:not(.pad) .peek-stay .peek-bubble { right: 44px; bottom: 34px; }
 @keyframes stay-side { from { transform: translateX(100%); } }
 @keyframes stay-side-out { to { transform: translateX(110%); } }
 @keyframes peek-wiggle-side { 0%, 100% { transform: rotate(-90deg); } 30% { transform: rotate(-98deg); } 70% { transform: rotate(-82deg); } }
+
+/* Pull to refresh: a heart drops in from the top, fills in when you've pulled far enough, then spins while it reloads */
+.ptr { position: fixed; z-index: 70; left: 50%; top: calc(env(safe-area-inset-top) - 34px); width: 40px; height: 40px; margin-left: -20px; display: grid; place-items: center; border-radius: 50%; background: var(--box); color: var(--mid); box-shadow: 0 8px 20px -10px rgba(0,0,0,.35); transform: translateY(var(--pull, 0)) rotate(var(--spin, 0)); pointer-events: none; }
+.ptr .ic { width: 20px; height: 20px; transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+.ptr.ready { color: #F98DCB; }
+.ptr.ready .ic { transform: scale(1.2); fill: currentColor; }
+.ptr.go { transition: transform .25s; transform: translateY(80px); }
+.ptr.go .ic { animation: ptr-beat .7s ease-in-out infinite; }
+.ptr.back { transition: transform .25s ease-in; transform: translateY(0); }
+@keyframes ptr-beat { 50% { transform: scale(.85); } }
+/* Watch list: with the lists closed it all fits on one screen, so nothing scrolls until you open one */
+.pop-over:not(:has(details[open], .pick-card)) { padding-bottom: 0 !important; }
+.peek-stay.wait { animation-play-state: paused; }

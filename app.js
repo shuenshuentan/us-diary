@@ -257,12 +257,26 @@ function watchPresence() {
         if (ch) { ch.classList.remove('boing', 'giggle'); void ch.offsetWidth; ch.classList.add('boing'); ch.addEventListener('animationend', () => ch.classList.remove('boing'), { once: true }); }
       });
     }
-    // The "is here too" message shows at most every 10 minutes, so popping in and out of the app doesn't spam it.
-    // Her character pops up to say hi (over your Today box, or in from the side of the screen).
-    if (now && Date.now() - hereToldAt > 600000) { hereToldAt = Date.now(); render(); peekHello(pid); } else render();
-    // And while you're both in, her little head stays peeking up from the bottom corner.
-    hereStay(now ? pid : null, !!document.querySelector('.peek'));
+    // Her character pops up to say hi (over your Today box, or in from the side of the screen),
+    // then her little head stays peeking in from the corner while you're both in.
+    const hello = now && greet(pid);
+    render();
+    hereStay(now ? pid : null, hello);
   };
+  // Say hi when she arrives, and again each time you open the app while she's in (at most once a minute,
+  // and only after the opening heart has gone so you actually see it).
+  const greet = (pid) => {
+    if (Date.now() - hereToldAt < 60000) return false;
+    hereToldAt = Date.now();
+    const go = (tries = 0) => (document.getElementById('splash') && tries < 40 ? setTimeout(() => go(tries + 1), 200) : peekHello(pid));
+    go();
+    return true;
+  };
+  document.addEventListener('visibilitychange', () => {
+    const pid = partnerId();
+    if (document.visibilityState !== 'visible' || !partnerHere || !pid) return;
+    hereStay(pid, greet(pid));
+  });
   here.on?.('presence', { event: 'sync' }, update);
   const show = () => (document.visibilityState === 'visible' ? here.track?.({ at: Date.now() }) : here.untrack?.())?.catch?.(() => {});
   here.subscribe((status) => { if (status === 'SUBSCRIBED') show(); });
@@ -302,11 +316,16 @@ function peekHello(pid) {
     if (gone) return; gone = true;
     el.classList.add('out');
     removeEventListener('scroll', bye, true);
-    setTimeout(() => el.remove(), 600);
+    setTimeout(() => { el.remove(); document.querySelector('.peek-stay')?.classList.remove('wait'); }, 600);
   };
-  el.addEventListener('click', bye);
+  // A tap makes her wave again (and keeps her a little longer) instead of sending her away.
+  let timer = setTimeout(() => bye(), 4800);
+  el.addEventListener('click', () => {
+    const c = el.querySelector('.hp-char');
+    c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
+    clearTimeout(timer); timer = setTimeout(() => bye(), 3500);
+  });
   setTimeout(() => addEventListener('scroll', bye, { capture: true, passive: true }), 300);
-  setTimeout(bye, 4800);
 }
 
 // While you're both in the app: her character's head peeks up from the bottom-right corner (clear of the tab bar).
@@ -319,7 +338,8 @@ function hereStay(pid, afterHello) {
   el = document.createElement('button');
   el.className = `peek-stay ps-${kindOf(pid)}`;
   el.setAttribute('aria-label', `${nameOf(pid)} is here now`);
-  el.style.animationDelay = afterHello ? '5.2s' : '0s';
+  // If she's just said hi, her head waits until the hello has gone (or 10 seconds at most).
+  if (afterHello) { el.classList.add('wait'); setTimeout(() => el.classList.remove('wait'), 10000); }
   el.innerHTML = `<span class="hp-char">${charFor(pid, 'happy')}</span><span class="peek-bubble">${esc(nameOf(pid))} is here 👀</span>`;
   el.addEventListener('click', () => {
     el.classList.remove('wave'); void el.offsetWidth; el.classList.add('wave');
@@ -2221,6 +2241,49 @@ window.addEventListener('resize', () => alignTop());
 // again whenever the app comes back, a few times while the screen settles, and whenever the page box changes size.
 // iPad: when a page fits the screen exactly, pin it so it can't be dragged up and down a little
 // (not while typing, so the box you're in can still move above the keyboard).
+// Pull down from the very top to refresh: a little heart follows your finger, and letting go past the line
+// checks for a new version of the app and reloads everything (new pages, notes and fixes).
+(function pullToRefresh() {
+  const TRIGGER = 80;
+  let y0 = null, x0 = 0, dy = 0, live = false, ind = null;
+  const atTop = (t) => {
+    if (window.scrollY > 0 || document.body.classList.contains('locked')) return false;
+    // inside a box that scrolls on its own, only when that box is at its top too
+    for (let n = t; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return false;
+    return !t.closest('input, textarea, select, .love-thought, .compose, .mood-sheet');
+  };
+  addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1 || !atTop(e.target)) return (y0 = null);
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; live = false;
+  }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (y0 == null) return;
+    const t = e.touches[0];
+    dy = t.clientY - y0;
+    if (!live) {
+      if (Math.abs(t.clientX - x0) > Math.abs(dy) || dy < 8) { if (dy < -4 || Math.abs(t.clientX - x0) > 12) y0 = null; return; }
+      live = true;
+      ind = document.querySelector('.ptr') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ptr', innerHTML: icon('heart') }));
+      ind.classList.remove('go', 'back');
+    }
+    const pull = Math.min(130, dy * .55);
+    ind.style.setProperty('--pull', `${pull}px`);
+    ind.style.setProperty('--spin', `${pull * 3}deg`);
+    ind.classList.toggle('ready', pull >= TRIGGER);
+  }, { passive: true });
+  addEventListener('touchend', async () => {
+    if (y0 == null || !live) return (y0 = null);
+    y0 = null; live = false;
+    if (!ind.classList.contains('ready')) { ind.classList.add('back'); setTimeout(() => ind.remove(), 300); return; }
+    ind.classList.add('go');
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      await Promise.race([reg?.update(), new Promise((ok) => setTimeout(ok, 2500))]);
+    } catch {}
+    setTimeout(() => location.reload(), 500);
+  });
+})();
+
 function noBounce() {
   document.body.classList.remove('no-bounce');
   if (isPad() && !document.body.classList.contains('typing') && app.offsetHeight <= innerHeight + 1) document.body.classList.add('no-bounce');
