@@ -640,8 +640,9 @@ function render() {
 // iPad How to love, iPhone style: the big character on one side, and on the other the add bar across the top
 // with the cards in tidy columns below it. When they don't all fit, the next ones are a tap of "More" away.
 function layoutCards(pad, box, field, F, add, cards) {
-  const W = F.width, H = F.height, GAP = 9;
-  const n = Math.max(1, Math.floor((W + GAP) / (240 + GAP))), colW = (W - GAP * (n - 1)) / n;
+  const W = F.width - (isWide() ? 0 : 20), H = F.height, GAP = 9;   // upright: room on the right for the scroll bar
+  // Upright iPad: one column down the side, like the pages on Home; sideways: as many as fit (3 on most iPads)
+  const n = isWide() ? Math.max(1, Math.floor((W + GAP) / (210 + GAP))) : 1, colW = (W - GAP * (n - 1)) / n;
   if (add) { add.style.left = '0px'; add.style.top = '0px'; add.style.width = `${W}px`; }   // same ends as the columns
   const top0 = add ? add.offsetHeight + 20 : 0, bottom = Infinity;   // one long list you scroll
   const pages = [];
@@ -688,7 +689,7 @@ function layoutLove() {
   const headBox = { x: head.left - F.left - 20, y: head.top - F.top - 30, w: head.width + 40, h: 9999 };
   const add = field.querySelector('.lv-add');
   const bubbles = [...field.querySelectorAll('.thing[data-id]')];
-  if (pad.classList.contains('love-cards')) return layoutCards(pad, box, field, F, add, bubbles);
+  if (pad.classList.contains('love-cards')) { field.style.bottom = ''; return layoutCards(pad, box, field, field.getBoundingClientRect(), add, bubbles); }
   // Odd shapes: each thought gets its own width (from its id, so it keeps it), some wide and flat,
   // some tall and narrow, so together they fill the space more like a jumble of thoughts.
   bubbles.forEach((el) => {
@@ -2355,7 +2356,7 @@ window.addEventListener('resize', () => alignTop());
     if (window.scrollY > 0 || document.body.classList.contains('locked')) return false;
     // inside a box that scrolls on its own, only when that box is at its top too
     for (let n = t; n && n !== document.body; n = n.parentElement) if (n.scrollTop > 0) return false;
-    return !t.closest('input, textarea, select, .love-thought, .compose, .mood-sheet');
+    return !t.closest('input, textarea, select, .compose, .mood-sheet');
   };
   addEventListener('touchstart', (e) => {
     if (e.touches.length !== 1 || !atTop(e.target)) return (y0 = null);
@@ -2409,7 +2410,7 @@ window.addEventListener('orientationchange', resyncSoon);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncSoon(); });
 if ('ResizeObserver' in window) { let ro = 0; new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(resync); }).observe(document.documentElement); }
 // Every inner scrolling list on iPad gets the same slim bar as the Today box.
-const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .plans-cols > section';
+const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .plans-cols > section, .pad:not(.pad-wide) .love-cards .love-thought';
 function feedBars() {
   app.querySelectorAll(SCROLLERS).forEach((box) => {
     let bar = box.nextElementSibling?.classList.contains('sbar') ? box.nextElementSibling : null;

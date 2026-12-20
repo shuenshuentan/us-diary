@@ -1593,3 +1593,18 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .act-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 12px 5px 9px; border-radius: 999px; background: #fff; border: 1.5px solid var(--line); font-size: 14px; font-weight: 800; color: #1E1E1E; }
 .act-pill em { font-style: normal; }
 :root[data-theme="dark"] .act-pill { background: #F3EEE6; }
+/* iPad How to love: a little more room under the Claudia / Me switch */
+.pad .view-loved .love-cards { margin-top: 22px; }
+/* sideways: the character leans in from the edge, three columns of cards beside it */
+.pad-wide .love-cards .love-char { width: 46%; }
+.pad-wide .love-cards.love-cloud .love-char { left: -11%; }
+.pad-wide .love-cards.love-arch .love-char { right: -11%; }
+.pad-wide .love-cards.love-cloud .love-thought { left: 37%; right: 12px; }
+.pad-wide .love-cards.love-arch .love-thought { right: 37%; left: 12px; }
+/* upright: the character tucked into the bottom corner, one column of cards down the other side to the bottom, scrolling with a bar like Home's pages */
+.pad:not(.pad-wide) .love-cards .love-char { width: 74%; }
+.pad:not(.pad-wide) .love-cards.love-cloud .love-char { left: -26%; }
+.pad:not(.pad-wide) .love-cards.love-arch .love-char { right: -26%; }
+.pad:not(.pad-wide) .love-cards .love-thought { top: 0; bottom: 0; }
+.pad:not(.pad-wide) .love-cards.love-cloud .love-thought { left: 44%; right: 12px; }
+.pad:not(.pad-wide) .love-cards.love-arch .love-thought { right: 44%; left: 12px; }
