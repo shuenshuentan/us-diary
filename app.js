@@ -2079,13 +2079,15 @@ const ASK_NO = ['Are you sure?', 'I think the button you’re looking for is ove
   'Ok now you’re just being mean', 'Think about it…', 'Last chance to say yes'];
 function askDodge(e) {
   const no = e.target.closest?.('.qa-no');
-  if (!no || no.classList.contains('gave-up')) return;
+  if (!no) return;
+  if (no.classList.contains('gave-up')) { no._eat = false; return; }   // a fresh tap on the new YES counts
   e.preventDefault();
   const yes = app.querySelector('.qa-yes');
   if (!yes) return;
   const tries = Number(no.dataset.tries || 0);
   if (tries >= ASK_NO.length) {
-    no.classList.add('gave-up'); no.textContent = 'Fine… YES 💗'; no.dataset.action = 'ask-yes'; return;
+    // the tap that turns it into a YES mustn't also press it: she has to tap it again
+    no.classList.add('gave-up'); no.textContent = 'Fine… YES 💗'; no.dataset.action = 'ask-yes'; no._eat = true; return;
   }
   no.dataset.tries = tries + 1;
   const line = ASK_NO[tries], text = line.replace(' POINT', '');
@@ -2108,6 +2110,10 @@ function askDodge(e) {
   yes.style.setProperty('--grow', Math.min(1.08, 1 + (tries + 1) * .01).toFixed(3));
 }
 document.addEventListener('pointerdown', askDodge);
+document.addEventListener('click', (e) => {
+  const no = e.target.closest?.('.qa-no');
+  if (no?._eat) { no._eat = false; e.stopPropagation(); e.preventDefault(); }
+}, true);
 
 // Watch list: movies and shows to watch together ─
 // The watch list is a roll of tickets. Tearing one off picks what to watch tonight.
@@ -3855,7 +3861,7 @@ function yayScene() {
   (async () => {
     requestAnimationFrame(() => el.classList.add('on'));
     await wait(450); if (!alive) return;
-    const W = innerWidth, ch = meEl.offsetWidth, touch = ch * .08;   // they overlap a touch so they really meet
+    const W = innerWidth, ch = meEl.offsetWidth, touch = ch * .17;   // they overlap a little, snuggled up
     const meTo = W / 2 - ch + touch, herTo = W / 2 - touch, ms = 1680;
     await Promise.all([walkIn(meEl, -ch * 1.2, meTo - ch * .12, ms), walkIn(herEl, W + ch * .2, herTo + ch * .12, ms)]);
     if (!alive) return;
