@@ -1929,7 +1929,10 @@ function moodsView() {
   const who = state.moodsWho || state.user.id;
   const range = state.moodsRange;
   const from = moodsRangeStart(range);
-  const picks = (state.moodLog || []).filter((m) => m.user_id === who && new Date(m.at) >= from);
+  // A mood that's changed again within 10 minutes doesn't count, so tapping through moods quickly (or a mis-tap)
+  // doesn't fill the pie: only moods that stuck around do.
+  const mine = (state.moodLog || []).filter((m) => m.user_id === who).sort((x, y) => new Date(x.at) - new Date(y.at));
+  const picks = mine.filter((m, i) => new Date(m.at) >= from && !(mine[i + 1] && new Date(mine[i + 1].at) - new Date(m.at) < 10 * 60e3));
   const tally = {};
   picks.forEach((m) => { tally[m.mood] = (tally[m.mood] || 0) + 1; });
   const counts = Object.entries(tally).sort((x, y) => y[1] - x[1]);
