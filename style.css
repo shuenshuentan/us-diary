@@ -730,7 +730,7 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 /* Question of the day: a little more room between the question and the answers */
 .view-question .answers { margin-top: 100px; }
 /* Date jar: the picked card sits just above its buttons (growing upward), never up on the jar neck */
-.jar-top .pick-card { align-self: end; margin: 0 0 4px; }
+.jar-top .pick-card { align-self: end; margin: 0 0 16px; }
 
 /* Tap a character and it does a little squash-and-hop */
 .panel-char, .being-head, .being { cursor: pointer; -webkit-tap-highlight-color: transparent; }
