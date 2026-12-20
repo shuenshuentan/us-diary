@@ -1091,23 +1091,28 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 /* The character stands right on the bottom of the screen (layoutLove sizes the box to reach it), each thing
    is its own little cloud of a thought, and the dots rise from the head toward them. */
 .love-pad { position: relative; display: block; min-height: 420px; margin: 0 -28px; overflow: hidden; }
-.love-char { position: absolute; bottom: -2px; width: 38%; cursor: pointer; }
+.love-char { position: absolute; bottom: -2px; width: 34%; cursor: pointer; }
 .love-char .ch { display: block; width: 100%; height: auto; }
 .love-cloud .love-char { left: -3%; }
 .love-arch .love-char { right: -3%; }
-.love-thought { position: absolute; top: 6px; bottom: 24px; }
-.love-cloud .love-thought { left: 33%; right: 20px; }
-.love-arch .love-thought { left: 20px; right: 33%; }
-.love-thought-in { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; align-content: flex-start; gap: 44px 40px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 40px 30px 30px; scrollbar-width: none; }
-.love-thought-in::-webkit-scrollbar { display: none; }
-.love-thought-in > * { flex: none; }
-.love-thought-in .thing.add, .love-thought-in .being-empty { flex: 1 1 100%; }
-.love-thought-in .thing:not(.add) { position: relative; isolation: isolate; max-width: 62%; min-width: 200px; padding: 14px 22px 10px; background: none; }
+.love-thought { position: absolute; top: 0; bottom: 16px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: none; }
+.love-thought::-webkit-scrollbar { display: none; }
+.love-cloud .love-thought { left: 30%; right: 12px; }
+.love-arch .love-thought { left: 12px; right: 30%; }
+.lv-space { width: 1px; pointer-events: none; }
+.love-thought > .lv-add, .love-thought > .thing { position: absolute; isolation: isolate; }
+.lv-add { width: 400px; padding: 22px 26px; }
+.lv-add .thing.add { margin: 0; }
+.love-thought > .thing { width: max-content; max-width: 210px; min-width: 130px; padding: 12px 18px 8px; background: none; text-align: center; touch-action: none; cursor: grab; transition: transform .15s; }
+.love-thought > .thing p { margin: 4px 14px 8px; font-size: 18px; }
+.love-thought > .thing .thing-foot { justify-content: center; gap: 10px; }
+.love-thought > .thing .x { top: -2px; right: -2px; }
+.love-thought > .thing.dragging { cursor: grabbing; transform: scale(1.06) rotate(-2deg); z-index: 5; }
+.love-thought > .being-empty { position: absolute; top: 140px; left: 0; right: 0; text-align: center; }
 .cloud-bg { position: absolute; z-index: -1; overflow: visible; pointer-events: none; }
 .cloud-bg path { fill: var(--box); }
 .love-pad .dot { position: absolute; isolation: isolate; }
 .love-pad .dot .cloud-bg { left: 0; top: 0; }
-.love-thought .being-empty { padding: 6px; }
 .view-loved > .back-home, .view-loved > .seg { vertical-align: middle; margin-top: 0; margin-bottom: 0; }
 .view-loved > .back-home { margin-right: 6px; }
 .pad .view-loved > .seg { margin-left: 0; display: inline-flex; width: auto; }
@@ -1115,7 +1120,7 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 .pad:not(.pad-wide) .love-char { width: 64%; }
 .pad:not(.pad-wide) .love-cloud .love-char { left: -4%; }
 .pad:not(.pad-wide) .love-arch .love-char { right: -4%; }
-.pad:not(.pad-wide) .love-thought { left: 16px; right: 16px; }
+.pad:not(.pad-wide) .love-thought { left: 12px; right: 12px; }
 /* iPad Today box: the besito line lines up with the pages' faces, with a lighter circle */
 .feed-box .nudge-row { padding-left: 20px; padding-right: 20px; }
 .feed-box .nudge-row .mini { background: rgba(255,255,255,.7); }
