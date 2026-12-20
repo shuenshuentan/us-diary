@@ -52,10 +52,10 @@ function eyes(kind, mood) {
   const r = 16;   // the same eye size for both characters
   const round = (x, y, dx = 0, dy = 0, pr = r / 2) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + dx}" cy="${y + dy}" r="${pr}" fill="${K}"/>`;
   const arc = (x, y) => `<path d="M${x - 12} ${y + 4} Q${x} ${y - 10} ${x + 12} ${y + 4}" stroke="${K}" stroke-width="5.5" stroke-linecap="round" fill="none"/>`;
-  const lid = (x, y, dy = 4) => `<path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z" fill="#fff"/><circle cx="${x}" cy="${y + dy}" r="7" fill="${K}" clip-path="url(#lid-${kind}-${x})"/><clipPath id="lid-${kind}-${x}"><path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z"/></clipPath><path d="M${x - r - 1} ${y} H${x + r + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
+  const lid = (x, y, dy = 4) => `<path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z" fill="#fff"/><circle cx="${x}" cy="${y + dy}" r="7" fill="${K}" clip-path="url(#lid${++clipN})"/><clipPath id="lid${clipN}"><path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z"/></clipPath><path d="M${x - r - 1} ${y} H${x + r + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
   // Tired: heavy lids that droop down towards the outer corners (a flat lid reads as cross), pupils low.
   const sleepy = (x, y, out) => {
-    const lo = y + 6, hi = y - 1, [ya, yb] = out < 0 ? [lo, hi] : [hi, lo], id = `sl-${kind}-${x}`;
+    const lo = y + 6, hi = y - 1, [ya, yb] = out < 0 ? [lo, hi] : [hi, lo], id = `sl${++clipN}`;
     return `<clipPath id="${id}"><path d="M${x - r - 2} ${ya} L${x + r + 2} ${yb} V${y + r + 2} H${x - r - 2} Z"/></clipPath>` +
       `<g clip-path="url(#${id})"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff"/><circle cx="${x + out * 1.5}" cy="${y + 9}" r="6.5" fill="${K}"/></g>` +
       `<path d="M${x - r - 1} ${ya} L${x + r + 1} ${yb}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
@@ -63,7 +63,7 @@ function eyes(kind, mood) {
   const soft = (x, y) => `<path d="M${x - 11} ${y - 2} Q${x} ${y + 8} ${x + 11} ${y - 2}" stroke="${K}" stroke-width="5.5" stroke-linecap="round" fill="none"/>`;
   const by = specs ? 32 : 26;
   const brow = (x, y, tilt) => `<path d="M${x - 12} ${y - by + tilt} L${x + 12} ${y - by - tilt}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
-  const half = (x, y, dx = 0) => `<path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z" fill="#fff"/><circle cx="${x + dx}" cy="${y + 4}" r="7" fill="${K}" clip-path="url(#hf-${kind}-${x})"/><clipPath id="hf-${kind}-${x}"><path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z"/></clipPath><path d="M${x - r - 1} ${y} H${x + r + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
+  const half = (x, y, dx = 0) => `<path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z" fill="#fff"/><circle cx="${x + dx}" cy="${y + 4}" r="7" fill="${K}" clip-path="url(#hf${++clipN})"/><clipPath id="hf${clipN}"><path d="M${x - r} ${y} A${r} ${r} 0 0 0 ${x + r} ${y} Z"/></clipPath><path d="M${x - r - 1} ${y} H${x + r + 1}" stroke="${K}" stroke-width="5" stroke-linecap="round"/>`;
   const shut = (x, y) => `<path d="M${x - 12} ${y} H${x + 12}" stroke="${K}" stroke-width="5.5" stroke-linecap="round"/>`;
   const cheek = (x, y) => `<ellipse cx="${x}" cy="${y + (specs ? 28 : 22)}" rx="10" ry="6" fill="#FF5FA2" opacity=".4"/>`;
   let out;
