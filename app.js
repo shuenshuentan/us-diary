@@ -328,20 +328,11 @@ function peekHello(pid) {
   setTimeout(() => addEventListener('scroll', bye, { capture: true, passive: true }), 300);
 }
 
-// While you're both in the app her whole little character stands somewhere on the page you're on
-// (on top of a box, the jar's lid, the list...), a different spot per page, saying "¡Aquí estoy!".
-// Tap her and she does a little hop. She hops away when she closes the app.
+// While you're both in the app she peeks in from the edge of the screen with "¡Aquí estoy!",
+// from a different side and height on each page (head and eyes in view, the rest of her off screen).
+// Tap her and she wiggles. She slides back out when she closes the app.
 let herePid = null;
-const HERE_SPOTS = {
-  diary: [['body.pad:not(.pad-wide) .hcol-b > :first-child', .5], ['.feed-box', .86]],   // iPad upright: the tiles sit right above Today, so she stands on How to love
-  pages: [['.feed-box', .86]],
-  jar: [['.jar-art rect[fill="#8FA8BE"]', .82]],
-  question: [['.answers', .86]],
-  plans: [['.plans-cols > section:nth-child(2)', .8], ['.seg-wide', .86]],
-  loved: [['.lv-add', .84], ['.thing.add', .84]],
-  games: [['.games', .86]],
-  me: [['.sets', .86]],
-};
+const HERE_SPOTS = { diary: ['right', .56], jar: ['left', .34], question: ['left', .62], plans: ['right', .4], loved: ['right', .26], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
 function hereStay(pid, afterHello) {
   herePid = pid;
   let el = document.querySelector('.peek-stay');
@@ -353,32 +344,20 @@ function hereStay(pid, afterHello) {
     el.setAttribute('aria-label', `${nameOf(pid)} is here now`);
     // If she's just said hi, she waits until the hello has gone (or 10 seconds at most).
     if (afterHello) { el.classList.add('wait'); setTimeout(() => el.classList.remove('wait'), 10000); }
-    el.innerHTML = `<span class="peek-bubble">¡Aquí estoy! 👀</span><span class="hp-char">${charFor(pid, 'happy')}</span>`;
+    el.innerHTML = `<span class="hs-clip"><span class="hp-char">${charFor(pid)}</span></span><span class="peek-bubble">¡Aquí estoy! 👀</span>`;
     el.addEventListener('click', () => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); });
     document.body.appendChild(el);
   }
   placeHere();
 }
-// Stand her on the top edge of this page's spot; if it isn't on screen, she waits in the bottom corner instead.
 function placeHere() {
   const el = document.querySelector('.peek-stay');
   if (!el || !herePid) return;
-  const size = isPad() ? 72 : 60;
+  const [side, fy] = HERE_SPOTS[state.tab] || ['right', .5];
+  const size = isPad() ? 120 : 96;
   el.style.setProperty('--hs', `${size}px`);
-  const spot = (HERE_SPOTS[state.tab] || []).map(([sel, fx]) => [app.querySelector(sel), fx]).find(([n]) => n && n.getBoundingClientRect().width > 80);
-  const r = spot?.[0].getBoundingClientRect();
-  const fx = spot?.[1];
-  const bodyFixed = getComputedStyle(document.body).position === 'fixed';
-  const sy = bodyFixed ? 0 : scrollY;
-  el.classList.toggle('in-corner', !r);
-  if (r) {
-    const x = Math.min(innerWidth - size - 6, Math.max(6, r.left + r.width * fx - size / 2));
-    el.style.left = `${x}px`; el.style.top = `${r.top + sy - size + 6}px`;
-    // keep the little "¡Aquí estoy!" above her head fully on screen
-    const bw = el.querySelector('.peek-bubble').offsetWidth, mid = x + size / 2;
-    el.style.setProperty('--bx', `${Math.round(Math.min(innerWidth - 8 - (mid + bw / 2), Math.max(8 - (mid - bw / 2), 0)) - bw / 2)}px`);
-  } else { el.style.left = ''; el.style.top = ''; }
-  el.style.position = r ? 'absolute' : 'fixed';
+  if (el.dataset.side !== side) { el.dataset.side = side; el.classList.remove('hop'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+  el.style.top = `${Math.round(innerHeight * fy - size / 2)}px`;
 }
 
 // ── push notifications ──────────────────────────────────────────
@@ -659,6 +638,13 @@ function layoutLove() {
   const headBox = { x: head.left - F.left - 20, y: head.top - F.top - 30, w: head.width + 40, h: 9999 };
   const add = field.querySelector('.lv-add');
   const bubbles = [...field.querySelectorAll('.thing[data-id]')];
+  // Odd shapes: each thought gets its own width (from its id, so it keeps it), some wide and flat,
+  // some tall and narrow, so together they fill the space more like a jumble of thoughts.
+  bubbles.forEach((el) => {
+    const r = rng(`${el.dataset.id}w`)(), len = el.querySelector('p')?.textContent.length || 10;
+    const base = len < 16 ? 170 : len < 40 ? 210 : 250;
+    el.style.width = `${Math.round(Math.max(196, Math.min(W * .46, base * (.85 + r * .7))))}px`;
+  });
   // Each thought gets its own puffy cloud drawn to fit it.
   for (const el of [add, ...bubbles].filter(Boolean)) {
     const w = el.offsetWidth, h = el.offsetHeight, key = `${w}x${h}`;
@@ -683,7 +669,10 @@ function layoutLove() {
   }
   // Thoughts are laid out in pages that each fit the space (no scrolling): when one is full the next starts,
   // and you swipe or tap the dots to move between them.
-  const gapX = 34, gapY = 36;
+  const gapX = 50, gapY = 52;   // room between clouds
+  // A little "more thoughts…" cloud keeps its own corner at the bottom (on the side away from the character).
+  const MW = 186, MH = 54;
+  const moreBox = bubbles.length > 3 ? { x: left ? W - MW - 20 : 20, y: H - MH - 8, w: MW, h: MH } : null;
   let placed = [];
   const hit = (r) => placed.some((o) => r.x < o.x + o.w + gapX && r.x + r.w + gapX > o.x && r.y < o.y + o.h + gapY && r.y + r.h + gapY > o.y);
   const pages = [[]];
@@ -705,9 +694,9 @@ function layoutLove() {
     };
     // First page with room for it, else a new page
     let r = null, pg = 0;
-    for (; pg < pages.length && !r; pg++) { placed = [headBox, addBox, ...pages[pg]].filter(Boolean); r = find(); }
+    for (; pg < pages.length && !r; pg++) { placed = [headBox, addBox, moreBox, ...pages[pg]].filter(Boolean); r = find(); }
     pg--;
-    if (!r) { pages.push([]); pg = pages.length - 1; placed = [headBox, addBox].filter(Boolean); r = find(); }
+    if (!r) { pages.push([]); pg = pages.length - 1; placed = [headBox, addBox, moreBox].filter(Boolean); r = find(); }
     r = r || { x: 28, y: (addBox ? addBox.y + addBox.h + gapY : 24), w, h };
     el.style.left = `${r.x}px`; el.style.top = `${r.y}px`;
     el.dataset.page = pg; pages[pg].push(r);
@@ -719,10 +708,13 @@ function layoutLove() {
     el.classList.toggle('off-page', p !== cur);
     el.style.setProperty('--away', `${(p - cur) * 60}px`);
   });
+  // Instead of dots: tap the "more thoughts…" cloud and these drift off while the next ones float in.
   const dotsBox = pad.querySelector('.lv-pages');
   if (dotsBox) {
-    dotsBox.innerHTML = pages.length > 1 ? pages.map((_, i) => `<button class="${i === cur ? 'on' : ''}" data-action="love-page" data-i="${i}" aria-label="Thoughts page ${i + 1}"></button>`).join('') : '';
-    dotsBox.style.left = `${F.left - box.left + W / 2}px`; dotsBox.style.top = `${F.bottom - box.top - 8}px`;
+    const more = pages.length > 1 && moreBox;
+    dotsBox.innerHTML = more ? `<button class="lv-more" data-action="love-more" aria-label="Show more thoughts">${cloudSvg(MW - 24, MH - 18, 'more-thoughts')}<span>${cur === pages.length - 1 ? 'back to the start…' : 'more thoughts…'}</span></button>` : '';
+    dotsBox.dataset.n = pages.length;
+    if (more) { dotsBox.style.left = `${F.left - box.left + moreBox.x}px`; dotsBox.style.top = `${F.top - box.top + moreBox.y}px`; }
   }
   const onPage = [addBox, ...pages[cur]].filter(Boolean);
   // Thought dots rise from the top of the head, small near it and bigger toward the closest thought.
@@ -745,7 +737,7 @@ document.addEventListener('pointerup', (ev) => {
   if (!s0) return;
   const dx = ev.clientX - s0.x, dy = ev.clientY - s0.y;
   if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
-  const n = document.querySelectorAll('.lv-pages button').length;
+  const n = +(document.querySelector('.lv-pages')?.dataset.n || 1);
   if (n < 2) return;
   state.lovePage = Math.max(0, Math.min(n - 1, (state.lovePage || 0) + (dx < 0 ? 1 : -1)));
   layoutLove();
@@ -2530,6 +2522,7 @@ app.addEventListener('click', async (ev) => {
       }
       case 'loved-for': state.lovePage = 0; state.lovedFor = id; render(); break;
       case 'love-page': state.lovePage = Number(el.dataset.i); layoutLove(); break;
+      case 'love-more': { const n = +(app.querySelector('.lv-pages')?.dataset.n || 1); state.lovePage = ((state.lovePage || 0) + 1) % n; layoutLove(); break; }
       case 'love-done': {
         const it = state.loveItems.find((x) => x.id === id);
         if (it.last_done_at && dateKey(new Date(it.last_done_at)) === dateKey()) break;
