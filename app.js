@@ -609,7 +609,7 @@ function render() {
   const qcs = app.querySelectorAll('.q-corners .qc');
   qcs.forEach((q) => q.classList.add('still')); duckCorners(true);
   requestAnimationFrame(() => requestAnimationFrame(() => qcs.forEach((q) => q.classList.remove('still'))));
-  packChips();
+  packChips(); popFit();
   lastPicked = (state.tab === 'jar' ? state.jarPick : state.watchPick) || null;   // a picked card pops up once, not on every redraw (e.g. deleting from the list)
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
@@ -2535,11 +2535,27 @@ function noBounce() {
   document.body.classList.remove('no-bounce');
   if (isPad() && !document.body.classList.contains('typing') && app.offsetHeight <= innerHeight + 1) document.body.classList.add('no-bounce');
 }
+// iPad watch list: the popcorn bucket keeps one size and shape whether the lists are open or closed.
+// With the lists closed it's as big as fits the card; opening a list keeps that same size, below the lists.
+let popW = null;
+function popFit() {
+  const sec = app.querySelector('.plans-cols > section.pop-page'), art = sec?.querySelector(':scope > .pop-art');
+  if (!art) return;
+  const key = innerWidth + 'x' + innerHeight + art.getAttribute('viewBox');
+  if (sec.querySelector('.pick-card')) { art.style.width = ''; return; }
+  if (sec.querySelector('details[open]')) { art.style.width = popW?.key === key ? popW.w + 'px' : ''; return; }
+  art.style.width = '';
+  const r = art.getBoundingClientRect(), over = sec.scrollHeight - sec.clientHeight;
+  const w = over > 0 && r.height ? Math.max(120, r.width * (r.height - over) / r.height) : r.width;
+  if (over > 0) art.style.width = w + 'px';
+  popW = { key, w };
+}
+app.addEventListener('toggle', (e) => { if (e.target.closest?.('.pop-page')) popFit(); }, true);
 function resync() {
   const was = [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join();
   padClasses();
   if (state.user && was !== [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join()) return render();
-  alignTop(); feedBars(); layoutLove(); packChips(); noBounce(); placeHere();
+  alignTop(); feedBars(); layoutLove(); packChips(); popFit(); noBounce(); placeHere();
 }
 const resyncSoon = () => [0, 150, 500, 1200].forEach((ms) => setTimeout(() => requestAnimationFrame(resync), ms));
 window.addEventListener('pageshow', resyncSoon); window.addEventListener('focus', resyncSoon);

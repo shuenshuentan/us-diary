@@ -1808,3 +1808,6 @@ html:has(body.pad .view-loved), body.pad:has(.view-loved) { overflow: hidden; he
 .pad .jar-top .pick-card.pc-long p { font-size: 17px; } .pad .jar-top .pick-card.pc-mid p { font-size: 20px; }
 /* iPad: the Write sheet stays put at the top while the keyboard opens (only its height follows the keyboard) */
 .pad .compose { top: 0; }
+/* iPad watch list: the popcorn bucket keeps one size and shape whether the lists are open or closed */
+.plans-cols > section.pop-page:has(details[open]) > .pop-art { flex: none; width: 92%; max-height: none; min-height: 0; margin: 12px auto -34px; }
+.plans-cols > section.pop-page:not(:has(.pick-card, details[open])) > .pop-art { margin-bottom: -18px; }
