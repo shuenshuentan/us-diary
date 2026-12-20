@@ -1680,70 +1680,69 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .ask-sheet textarea { font-weight: 500; }
 .ask-go { min-height: 52px; border-radius: 999px; background: #F98DCB; color: #1E1E1E; font-size: 17px; font-weight: 800; }
 .ask-close { min-height: 40px; color: var(--mid); font-weight: 700; }
-@font-face { font-family: "Finger Paint"; src: url("fonts/finger-paint.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Shantell Sans"; src: url("fonts/shantell-sans.woff2") format("woff2"); font-display: block; }
-@font-face { font-family: "Darumadrop One"; src: url("fonts/darumadrop-one.woff2") format("woff2"); font-display: block; }
-.ask-fonts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.ask-fonts button { min-height: 48px; border-radius: 14px; background: var(--card); color: var(--ink); border: 2px solid transparent; }
-.ask-fonts button.on { border-color: #F98DCB; }
-.ask { --hand: "Finger Paint"; --hs: 1; --ch: 120px; position: fixed; inset: 0; z-index: 300; overflow: hidden; background: color-mix(in srgb, var(--bg) 80%, #F98DCB); opacity: 0; transition: opacity .7s ease; touch-action: none; -webkit-user-select: none; user-select: none; }
+.ask { --ch: 110px; position: fixed; inset: 0; z-index: 300; overflow: hidden; background: color-mix(in srgb, var(--bg) 80%, #F98DCB); opacity: 0; transition: opacity .7s ease; touch-action: none; -webkit-user-select: none; user-select: none; }
 .ask.on { opacity: 1; }
-.ask-preview { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--box); color: var(--mid); font-size: 13px; font-weight: 700; white-space: nowrap; z-index: 8; }
+.ask-preview { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--box); color: var(--mid); font-size: 13px; font-weight: 700; white-space: nowrap; z-index: 9; }
 .ask-preview button { min-height: 32px; padding: 0 10px; border-radius: 999px; color: var(--ink); font-weight: 700; }
 .ask-x { width: 32px; padding: 0 !important; }
 .ask .ch { display: block; width: 100%; height: auto; }
-/* the character: placed from script; waddles (a hop and a rock from side to side) while it walks */
-.ask-walk { position: absolute; left: 0; top: 0; width: var(--ch); z-index: 4; }
+.ask .hand { display: block; max-width: 100%; height: auto; }
+/* the sheet of paper in the middle; its height is set to fit the writing */
+.ask-paper { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 70px); z-index: 3; width: min(340px, 88vw); height: 220px; transform: translateX(-50%) rotate(-1.2deg); background: #FFFDF8; border-radius: 4px; box-shadow: 0 10px 26px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.08); opacity: 0; transition: opacity .6s .3s; }
+.ask.on .ask-paper { opacity: 1; }
+.ask-ink { position: absolute; left: 0; top: 0; overflow: visible; }
+/* the character, placed from script: in front of everything, or tucked behind the paper while peeking round it */
+.ask-walk { position: absolute; left: 0; top: 0; width: var(--ch); z-index: 5; will-change: transform; }
+.ask.behind .ask-walk { z-index: 2; }
 .ask-who { position: relative; transform-origin: 50% 100%; }
-.ask-who.waddling { animation: ask-waddle .42s ease-in-out infinite; }
-@keyframes ask-waddle { 0%, 100% { transform: translateY(0) rotate(-5deg); } 25% { transform: translateY(-8px) rotate(0); } 50% { transform: translateY(0) rotate(5deg); } 75% { transform: translateY(-8px) rotate(0); } }
 .ask-face { transition: transform .18s ease-in; }
 .ask-face.turning { transform: scaleX(0); }
-/* writing with its back to you: the marker wiggles above its head and the head jiggles */
-.ask-pencil { position: absolute; right: -4%; top: -14%; font-size: 30px; opacity: 0; transition: opacity .2s; }
-.ask.writing .ask-pencil { opacity: 1; animation: ask-pencil .28s ease-in-out infinite; }
 .ask.writing .ask-face { animation: ask-jiggle .4s ease-in-out infinite; }
-@keyframes ask-pencil { 0%, 100% { transform: translate(0, 0) rotate(-10deg); } 50% { transform: translate(-8px, 5px) rotate(8deg); } }
 @keyframes ask-jiggle { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg) translateY(2px); } }
-/* the cardboard: plain brown board with two strips of tape, the words in thick marker appear one by one */
-.ask-board { position: absolute; left: 0; top: 0; z-index: 3; width: min(350px, 90vw); padding: 26px 20px calc(var(--ch) * .55); background: #CDA36E; border-radius: 6px;
-  box-shadow: inset 0 0 0 3px #B88B55, inset 0 -10px 18px rgba(120,80,30,.18), 0 10px 22px rgba(0,0,0,.18); transform-origin: 50% 100%; color: #2B1E14; text-align: center; }
-.ask-board .tape { position: absolute; top: -8px; width: 64px; height: 22px; background: rgba(240,228,196,.85); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
-.ask-board .t1 { left: 14px; transform: rotate(-8deg); } .ask-board .t2 { right: 14px; transform: rotate(7deg); }
-.ask-board h2 { margin: 0; font: 400 calc(38px * var(--hs))/1.18 var(--hand), cursive; }
-.ask-board p { margin: 14px 0 0; font: 400 calc(20px * var(--hs))/1.3 var(--hand), cursive; color: #4A3423; }
-.ask-board .w { display: inline-block; clip-path: inset(-10px 100% -10px -10px); }
-.ask-board .w.on { clip-path: inset(-10px -10px -10px -10px); transition: clip-path .28s linear; }
+.ask-giggle { position: absolute; z-index: 6; font-size: 20px; font-weight: 800; color: #E06BAE; opacity: 0; pointer-events: none; white-space: nowrap; }
+.ask-giggle.pop { animation: ask-giggle 1s ease-out forwards; }
+@keyframes ask-giggle { 0% { opacity: 0; transform: translateY(6px) scale(.8); } 20% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
+/* the flowers: held out in front when it jumps out, then leant against the paper's corner */
+.ask-bunch { position: fixed; z-index: 6; width: calc(var(--ch) * .7); left: 50%; top: 100%; opacity: 0; transform: rotate(-8deg); pointer-events: none; }
+.ask-bunch svg { display: block; width: 100%; height: auto; }
+.ask.flowers .ask-bunch { opacity: 1; }
+.ask.flowers:not(.flowers-down) .ask-bunch { left: calc(50% - var(--ch) * .05) !important; top: calc(100% - env(safe-area-inset-bottom) - 158px - var(--ch) * .75) !important; transition: top .38s cubic-bezier(.2,.8,.4,1) .05s; }
+.ask.flowers-down .ask-bunch { z-index: 4; transform: rotate(-16deg) scale(.9); transition: left .6s cubic-bezier(.4,0,.3,1), top .6s cubic-bezier(.4,0,.3,1), transform .6s; }
+/* the marker: its tip follows the stroke being drawn */
+.ask-marker { position: fixed; left: 0; top: 0; z-index: 6; width: 16px; height: auto; transform-origin: 10px 0; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.ask.writing .ask-marker { opacity: 1; }
 /* the comically big Yes with a smaller No beside it, at the bottom */
-.ask-btns { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); width: min(92vw, 460px); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; z-index: 6; }
-.ask-yes { flex: 1; min-height: 110px; border-radius: 34px; background: #F98DCB; color: #1E1E1E; font: 400 calc(60px * var(--hs))/1 var(--hand), cursive; box-shadow: 0 9px 0 #E06BAE, 0 16px 28px rgba(249,141,203,.5); transform: scale(0); transition: transform .5s cubic-bezier(.3,1.7,.5,1); }
+.ask-btns { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); width: min(92vw, 460px); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; z-index: 7; }
+.ask-yes { flex: 1; min-height: 110px; display: grid; place-items: center; border-radius: 34px; background: #F98DCB; color: #1E1E1E; box-shadow: 0 9px 0 #E06BAE, 0 16px 28px rgba(249,141,203,.5); transform: scale(0); transition: transform .5s cubic-bezier(.3,1.7,.5,1); }
+.ask-yes .hand { width: auto; height: 62px; }
 .ask.asking .ask-yes { transform: scale(var(--grow, 1)); animation: ask-yes-wobble 2.4s ease-in-out 1s infinite; }
 @keyframes ask-yes-wobble { 0%, 80%, 100% { rotate: 0deg; } 85% { rotate: -2deg; } 90% { rotate: 2deg; } 95% { rotate: -1deg; } }
 .ask-yes:active { translate: 0 5px; box-shadow: 0 4px 0 #E06BAE, 0 10px 20px rgba(249,141,203,.5); }
 .ask-no, .ask-no-gap { flex: none; width: 92px; }
-.ask-no { min-height: 60px; padding: 4px 12px; border-radius: 22px; background: var(--card); box-shadow: 0 4px 12px rgba(0,0,0,.14); color: var(--ink); font: 400 calc(22px * var(--hs))/1.15 var(--hand), cursive; opacity: 0; pointer-events: none; transition: opacity .4s .6s; }
+.ask-no { min-height: 60px; display: grid; place-items: center; padding: 4px 12px; border-radius: 22px; background: var(--card); box-shadow: 0 4px 12px rgba(0,0,0,.14); color: var(--ink); font-size: 16px; font-weight: 800; opacity: 0; pointer-events: none; transition: opacity .4s .6s; }
+.ask-no .hand { width: auto; height: 30px; }
 .ask.asking .ask-no { opacity: 1; pointer-events: auto; }
-.ask-no.free { position: fixed; z-index: 7; width: max-content; max-width: min(230px, 70vw); min-height: 52px; font-size: calc(17px * var(--hs)); text-align: center; transform: rotate(var(--r, 0deg)); transition: left .4s cubic-bezier(.3,1.5,.5,1), top .4s cubic-bezier(.3,1.5,.5,1), transform .4s; }
-.ask-no.gave-up { background: #F98DCB; color: #1E1E1E; font-size: calc(22px * var(--hs)); padding: 8px 18px; }
-/* Yes: the board and buttons clear away, he hops, she waddles in from the side to stand beside him */
-.ask-her { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 150px); right: 50%; width: var(--ch); z-index: 4; transform: translateX(calc(50vw + 110%)); }
+.ask-no.free { position: fixed; z-index: 8; width: max-content; max-width: min(230px, 70vw); min-height: 50px; font-size: 15px; line-height: 1.25; text-align: center; transform: rotate(var(--r, 0deg)); transition: left .4s cubic-bezier(.3,1.5,.5,1), top .4s cubic-bezier(.3,1.5,.5,1), transform .4s; }
+.ask-no.gave-up { background: #F98DCB; color: #1E1E1E; font-size: 18px; padding: 8px 18px; }
+/* Yes: the paper and buttons clear away, he hops, she waddles in from the side to stand beside him */
+.ask-her { position: absolute; bottom: calc(env(safe-area-inset-bottom) + 148px); right: 50%; width: var(--ch); z-index: 5; transform: translateX(calc(50vw + 110%)); }
 .ask.said-yes .ask-her { transform: translateX(-8%); transition: transform 1.4s cubic-bezier(.35,.1,.4,1) .2s; animation: ask-waddle .42s ease-in-out .2s 3; }
+@keyframes ask-waddle { 0%, 100% { transform: translateY(0) rotate(-5deg); } 25% { transform: translateY(-8px) rotate(0); } 50% { transform: translateY(0) rotate(5deg); } 75% { transform: translateY(-8px) rotate(0); } }
 .ask.said-yes .ask-who { animation: ask-hop .6s cubic-bezier(.3,1.5,.5,1) 3; }
 @keyframes ask-hop { 50% { transform: translateY(-30px); } }
-.ask.said-yes :is(.ask-board, .ask-btns, .ask-no) { opacity: 0 !important; pointer-events: none !important; transition: opacity .4s; }
-.ask-done { position: absolute; left: 0; right: 0; top: 24%; z-index: 5; text-align: center; opacity: 0; transform: scale(.6); pointer-events: none; }
-.ask-done h2 { margin: 0; font: 400 calc(64px * var(--hs))/1 var(--hand), cursive; }
-.ask-done p { margin: 12px 0 0; font: 400 calc(20px * var(--hs))/1.3 var(--hand), cursive; color: var(--mid); }
+.ask.said-yes :is(.ask-paper, .ask-btns, .ask-no, .ask-bunch) { opacity: 0 !important; pointer-events: none !important; transition: opacity .4s; }
+.ask-done { position: absolute; left: 0; right: 0; top: 24%; z-index: 5; display: grid; justify-items: center; text-align: center; opacity: 0; transform: scale(.6); pointer-events: none; color: var(--ink); }
+.ask-yay .hand { height: 72px; width: auto; }
+.ask-done p { margin: 12px 0 0; font-size: 16px; font-weight: 700; color: var(--mid); }
 .ask.said-yes .ask-done { opacity: 1; transform: none; transition: opacity .5s .4s, transform .7s cubic-bezier(.3,1.6,.5,1) .4s; }
 .ask-heart { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; height: auto; }
-.pad .ask { --ch: 170px; }
-.pad .ask-board { width: 480px; }
-.pad .ask-board h2 { font-size: calc(50px * var(--hs)); }
-.pad .ask-board p { font-size: calc(24px * var(--hs)); }
-.pad .ask-yes { min-height: 130px; font-size: calc(72px * var(--hs)); }
+.pad .ask { --ch: 160px; }
+.pad .ask-paper { width: 480px; top: calc(env(safe-area-inset-top) + 100px); }
+.pad .ask-yes { min-height: 130px; }
+.pad .ask-yes .hand { height: 74px; }
 .pad .ask-no:not(.free), .pad .ask-no-gap { width: 110px; }
-.pad .ask-her { bottom: calc(env(safe-area-inset-bottom) + 172px); }
-@media (max-height: 700px) { .ask { --ch: 96px; } .ask-yes { min-height: 88px; font-size: calc(48px * var(--hs)); } .ask-board h2 { font-size: calc(30px * var(--hs)); } }
+.pad .ask-her { bottom: calc(env(safe-area-inset-bottom) + 168px); }
+@media (max-height: 700px) { .ask { --ch: 90px; } .ask-yes { min-height: 88px; } .ask-yes .hand { height: 50px; } }
 /* iPad Dates watch list: the bucket never disappears. It always sits at the bottom of the column at its full size,
    and when the column is too full (a picked film, an open list, a short screen) the column scrolls and the films
    slide down into the bucket; at the end of the scroll everything is clear of it. */
