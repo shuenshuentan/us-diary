@@ -497,6 +497,15 @@ document.addEventListener('input', (ev) => { if (ev.target.matches?.('.idea-edit
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && !ev.shiftKey && ev.target.matches?.('.idea-edit textarea')) { ev.preventDefault(); ev.target.form.requestSubmit(); }
 });
+// Date jar: pin the jar picture to the height it had with the list shut, so opening the list
+// only adds the list below it instead of stretching the picture and reshuffling the shapes.
+function pinJar() {
+  const page = document.querySelector('.jar-page');
+  if (!page || isWide() || page.querySelector('.jar-list[open]')) return;
+  state.jarH = page.offsetHeight; page.style.setProperty('--jar-h', `${state.jarH}px`);
+}
+document.addEventListener('click', (ev) => { if (ev.target.closest?.('.jar-list > summary')) pinJar(); }, true);
+addEventListener('resize', () => requestAnimationFrame(pinJar));
 // Remember which lists are open, so editing one doesn't snap it shut.
 document.addEventListener('toggle', (ev) => {
   const d = ev.target;
@@ -1539,7 +1548,7 @@ function jarView() {
   return `
     ${topbar()}
     ${headline('Date jar.')}
-    <section class="jar-page" style='--jar-tile:${jarTile()}'>
+    <section class="jar-page" style='--jar-tile:${jarTile()}${state.jarH ? `;--jar-h:${state.jarH}px` : ''}'>
       ${jarArt(ideas.filter((i) => i.id !== state.jarPick))}
       <div class="jar-over">
         <div class="jar-top">
