@@ -75,7 +75,8 @@ const db = {
   profiles: [{ id: ME, name: 'Shuen', email: 'shuen@example.com' }, { id: YOU, name: 'Claudia', email: 'claudia@example.com' }],
   love_items: [{ id: 'l1', for_user: YOU, added_by: YOU, title: 'I like to be part of your day: photos, videos, phone calls', done_count: 3, last_done_at: iso(now - 2*d) },
     { id: 'l2', for_user: YOU, added_by: YOU, title: 'Doing hobbies together', done_count: 0 }, { id: 'l3', for_user: ME, added_by: ME, title: 'Long hugs', done_count: 1 }],
-  suggestions: [{ id: 'g1', added_by: YOU, body: 'Add a calendar widget', created_at: iso(now - d) }, { id: 'g2', added_by: ME, body: 'Darker dock in dark mode', created_at: iso(now - 2*d) },
+  suggestions: [{ id: 'g0', added_by: YOU, body: 'Moods ranking or stats. Like this week Shuen has felt 82 times happy and Claudia 3 times', created_at: iso(now - 0.5*h) },
+    { id: 'g1', added_by: YOU, body: 'Add a calendar widget', created_at: iso(now - d) }, { id: 'g2', added_by: ME, body: 'Darker dock in dark mode', created_at: iso(now - 2*d) },
     { id: 'g3', added_by: YOU, body: 'Make the jar shake when you pick', created_at: iso(now - 3*d) }, { id: 'g4', added_by: YOU, body: 'Bigger photos on Our dates', created_at: iso(now - 4*d), done_at: iso(now - d) }],
   entries: [
     { id: 'e1', author: YOU, mood: '🥰', body: 'You left a note in my lunchbox today and I grinned at my desk like an idiot. Thank you for being you.', created_at: iso(now - 1.5*h) },
@@ -101,6 +102,11 @@ const db = {
     { id: 'a1', question_date: key(now), author: YOU, body: 'The way you hum when you cook. Every single time.' },
     { id: 'a2', question_date: key(now - d), author: ME, body: 'A tiny café in Lisbon, by the water.' },
     { id: 'a3', question_date: key(now - d), author: YOU, body: 'Lisbon too!! Pastéis de nata for dinner.' },
+  ],
+  nudges: [
+    { id: 'n1', author: ME, message: null, created_at: iso(now - 0.6*h) }, { id: 'n2', author: ME, message: null, created_at: iso(now - 0.8*h) },
+    { id: 'n3', author: YOU, message: null, created_at: iso(now - 1.1*h) }, { id: 'n4', author: ME, message: null, created_at: iso(now - 2.2*h) },
+    { id: 'n5', author: YOU, message: null, created_at: iso(now - 2.3*h) },
   ],
   reminders: [
     { id: 'm1', title: 'Book dinner for our anniversary', due_at: iso(now - 3*h), assignee: ME, done: false, created_at: iso(now - 2*d) },
