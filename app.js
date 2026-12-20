@@ -1990,37 +1990,47 @@ function moodsView() {
     loadMoodLog().finally(() => { state.moodLogLoading = false; if (state.tab === 'moods') render(); });
   }
   const p = partnerId();
-  const who = state.moodsWho || state.user.id;
   const range = state.moodsRange;
   const from = moodsRangeStart(range);
-  // A mood that's changed again within 10 minutes doesn't count, so tapping through moods quickly (or a mis-tap)
-  // doesn't fill the pie: only moods that stuck around do.
-  const mine = (state.moodLog || []).filter((m) => m.user_id === who).sort((x, y) => new Date(x.at) - new Date(y.at));
-  const picks = mine.filter((m, i) => new Date(m.at) >= from && !(mine[i + 1] && new Date(mine[i + 1].at) - new Date(m.at) < 10 * 60e3));
-  const tally = {};
-  picks.forEach((m) => { tally[m.mood] = (tally[m.mood] || 0) + 1; });
-  const counts = Object.entries(tally).sort((x, y) => y[1] - x[1]);
-  const max = counts[0]?.[1] || 1;
   const when = range === 'week' ? 'This week' : range === 'month' ? new Date().toLocaleDateString([], { month: 'long' }) : String(new Date().getFullYear());
-  const top = counts[0] && (moodOf(counts[0][0])?.label || counts[0][0]).toLowerCase();
-  const tie = counts[1] && counts[1][1] === counts[0][1];
-  const line = !counts.length ? 'No moods yet' : tie ? `${counts[0] && (moodOf(counts[0][0])?.label || '')} and ${(moodOf(counts[1][0])?.label || '').toLowerCase()}, tied` : `Mostly ${top} ✨`;
-  const seg = (k, l) => `<button class="${range === k ? 'on' : ''}" data-action="moods-range" data-range="${k}">${l}</button>`;
-  const person = (id) => `<button class="${who === id ? 'on' : ''}" data-action="moods-who" data-id="${id}">${esc(isMe(id) ? nameOf(id) : nameOf(id))}</button>`;
   const times = (n) => `${n} time${n === 1 ? '' : 's'}`;
-  return `${topbar(true)}
-    ${headline('Our moods.')}
-    <div class="seg moods-seg">${seg('week', 'Week')}${seg('month', 'Month')}${seg('year', 'Year')}</div>
-    <section class="moods-card">
-      <div class="moods-who">${person(state.user.id)}${p ? person(p) : ''}</div>
+  // One person's pie, the line under it and their list.
+  const panel = (who, named) => {
+    // A mood that's changed again within 10 minutes doesn't count, so tapping through moods quickly (or a mis-tap)
+    // doesn't fill the pie: only moods that stuck around do.
+    const mine = (state.moodLog || []).filter((m) => m.user_id === who).sort((x, y) => new Date(x.at) - new Date(y.at));
+    const picks = mine.filter((m, i) => new Date(m.at) >= from && !(mine[i + 1] && new Date(mine[i + 1].at) - new Date(m.at) < 10 * 60e3));
+    const tally = {};
+    picks.forEach((m) => { tally[m.mood] = (tally[m.mood] || 0) + 1; });
+    const counts = Object.entries(tally).sort((x, y) => y[1] - x[1]);
+    const max = counts[0]?.[1] || 1;
+    const top = counts[0] && (moodOf(counts[0][0])?.label || counts[0][0]).toLowerCase();
+    const tie = counts[1] && counts[1][1] === counts[0][1];
+    const line = !counts.length ? 'No moods yet' : tie ? `${moodOf(counts[0][0])?.label || ''} and ${(moodOf(counts[1][0])?.label || '').toLowerCase()}, tied` : `Mostly ${top} ✨`;
+    return `
       <div class="moods-pie-wrap">
         ${counts.length ? moodPie(counts) : `<div class="moods-empty">${charFor(who, 'neutral')}</div>`}
-        <p class="moods-line"><span class="soft">${esc(when)}</span>${esc(line)}</p>
+        <p class="moods-line"><span class="soft">${named ? `${esc(nameOf(who))} · ` : ''}${esc(when)}</span>${esc(line)}</p>
       </div>
       <div class="moods-list">${counts.length ? counts.map(([k, n]) => `
         <div class="moods-row"><span class="mr-e">${MOOD_EMO[k] || '🙂'}</span><span class="mr-l">${esc(moodOf(k)?.label || k)}</span>
           <span class="mr-bar"><i style="width:${(n / max * 100).toFixed(1)}%;background:${MOOD_PIE[k] || '#C9BFAE'}"></i></span><span class="mr-n">${times(n)}</span></div>`).join('')
-        : `<p class="soft moods-hint">${isMe(who) ? 'Pick a mood from Home and it shows up here.' : `When ${esc(nameOf(who))} picks a mood, it shows up here.`}</p>`}</div>
+        : `<p class="soft moods-hint">${isMe(who) ? 'Pick a mood from Home and it shows up here.' : `When ${esc(nameOf(who))} picks a mood, it shows up here.`}</p>`}</div>`;
+  };
+  const seg = (k, l) => `<button class="${range === k ? 'on' : ''}" data-action="moods-range" data-range="${k}">${l}</button>`;
+  const head = `${topbar(true)}
+    ${headline('Our moods.')}
+    <div class="seg moods-seg">${seg('week', 'Week')}${seg('month', 'Month')}${seg('year', 'Year')}</div>`;
+  // iPad landscape: both of your pies side by side, no switch.
+  if (isWide() && p) {
+    return `${head}<div class="moods-both">${[state.user.id, p].map((id) => `<section class="moods-card">${panel(id, true)}</section>`).join('')}</div>`;
+  }
+  const who = state.moodsWho || state.user.id;
+  const person = (id) => `<button class="${who === id ? 'on' : ''}" data-action="moods-who" data-id="${id}">${esc(nameOf(id))}</button>`;
+  return `${head}
+    <section class="moods-card">
+      <div class="moods-who">${person(state.user.id)}${p ? person(p) : ''}</div>
+      ${panel(who, false)}
     </section>`;
 }
 

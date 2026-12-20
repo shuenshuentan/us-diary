@@ -2291,3 +2291,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .pad:not(.pad-wide) .home-grid .tl-line > b.r::after { left: 10px; }
 /* Things she adds (a film, a date idea, a suggestion) sit in their own bubble, like the stacks of them do */
 .feed-box > .act-row, .fold-body > .act-row { padding: 10px 16px 10px 10px; border-radius: 22px; background: color-mix(in srgb, var(--box) 55%, var(--card)); }
+/* Our moods on iPad landscape: both pies side by side, each with its list under it */
+.moods-both { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.pad-wide .moods-both .moods-card { grid-template-columns: 1fr; max-width: none; padding: 16px 22px 10px; }
+.pad-wide .moods-both .mood-pie { width: min(100%, 300px); }
