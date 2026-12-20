@@ -2,6 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
 import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
+import { scene, pairScene, dressed, moodTap, setupFog, playCare, careArrives, HUG, SNACK, hugIcon, cookieIcon, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw'];
@@ -245,6 +246,12 @@ function besitoIn(n) {
   if (!n?.id || isMe(n.author) || document.hidden) return;
   if (state.nudges.some((x) => x.id === n.id)) return;
   state.nudges.unshift(n);
+  if (n.message === HUG || n.message === SNACK) {
+    const type = n.message === HUG ? 'hug' : 'snack';
+    navigator.vibrate?.(20);
+    careArrives(type, kindOf(n.author), kindOf(state.user.id), esc(nameOf(n.author)));
+    return;
+  }
   besitoRun = Date.now() - besitoRunT < 4000 ? besitoRun + 1 : 1; besitoRunT = Date.now();
   const who = nameOf(n.author);
   flash(n.message ? `${who}: ${n.message}` : besitoRun > 1 ? `${who} te mandó ${besitoRun} besitos 💋` : `${who} te mandó un besito 💋`);
@@ -631,6 +638,8 @@ function render() {
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
   feedBars(); alignTop(); layoutLove(); noBounce(); placeHere(); hereMoved();
+  setupFog(app);
+  if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
   // A redraw can remove the box you were typing in without a focusout, so check again.
@@ -946,6 +955,7 @@ const SECRETS = [
   { key: 'hold', name: 'Hold that thought', how: 'Press and hold a page to react to it.' },
   { key: 'game', name: 'Swing time', how: 'Tap the logo three times quickly for a secret game.' },
   { key: 'together', name: 'Together at last', how: 'Be on the app at the same time as each other.' },
+  { key: 'matching', name: 'Two of a kind', how: 'Pick the same mood as each other on the same day.' },
 ];
 const localSecretsKey = () => `us-secrets-${state.user?.id}`;
 function secretsFound() {
@@ -1294,23 +1304,56 @@ const PIROPOS = [
   ['Te quiero, mi amor', 'I love you, my love.'],
 ];
 function piropo() {
+  // Two of you together fill the box, so the bubble steps aside for the day.
+  const p = partnerId(), her = p && todayMood(p);
+  if (her && her === todayMood(state.user.id) && SCENE_MOODS.includes(her)) return '';
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   const [es, en] = PIROPOS[day % PIROPOS.length];
   return `<p class="piropo"><span lang="es" title="${en}">${es}</span></p>`;
 }
+// The box on Home takes on their mood: its weather, how they move, a prop or two.
+// When you're both in the same mood, it shows the two of you together instead.
+function moodBox(p) {
+  const her = p && todayMood(p), mine = todayMood(state.user.id);
+  if (!her || !SCENE_MOODS.includes(her)) return { cls: '', back: '', front: '', pair: false, mood: her };
+  const pair = her === mine && !!pairScene(her);
+  const sc = pair ? pairScene(her) : scene(her);
+  return { cls: `mz mz-${her} mz-k-${kindOf(p)} ${pair ? `mz-pair ${sc.cls}` : `mz-idle-${her}`}`, back: sc.back, front: sc.front, pair, mood: her };
+}
+function moodChars(p) {
+  const kissed = state.kissed ? 'kissed' : '';
+  const her = p && todayMood(p), mine = todayMood(state.user.id);
+  if (!p || !her || !SCENE_MOODS.includes(her)) return `<span class="panel-char ${kissed}" data-action="poke" role="button" aria-label="Poke ${esc(nameOf(p))}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>`;
+  if (her === mine && pairScene(her)) {
+    const sc = pairScene(her), ids = [state.user.id, p].sort((a, b) => (kindOf(a) === 'arch' ? -1 : 1) - (kindOf(b) === 'arch' ? -1 : 1));
+    return ids.map((id, i) => `<span class="panel-char mz-${i ? 'b' : 'a'} ${id === p ? kissed : ''}" data-action="poke" data-kind="${kindOf(id)}" data-mood="${her}" role="button" aria-label="Poke ${esc(nameOf(id))}">${id === p && state.kissed ? dressed(kindOf(id), her, 'loved', nameOf(id)) : sc.face(kindOf(id), nameOf(id))}</span>`).join('');
+  }
+  return `<span class="panel-char ${kissed}" data-action="poke" data-kind="${kindOf(p)}" data-mood="${her}" role="button" aria-label="Poke ${esc(nameOf(p))}">${dressed(kindOf(p), her, state.kissed ? 'loved' : her, nameOf(p))}</span>`;
+}
+// Sad gets a hug, Grumpy gets a snack.
+function careButton(p) {
+  const her = p && todayMood(p);
+  if (her === 'sad') return `<button class="mz-care" data-action="care" data-care="hug">${hugIcon}<span>Send ${esc(nameOf(p))} a hug</span></button>`;
+  if (her === 'grumpy') return `<button class="mz-care" data-action="care" data-care="snack">${cookieIcon}<span>Send ${esc(nameOf(p))} a snack</span></button>`;
+  return '';
+}
 function coverParts() {
   const me = state.user.id, p = partnerId();
   const myMood = moodOf(todayMood(me)), herMood = p ? moodOf(todayMood(p)) : null;
+  const mz = moodBox(p);
   const cds = upcomingCountdowns().slice(0, isPad() ? 1 : 2);
   return {
     hl: headline(`${greeting()}${isPad() ? ' ' : '<br>'}${esc(nameOf(me))}`),
     panel: `
     <section class="panel">
-      <div class="panel-top">
-        <p class="panel-name">${esc(nameOf(p))}${partnerHere ? `<span class="here-now ${hereShown ? 'still' : ''}" title="On the app right now"><i></i>Here now</span>` : ''}</p>
-        <p class="panel-sub">${p ? (herMood ? `Feeling ${herMood.label.toLowerCase()} today` : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
-        <span class="panel-char ${state.kissed ? 'kissed' : ''}" data-action="poke" role="button" aria-label="Poke ${esc(nameOf(p))}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>
+      <div class="panel-top ${mz.cls}">
+        <div class="mz-layer">${mz.back}</div>
+        <p class="panel-name">${mz.pair ? 'You two' : esc(nameOf(p))}${partnerHere ? `<span class="here-now ${hereShown ? 'still' : ''}" title="On the app right now"><i></i>Here now</span>` : ''}</p>
+        <p class="panel-sub">${mz.pair ? (mz.mood === 'space' ? 'Both need space' : `Both ${herMood.label.toLowerCase()}`) : p ? (herMood ? (mz.mood === 'space' ? 'Needs a little space today' : `Feeling ${herMood.label.toLowerCase()} today`) : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
+        ${moodChars(p)}
+        <div class="mz-layer mz-front">${mz.front}</div>
       </div>
+      ${careButton(p)}
       <div class="tiles tiles-2">
         <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Mándale un besito</span></button>
         <button class="t-mood" data-action="open-mood" data-mood="${todayMood(me) || ''}">
@@ -1523,6 +1566,11 @@ function suggestionBox() {
 }
 
 function nudgeRow(n) {
+  if (n.message === HUG || n.message === SNACK) {
+    const what = n.message === HUG ? 'a hug 🤗' : 'a snack 🍪';
+    const text = isMe(n.author) ? `You sent ${esc(nameOf(partnerId()))} ${what}` : `${esc(nameOf(n.author))} sent you ${what}`;
+    return `<div class="nudge-row">${mini(n.author, 'loved')}<span>${text}</span>${tag(hhmm(n.created_at))}</div>`;
+  }
   if (n.message) {
     const who = isMe(n.author) ? `You → ${esc(nameOf(partnerId()))}` : `${esc(nameOf(n.author))} → you`;
     return `<div class="nudge-row note-row">${mini(n.author, 'loved')}<span><small>${who}</small>${esc(n.message)}</span>${tag(hhmm(n.created_at))}</div>`;
@@ -2916,6 +2964,7 @@ app.addEventListener('click', async (ev) => {
     const level = annoyLevel(ch);
     const moves = ['boing', 'giggle', 'huff', 'shake'];
     const move = level >= 2 ? 'shake' : level === 1 ? 'huff' : moves[(Number(ch.dataset.n || 0) + 1) % 2];
+    if (level === 0 && ch.dataset.mood && moodTap(ch, ch.dataset.mood, ch.dataset.kind)) return;
     if (level === 0) ch.dataset.n = moves.indexOf(move);
     ch.classList.remove(...moves, 'cross', 'sigh'); void ch.offsetWidth; ch.classList.add(move);
     if (level === 3) ch.classList.add('cross');
@@ -3136,6 +3185,17 @@ app.addEventListener('click', async (ev) => {
         { const { error } = await sb.from('date_ideas').delete().eq('id', id); if (error) throw error; }
         break;
       case 'who': state.who = el.dataset.i === '' ? null : Number(el.dataset.i); state.message = ''; render(); break;
+      case 'care': {
+        const type = el.dataset.care, p = partnerId();
+        const { data: row, error } = await sb.from('nudges').insert({ message: type === 'hug' ? HUG : SNACK }).select().single();
+        if (error) throw error;
+        notify('nudge', row.id);
+        state.nudges.unshift(row);
+        flash(type === 'hug' ? `Hug sent to ${nameOf(p)} 🤗` : `Snack sent to ${nameOf(p)} 🍪`);
+        const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(p)}"]`);
+        playCare(ch?.closest('.panel-top'), ch, type, kindOf(state.user.id), kindOf(p));
+        break;
+      }
       case 'nudge': {
         kissFly(el);
         const { data: row, error } = await sb.from('nudges').insert({}).select().single();

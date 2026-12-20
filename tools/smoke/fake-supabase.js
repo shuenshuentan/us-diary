@@ -114,11 +114,16 @@ const db = {
   ],
 };
 window.__SKETCHES = { mugs, plant, night, sea };
+// ?her=sad&mine=sad sets today's moods, to look at the mood scenes on Home.
+{ const u = new URLSearchParams(location.search), today = key(now);
+  db.daily_moods = [u.get('her') && { user_id: YOU, day: today, mood: u.get('her') }, u.get('mine') && { user_id: ME, day: today, mood: u.get('mine') }].filter(Boolean); }
 
 function q(table) {
   const res = { data: db[table] ?? [], error: null };
+  let added = null;   // an insert hands back the new row, like the real thing
   const b = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad)
-    : k === 'single' || k === 'maybeSingle' ? () => Promise.resolve({ data: res.data[0] ?? null, error: null }) : () => b });
+    : k === 'insert' ? (row) => { added = { id: `new-${Date.now()}`, author: ME, created_at: iso(Date.now()), ...(Array.isArray(row) ? row[0] : row) }; return b; }
+    : k === 'single' || k === 'maybeSingle' ? () => Promise.resolve({ data: added ?? res.data[0] ?? null, error: null }) : () => b });
   return b;
 }
 

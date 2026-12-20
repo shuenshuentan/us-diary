@@ -1,0 +1,265 @@
+// Mood scenes: each mood changes the whole box on Home, not just the eyes.
+// The weather around the character, how they move, a prop or two, and what they do when you tap them.
+// When you're both in the same mood, the box shows the two of you together in a little scene.
+import { character, COLORS } from './characters.js';
+
+const INK = '#1E1E1E';
+const HEART_D = 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z';
+export const SCENE_MOODS = ['neutral', 'happy', 'excited', 'horny', 'tired', 'stressed', 'sad', 'grumpy', 'disconnected', 'space'];
+
+// The app redraws often, so the "random" bits (rain, confetti) come from a fixed seed and stay put.
+let seed = 1;
+const reseed = (s) => { seed = s; };
+const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (seed / 2147483647) * (b - a); };
+
+const heart = (c = '#FF5FA2', s = 22) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}"><path d="${HEART_D}" fill="${c}"/></svg>`;
+const spark = (c, s = 18) => `<svg viewBox="-10 -10 20 20" width="${s}" height="${s}"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z" fill="${c}"/></svg>`;
+const drop = (c = '#7FB2E5', s = 14) => `<svg viewBox="-10 -12 20 22" width="${s}" height="${s * 1.1}"><path d="M0 -10C7 -1 7 7 0 7C-7 7 -7 -1 0 -10Z" fill="${c}"/></svg>`;
+const cloudShape = (fill, w = 110) => `<svg viewBox="0 0 110 60" width="${w}"><path d="M20 56c-12 0-18-8-15-17 3-8 11-10 16-8 1-12 12-21 25-19 9 1 15 7 17 13 4-4 11-5 17-2 7 4 9 11 7 16 9 0 15 6 14 12-1 4-4 5-8 5z" fill="${fill}"/></svg>`;
+const sadCloud = (c = '#93A3B5') => `<svg viewBox="0 0 120 64"><path d="M22 58 A18 18 0 0 1 18 22 A24 24 0 0 1 62 12 A20 20 0 0 1 98 26 A16 16 0 0 1 102 58 Z" fill="${c}"/></svg>`;
+const rainAll = (n = 34) => `<div class="mz-rain">${[...Array(n)].map(() => `<i style="left:${rnd(0, 100).toFixed(1)}%;animation-duration:${rnd(1.5, 2.2).toFixed(2)}s;animation-delay:${-rnd(0, 2.2).toFixed(2)}s"></i>`).join('')}</div>`;
+const twinkles = (spots, c, sz = (i) => 9 + (i % 3) * 3) => spots.map(([t, l], i) => `<span class="mz-twinkle" style="top:${t}px;left:${l}%;animation-delay:${i * .4}s">${spark(c, sz(i))}</span>`).join('');
+
+// A tangled knot: a pen going round and round, never quite the same loop twice.
+function scribble() {
+  let d = '', a = 0;
+  const R = [[50, 22], [34, 14], [46, 24], [28, 18], [52, 16], [38, 22], [44, 12], [30, 20], [48, 20], [36, 15], [42, 23], [26, 13]];
+  R.forEach(([rx, ry], i) => { for (let k = 0; k < 6; k++) { a += 1.25; const x = 60 + Math.cos(a) * rx + (i % 3 - 1) * 4, y = 32 + Math.sin(a) * ry; d += (d ? ' L' : 'M') + `${x.toFixed(1)} ${y.toFixed(1)}`; } });
+  return `<svg viewBox="0 0 120 76"><path class="mz-knot" d="${d}" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path class="mz-bolt" d="M66 56l-6 8h7l-5 9" stroke="#E0482F" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+// A spiky thundercloud, with its own grumpy face on the big one.
+const grumpCloud = (faced = true) => `<svg viewBox="0 0 120 92"><path class="mz-gc" d="M10 52 L16 34 L26 40 L32 18 L44 30 L54 8 L64 28 L78 12 L84 32 L98 22 L100 40 L112 40 L110 54 Q60 62 10 52Z" stroke-width="8" stroke-linejoin="round"/>` +
+  (faced ? `<path d="M40 40 A8 8 0 0 0 56 40Z M66 40 A8 8 0 0 0 82 40Z" fill="#fff"/><circle cx="48" cy="43" r="3.5" fill="${INK}"/><circle cx="74" cy="43" r="3.5" fill="${INK}"/><path d="M38 32 L56 37 M84 32 L66 37" stroke="#F3EEE6" stroke-width="3.5" stroke-linecap="round"/>` : '') +
+  `<path class="mz-bolt" d="M60 62l-8 13h9l-6 13" stroke="#F2CF63" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const flower = (c, h, d) => `<svg class="mz-flower" style="height:${h}px;animation-delay:${d}s" viewBox="0 0 30 ${h}"><path d="M15 ${h} C13 ${h * .6} 17 ${h * .4} 15 14" stroke="#5E8A3A" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M15 ${h * .7} C22 ${h * .6} 26 ${h * .66} 24 ${h * .72} C20 ${h * .76} 17 ${h * .74} 15 ${h * .7}Z" fill="#5E8A3A"/>${[...Array(5)].map((_, i) => `<ellipse cx="15" cy="6" rx="5" ry="7.5" fill="${c}" transform="rotate(${i * 72} 15 13)"/>`).join('')}<circle cx="15" cy="13" r="4.5" fill="#F2B84B"/></svg>`;
+const cactus = () => `<div class="mz-cactus"><svg viewBox="0 0 70 100"><g class="mz-cbody"><path d="M26 70 V22 a9 9 0 0 1 18 0 V70Z" fill="#6E9A4A"/><path d="M26 48 H18 a6 6 0 0 1 -6 -6 V30 a5 5 0 0 1 10 0 V40 H26Z" fill="#6E9A4A"/><path d="M44 40 H50 V26 a5 5 0 0 1 10 0 V38 a8 8 0 0 1 -8 8 H44Z" fill="#6E9A4A"/>` +
+  `<path d="M28 34 L33 37 M42 34 L37 37" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><circle cx="32" cy="41" r="2" fill="${INK}"/><circle cx="38" cy="41" r="2" fill="${INK}"/><path d="M32 50 Q35 47 38 50" stroke="${INK}" stroke-width="2" fill="none" stroke-linecap="round"/>` +
+  `${[[30, 28], [40, 56], [15, 34], [56, 30], [31, 62]].map(([x, y]) => `<path d="M${x} ${y} l-3 -2" stroke="#F3EEE6" stroke-width="1.5" stroke-linecap="round"/>`).join('')}</g>` +
+  `<path d="M14 70 H56 L52 98 H18Z" fill="#D9825B"/><rect x="11" y="66" width="48" height="10" rx="3" fill="#C26E48"/></svg></div>`;
+const wifi = `<svg class="mz-wifi" viewBox="0 0 60 48"><path d="M10 22a28 28 0 0 1 40 0M17 29a18 18 0 0 1 26 0" stroke="#8FA8BE" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="30" cy="37" r="3.5" fill="#8FA8BE"/><path d="M14 8l32 34" stroke="#E46A72" stroke-width="4.5" stroke-linecap="round"/></svg>`;
+const zz = (cls = '') => `<div class="mz-zz ${cls}">${[0, 1, 2].map((i) => `<span style="animation-delay:${i}s;font-size:${16 + i * 6}px">z</span>`).join('')}</div>`;
+const sun = `<svg class="mz-sun" viewBox="0 0 120 120"><g class="mz-rays">${[...Array(12)].map((_, i) => `<rect x="57" y="0" width="6" height="18" rx="3" fill="#F2B84B" transform="rotate(${i * 30} 60 60)"/>`).join('')}</g><circle cx="60" cy="60" r="30" fill="#F7C948"/></svg>`;
+const moon = `<svg class="mz-moon" viewBox="0 0 44 44"><path d="M30 4A20 20 0 1 0 40 32 16 16 0 0 1 30 4Z" fill="#F4E3A1"/></svg>`;
+
+// What each mood puts behind and in front of the character.
+const SCENES = {
+  neutral: { back: () => `<div class="mz-drift">${cloudShape('rgba(255,255,255,.75)', 124)}</div>` },
+  happy: { back: () => sun + twinkles([[16, 46], [62, 58], [30, 74], [96, 50]], '#F2B84B', (i) => 14 + i * 2) + `<div class="mz-garden">${flower('#fff', 46, 0)}${flower('#8FA8BE', 62, -.8)}${flower('#fff', 38, -1.6)}${flower('#F7C948', 54, -2.2)}</div>` },
+  excited: { back: () => `<div class="mz-confetti">${[...Array(18)].map((_, i) => `<i style="left:${rnd(0, 100).toFixed(1)}%;background:${['#F98DCB', '#F2B84B', '#8FA8BE', '#8E9C4C', '#E0482F'][i % 5]};--sx:${rnd(-30, 30).toFixed(0)}px;animation-duration:${rnd(2.4, 4).toFixed(2)}s;animation-delay:${-rnd(0, 4).toFixed(2)}s"></i>`).join('')}</div>` },
+  horny: {
+    back: () => `<div class="mz-steamup">${[...Array(9)].map(() => { const z = rnd(30, 80).toFixed(0); return `<i style="left:${rnd(-5, 95).toFixed(1)}%;bottom:${rnd(-50, -10).toFixed(0)}px;width:${z}px;height:${z}px;animation-duration:${rnd(4, 8).toFixed(2)}s;animation-delay:${-rnd(0, 8).toFixed(2)}s"></i>`; }).join('')}</div>`,
+    front: () => `<div class="mz-fog"></div>`,
+  },
+  tired: { back: () => moon + twinkles([[24, 30], [60, 72], [14, 84], [96, 40], [40, 92], [120, 60]], '#F4E3A1'), front: () => zz() },
+  stressed: { back: () => `<div class="mz-scribble">${scribble()}</div><span class="mz-drip">${drop('#7FB2E5', 14)}</span>` },
+  sad: { back: () => `<div class="mz-rc" style="left:36%;top:-14px;width:120px">${sadCloud()}</div><div class="mz-rc" style="right:-20px;top:-22px;width:150px">${sadCloud('#8696A9')}</div><div class="mz-rc" style="left:-30px;top:-30px;width:110px">${sadCloud('#A3B1C0')}</div>` + rainAll() },
+  grumpy: { back: () => `<div class="mz-grumble">${grumpCloud()}</div>` + cactus(), front: () => `<div class="mz-steam">${[0, 1, 2].map((i) => `<i style="left:${i * 14}px;--sx:${(i - 1) * 14}px;animation-delay:${i * .08}s"></i>`).join('')}</div>` },
+  disconnected: { back: () => `<div class="mz-static"></div>`, front: () => wifi },
+  space: { back: () => `<div class="mz-bubble"></div>` },
+};
+
+// Little things worn on the head, drawn in the character's own 200 × 200 space so they move with it.
+const TOP = { arch: [100, 43], cloud: [80, 78] };
+export function wear(kind, mood) {
+  const [x, y] = TOP[kind] || TOP.arch;
+  if (mood === 'tired') return `<g transform="translate(${x - 2} ${y + 4}) rotate(-8)"><path d="M-22 2 C-20 -26 6 -40 32 -30 C44 -25 48 -12 44 0 C38 -16 22 -18 22 2 Z" fill="#8F7CC4"/><rect x="-25" y="-4" width="50" height="11" rx="5.5" fill="#fff"/><circle cx="44" cy="2" r="7" fill="#fff"/></g>`;
+  if (mood === 'space') {
+    const [l, r, cy, top] = kind === 'arch' ? [38, 162, 112, 22] : [20, 188, 160, 46];
+    return `<path d="M${l} ${cy - 10} C${l} ${top} ${r} ${top} ${r} ${cy - 10}" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="${l - 11}" y="${cy - 20}" width="22" height="40" rx="10" fill="${INK}"/><rect x="${r - 11}" y="${cy - 20}" width="22" height="40" rx="10" fill="${INK}"/><rect x="${l - 6}" y="${cy - 13}" width="12" height="26" rx="6" fill="#F98DCB"/><rect x="${r - 6}" y="${cy - 13}" width="12" height="26" rx="6" fill="#F98DCB"/>`;
+  }
+  return '';
+}
+// A character with whatever the mood has them wearing.
+export const dressed = (kind, mood, face = mood, label = '') => character(kind, face, { label }).replace(/<\/svg>\s*$/, `${wear(kind, mood)}</svg>`);
+
+// The box's layers for one person's mood. Returns '' parts for no mood.
+export function scene(mood) {
+  const s = SCENES[mood];
+  if (!s) return { back: '', front: '' };
+  reseed(SCENE_MOODS.indexOf(mood) * 977 + 13);
+  return { back: s.back ? s.back() : '', front: s.front ? s.front() : '' };
+}
+
+// ── both in the same mood ──
+const blanket = `<svg class="mz-blanket" viewBox="0 0 410 110"><path d="M10 40 Q30 18 80 26 Q140 6 200 22 Q270 4 330 20 Q380 10 405 36 L410 110 L0 110 Z" fill="#B9A8E0"/><path d="M10 40 Q30 18 80 26 Q140 6 200 22 Q270 4 330 20 Q380 10 405 36" stroke="#8F7CC4" stroke-width="5" fill="none" stroke-linecap="round"/>${[...Array(7)].map((_, i) => `<circle cx="${40 + i * 55}" cy="${66 + (i % 2) * 16}" r="6" fill="#fff" opacity=".7"/>`).join('')}<path d="M0 60 Q205 50 410 62" stroke="#8F7CC4" stroke-width="3" stroke-dasharray="8 8" fill="none"/></svg>`;
+const umbrella = `<svg class="mz-umbrella" viewBox="0 0 240 190"><path d="M120 22 V172 Q120 184 108 184 Q98 184 98 174" stroke="#3B3B3B" stroke-width="5" fill="none" stroke-linecap="round"/>` +
+  `<path d="M8 82 C14 40 62 18 120 18 C178 18 226 40 232 82 Q214 68 194 82 Q176 66 157 82 Q139 66 120 82 Q101 66 83 82 Q64 66 46 82 Q26 68 8 82Z" fill="#F2B84B"/>` +
+  `<path d="M120 18 C96 34 84 60 83 82 M120 18 C144 34 156 60 157 82 M120 18 C70 26 46 54 46 82 M120 18 C170 26 194 54 194 82" stroke="#D9952B" stroke-width="2.5" fill="none"/><circle cx="120" cy="16" r="5" fill="#3B3B3B"/></svg>`;
+const can = (x, y, face) => `<g transform="translate(${x} ${y})"><rect x="-13" y="-11" width="26" height="22" rx="3" fill="#C3C8CE"/><rect x="-13" y="-11" width="5" height="22" rx="2" fill="#9AA1A9"/><rect x="8" y="-11" width="5" height="22" rx="2" fill="#9AA1A9"/><ellipse cx="${face * 13}" cy="0" rx="4" ry="11" fill="#6E757D"/></g>`;
+const cans = `<svg class="mz-cans" viewBox="0 0 110 90"><path d="M43 26 Q62 90 82 62" stroke="#B48A55" stroke-width="2.2" fill="none" stroke-linecap="round"/>${can(32, 24, -1)}${can(95, 60, 1)}</svg>`;
+const bunting = () => `<svg class="mz-bunting" viewBox="0 0 400 40" preserveAspectRatio="none"><path d="M-4 0 Q200 30 404 0" stroke="${INK}" stroke-width="1.5" fill="none" opacity=".5"/>${[...Array(10)].map((_, i) => { const x = 20 + i * 38, y = 4 + 26 * Math.sin(Math.PI * x / 400) * .5; return `<path d="M${x - 9} ${y} L${x + 9} ${y} L${x} ${y + 16}Z" fill="${['#F98DCB', '#F2B84B', '#8FA8BE', '#8E9C4C'][i % 4]}"/>`; }).join('')}</svg>`;
+const dnd = `<div class="mz-dnd"><svg viewBox="0 0 90 120"><circle cx="45" cy="8" r="4" fill="#3B3B3B"/><path d="M45 8 L20 40 M45 8 L70 40" stroke="#3B3B3B" stroke-width="2"/><rect x="6" y="38" width="78" height="76" rx="10" fill="#fff"/><text x="45" y="66" text-anchor="middle" font-family="Figtree" font-weight="900" font-size="14" fill="#E0482F">DO NOT</text><text x="45" y="84" text-anchor="middle" font-family="Figtree" font-weight="900" font-size="14" fill="#E0482F">DISTURB</text><path d="M10 3c1-1 2-2 2-3.5A3.5 3.5 0 0 0 8.5 -4c-1 0-2 .5-2.5 1.2-.5-.7-1.5-1.2-2.5-1.2A3.5 3.5 0 0 0 0 -.5c0 1.5 1 2.5 2 3.5l4 4z" transform="translate(39 96)" fill="#FF5FA2"/></svg></div>`;
+const puff = `<div class="mz-puff"><svg viewBox="0 0 320 210">${[[160, 110, 80], [90, 120, 60], [230, 118, 62], [120, 70, 56], [200, 72, 58], [160, 50, 50], [50, 150, 40], [270, 150, 42], [160, 160, 60]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</svg><span class="mz-puff-say"></span></div>`;
+
+// faceA is Shuen's arch on the left, faceB Claudia's cloud on the right.
+const PAIRS = {
+  tired: { faceA: 'space', faceB: 'space', lean: true, back: () => SCENES.tired.back(), front: () => blanket + zz('mz-zz-pair') },
+  happy: { back: () => SCENES.happy.back() },
+  excited: { alt: true, back: () => bunting() + SCENES.excited.back() },
+  sad: { lean: true, back: () => rainAll(40) + umbrella },
+  grumpy: { faceA: 'away-l', faceB: 'away-r', back: () => `<div class="mz-grumble mz-g1">${grumpCloud()}</div><div class="mz-grumble mz-g2">${grumpCloud(false)}</div><div class="mz-grumble mz-g3">${grumpCloud(false)}</div>` },
+  stressed: { back: () => puff },
+  neutral: { faceA: 'look-r', faceB: 'look-l', back: () => SCENES.neutral.back() },
+  disconnected: { faceA: 'look-r', faceB: 'look-l', apart: true, back: () => SCENES.disconnected.back(), front: () => cans },
+  space: { apart: true, back: () => `<div class="mz-bubble mz-b1"></div><div class="mz-bubble mz-b2"></div>`, front: () => `<span class="mz-mini-heart">${heart('#FF5FA2', 26)}</span>` },
+  horny: { back: () => `<div class="mz-rise">${[...Array(7)].map(() => `<i style="left:${rnd(45, 95).toFixed(1)}%;--sx:${rnd(-30, 30).toFixed(0)}px;animation-duration:${rnd(3.5, 6).toFixed(2)}s;animation-delay:${-rnd(0, 6).toFixed(2)}s">${heart('#FF5FA2', rnd(14, 24).toFixed(0))}</i>`).join('')}</div>`, front: () => dnd },
+};
+// Pupils moved to one side, built from the real eye shapes.
+const shiftPupils = (svg, dx) => svg.replace(/<circle cx="([\d.]+)" cy="([\d.]+)" r="8"/g, (m, x, y) => `<circle cx="${+x + dx}" cy="${y}" r="8"`);
+function pairFace(kind, f, mood, label) {
+  if (f === 'look-l') return character(kind, 'peek', { label });
+  if (f === 'look-r') return shiftPupils(character(kind, 'peek', { label }), 14);
+  if (f === 'away-l' || f === 'away-r') return shiftPupils(character(kind, 'hangry', { label }), f === 'away-l' ? -7 : 7);
+  return dressed(kind, mood, f || mood, label);
+}
+export function pairScene(mood) {
+  const p = PAIRS[mood];
+  if (!p) return null;
+  reseed(SCENE_MOODS.indexOf(mood) * 131 + 7);
+  return {
+    back: p.back ? p.back() : '', front: p.front ? p.front() : '',
+    cls: `${p.apart ? 'mz-apart' : ''} ${p.alt ? 'mz-alt' : ''} ${p.lean ? 'mz-lean' : ''}`,
+    face: (kind, label) => pairFace(kind, kind === 'arch' ? p.faceA : p.faceB, mood, label),
+  };
+}
+
+// ── tapping a character ──
+// At first, each mood has its own reaction. Keep tapping and the usual getting-annoyed takes over.
+export const MOOD_TAP = {
+  happy: { move: 'mz-giggle', say: 'hehe', fx: 'sparks' },
+  excited: { move: 'mz-wiggle', say: 'yay!!', fx: 'confetti' },
+  horny: { move: 'mz-shimmy', say: '😏', fx: 'hearts', redraw: true },
+  tired: { move: 'mz-yawn', say: 'yaaawn', face: 'space' },
+  stressed: { move: 'mz-eep', say: 'eep!', fx: 'sweat' },
+  sad: { move: 'mz-sniffle', say: 'sniff', fx: 'tear' },
+  grumpy: { move: 'mz-huff', say: 'hmph', fx: 'steam', face: 'cross' },
+  disconnected: { move: 'mz-huh', say: 'huh?', face: 'peekup' },
+  space: { move: 'mz-duck', say: 'not now' },
+};
+const MOVES = Object.values(MOOD_TAP).map((t) => t.move);
+function bits(box, x, y, kind) {
+  const add = (html, cls, style) => { const e = document.createElement('span'); e.className = `mz-p ${cls}`; e.innerHTML = html; Object.assign(e.style, style); box.append(e); setTimeout(() => e.remove(), 1300); };
+  const burst = (mk, n = 6) => { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() * 2.4 - 1.2), d = 40 + Math.random() * 40; add(mk(i), 'mz-pop', { left: `${x}px`, top: `${y}px`, '--dx': `${Math.cos(a) * d}px`, '--dy': `${Math.sin(a) * d}px`, '--rot': `${Math.random() * 180 - 90}deg` }); } };
+  if (kind === 'hearts') burst(() => heart('#FF5FA2', 14 + Math.random() * 8));
+  if (kind === 'sparks') burst((i) => spark(i % 2 ? '#F98DCB' : '#F2B84B', 12 + Math.random() * 8), 7);
+  if (kind === 'confetti') burst((i) => `<i style="display:block;width:8px;height:12px;border-radius:2px;background:${['#F98DCB', '#F2B84B', '#8FA8BE', '#8E9C4C', '#E0482F'][i % 5]}"></i>`, 14);
+  if (kind === 'sweat') add(drop('#7FB2E5', 16), 'mz-fall', { left: `${x + 30}px`, top: `${y - 10}px` });
+  if (kind === 'tear') add(drop('#7FB2E5', 14), 'mz-fall', { left: `${x - 20}px`, top: `${y + 20}px` });
+  if (kind === 'steam') burst(() => `<i style="display:block;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9)"></i>`, 4);
+}
+function say(box, text, ch) {
+  const r = box.getBoundingClientRect(), c = ch.getBoundingClientRect();
+  const e = document.createElement('span'); e.className = 'mz-say'; e.textContent = text;
+  e.style.left = `${Math.max(10, Math.min(r.width - 110, c.left - r.left + 30))}px`; e.style.top = `${Math.max(46, c.top - r.top + 50)}px`;
+  box.append(e); setTimeout(() => e.remove(), 1950);
+}
+// Swap the eyes for a moment (only while they aren't busy getting annoyed).
+function blinkFace(ch, kind, face) {
+  const g = ch.querySelector('.ch-eyes');
+  if (!g || g.dataset.calm != null) return;
+  const was = g.innerHTML;
+  const tmp = document.createElement('div'); tmp.innerHTML = character(kind, face);
+  const eyes = tmp.querySelector('.ch-eyes'); if (!eyes) return;
+  g.innerHTML = eyes.innerHTML;
+  setTimeout(() => { if (g.isConnected && g.dataset.calm == null) g.innerHTML = was; }, 1400);
+}
+// Returns true when the mood had its own reaction.
+export function moodTap(ch, mood, kind) {
+  const t = MOOD_TAP[mood];
+  const box = ch.closest('.panel-top');
+  if (!t || !box) return false;
+  ch.classList.remove(...MOVES); void ch.offsetWidth; ch.classList.add(t.move);
+  ch.addEventListener('animationend', () => ch.classList.remove(t.move), { once: true });
+  if (t.face) blinkFace(ch, kind, t.face);
+  say(box, t.say, ch);
+  const r = box.getBoundingClientRect(), c = ch.getBoundingClientRect();
+  if (t.fx) bits(box, (c.left + c.right) / 2 - r.left - 20, Math.max(40, c.top - r.top + 50), t.fx);
+  if (t.redraw) fogT0 = performance.now();
+  return true;
+}
+
+// ── horny: the box steams up like a shower door, and a little arm draws a heart in the fog ──
+let fogT0 = performance.now(), fogN = 0, fogOn = null;
+function heartPath(x, y, w) {
+  const k = w / 110, P = (px, py) => `${(x + px * k).toFixed(1)} ${(y + py * k).toFixed(1)}`;
+  return `M${P(55, 100)} C${P(10, 70)} ${P(0, 40)} ${P(15, 22)} C${P(30, 4)} ${P(50, 12)} ${P(55, 30)} C${P(60, 12)} ${P(80, 4)} ${P(95, 22)} C${P(110, 40)} ${P(100, 70)} ${P(55, 100)}`;
+}
+export function setupFog(root) {
+  const wrap = root.querySelector('.panel-top .mz-fog');
+  if (!wrap) { fogOn = null; return; }
+  const box = wrap.closest('.panel-top'), chr = box.querySelector('.panel-char');
+  const W = box.clientWidth, H = box.clientHeight, n = ++fogN;
+  if (!chr || !W) return;
+  const kind = chr.dataset.kind || 'cloud', b = box.getBoundingClientRect(), r = chr.getBoundingClientRect();
+  const sx = r.left - b.left + r.width * (kind === 'arch' ? .2 : .1), sy = r.top - b.top + r.height * (kind === 'arch' ? .72 : .8);
+  const hw = Math.min(104, W * .3), hx = Math.max(16, Math.min(W * .3, sx - hw - 10)), hy = Math.max(80, H * .43);
+  const col = COLORS[kind] || COLORS.cloud;
+  wrap.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true"><defs><mask id="mzfm${n}"><rect width="${W}" height="${H}" fill="#fff"/><path class="mz-hp" d="${heartPath(hx, hy, hw)}" stroke="#000" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/></mask><filter id="mzfb${n}"><feGaussianBlur stdDeviation="14"/></filter></defs>
+    <g mask="url(#mzfm${n})"><rect class="mz-fogfill" width="${W}" height="${H}"/><g filter="url(#mzfb${n})" class="mz-fogblobs">${[...Array(10)].map((_, i) => `<circle cx="${(i * 97) % W}" cy="${(i * 53) % H}" r="${20 + (i * 7) % 30}"/>`).join('')}</g></g>
+    <path class="mz-arm" stroke="${col}" stroke-width="11" fill="none" stroke-linecap="round"/><circle class="mz-tip" r="7.5" fill="${col}"/></svg>`;
+  const svg = wrap.firstChild, hp = svg.querySelector('.mz-hp');
+  const L = hp.getTotalLength(); hp.style.strokeDasharray = L;
+  fogOn = { hp, L, arm: svg.querySelector('.mz-arm'), tip: svg.querySelector('.mz-tip'), chr, sx, sy };
+  if (!fogFrame.running) { fogFrame.running = true; requestAnimationFrame(fogFrame); }
+}
+const CYCLE = 10000, ease = (v) => v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+function fogFrame(now) {
+  const f = fogOn;
+  if (!f || !f.hp.isConnected) { fogFrame.running = false; return; }
+  // reach out (0–.04), draw (.04–.28), pull back (.28–.34), then the steam takes it back (.62–.9)
+  const t = still.matches ? .5 : (now - fogT0) % CYCLE / CYCLE;
+  const draw = still.matches ? 1 : ease((t - .04) / .24), reach = still.matches ? 0 : t < .04 ? ease(t / .04) : t < .28 ? 1 : 1 - ease((t - .28) / .06);
+  f.hp.style.strokeDashoffset = f.L * (1 - draw);
+  f.hp.style.opacity = t < .62 ? 1 : 1 - ease((t - .62) / .28);
+  const p = f.hp.getPointAtLength(Math.max(.01, draw) * f.L);
+  const tx = f.sx + (p.x - f.sx) * reach, ty = f.sy + (p.y - f.sy) * reach;
+  f.tip.setAttribute('cx', tx); f.tip.setAttribute('cy', ty);
+  f.tip.style.opacity = f.arm.style.opacity = reach > .02 ? 1 : 0;
+  f.arm.setAttribute('d', `M${f.sx} ${f.sy} Q${(f.sx + tx) / 2} ${Math.max(f.sy, ty) + 24} ${tx} ${ty}`);
+  const svg = f.chr.querySelector('svg.ch'); if (svg) svg.style.rotate = `${reach * (-4 + Math.sin(draw * Math.PI * 4) * 2)}deg`;
+  requestAnimationFrame(fogFrame);
+}
+
+// ── a hug or a snack for the other person ──
+export const HUG = 'sent you a hug 🤗', SNACK = 'sent you a snack 🍪';
+const arms = (col) => `<svg viewBox="0 0 230 120"><path d="M6 120 C0 60 40 40 70 64 C84 76 80 92 66 92 C52 92 50 78 40 80 C28 84 30 110 34 120Z" fill="${col}"/><path d="M224 120 C230 60 190 40 160 64 C146 76 150 92 164 92 C178 92 180 78 190 80 C202 84 200 110 196 120Z" fill="${col}"/></svg>`;
+const cookie = `<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="24" fill="#D9A066"/><circle cx="27" cy="27" r="24" fill="none" stroke="#B57E45" stroke-width="3"/>${[[18, 18], [34, 22], [22, 34], [36, 36], [28, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#6B3E1E"/>`).join('')}</svg>`;
+export const cookieIcon = `<svg class="ic" viewBox="0 0 24 24" style="stroke:none"><circle cx="12" cy="12" r="9" fill="#D9A066"/><circle cx="9" cy="9" r="1.6" fill="#6B3E1E"/><circle cx="15" cy="11" r="1.6" fill="#6B3E1E"/><circle cx="11" cy="15" r="1.6" fill="#6B3E1E"/></svg>`;
+export const hugIcon = `<svg class="ic" viewBox="0 0 24 24" style="stroke:none"><path d="${HEART_D}" fill="#FF5FA2"/></svg>`;
+// Plays on a character inside a box (the Home panel, or the pop-up when one arrives for you).
+// fromKind is whoever is sending it, so the arms are their colour.
+export function playCare(panel, ch, type, fromKind, kind, thanks) {
+  if (!panel || !ch) return;
+  // The app redraws the page often, so the hug plays on a see-through layer laid over the box, not inside it.
+  const pb = panel.getBoundingClientRect(), r = ch.getBoundingClientRect();
+  const box = document.createElement('div'); box.className = 'mz-stage';
+  box.style.cssText = `left:${pb.left + scrollX}px;top:${pb.top + scrollY}px;width:${pb.width}px;height:${pb.height}px`;
+  document.body.append(box); setTimeout(() => box.remove(), 3000);
+  const b = box.getBoundingClientRect();
+  if (type === 'hug') {
+    const a = document.createElement('div'); a.className = 'mz-arms';
+    a.style.cssText = `left:${r.left - b.left + r.width * .08}px;width:${r.width * .84}px;bottom:${b.bottom - r.bottom + r.height * .05}px`;
+    a.innerHTML = arms(COLORS[fromKind] || COLORS.arch);
+    box.append(a); setTimeout(() => a.remove(), 2700);
+    setTimeout(() => { blinkFace(ch, kind, 'loved'); bits(box, (r.left + r.right) / 2 - b.left - 20, Math.max(40, r.top - b.top + 50), 'hearts'); }, 400);
+  } else {
+    const s = document.createElement('div'); s.className = 'mz-snack';
+    s.style.cssText = `left:${(r.left + r.right) / 2 - b.left - 27}px;--land:${Math.max(60, r.top - b.top + r.height * .3) + 60}px`;
+    s.innerHTML = cookie; box.append(s); setTimeout(() => s.remove(), 2700);
+    setTimeout(() => { blinkFace(ch, kind, 'happy'); ch.classList.remove(...MOVES); void ch.offsetWidth; ch.classList.add('mz-giggle'); ch.addEventListener('animationend', () => ch.classList.remove('mz-giggle'), { once: true }); }, 1100);
+  }
+  setTimeout(() => say(box, thanks ?? (type === 'hug' ? 'thank you' : '…ok fine'), ch), type === 'hug' ? 700 : 1100);
+}
+// One arrives for you: a little card pops up with you in it, getting the hug or the snack.
+export function careArrives(type, fromKind, kind, fromName) {
+  document.querySelector('.mz-care-pop')?.remove();
+  const pop = document.createElement('div');
+  pop.className = 'mz-care-pop';
+  pop.innerHTML = `<div class="mz-care-card panel-top"><p class="panel-name">${type === 'hug' ? 'A hug' : 'A snack'}</p><p class="panel-sub">from ${fromName}</p><span class="panel-char" data-kind="${kind}">${character(kind, type === 'hug' ? 'sad' : 'grumpy')}</span></div>`;
+  document.body.append(pop);
+  const close = () => { pop.classList.add('out'); setTimeout(() => pop.remove(), 300); };
+  pop.addEventListener('click', close);
+  requestAnimationFrame(() => playCare(pop.querySelector('.mz-care-card'), pop.querySelector('.panel-char'), type, fromKind, kind));
+  setTimeout(close, 3400);
+}
