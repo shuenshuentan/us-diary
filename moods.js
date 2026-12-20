@@ -225,9 +225,15 @@ function fogFrame(now) {
 // ── a hug or a snack for the other person ──
 export const HUG = 'sent you a hug 🤗', SNACK = 'sent you a snack 🍪';
 const arms = (col) => `<svg viewBox="0 0 230 120"><path d="M6 120 C0 60 40 40 70 64 C84 76 80 92 66 92 C52 92 50 78 40 80 C28 84 30 110 34 120Z" fill="${col}"/><path d="M224 120 C230 60 190 40 160 64 C146 76 150 92 164 92 C178 92 180 78 190 80 C202 84 200 110 196 120Z" fill="${col}"/></svg>`;
-const COOKIE = `<circle cx="27" cy="27" r="24" fill="#D9A066"/><circle cx="27" cy="27" r="24" fill="none" stroke="#B57E45" stroke-width="3"/>${[[18, 18], [34, 22], [22, 34], [36, 36], [28, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5" fill="#6B3E1E"/>`).join('')}`;
-// Each chomp takes a round bite out of the top right, until it's gone.
-const BITES = [[[50, 6, 11], [56, 22, 10]], [[36, 10, 12], [44, 30, 12], [56, 40, 10]], [[22, 22, 14], [30, 40, 14], [14, 44, 10], [12, 8, 10]]];
+// A baked cookie: golden dough with a darker rim, grainy specks and chocolate chips.
+const GRAIN = (() => { let z = 11; const r = () => ((z = (z * 16807) % 2147483647) / 2147483647); const out = []; for (let i = 0; i < 70; i++) { const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 21; out.push(`<circle cx="${(27 + Math.cos(a) * d).toFixed(1)}" cy="${(27 + Math.sin(a) * d).toFixed(1)}" r="${(.45 + r() * .7).toFixed(2)}" fill="${r() < .55 ? '#B98245' : '#F0C88E'}" opacity="${(.55 + r() * .45).toFixed(2)}"/>`); } return out.join(''); })();
+const COOKIE = `<circle cx="27" cy="27" r="24" fill="#C98E52"/><circle cx="26" cy="26" r="21" fill="#DCA567"/>${GRAIN}<path d="M12 17 A17 17 0 0 1 24 9" stroke="#F3D3A0" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>${[[18, 18, 3.6], [34, 22, 3.2], [22, 34, 3.8], [37, 36, 3], [29, 13, 2.8], [40, 30, 2.2], [15, 28, 2.4]].map(([x, y, r]) => `<path d="M${x - r} ${y} q${r * .3} ${-r * 1.1} ${r} ${-r} q${r * .9} ${r * .1} ${r} ${r} q${-r * .2} ${r * .9} ${-r} ${r * .9} q${-r * .9} 0 ${-r} ${-r * .9}z" fill="#5A321A"/>`).join('')}`;
+// Each chomp takes round bites out of it, from the top right, until the last chunk goes.
+const BITES = [[[50, 6, 11], [56, 22, 10]], [[36, 10, 12], [44, 30, 12], [56, 40, 10]], [[22, 22, 14], [30, 40, 14], [14, 44, 10], [12, 8, 10]], [[0, 27, 30], [27, 54, 30]]];
+const eat = (box, el, m, start, step = 400) => BITES.forEach((_, i) => setTimeout(() => {
+  if (i === BITES.length - 1) { el.remove(); crumbs(box, m.x, m.y + 10); return; }
+  el.innerHTML = cookie(i + 1); el.classList.remove('mz-chomp'); void el.offsetWidth; el.classList.add('mz-chomp'); crumbs(box, m.x, m.y + 10);
+}, start + i * step));
 let biteN = 0;
 const cookie = (bites = 0) => { const id = `mzbite${++biteN}`; return `<svg viewBox="0 0 54 54"><defs><mask id="${id}"><rect width="54" height="54" fill="#fff"/>${BITES.slice(0, bites).flat().map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000"/>`).join('')}</mask></defs><g mask="url(#${id})">${COOKIE}</g></svg>`; };
 const crumbs = (box, x, y) => { for (let i = 0; i < 5; i++) { const e = document.createElement('span'); e.className = 'mz-p mz-crumb'; e.style.cssText = `left:${x + Math.random() * 30 - 15}px;top:${y}px;--dx:${Math.random() * 40 - 20}px;--dy:${30 + Math.random() * 30}px`; box.append(e); setTimeout(() => e.remove(), 900); } };
@@ -250,12 +256,12 @@ export function playCare(panel, ch, type, fromKind, kind) {
     box.append(a); setTimeout(() => a.remove(), 2700);
     setTimeout(() => { blinkFace(ch, kind, 'loved'); bits(box, (r.left + r.right) / 2 - b.left - 20, Math.max(40, r.top - b.top + 50), 'hearts'); }, 400);
   } else {
-    // You toss it in from your side of the box; she catches it and eats it in three chomps.
+    // You toss it in from your side of the box; she catches it and eats it, chomp by chomp.
     const m = mouth(ch, b), s = document.createElement('div'); s.className = 'mz-snack';
     s.style.cssText = `left:${m.x - 24}px;top:${m.y - 24}px;--fx:${24 - m.x}px;--fy:${b.height - m.y}px`;
     s.innerHTML = cookie(); box.append(s); setTimeout(() => s.remove(), 2600);
     setTimeout(() => { holdFace(kind, 'happy', 1900); blinkFace(ch, kind, 'happy', 1900); }, 700);
-    [900, 1300, 1700].forEach((t, i) => setTimeout(() => { s.innerHTML = cookie(i + 1); s.classList.remove('mz-chomp'); void s.offsetWidth; s.classList.add('mz-chomp'); crumbs(box, m.x, m.y + 10); }, t));
+    eat(box, s, m, 900);
     setTimeout(() => { bits(box, m.x - 20, m.y - 40, 'hearts'); ch.classList.remove(...MOVES); void ch.offsetWidth; ch.classList.add('mz-giggle'); ch.addEventListener('animationend', () => ch.classList.remove('mz-giggle'), { once: true }); }, 2000);
   }
 }
@@ -277,11 +283,12 @@ export function careFrom(panel, ch, type, kind) {
     holdFace(kind, 'loved', 1800); blinkFace(ch, kind, 'loved', 1800);
     setTimeout(() => bits(box, cx - 20, Math.max(40, r.top - b.top + 50), 'hearts'), 500);
   } else {
-    // She holds one up in her own little hand, gives it a wiggle, and it comes flying out to you.
+    // She pops one up in front of her, gives it a wiggle for you, and you eat it, chomp by chomp.
     const m = mouth(ch, b), o = document.createElement('div'); o.className = 'mz-offer';
-    o.style.cssText = `left:${Math.max(8, m.x - 76)}px;top:${Math.max(10, Math.min(m.y - 40, b.height - 96))}px`;
-    o.innerHTML = `<div class="mz-offer-c">${cookie()}</div><i style="background:${shade(COLORS[kind] || COLORS.cloud)}"></i>`;
-    box.append(o); setTimeout(() => o.remove(), 2700);
-    holdFace(kind, 'happy', 2300); blinkFace(ch, kind, 'happy', 2300);
+    const at = { x: Math.max(30, m.x - 50), y: Math.max(34, Math.min(m.y - 16, b.height - 40)) };
+    o.style.cssText = `left:${at.x - 26}px;top:${at.y - 26}px`;
+    o.innerHTML = cookie(); box.append(o);
+    eat(box, o, at, 1300);
+    holdFace(kind, 'happy', 2700); blinkFace(ch, kind, 'happy', 2700);
   }
 }
