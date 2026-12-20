@@ -1809,3 +1809,19 @@ html:has(body.pad .view-loved), body.pad:has(.view-loved) { overflow: hidden; he
 .plans-cols .pop-over .jar-add { width: 100%; max-width: none; box-sizing: border-box; }
 .plans-cols .pop-over .pick-card { max-width: none; box-sizing: border-box; }
 .plans-cols .pop-over .pop-lists, .plans-cols .pop-over .pop-lists > details { width: 100%; max-width: none; }
+/* iPad Dates watch list: a big bucket, about as wide as the calendar and the camera, standing up higher in the column.
+   (While a picked film is showing it gives way and takes the room that's left, so nothing sits on top of it.) */
+.plans-cols > section.pop-page:not(:has(.pick-card, details[open])) > .pop-art { flex: none; width: 92%; max-height: none; min-height: 0; margin: auto auto -34px; }
+/* First tap on a delete x arms it: it becomes a red "Delete?" pill; a second tap deletes (see the click handler) */
+.x.armed { background: #E8574B !important; color: #fff !important; border-radius: 999px !important; padding: 5px 11px !important; z-index: 3; animation: x-arm .25s cubic-bezier(.3,1.5,.5,1); white-space: nowrap; }
+.x.armed svg { display: none; }
+.x.armed::after { content: 'Delete?'; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: 0; }
+@keyframes x-arm { from { scale: .7; } }
+/* Date jar picked idea: one steady, wide card whatever the idea (iPhone and iPad), so long ideas fit without a tall
+   tower over the jar; longer ideas get a slightly smaller type instead of a different shape */
+.jar-top .pick-card { width: min(calc(100vw - 72px), 440px); max-width: none; box-sizing: border-box; min-height: 150px; align-content: center; padding: 16px 24px; }
+.jar-top .pick-card svg { width: 40px; height: 40px; margin: 0; }
+.jar-top .pick-card.pc-mid p { font-size: 18px; }
+.jar-top .pick-card.pc-long p { font-size: 15px; line-height: 1.25; }
+.pad-wide .jar-top .pick-card { width: min(40vw, 480px); }
+.pad .jar-top .pick-card.pc-long p { font-size: 17px; } .pad .jar-top .pick-card.pc-mid p { font-size: 20px; }

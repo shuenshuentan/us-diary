@@ -1793,7 +1793,7 @@ function popcornArt(films) {
   // Kernels heap up above the rim in a dome: each row a little narrower than the last.
   const n = Math.min(films.length, 60);
   const size = n > 36 ? 40 : n > 18 ? 48 : n > 8 ? 56 : 66;
-  let pop = '', i = 0;
+  let pop = '', i = 0, high = POP_RIM - 20;   // high: the top of the heap, so the picture ends just above it
   for (let row = 0; i < n && row < 12; row++) {
     const half = 172 - row * size * .5, y = POP_RIM - size * .18 - row * size * .6, step = size * .84;
     const cap = Math.floor((2 * half - size * .2) / step);
@@ -1802,6 +1802,7 @@ function popcornArt(films) {
     // Centre each row so a few kernels sit in the middle of the bucket, not off to one side.
     for (let c = 0; c < cnt; c++, i++) {
       const id = films[i].id, x = 195 + (c - (cnt - 1) / 2) * step + (row % 2 ? step * .2 : 0);
+      high = Math.min(high, y - size * .62);
       pop += kernel(id, x + seeded(id + 'x', 10) - 5, y + seeded(id + 'y', 8) - 4, size * (.9 + seeded(id + 's', 4) * .05), seeded(id + 'r', 360));
     }
   }
@@ -1813,7 +1814,7 @@ function popcornArt(films) {
     const b0 = bot[0] + ((bot[1] - bot[0]) * j) / k, b1 = bot[0] + ((bot[1] - bot[0]) * (j + 1)) / k;
     stripes += `<path d="M${t0.toFixed(1)} ${POP_RIM} L${t1.toFixed(1)} ${POP_RIM} L${b1.toFixed(1)} 420 L${b0.toFixed(1)} 420Z" fill="#E8574B"/>`;
   }
-  return `<svg class="pop-art" preserveAspectRatio="xMidYMax meet" viewBox="0 ${POP_RIM - 230} 390 ${420 - POP_RIM + 230}" aria-hidden="true">
+  return `<svg class="pop-art" preserveAspectRatio="xMidYMax meet" viewBox="0 ${Math.floor(high - 6)} 390 ${420 - Math.floor(high - 6)}" aria-hidden="true">
     ${pop}
     <path d="M${top[0]} ${POP_RIM} L${top[1]} ${POP_RIM} L${bot[1]} 420 L${bot[0]} 420Z" fill="#FFF9F1"/>
     ${stripes}
@@ -1984,7 +1985,7 @@ function jarView() {
       <div class="jar-over">
         <div class="jar-top">
         ${pick ? `
-          <div class="pick-card ${pick.id === lastPicked ? 'still' : ''}">
+          <div class="pick-card ${pick.id === lastPicked ? 'still' : ''} ${pick.title.length > 90 ? 'pc-long' : pick.title.length > 40 ? 'pc-mid' : ''}">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(sh.kind, 0, 0, 52, 0, sh.color === '#FFFFFF' ? '#F2CF63' : sh.color)}</svg>
             <p>${esc(pick.title)}</p>
           </div>
@@ -2662,6 +2663,15 @@ app.addEventListener('click', async (ev) => {
   const el = ev.target.closest('[data-action]');
   if (!el) return;
   const { action, id } = el.dataset;
+  // The little x on dates, countdowns, films and jar ideas needs two taps: the first turns it into a red
+  // "Delete?" pill, the second (within a few seconds) really deletes. A stray tap can't lose anything.
+  if (['delete-cd', 'delete-idea', 'delete-watch'].includes(action) && !el.classList.contains('armed')) {
+    app.querySelectorAll('.x.armed').forEach((b) => b.classList.remove('armed'));
+    el.classList.add('armed');
+    clearTimeout(el._disarm); el._disarm = setTimeout(() => el.classList.remove('armed'), 3500);
+    navigator.vibrate?.(10);
+    return;
+  }
   // Tapping a character makes it hop; if the tap also opens something, wait a beat so the hop shows.
   // Only Claudia's cloud on Home, the big character on the Loved page and the mood screen's character react.
   // On How to love the whole character is tappable, but not the list sitting on it.
