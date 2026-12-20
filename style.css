@@ -1301,7 +1301,7 @@ html, body { overscroll-behavior-y: none; }
   --ink: #1E1E1E; --mid: #7D776D; --line: rgba(30,30,30,.08); --box: #ECE5D9; --box2: #E3DACB; --card: #fff; --on-ink: #fff;
   color: var(--ink);
 }
-:root[data-theme="dark"] .toast { background: var(--card); }
+:root[data-theme="dark"] :is(.toast, .secret-pop) { background: var(--card); }
 /* Blue buttons keep dark text; buttons with their own colours (ink, ghost, white) still set theirs */
 :where(:root[data-theme="dark"]) .btn { color: #1E1E1E; }
 :where(:root[data-theme="dark"]) :is(.btn.ghost, .btn.white) { color: var(--ink); }
@@ -1318,12 +1318,12 @@ html, body { overscroll-behavior-y: none; }
 :root[data-theme="dark"] :is(.sbar.on, .sbar.drag) b { background: rgba(243,238,230,.6); }
 
 /* Secrets: the "found one" pop-up and the list in Settings */
-.secret-pop { position: fixed; z-index: 46; left: 50%; width: max-content; max-width: calc(100% - 40px); top: calc(env(safe-area-inset-top) + 54px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 0; padding: 10px 18px 10px 12px; background: var(--ink); color: var(--on-ink); border-radius: 999px; box-shadow: 0 12px 28px -12px rgba(0,0,0,.4); text-align: left; animation: secret-in .55s cubic-bezier(.2,.9,.3,1.25); }
+.secret-pop { position: fixed; z-index: 46; left: 50%; width: max-content; max-width: calc(100% - 40px); top: calc(env(safe-area-inset-top) + 54px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; min-height: 0; padding: 9px 20px 9px 14px; background: var(--box); color: var(--ink); border-radius: 999px; box-shadow: 0 10px 24px -14px rgba(0,0,0,.3); text-align: left; animation: secret-in .55s cubic-bezier(.2,.9,.3,1.25); }
 .secret-pop.out { opacity: 0; transform: translate(-50%, -10px); transition: opacity .35s, transform .35s; }
 .secret-pop svg { width: 26px; height: 26px; flex: none; animation: secret-spin 1.2s ease-out; }
 .secret-pop span { display: grid; line-height: 1.2; }
-.secret-pop b { font-size: 15px; font-weight: 800; }
-.secret-pop small { font-size: 12px; font-weight: 600; opacity: .75; white-space: nowrap; }
+.secret-pop b { font-size: 14px; font-weight: 800; }
+.secret-pop small { font-size: 12px; font-weight: 600; color: var(--mid); white-space: nowrap; }
 @keyframes secret-in { from { opacity: 0; transform: translate(-50%, -14px) scale(.9); } }
 @keyframes secret-spin { from { transform: rotate(-180deg) scale(.3); } }
 .secret-count { float: right; color: var(--ink); }
