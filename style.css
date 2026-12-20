@@ -1615,3 +1615,24 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .act-pill { gap: 10px; align-items: flex-start; border-radius: 22px; padding: 7px 14px 7px 12px; line-height: 1.3; }
 .act-pill em { flex: none; width: 22px; text-align: center; font-size: 17px; line-height: 1.1; }
 .act-pill > span { min-width: 0; }
+/* iPad jar list: ideas stay clear of the scroll bar */
+.pad-wide .jar-page .jar-list .ideas { margin-right: 26px; }
+/* How to love cards on iPad: let the character reach the real screen edge (the view itself clips sideways) */
+.pad .love-pad.love-cards { overflow: visible; }
+/* iPad Question corners: one smooth glide down out of the way and back up (see duckCorners), not per scroll step */
+.qc { translate: 0 0; transition: translate .55s cubic-bezier(.34, 1.25, .5, 1); will-change: translate; }
+.qc.duck { translate: 0 105%; transition: translate .38s cubic-bezier(.5, 0, .75, .4); }
+.qc.still { transition: none; }
+/* Lists that scroll on their own stop dead at their ends instead of bouncing (the bounce flashed iOS's pill-shaped bar) */
+.feed-box, .sug-scroll, .es-body, .plans-cols > section, .jar-list, .love-thought, .pop-over { overscroll-behavior-y: none; }
+/* iPad Dates watch list, like the iPhone: the lists sit above the popcorn, never under it. The bucket takes
+   whatever room is left at the bottom of the column (shrinking on shorter screens) instead of being pinned there. */
+.plans-cols > section.pop-page { display: flex; flex-direction: column; }
+.plans-cols > section.pop-page > .pop-over { flex: none; padding-bottom: 16px !important; }
+.plans-cols > section.pop-page > .pop-art, .pad-wide .plans-cols > section.pop-page > .pop-art {
+  position: relative; left: auto; bottom: auto; transform: none; flex: 1 0 0; width: 100%; min-height: 120px; max-height: 330px;
+  margin: auto 0 -54px; }
+/* the pill switch for Movie / TV show gets its track back, as on the iPhone (it was the same colour as the column) */
+.plans-cols .pop-kind { background: color-mix(in srgb, var(--ink) 7%, var(--box)); }
+/* Dates: a little more room above the calendar link (iPhone and iPad) */
+.view-plans .cal-link { margin-top: 10px; }

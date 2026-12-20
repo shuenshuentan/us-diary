@@ -172,29 +172,22 @@ function repaint() {
   requestAnimationFrame(() => requestAnimationFrame(() => { app.style.opacity = ''; }));
 }
 window.addEventListener('pageshow', repaint);
-// iPad Question: the corner characters sink exactly as far as the page's cards would cover them,
-// moving with the scroll itself so they keep up however fast you scroll, and rise again once there's room.
-// On a fast flick the screen can move further than our scroll events keep up with, so look ahead by how fast
-// it's going: the characters start sinking a little early instead of a card sliding over them.
-let duckY = scrollY, duckT = performance.now(), duckV = 0;
-function duckCorners() {
+// iPad Question: the corner characters duck down out of the way when the page's cards would cover them, and
+// pop back up once there's room again. They glide in one smooth motion (CSS) instead of following every scroll
+// step, which looked jerky. They duck as soon as a card gets near, but only come back once the scrolling has settled.
+function duckCorners(settled = false) {
   const qcs = document.querySelectorAll('.q-corners .qc');
   if (!qcs.length) return;
-  const now = performance.now(), dt = Math.max(1, now - duckT);
-  duckV = (scrollY - duckY) / dt; duckY = scrollY; duckT = now;
-  const ahead = Math.min(420, Math.max(0, duckV) * 160);
   const boxes = [...document.querySelectorAll('.view-question > section, .view-question > .sec > *, .view-question > .hl, .view-question > :not(section):not(.sec):not(.q-corners):not(.top):not(.toast)')]
-    .map((el) => el.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight + ahead);
+    .map((el) => el.getBoundingClientRect()).filter((r) => r.height);
   qcs.forEach((qc) => {
     const head = qc.querySelector('path')?.getBoundingClientRect();
     if (!head) return;
-    const cur = parseFloat(qc.style.translate?.split(' ')[1]) || 0;
-    const top = head.top - cur, max = qc.offsetHeight * 1.05;
-    let shift = 0;
-    boxes.forEach((r) => { if (r.right > head.left + 8 && r.left < head.right - 8) shift = Math.max(shift, r.bottom + ahead - top + 12); });
-    shift = Math.min(max, Math.max(0, shift));
-    qc.style.translate = `0 ${Math.round(shift)}px`;
-    qc.classList.toggle('duck', shift > max * .6);
+    // where her head is when she's standing up, whatever she's doing right now
+    const top = innerHeight - qc.offsetHeight + (head.top - qc.getBoundingClientRect().top);
+    const covered = boxes.some((r) => r.right > head.left + 8 && r.left < head.right - 8 && r.bottom + 40 > top && r.top < innerHeight);
+    if (covered) qc.classList.add('duck');
+    else if (settled) qc.classList.remove('duck');
   });
 }
 // iPad Date jar: order the idea chips so each row fills up: after the first chip in a row, the next ones that
@@ -459,7 +452,7 @@ async function boot() {
   });
   window.addEventListener('scroll', () => { if (state.reactFor) { state.reactFor = null; render(); } }, { passive: true });
   let duckSettle = 0;
-  window.addEventListener('scroll', () => { duckCorners(); clearTimeout(duckSettle); duckSettle = setTimeout(duckCorners, 160); }, { passive: true });
+  window.addEventListener('scroll', () => { duckCorners(); clearTimeout(duckSettle); duckSettle = setTimeout(() => duckCorners(true), 220); }, { passive: true });
   // iPhone only shows :active (press) styles when the page listens for touches.
   document.addEventListener('touchstart', () => {}, { passive: true });
   // Keep the writing page sized to the part of the screen above the keyboard.
@@ -620,7 +613,11 @@ function render() {
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
-  duckCorners(); packChips();
+  // a redraw puts them straight where they belong, without replaying the glide
+  const qcs = app.querySelectorAll('.q-corners .qc');
+  qcs.forEach((q) => q.classList.add('still')); duckCorners(true);
+  requestAnimationFrame(() => requestAnimationFrame(() => qcs.forEach((q) => q.classList.remove('still'))));
+  packChips();
   lastPicked = (state.tab === 'jar' ? state.jarPick : state.watchPick) || null;   // a picked card pops up once, not on every redraw (e.g. deleting from the list)
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
@@ -640,15 +637,24 @@ function render() {
 // iPad How to love, iPhone style: the big character on one side, and on the other the add bar across the top
 // with the cards in tidy columns below it. When they don't all fit, the next ones are a tap of "More" away.
 function layoutCards(pad, box, field, F, add, cards) {
-  // The character sits exactly against the screen edge: measure where her drawing really starts and slide it flush.
+  // The character's body sits exactly against the screen edge (measured on the biggest shape, her body,
+  // not the glasses' arms), and in case it would still cover the cards it slides further off the side.
   const ch = pad.querySelector('.love-char');
   if (ch) {
-    ch.style.translate = '';
-    const parts = [...ch.querySelectorAll('svg path, svg ellipse, svg circle')].map((n) => n.getBoundingClientRect()).filter((r) => r.width);
-    if (parts.length) {
+    ch.style.translate = ''; ch.style.width = '';
+    const body = [...ch.querySelectorAll('svg path')].map((n) => n.getBoundingClientRect()).sort((x, y) => y.width * y.height - x.width * x.height)[0];
+    if (body?.width) {
       const leftSide = pad.classList.contains('love-cloud');
-      const gap = leftSide ? Math.min(...parts.map((r) => r.left)) : innerWidth - Math.max(...parts.map((r) => r.right));
-      ch.style.translate = `${leftSide ? -gap : gap}px 0`;
+      let shift = leftSide ? -body.left : innerWidth - body.right;
+      // keep a little clear of the cards
+      const over = leftSide ? body.right + shift - (F.left - 12) : (F.right + 12) - (body.left + shift);
+      if (over > 0) {
+        // too big for the space beside the cards: shrink her so all of her face still shows, then sit flush again
+        ch.style.width = ch.getBoundingClientRect().width * (body.width - over) / body.width + 'px';
+        const b2 = [...ch.querySelectorAll('svg path')].map((n) => n.getBoundingClientRect()).sort((x, y) => y.width * y.height - x.width * x.height)[0];
+        shift = leftSide ? -b2.left : innerWidth - b2.right;
+      }
+      ch.style.translate = `${shift}px 0`;
     }
   }
   const W = F.width - (isWide() ? 0 : 20), H = F.height, GAP = 9;   // upright: room on the right for the scroll bar
@@ -1797,7 +1803,7 @@ function popcornArt(films) {
     const b0 = bot[0] + ((bot[1] - bot[0]) * j) / k, b1 = bot[0] + ((bot[1] - bot[0]) * (j + 1)) / k;
     stripes += `<path d="M${t0.toFixed(1)} ${POP_RIM} L${t1.toFixed(1)} ${POP_RIM} L${b1.toFixed(1)} 420 L${b0.toFixed(1)} 420Z" fill="#E8574B"/>`;
   }
-  return `<svg class="pop-art" viewBox="0 ${POP_RIM - 230} 390 ${420 - POP_RIM + 230}" aria-hidden="true">
+  return `<svg class="pop-art" preserveAspectRatio="xMidYMax meet" viewBox="0 ${POP_RIM - 230} 390 ${420 - POP_RIM + 230}" aria-hidden="true">
     ${pop}
     <path d="M${top[0]} ${POP_RIM} L${top[1]} ${POP_RIM} L${bot[1]} 420 L${bot[0]} 420Z" fill="#FFF9F1"/>
     ${stripes}
@@ -2405,6 +2411,33 @@ window.addEventListener('resize', () => alignTop());
   });
 })();
 
+// No rubber band anywhere: a page (or a list inside it) that is already at its end doesn't stretch past it,
+// so iPhone and iPad never flash their own long pill-shaped scroll bar. Pull down at the very top is still the
+// refresh heart above; everything that really has more to scroll keeps scrolling normally.
+(function noRubberBand() {
+  let sy = 0, sx = 0;
+  const scrollerOf = (n) => {
+    for (; n && n !== document.body && n !== document.documentElement; n = n.parentElement) {
+      if (n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return n;
+    }
+    return null;
+  };
+  addEventListener('touchstart', (e) => { sy = e.touches[0].clientY; sx = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchmove', (e) => {
+    if (e.touches.length !== 1 || !e.cancelable) return;
+    const t = e.touches[0], dy = t.clientY - sy, dx = t.clientX - sx;   // this step's move, so turning round mid-swipe works
+    sy = t.clientY; sx = t.clientX;
+    if (!dy || Math.abs(dx) > Math.abs(dy)) return;   // sideways swipes are someone else's
+    if (e.target.closest?.('.webgame, input[type=range]')) return;
+    const box = scrollerOf(e.target);
+    const de = document.scrollingElement || document.documentElement;
+    const el = box || de;
+    const top = el.scrollTop <= 0, end = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
+    // a list at its end hands the swipe on to the page, so check the page too
+    const pageTop = de.scrollTop <= 0, pageEnd = de.scrollTop + innerHeight >= de.scrollHeight - 1;
+    if ((dy < 0 && end && (!box || pageEnd)) || (dy > 0 && top && (!box || pageTop))) e.preventDefault();
+  }, { passive: false });
+})();
 function noBounce() {
   document.body.classList.remove('no-bounce');
   if (isPad() && !document.body.classList.contains('typing') && app.offsetHeight <= innerHeight + 1) document.body.classList.add('no-bounce');
