@@ -2142,7 +2142,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .mz-arms { position: absolute; z-index: 5; opacity: 0; animation: mz-hug 2.6s ease-in-out forwards; }
 .mz-arms svg { display: block; width: 100%; }
 @keyframes mz-hug { 0% { opacity: 0; transform: scaleX(1.5); } 15% { opacity: 1; transform: scaleX(1.02); } 25%,75% { opacity: 1; transform: scaleX(.96); } 100% { opacity: 0; transform: scaleX(1.4); } }
-.mz-snack { position: absolute; z-index: 6; width: 48px; animation: mz-toss .75s cubic-bezier(.3,.6,.4,1) both; }
+.mz-snack { position: absolute; z-index: 6; width: 58px; animation: mz-toss .75s cubic-bezier(.3,.6,.4,1) both; }
 .mz-snack svg { display: block; width: 100%; }
 @keyframes mz-toss { 0% { transform: translate(var(--fx), var(--fy)) rotate(-200deg) scale(.7); } 50% { transform: translate(calc(var(--fx) * .45), calc(var(--fy) * .45 - 70px)) rotate(-80deg) scale(.9); } 100% { transform: translate(0, 0) rotate(0) scale(1); } }
 .mz-snack.mz-chomp { animation: mz-chomp .25s ease-out; }
@@ -2249,7 +2249,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 /* a hug or a snack arriving: she gives the air a squeeze, or holds a cookie out to you */
 .mz-arms-air { animation-name: mz-hugair; }
 @keyframes mz-hugair { 0% { opacity: 0; transform: scaleX(1.6) translateY(20px); } 18% { opacity: 1; transform: scaleX(1.5) translateY(0); } 40%,70% { opacity: 1; transform: scaleX(.9); } 100% { opacity: 0; transform: scaleX(.9) translateY(14px); } }
-.mz-offer { position: absolute; z-index: 6; width: 52px; animation: mz-offer 1.3s ease-out both; }
+.mz-offer { position: absolute; z-index: 6; width: 62px; animation: mz-offer 1.3s ease-out both; }
 .mz-offer svg { display: block; width: 100%; }
 .mz-offer.mz-chomp { animation: mz-chomp .25s ease-out; }
 @keyframes mz-offer { 0% { transform: scale(0) rotate(-30deg); } 22% { transform: scale(1.15) rotate(6deg); } 32% { transform: scale(1) rotate(0); } 45%,75% { transform: rotate(-9deg); } 60%,90% { transform: rotate(9deg); } 100% { transform: rotate(0); } }

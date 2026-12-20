@@ -258,7 +258,7 @@ export function playCare(panel, ch, type, fromKind, kind) {
   } else {
     // You toss it in from your side of the box; she catches it and eats it, chomp by chomp.
     const m = mouth(ch, b), s = document.createElement('div'); s.className = 'mz-snack';
-    s.style.cssText = `left:${m.x - 24}px;top:${m.y - 24}px;--fx:${24 - m.x}px;--fy:${b.height - m.y}px`;
+    s.style.cssText = `left:${m.x - 29}px;top:${m.y - 29}px;--fx:${29 - m.x}px;--fy:${b.height - m.y}px`;
     s.innerHTML = cookie(); box.append(s); setTimeout(() => s.remove(), 2600);
     setTimeout(() => { holdFace(kind, 'happy', 1900); blinkFace(ch, kind, 'happy', 1900); }, 700);
     eat(box, s, m, 900);
@@ -286,7 +286,7 @@ export function careFrom(panel, ch, type, kind) {
     // She pops one up in front of her, gives it a wiggle for you, and you eat it, chomp by chomp.
     const m = mouth(ch, b), o = document.createElement('div'); o.className = 'mz-offer';
     const at = { x: Math.max(30, m.x - 50), y: Math.max(34, Math.min(m.y - 16, b.height - 40)) };
-    o.style.cssText = `left:${at.x - 26}px;top:${at.y - 26}px`;
+    o.style.cssText = `left:${at.x - 31}px;top:${at.y - 31}px`;
     o.innerHTML = cookie(); box.append(o);
     eat(box, o, at, 1300);
     holdFace(kind, 'happy', 2700); blinkFace(ch, kind, 'happy', 2700);
