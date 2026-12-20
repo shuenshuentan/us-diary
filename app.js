@@ -1827,9 +1827,12 @@ app.addEventListener('pointerdown', (ev) => {
   const card = ev.target.closest('[data-entry]');
   if (!card || ev.target.closest('button, input, textarea, a, form')) return;
   pressStart = [ev.clientX, ev.clientY];
-  pressTimer = setTimeout(() => { pressTimer = null; openReact(card.dataset.entry, card); }, 420);
+  // While you hold, the page sinks in a touch, then lifts back up as the reactions open.
+  pressCard = card; card.classList.add('pressing');
+  pressTimer = setTimeout(() => { pressTimer = null; card.classList.remove('pressing'); openReact(card.dataset.entry, card); }, 420);
 });
-const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+let pressCard = null;
+const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; pressCard?.classList.remove('pressing'); pressCard = null; };
 app.addEventListener('pointerup', cancelPress);
 app.addEventListener('pointercancel', cancelPress);
 app.addEventListener('pointermove', (ev) => {

@@ -864,8 +864,8 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 @keyframes rbar-in { from { opacity: 0; scale: .7; } }
 @keyframes rb-in { from { opacity: 0; scale: .2; } }
 .card.lifted { transform: scale(1.015); transition: none; }
-.card.lifted.enter { animation: lift .22s ease-out; }
-@keyframes lift { from { transform: none; box-shadow: none; } }
+.card.lifted.enter { animation: lift .3s cubic-bezier(.3,1.6,.5,1); }
+@keyframes lift { from { transform: scale(.975); box-shadow: none; } }
 .rb { font-size: 28px; width: 50px; height: 50px; }
 
 /* iMessage-style tapbacks ─────────────────────────── */
@@ -1348,3 +1348,8 @@ html, body { overscroll-behavior-y: none; }
 .game-play { margin-top: 14px; padding: 9px 20px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-size: 14px; font-weight: 800; }
 .game-soon { display: grid; align-content: center; gap: 4px; min-height: 120px; padding: 18px; border-radius: var(--r); border: 2px dashed var(--box2); color: var(--mid); }
 .game-soon .go-t { color: var(--ink); opacity: .6; }
+
+/* Holding a page: it sinks in a touch before the reactions open */
+.card.pressing { transform: scale(.975); transition: transform .4s cubic-bezier(.3,.7,.4,1); }
+/* The dimmed backdrop fades out towards the top, so there's no hard edge under the status bar */
+.scrim { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 90px); mask-image: linear-gradient(to bottom, transparent 0, #000 90px); }
