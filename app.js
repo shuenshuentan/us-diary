@@ -9,6 +9,7 @@ const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'game
 
 const ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  brush: '<path d="M9.5 12.5l8.6-8.6a2.1 2.1 0 0 1 3 3l-8.6 8.6"/><path d="M7.5 14.5c-1.7 0-3 1.4-3 3 0 1.4-1.5 2-2.5 2.5 1.2 1 2.7 1.5 4 1.5 2.3 0 4.5-1.8 4.5-4a3 3 0 0 0-3-3z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   reply: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v4"/>',
   diary: '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
@@ -988,6 +989,7 @@ const SECRETS = [
   { key: 'game', name: 'Swing time', how: 'Tap the logo three times quickly for a secret game.' },
   { key: 'together', name: 'Together at last', how: 'Be on the app at the same time as each other.' },
   { key: 'matching', name: 'Two of a kind', how: 'Pick the same mood as each other on the same day.' },
+  { key: 'moodpie', name: 'Mood pie', how: 'On the mood screen, look where your character is looking.' },
 ];
 const localSecretsKey = () => `us-secrets-${state.user?.id}`;
 function secretsFound() {
@@ -1395,7 +1397,7 @@ function coverParts() {
       </div>
       ${p ? `<div class="note-strip"><form class="note-form" data-form="note">
         <input name="message" data-keep="note" placeholder="Escríbele una notita…" maxlength="200" autocomplete="off" enterkeyhint="send" required>
-        <button type="button" class="btn note-draw" data-action="draw-note" aria-label="Draw ${esc(nameOf(p))} a little note">${icon('pen')}</button>
+        <button type="button" class="btn note-draw" data-action="draw-note" aria-label="Draw ${esc(nameOf(p))} a little note">${icon('brush')}</button>
         <button class="btn" aria-label="Send to ${esc(nameOf(p))}'s phone">${icon('send')}</button>
       </form></div>` : ''}
     </section>`,
@@ -1767,8 +1769,8 @@ function moodSheet() {
       <p class="ms-sub">How are you feeling?</p>
       <div class="chips">${MOODS.map((x) => `<button class="chip ${x.key === key ? 'on' : ''}" data-action="draft-mood" data-mood="${x.key}">${x.label}</button>`).join('')}</div>
       <button class="btn dark ms-save" data-action="save-mood">Save my mood</button>
-      <button class="ms-stats" data-action="open-moods">See our moods 🥧</button>
-      <div class="ms-char" data-action="poke" role="button" aria-label="Poke your character">${charFor(state.user.id, key)}</div>
+      <div class="ms-char" data-action="poke" role="button" aria-label="Poke your character">${charFor(state.user.id, Date.now() < (state.moodFaceUntil || 0) ? key : 'down')}
+        <button class="ms-stats" data-action="open-moods" style="top:${kindOf(state.user.id) === 'cloud' ? 87 : 75}%">See our moods 🥧</button></div>
     </div>`;
 }
 
@@ -1900,7 +1902,7 @@ function pagesView() {
 // Little games for two. Each new game is one more card here: add it to GAMES and handle its action.
 // (The swing game stays a secret: it only opens from the logo.)
 const GAMES = [
-  { action: 'open-draw', title: 'Dibujitos', note: 'Draw together live, send a drawn notita, or play Dibújalo', bg: '#DCE6EE' },
+  { action: 'open-draw', title: 'Dibujitos', note: 'Draw together live, send a drawn notita, or play Dibújalo', bg: '#DCE6EE', icon: 'brush' },
 ];
 // Our moods: a baked pie of how you've felt. Every mood you pick counts (from the mood history, mood_log), so a
 // tired-then-happy day adds to both slices. The biggest slice is pulled out with its own crust, casting a shadow.
@@ -1997,7 +1999,7 @@ function gamesView() {
     <div class="games">
       ${GAMES.map((g) => `
         <button class="game-card" data-action="${g.action}" style="--gc:${g.bg}">
-          <span class="game-ic">${icon('dice')}</span>
+          <span class="game-ic">${icon(g.icon || 'dice')}</span>
           <span class="go-t">${g.title}</span><span class="go-n">${g.note}</span>
           <span class="game-play">Play</span>
         </button>`).join('')}
@@ -3338,10 +3340,14 @@ app.addEventListener('click', async (ev) => {
       case 'close-compose': state.composing = false; render(); break;
       case 'open-mood': state.moodSheet = true; state.draftMoodKey = todayMood(state.user.id); render(); break;
       case 'close-mood': state.moodSheet = false; render(); break;
-      case 'open-moods': state.moodSheet = false; state.tab = 'moods'; state.moodsWho = state.user.id; state.message = ''; history.replaceState(null, '', '#moods'); render(); window.scrollTo(0, 0); break;
+      case 'open-moods': findSecret('moodpie'); state.moodSheet = false; state.tab = 'moods'; state.moodsWho = state.user.id; state.message = ''; history.replaceState(null, '', '#moods'); render(); window.scrollTo(0, 0); break;
       case 'moods-range': state.moodsRange = el.dataset.range; render(); break;
       case 'moods-who': state.moodsWho = id; render(); break;
-      case 'draft-mood': state.draftMoodKey = el.dataset.mood; render(); break;
+      case 'draft-mood': {   // the character shows that mood's face for a moment, then looks back down at "See our moods"
+        state.draftMoodKey = el.dataset.mood; state.moodFaceUntil = Date.now() + 1800; render();
+        clearTimeout(window.__moodFaceT); window.__moodFaceT = setTimeout(() => { if (state.moodSheet) render(); }, 1850);
+        break;
+      }
       case 'save-mood': {
         const mood = state.draftMoodKey || 'happy';
         const row = { user_id: state.user.id, day: dateKey(), mood };

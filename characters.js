@@ -75,6 +75,7 @@ function eyes(kind, mood) {
     case 'silly': out = round(lx, ly, -5, -5) + round(rx, ry, 5, 5); break;
     case 'tired': out = sleepy(lx, ly, -1) + sleepy(rx, ry, 1); break;
     case 'stressed': out = round(lx, ly, 0, 0, 4) + round(rx, ry, 0, 0, 4) + brow(lx, ly, -3) + brow(rx, ry, 3); break;
+    case 'down': out = round(lx, ly, 0, 7) + round(rx, ry, 0, 7); break;   // looking down at something below
     case 'sad': out = round(lx, ly, -2, 5) + round(rx, ry, 2, 5) + brow(lx, ly, 4) + brow(rx, ry, -4); break;
     case 'horny': out = half(lx, ly, 6) + half(rx, ry, 6) + `<path d="M${rx - 12} ${ry - by - 6} Q${rx} ${ry - by - 14} ${rx + 12} ${ry - by - 6}" stroke="${K}" stroke-width="5" stroke-linecap="round" fill="none"/>` + cheek(lx - 6, ly) + cheek(rx + 6, ry); break;
     case 'missing': out = round(lx, ly, 0, -4, r * .62) + round(rx, ry, 0, -4, r * .62) + `<circle cx="${lx + 3}" cy="${ly - 8}" r="3" fill="#fff"/><circle cx="${rx + 3}" cy="${ry - 8}" r="3" fill="#fff"/>` + brow(lx, ly, 4) + brow(rx, ry, -4); break;

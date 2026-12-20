@@ -2261,3 +2261,10 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .mz-pair.mz-k-arch .mz-ask { right: 128px; }
 .hcol-a .mz-pair .mz-ask { right: 22px; top: 70px; }
 .hcol-a .mz-pair.mz-k-arch .mz-ask { right: 140px; }
+/* Mood sheet: "See our moods" sits just under the character's eyes, and the character looks down at it */
+.ms-char .ms-stats { position: absolute; left: 50%; transform: translate(-50%, 0); margin: 0; z-index: 3; pointer-events: auto; white-space: nowrap; min-height: 38px;
+  background: rgba(255,255,255,.85); color: #1E1E1E; box-shadow: 0 6px 16px -8px rgba(0,0,0,.4); }
+/* iPad: the character sits a little higher so "See our moods" under its eyes is on screen */
+.pad .ms-arch .ms-char { bottom: -66px; }
+.pad .ms-cloud .ms-char { bottom: 0px; }
+.ms-cloud .ms-char { bottom: -8vw; }
