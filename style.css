@@ -2201,3 +2201,14 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 :root[data-theme="dark"] .mz-bubble { border-color: rgba(255,255,255,.2); background: rgba(255,255,255,.04); }
 :root[data-theme="dark"] .mz-puff svg { fill: rgba(255,255,255,.22); }
 :root[data-theme="dark"] .mz-puff-say { color: #F3EEE6; }
+/* Dark mode Home boxes (Shuen): How to love and the Jump to tiles are charcoal like the mood card, each with only
+   a faint hint of its colour, and light writing */
+:root[data-theme="dark"] :is(.go.go-love, .go.go-q, .go.go-cd, .go.go-jar, .go.go-been, .go.go-watch, .go.go-games, .game-card.game-card) {
+  --ink: #F3EEE6; --mid: #A1A1A6; --line: rgba(255,255,255,.09); --box: #2C2C2E; --box2: #3A3A3C; --card: #48484A; --on-ink: #141414; color: var(--ink);
+}
+:root[data-theme="dark"] .go-q { background: #2D3230; } :root[data-theme="dark"] .go-jar { background: #30322C; }
+:root[data-theme="dark"] .go-cd { background: #302F35; } :root[data-theme="dark"] .go-been { background: #33302D; }
+:root[data-theme="dark"] .go-watch { background: #33312A; } :root[data-theme="dark"] .go-games { background: #342E31; }
+:root[data-theme="dark"] .go-love { background: #352E33; } :root[data-theme="dark"] .go-love-arch { background: #30332A; }
+:root[data-theme="dark"] .game-card { background: color-mix(in srgb, var(--gc) 9%, #2C2C2E); }
+:root[data-theme="dark"] .go-ic { background: rgba(255,255,255,.1); }
