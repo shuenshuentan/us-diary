@@ -358,6 +358,9 @@ function hereStay(pid, afterHello) {
     if (afterHello) { el.classList.add('wait'); setTimeout(() => el.classList.remove('wait'), 10000); }
     el.innerHTML = `<span class="hs-clip"><span class="hp-char">${charFor(pid)}</span></span><span class="peek-bubble">¡Aquí estoy! 👀</span>`;
     el.addEventListener('click', () => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); });
+    // Turn her the right way before she's on screen, so she never shows upright for a moment.
+    el.dataset.side = (HERE_SPOTS[state.tab] || ['right'])[0];
+    el.style.setProperty('--hs', `${isPad() ? 120 : 96}px`);
     document.body.appendChild(el);
   }
   placeHere();
@@ -640,7 +643,7 @@ function layoutCards(pad, box, field, F, add, cards) {
   const W = F.width, H = F.height, GAP = 9;
   const n = Math.max(1, Math.floor((W + GAP) / (240 + GAP))), colW = (W - GAP * (n - 1)) / n;
   if (add) { add.style.left = '0px'; add.style.top = '0px'; add.style.width = `${W}px`; }   // same ends as the columns
-  const top0 = add ? add.offsetHeight + 20 : 0, bottom = H - 62;
+  const top0 = add ? add.offsetHeight + 20 : 0, bottom = Infinity;   // one long list you scroll
   const pages = [];
   let tops = null;
   cards.forEach((el) => {
@@ -653,6 +656,8 @@ function layoutCards(pad, box, field, F, add, cards) {
     el.dataset.page = pages.length - 1; pages[pages.length - 1].push(el);
     tops[c] += h + GAP;
   });
+  field.querySelector('.lv-end')?.remove();
+  field.insertAdjacentHTML('beforeend', `<i class="lv-end" style="top:${Math.max(...(tops || [top0]))}px"></i>`);   // room to scroll to the last card
   state.lovePage = Math.min(state.lovePage || 0, Math.max(0, pages.length - 1));
   const cur = state.lovePage;
   cards.forEach((el) => {
@@ -2403,7 +2408,7 @@ window.addEventListener('orientationchange', resyncSoon);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncSoon(); });
 if ('ResizeObserver' in window) { let ro = 0; new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(resync); }).observe(document.documentElement); }
 // Every inner scrolling list on iPad gets the same slim bar as the Today box.
-const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .love-thought, .plans-cols > section';
+const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .plans-cols > section';
 function feedBars() {
   app.querySelectorAll(SCROLLERS).forEach((box) => {
     let bar = box.nextElementSibling?.classList.contains('sbar') ? box.nextElementSibling : null;

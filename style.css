@@ -1570,3 +1570,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .pad:not(.pad-wide) .love-cards.love-arch .love-char { right: -8%; }
 .love-cards .lv-add { padding: 0; margin: 0; max-width: none; }
 .love-cards .lv-add .thing.add { width: 100%; box-sizing: border-box; margin: 0; }
+/* iPad How to love: the cards scroll (no bar, no More button) */
+.love-cards .love-thought { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.love-cards .lv-pages { display: none; }
+.lv-end { position: absolute; left: 0; width: 1px; height: 24px; }
