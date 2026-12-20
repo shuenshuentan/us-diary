@@ -3,7 +3,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS,
 import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 
-const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages'];
+const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games'];
 
 const ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
@@ -30,6 +30,7 @@ const ICON = {
   cheers: '<g transform="rotate(-16 7 13)"><path d="M4 5h5.6l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M6.8 11.9V19.5M4.6 19.5h4.4"/></g><g transform="rotate(16 17 13)"><path d="M14.4 5H20l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M17.2 11.9V19.5M15 19.5h4.4"/></g><path d="M12 2v2.2M9.7 3l.9 1.2M14.3 3l-.9 1.2"/>',
   menu: '<path d="M5 9h14M5 15h14"/>',
   gear: '<path d="M12.2 2h-.4a2 2 0 0 0-2 2v.2a2 2 0 0 1-1 1.7l-.4.3a2 2 0 0 1-2 0l-.2-.1a2 2 0 0 0-2.7.7l-.2.4a2 2 0 0 0 .7 2.7l.2.1a2 2 0 0 1 1 1.7v.5a2 2 0 0 1-1 1.7l-.2.1a2 2 0 0 0-.7 2.7l.2.4a2 2 0 0 0 2.7.7l.2-.1a2 2 0 0 1 2 0l.4.3a2 2 0 0 1 1 1.7v.2a2 2 0 0 0 2 2h.4a2 2 0 0 0 2-2v-.2a2 2 0 0 1 1-1.7l.4-.3a2 2 0 0 1 2 0l.2.1a2 2 0 0 0 2.7-.7l.2-.4a2 2 0 0 0-.7-2.7l-.2-.1a2 2 0 0 1-1-1.7v-.5a2 2 0 0 1 1-1.7l.2-.1a2 2 0 0 0 .7-2.7l-.2-.4a2 2 0 0 0-2.7-.7l-.2.1a2 2 0 0 1-2 0l-.4-.3a2 2 0 0 1-1-1.7V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  dice: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r=".6" fill="currentColor"/><circle cx="15.5" cy="15.5" r=".6" fill="currentColor"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>',
   tv: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M8 2.5l4 3.5 4-3.5"/>',
   send: '<path d="M4 12 20 4l-6 16-3-7z"/><path d="m11 13 9-9"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/>',
@@ -422,7 +423,7 @@ function render() {
   if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.openLists.bucket = false; state.openLists.watched = false; }
   const kept = captureInputs();
   const scrollY = window.scrollY;
-  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView };
+  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView };
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''}">
       ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
@@ -758,7 +759,7 @@ function nav() {
   const b = (id, ic, lbl, also = false) => `<button class="nav-b ${state.tab === id || also ? 'on' : ''}" data-action="tab" data-tab="${id}">${icon(ic)}<span>${lbl}</span></button>`;
   return `
     <nav class="nav">
-      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages')}${b('jar', 'jar', 'Date jar')}
+      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages' || state.tab === 'games')}${b('jar', 'jar', 'Date jar')}
       <button class="nav-b nav-plus" data-action="compose">${icon('pen')}<span>Write</span></button>
       ${b('question', 'question', 'Question')}${b('plans', 'cheers', 'Dates')}
     </nav>`;
@@ -928,6 +929,7 @@ function places() {
       ${go('go-cd', 'plans/coming', 'calendar', 'Cuenta regresiva', cds ? `${cds} coming up` : 'Add one')}
       ${go('go-been', 'plans/been', 'pin', 'Nuestras citas', `${been} so far`)}
       ${go('go-watch', 'plans/watch', 'tv', 'Por ver', `${state.watch.filter((w) => !w.watched_at).length} to watch`)}
+      ${go('go-games', 'games', 'dice', 'Juegos', GAMES.length ? `${GAMES.length} game${GAMES.length === 1 ? '' : 's'} to play` : 'Coming soon')}
     </div>`;
 }
 
@@ -1214,6 +1216,25 @@ function pagesView() {
     <div class="feed feed-box archive">
       ${items.length ? feedHtml(items, { months: true }) : '<p class="empty">No older pages yet.<br><small>Pages from before yesterday will collect here.</small></p>'}
       ${state.entriesMore ? `<button class="btn load-older" data-action="load-older" ${state.busy ? 'disabled' : ''}>${state.busy ? 'Loading…' : 'Load older pages'}</button>` : ''}
+    </div>`;
+}
+
+// Games ─────────────────────────
+// Little games for two. Each new game is one more card here: add it to GAMES and handle its action.
+// (The swing game stays a secret: it only opens from the logo.)
+const GAMES = [];
+function gamesView() {
+  return `${topbar()}
+    ${headline('Juegos.')}
+    <p class="sub">Little games for the two of you.</p>
+    <div class="games">
+      ${GAMES.map((g) => `
+        <button class="game-card" data-action="${g.action}" style="--gc:${g.bg}">
+          <span class="game-ic">${icon('dice')}</span>
+          <span class="go-t">${g.title}</span><span class="go-n">${g.note}</span>
+          <span class="game-play">Play</span>
+        </button>`).join('')}
+      <div class="game-soon"><span class="go-t">${GAMES.length ? 'More coming soon' : 'Games are on the way'}</span><span class="go-n">New games show up here as we add them.</span></div>
     </div>`;
 }
 

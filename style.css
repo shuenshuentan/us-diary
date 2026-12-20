@@ -424,7 +424,8 @@ body.typing .view { padding-bottom: 50vh; }
 .go-love .go-ic { margin-bottom: 8px; }
 .go-char { right: -14px; bottom: auto; top: 50%; width: 170px; transform: translateY(-50%) rotate(-90deg); }
 /* watch list */
-.go-watch { grid-column: 1 / -1; min-height: 96px; background: #F6E3A0; }
+.go-watch { background: #F6E3A0; }
+.go-games { background: #F9D5E5; }
 .watch-form { grid-template-columns: 1fr auto; }
 .watch-form .chips { grid-column: 1 / -1; }
 .watch-form .chip { cursor: pointer; position: relative; }
@@ -551,7 +552,8 @@ body.typing .view { padding-bottom: 50vh; }
 .gos .go { border-radius: 0; overflow: hidden; }
 .gos .go-q { border-top-left-radius: var(--r); }
 .gos .go-jar { border-top-right-radius: var(--r); }
-.gos .go-watch { border-bottom-left-radius: var(--r); border-bottom-right-radius: var(--r); }
+.gos .go-watch { border-bottom-left-radius: var(--r); }
+.gos .go-games { border-bottom-right-radius: var(--r); }
 
 /* Press feedback on Home: each box squishes in when pressed and springs back; icons and characters wiggle */
 .tiles button, .go, .num, .panel-top, .nav-b, .menu, .btn {
@@ -920,11 +922,10 @@ body:not(.pad) .nav { bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dv
 .hcol-b { padding-bottom: 12px; }
 .hcol-b .gos { flex: none; grid-template-columns: repeat(6, 1fr); grid-auto-rows: 112px; gap: 3px; }
 .hcol-b .gos .go { min-height: 0; border-radius: 0; grid-column: span 2; padding: 10px 14px; gap: 1px; }
-.hcol-b .gos .go:nth-child(n+4) { grid-column: span 3; }
 .hcol-b .gos .go-q { border-top-left-radius: var(--r); }
 .hcol-b .gos .go-cd { border-top-right-radius: var(--r); }
 .hcol-b .gos .go-been { border-bottom-left-radius: var(--r); }
-.hcol-b .gos .go-watch { border-bottom-right-radius: var(--r); }
+.hcol-b .gos .go-games { border-bottom-right-radius: var(--r); }
 .hcol-b .gos .go-t { font-size: 16px; }
 .hcol-b .gos .go-ic { width: 30px; height: 30px; margin-bottom: 6px; }
 .hcol-b .gos .go-ic .ic { width: 16px; height: 16px; }
@@ -1006,10 +1007,10 @@ body:not(.pad) .nav { bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dv
 /* iPad upright: Jump to tiles stretch across both columns */
 .pad:not(.pad-wide) .hcol-d { grid-column: 1 / -1; }
 .hcol-d .sec { display: none; }
-.hcol-d .gos { grid-template-columns: repeat(5, 1fr); grid-auto-rows: 112px; gap: 3px; }
+.hcol-d .gos { grid-template-columns: repeat(6, 1fr); grid-auto-rows: 112px; gap: 3px; }
 .hcol-d .gos .go { min-height: 0; border-radius: 0; grid-column: auto; padding: 10px 12px; gap: 1px; }
 .hcol-d .gos .go-q { border-radius: var(--r) 0 0 var(--r); }
-.hcol-d .gos .go-watch { border-radius: 0 var(--r) var(--r) 0; }
+.hcol-d .gos .go-games { border-radius: 0 var(--r) var(--r) 0; }
 .hcol-d .gos .go-t { font-size: 16px; }
 .hcol-d .gos .go-ic { width: 30px; height: 30px; margin-bottom: 6px; }
 .hcol-d .gos .go-ic .ic { width: 16px; height: 16px; }
@@ -1296,7 +1297,7 @@ html, body { overscroll-behavior-y: none; }
 /* Dark mode: anything sitting on a pastel or paper colour keeps the light-mode text
    colours inside it, so it reads exactly as before. */
 :root[data-theme="dark"] :is(.being, .num.hot, .cd.first, .nav-b.on, .sheet-head .strong, .cal-ic, .seal-chip.set, .pola,
-  .go-love, .go-love-arch, .go-q, .go-cd, .go-jar, .go-been, .go-watch, .jar-stage, .watch-pick, .tv-body, .cd-pill,
+  .go-love, .go-love-arch, .go-q, .go-cd, .go-jar, .go-been, .go-watch, .go-games, .game-card, .jar-stage, .watch-pick, .tv-body, .cd-pill,
   .cal-page, .date-chip, .long-print, .sbox-body, .webgame, .piropo span) {
   --ink: #1E1E1E; --mid: #7D776D; --line: rgba(30,30,30,.08); --box: #ECE5D9; --box2: #E3DACB; --card: #fff; --on-ink: #fff;
   color: var(--ink);
@@ -1335,3 +1336,15 @@ html, body { overscroll-behavior-y: none; }
 .secrets b { font-size: 15px; font-weight: 700; }
 .secrets li:not(.got) b { color: var(--mid); letter-spacing: .1em; }
 .secrets small { font-size: 13px; color: var(--mid); }
+
+/* Juegos: a page of game cards */
+.games { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.game-card { position: relative; display: grid; justify-items: start; align-content: start; gap: 4px; min-height: 170px; padding: 18px 18px 20px; border-radius: var(--r); background: var(--gc); text-align: left; transition: transform .15s; }
+.game-card:active { transform: scale(.98); }
+.game-ic { width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,.6); display: grid; place-items: center; margin-bottom: 10px; }
+.game-ic .ic { width: 21px; height: 21px; }
+.game-card .go-t { font-size: 20px; }
+.game-card .go-n { font-size: 14px; max-width: 26ch; }
+.game-play { margin-top: 14px; padding: 9px 20px; border-radius: 999px; background: var(--ink); color: var(--on-ink); font-size: 14px; font-weight: 800; }
+.game-soon { display: grid; align-content: center; gap: 4px; min-height: 120px; padding: 18px; border-radius: var(--r); border: 2px dashed var(--box2); color: var(--mid); }
+.game-soon .go-t { color: var(--ink); opacity: .6; }
