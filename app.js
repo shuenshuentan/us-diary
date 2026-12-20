@@ -258,12 +258,41 @@ function watchPresence() {
       });
     }
     // The "is here too" message shows at most every 10 minutes, so popping in and out of the app doesn't spam it.
-    if (now && Date.now() - hereToldAt > 600000) { hereToldAt = Date.now(); flash(`${nameOf(partnerId())} is here too 👀`); } else render();
+    // Her character pops up to say hi (over your Today box, or in from the side of the screen).
+    if (now && Date.now() - hereToldAt > 600000) { hereToldAt = Date.now(); render(); peekHello(pid); } else render();
   };
   here.on?.('presence', { event: 'sync' }, update);
   const show = () => (document.visibilityState === 'visible' ? here.track?.({ at: Date.now() }) : here.untrack?.())?.catch?.(() => {});
   here.subscribe((status) => { if (status === 'SUBSCRIBED') show(); });
   document.addEventListener('visibilitychange', show);
+}
+
+// She just opened the app: her character peeks up from behind the top of your Today box and says hi.
+// If Today isn't on screen (another page, or scrolled away) she leans in from the right edge instead.
+// It lives outside #app so redraws don't wipe it, and it goes away on its own, on a tap, or when you scroll.
+function peekHello(pid) {
+  if (!pid || document.hidden) return;
+  document.querySelector('.peek')?.remove();
+  const r = app.querySelector('.feed-box')?.getBoundingClientRect();
+  const onBox = r && r.width > 200 && r.top > 120 && r.top < innerHeight - 160;
+  const size = isPad() ? 120 : 96;
+  const el = document.createElement('div');
+  el.className = `peek ${onBox ? 'peek-box' : 'peek-side'}`;
+  el.setAttribute('role', 'status');
+  el.style.setProperty('--ps', `${size}px`);
+  el.innerHTML = `<span class="peek-clip"><span class="peek-char">${charFor(pid, 'happy')}</span></span><span class="peek-bubble">¡Hola! I’m here too 👀</span>`;
+  if (onBox) { el.style.left = `${r.right - size - 28}px`; el.style.top = `${r.top - size + 2}px`; }
+  document.body.appendChild(el);
+  let gone = false;
+  const bye = () => {
+    if (gone) return; gone = true;
+    el.classList.add('out');
+    removeEventListener('scroll', bye, true);
+    setTimeout(() => el.remove(), 600);
+  };
+  el.addEventListener('click', bye);
+  setTimeout(() => addEventListener('scroll', bye, { capture: true, passive: true }), 300);
+  setTimeout(bye, 4800);
 }
 
 // ── push notifications ──────────────────────────────────────────
