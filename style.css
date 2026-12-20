@@ -1175,7 +1175,11 @@ body:not(.pad) .feed-box { padding: 2px 12px 12px; margin: 0 -4px; }
 @keyframes drop-side { from { opacity: 0; transform: translateY(-12px); } }
 
 /* iPhone: the same open list as the iPad, scrolling once it gets long */
-body:not(.pad) .sug-scroll { flex: none; contain: none; max-height: 260px; }
+body:not(.pad) .sug-scroll { flex: none; contain: none; max-height: 168px; }
+/* iPhone: a shorter box, with a little less padding around the sign and the list */
+body:not(.pad) .sbox-body { padding: 16px 16px 12px; }
+body:not(.pad) .suggest-head { margin-bottom: 12px; padding: 8px 14px; }
+body:not(.pad) .suggest .add-line input { min-height: 46px; }
 /* iPad landscape Dates: the three columns end just above the bottom, so the page doesn't scroll */
 .pad-wide .view-plans { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
 .pad-wide .plans-cols > section { height: max(400px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 213px)); }
