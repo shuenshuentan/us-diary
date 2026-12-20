@@ -626,8 +626,8 @@ body.typing .view { padding-bottom: 50vh; }
 .cal-x { position: absolute; top: 10px; right: 10px; }
 
 /* Been on: a vintage instant camera; the newest date slides out of the slot */
-.cam-wrap { display: grid; justify-items: center; margin: 18px 0 6px; }
-.cam { position: relative; z-index: 2; width: min(300px, 80vw); height: auto; display: block; }
+.cam-wrap { display: grid; justify-items: center; width: 100%; margin: 18px 0 6px; container-type: inline-size; --cw: min(300px, 80vw); }
+.cam { position: relative; z-index: 2; width: var(--cw); height: auto; display: block; }
 .cam-out { position: relative; z-index: 1; margin-top: -26px; padding: 0 30px 20px; overflow: hidden; }
 .cam-out .pola { --rot: 0deg; width: min(128px, 36vw); }
 .cam-out .pola b { font-size: 13px; }
@@ -1262,7 +1262,7 @@ form[data-form="reply"] .btn { background: var(--blue); color: var(--ink); }
 /* Smaller iPads (mini, 10th gen): the calendar and camera shrink so they fit without scrolling */
 @media (max-height: 800px) {
   .pad-wide .plans-cols .cal-wrap { zoom: .8; }
-  .pad-wide .plans-cols .cam { width: min(240px, 80%); }
+  .pad-wide .plans-cols .cam-wrap { --cw: min(240px, 80cqw); }
   .pad-wide .plans-cols .pc-h { margin-bottom: 0; }
 }
 @media (max-height: 900px) { .pad-wide .plans-cols .pop-art { width: 62%; bottom: -52px; } }
@@ -1406,3 +1406,23 @@ body.pad .go-t { font-size: 17px !important; }
 /* Dark mode: the picked date (and film) card is a light card with dark grey writing, like a slip of paper */
 :root[data-theme="dark"] .pick-card { background: #F3EEE6; color: #3A3A3C; }
 :root[data-theme="dark"] .pick-card .soft { color: #7D776D; }
+
+/* iPad: inner lists use the drawn bar instead of the native one */
+.pad-wide .jar-page .jar-list, .love-thought, .plans-cols > section { scrollbar-width: none; }
+.pad-wide .jar-page .jar-list::-webkit-scrollbar, .love-thought::-webkit-scrollbar { display: none; }
+.plans-cols { position: relative; }
+
+/* Watch list: the two little list links sit side by side under Movie / TV show (each opens full width) */
+.pop-lists { display: grid; gap: 0; width: 100%; justify-items: center; }
+.pad .pop-lists:not(:has(details[open])) { display: flex; justify-content: center; gap: 22px; margin-top: 2px; }
+.pad .pop-lists:not(:has(details[open])) .jar-list { width: auto; margin: 0; }
+/* iPad Dates: Countdowns and the Watch list never scroll; a list you open inside a column can */
+.plans-cols > section:not(:has(details[open])) { overflow: hidden; }
+.pad-wide .jar-page .jar-list { padding-right: 16px; }
+.cal-s { text-align: center; }
+/* The print comes out of the camera's slot, so it's always a little narrower than the camera (as on iPhone) */
+.cam-wrap .long-print { width: calc(var(--cw) * .82); box-sizing: border-box; }
+.cam-wrap .cam-out { padding-left: 0; padding-right: 0; display: grid; justify-items: center; width: 100%; }
+.plans-cols .cam-wrap { --cw: min(300px, 86cqw); }
+/* iPad upright: a bigger camera to fill its column */
+.pad:not(.pad-wide) .cam-wrap { --cw: min(460px, 86cqw); }

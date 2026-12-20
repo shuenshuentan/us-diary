@@ -685,6 +685,7 @@ addEventListener('resize', () => requestAnimationFrame(pinJar));
 document.addEventListener('toggle', (ev) => {
   const d = ev.target;
   if (d?.dataset?.open) state.openLists[d.dataset.open] = d.open;
+  requestAnimationFrame(feedBars);
 }, true);
 document.addEventListener('change', (ev) => {
   const el = ev.target;
@@ -1601,6 +1602,7 @@ function watchSection(head = '') {
         </form>
         <div class="pop-kind" role="radiogroup" aria-label="Movie or show">${[['movie', 'Movie'], ['show', 'TV show']].map(([k, l]) =>
           `<button class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div>
+        <div class="pop-lists">
         ${todo.length ? `<details class="idea-list jar-list" data-open="bucket" ${state.openLists.bucket ? 'open' : ''}>
           <summary>See all ${todo.length} in the bucket</summary>
           <div class="watch-list">${todo.map(watchRow).join('')}</div>
@@ -1609,6 +1611,7 @@ function watchSection(head = '') {
           <summary>Watched · ${done.length}</summary>
           <div class="watch-list">${done.map(watchRow).join('')}</div>
         </details>` : ''}
+        </div>
       </div>
       ${popcornArt(inBucket)}
     </section>`;
@@ -2130,7 +2133,8 @@ window.addEventListener('pageshow', resyncSoon); window.addEventListener('focus'
 window.addEventListener('orientationchange', resyncSoon);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncSoon(); });
 if ('ResizeObserver' in window) { let ro = 0; new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(resync); }).observe(document.documentElement); }
-const SCROLLERS = '.feed-box, .sug-scroll';
+// Every inner scrolling list on iPad gets the same slim bar as the Today box.
+const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .love-thought, .plans-cols > section';
 function feedBars() {
   app.querySelectorAll(SCROLLERS).forEach((box) => {
     let bar = box.nextElementSibling?.classList.contains('sbar') ? box.nextElementSibling : null;
@@ -2145,9 +2149,16 @@ function feedBars() {
       bar.style.height = `${Math.max(0, box.clientHeight - less)}px`;
       bar.style.bottom = 'auto';
       bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth - 13}px`;
+    } else if (!box.classList.contains('feed-box')) {
+      // Any other list: the bar runs down its right edge, inset a little at both ends.
+      const par = box.offsetParent || box.parentElement;
+      bar.style.top = `${box.offsetTop + 14}px`;
+      bar.style.height = `${Math.max(0, box.clientHeight - 28)}px`;
+      bar.style.bottom = 'auto';
+      bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth + 2}px`;
     }
     const { scrollTop: t, scrollHeight: h, clientHeight: c } = box;
-    bar.classList.toggle('none', h <= c + 2);
+    bar.classList.toggle('none', h <= c + 2 || getComputedStyle(box).overflowY === 'hidden');
     const track = bar.clientHeight, th = Math.max(44, track * c / Math.max(h, 1));
     bar.firstChild.style.height = `${th}px`;
     bar.firstChild.style.transform = `translateY(${h > c ? (track - th) * t / (h - c) : 0}px)`;
