@@ -1763,3 +1763,13 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .pad-wide .plans-cols .pop-over .pick-card p { font-size: 22px; }
 .pad-wide .plans-cols .pop-over { gap: 9px; }
 .pad-wide .plans-cols .pop-over .pick-card { margin-top: 8px; }
+
+/* Suggestion box sign: a torn strip of masking tape stuck on a little crooked, written on in thick marker */
+@font-face { font-family: "Permanent Marker"; src: url("fonts/permanent-marker.woff2") format("woff2"); font-display: swap; }
+.suggest .sbox-body .suggest-head { width: max-content !important; max-width: 92%; margin: 2px auto 14px !important; padding: 7px 22px 5px !important; align-self: center;
+  background: #EFE3C2; border-radius: 0; color: #2B241E; transform: rotate(-2.5deg);
+  clip-path: polygon(2% 0, 98% 4%, 100% 30%, 97% 55%, 100% 100%, 3% 96%, 0 70%, 2% 40%, 0 12%);
+  box-shadow: inset 0 0 12px rgba(150,120,60,.25); }
+.suggest .sbox-body .suggest-head b { font: 400 24px/1.15 "Permanent Marker", "Figtree", sans-serif !important; letter-spacing: .5px; }
+.suggest .sbox-body .suggest-head small { display: none; }
+.pad .suggest .sbox-body .suggest-head b { font-size: 21px !important; }
