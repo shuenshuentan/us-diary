@@ -159,6 +159,7 @@ async function loadAll() {
   state.ideas = j.data;
   state.moods = dm.data;
   state.loveItems = li.data;
+  syncSecrets();
 }
 
 let reloadTimer;
@@ -493,6 +494,66 @@ function logoTapped() {
   return true;
 }
 
+// Secrets: little hidden things to discover. Finding one pops up a note, and Settings lists them all.
+// Add a new one here when a new hidden feature goes in, then call findSecret(key) where it happens.
+const SECRETS = [
+  { key: 'annoyed', name: 'Getting on their nerves', how: 'Tap a character over and over until their eyes go flat.' },
+  { key: 'cross', name: 'Properly cross', how: 'Keep tapping until they go red in the face.' },
+  { key: 'calm', name: 'Deep breaths', how: 'Leave a grumpy character alone and watch them sigh it off.' },
+  { key: 'doze', name: 'Nodding off', how: 'Check in as Tired and your character starts to doze.' },
+  { key: 'swipe', name: 'Quick reply', how: 'Swipe a page to the right to reply to it.' },
+  { key: 'hold', name: 'Hold that thought', how: 'Press and hold a page to react to it.' },
+  { key: 'game', name: 'Swing time', how: 'Tap the logo three times quickly for a secret game.' },
+];
+const localSecretsKey = () => `us-secrets-${state.user?.id}`;
+function secretsFound() {
+  let local = [];
+  try { local = JSON.parse(localStorage.getItem(localSecretsKey()) || '[]'); } catch {}
+  return new Set([...(state.profiles[state.user?.id]?.secrets || []), ...local].filter((k) => SECRETS.some((x) => x.key === k)));
+}
+// Save to the account (so it follows you to other devices) and to this device (in case that fails).
+function saveSecrets(found) {
+  const list = [...found];
+  try { localStorage.setItem(localSecretsKey(), JSON.stringify(list)); } catch {}
+  const me = state.profiles[state.user.id];
+  if (me) me.secrets = list;
+  sb.from('profiles').update({ secrets: list }).eq('id', state.user.id).then(() => {}, () => {});
+}
+// Anything found on this device before the account could store it gets copied up once.
+// Some secrets leave a trace in what you've already done (a reaction, a reply, a Tired check-in),
+// so those count as found even from before secrets existed.
+function syncSecrets() {
+  const me = state.profiles[state.user?.id], uid = state.user?.id;
+  if (!me) return;
+  const found = secretsFound(), before = found.size;
+  if (Object.values(state.reactions).flat().some((r) => r.author === uid)) found.add('hold');
+  if (Object.values(state.replies).flat().some((r) => r.author === uid)) found.add('swipe');
+  if (state.moods.some((m) => m.user_id === uid && m.mood === 'tired')) found.add('doze');
+  if (found.size > before || ('secrets' in me && found.size > me.secrets.length)) saveSecrets(found);
+}
+function findSecret(key) {
+  if (!state.user) return;
+  const found = secretsFound();
+  if (found.has(key) || !SECRETS.some((x) => x.key === key)) return;
+  found.add(key);
+  saveSecrets(found);
+  const s = SECRETS.find((x) => x.key === key);
+  // Wait for any message at the top to finish first, so the two don't stack.
+  const show = () => {
+    if (document.querySelector('.toast')) return setTimeout(show, 600);
+    document.querySelector('.secret-pop')?.remove();
+    const pop = document.createElement('button');
+    pop.className = 'secret-pop';
+    pop.innerHTML = `<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z" fill="#F2CF63"/></svg>
+      <span><b>Secret found!</b><small>${esc(s.name)} · ${found.size} of ${SECRETS.length}</small></span>`;
+    pop.addEventListener('click', () => { pop.remove(); state.tab = 'me'; history.replaceState(null, '', '#me'); render(); window.scrollTo(0, 0); });
+    document.body.appendChild(pop);
+    navigator.vibrate?.([10, 60, 10]);
+    setTimeout(() => { pop.classList.add('out'); setTimeout(() => pop.remove(), 400); }, 3200);
+  };
+  setTimeout(show, 250);
+}
+
 function flash(msg) {
   state.message = msg; render();
   clearTimeout(flashTimer);
@@ -552,6 +613,8 @@ function annoyLevel(ch) {
     });
     if (level >= 2) navigator.vibrate?.(level === 3 ? [20, 40, 20] : 15);
   }
+  if (level >= 1) findSecret('annoyed');
+  if (level === 3) findSecret('cross');
   a.level = level;
   clearTimeout(a.timer);
   // Left alone for a few seconds, they slowly let it go: the brows relax and lift away and the red fades,
@@ -570,6 +633,7 @@ function annoyLevel(ch) {
         delete g.dataset.calm; g._face = null;
         if (g === live[0]) {
           annoy.delete(key);
+          findSecret('calm');
           if (ch.isConnected) {
             ch.classList.remove('boing', 'giggle', 'huff', 'shake', 'cross'); void ch.offsetWidth; ch.classList.add('sigh');
             ch.addEventListener('animationend', () => ch.classList.remove('sigh'), { once: true });
@@ -1617,6 +1681,7 @@ function remItem(r) {
 
 // Me / settings ───────────────────
 function meView() {
+  const found = secretsFound();
   const p = nameOf(partnerId());
   const pushCtl = {
     'on': `<span class="push-btns"><button class="btn small" data-action="push-test">Test</button><button class="btn ghost small" data-action="push-off">Turn off</button></span>`,
@@ -1644,6 +1709,12 @@ function meView() {
       <div class="set">
         <span class="set-label">Appearance</span>
         <div class="seg seg-theme">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</div>
+      </div>
+      <div class="set">
+        <span class="set-label">Secrets <span class="secret-count">${found.size} of ${SECRETS.length} found</span></span>
+        <ul class="secrets">${SECRETS.map((x) => found.has(x.key)
+          ? `<li class="got"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>${esc(x.name)}</b><small>${esc(x.how)}</small></span></li>`
+          : `<li><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>???</b><small>Keep exploring the app.</small></span></li>`).join('')}</ul>
       </div>
       <div class="set">
         <span class="set-label">Add to Home Screen</span>
@@ -1703,6 +1774,7 @@ function renderSetupNeeded() {
 // ── long-press to react (like WhatsApp) ─────────────────────────
 let pressTimer = null, pressStart = null;
 function openReact(id, card) {
+  findSecret('hold');
   const r = card.getBoundingClientRect();
   const own = state.entries.some((e) => e.id === id && isMe(e.author));
   // Like iMessage: the pill sits on the page's top corner, the menu just under the page.
@@ -1772,7 +1844,7 @@ const endSwipe = () => {
   if (!on) return;
   const open = pullFor(dx) >= SWIPE_AT;
   const id = card.dataset.entry;
-  if (open) { state.openReplies.add(id); }
+  if (open) { state.openReplies.add(id); findSecret('swipe'); }
   springBack(card, open ? () => { render(); app.querySelector(`[data-keep="reply-${id}"]`)?.focus(); } : null);
 };
 app.addEventListener('pointerup', endSwipe);
@@ -1922,6 +1994,7 @@ app.addEventListener('click', async (ev) => {
       case 'tab':
         if (el.classList.contains('logo') && logoTapped()) {
           import('./webgame.js').then((m) => m.startWebGame({ kind: kindOf(state.user.id) }));
+          findSecret('game');
           break;
         }
         // Tapping the tab you're already on glides back to the top, like iPhone apps do.
@@ -1970,6 +2043,7 @@ app.addEventListener('click', async (ev) => {
         state.moods = [...state.moods.filter((x) => !(x.user_id === row.user_id && x.day === row.day)), row];
         state.moodSheet = false; render();
         flash('Guardado, bebé 💕');
+        if (mood === 'tired') findSecret('doze');
         const { error } = await sb.from('daily_moods').upsert(row, { onConflict: 'user_id,day' });
         if (error) throw error;
         notify('mood', mood);

@@ -250,3 +250,6 @@ alter publication supabase_realtime add table public.suggestions;
 
 -- ── Little notes: a nudge can carry a short typed message that's sent as a notification ──
 alter table public.nudges add column if not exists message text check (message is null or char_length(message) between 1 and 200);
+
+-- Secrets: the hidden things each person has discovered in the app (Settings shows them).
+alter table public.profiles add column if not exists secrets text[] not null default '{}';
