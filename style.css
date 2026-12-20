@@ -1414,8 +1414,6 @@ body.pad .go-t { font-size: 17px !important; }
 
 /* Watch list: the two little list links sit side by side under Movie / TV show (each opens full width) */
 .pop-lists { display: grid; gap: 0; width: 100%; justify-items: center; }
-.pad .pop-lists:not(:has(details[open])) { display: flex; justify-content: center; gap: 22px; margin-top: 2px; }
-.pad .pop-lists:not(:has(details[open])) .jar-list { width: auto; margin: 0; }
 /* iPad Dates: Countdowns and the Watch list never scroll; a list you open inside a column can */
 .plans-cols > section:not(:has(details[open])) { overflow: hidden; }
 .pad-wide .jar-page .jar-list { padding-right: 16px; }
@@ -1486,34 +1484,13 @@ body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 .pad:not(.pad-wide) .jar-top > .jar-n { align-self: start; margin-top: 88px; }
 /* Here now over Today: the hello bubble sits just inside the Today box, so it never covers the tiles above it */
 .peek-box.bubble-in .peek-bubble { bottom: auto; top: calc(100% + 10px); right: calc(100% - 4px); border-radius: 18px 4px 18px 18px; transform-origin: 100% 0; }
+/* Here now over Today: the hello bubble sits just inside the Today box, so it never covers the tiles above it */
+.peek-box.bubble-in .peek-bubble { bottom: auto; top: calc(100% + 10px); right: calc(100% - 4px); border-radius: 18px 4px 18px 18px; transform-origin: 100% 0; }
 /* ...and her head stays peeking up from the bottom-right corner while you're both in */
-.peek-stay { position: fixed; z-index: 40; right: 6px; bottom: 0; width: 58px; height: 46px; padding: 0; min-height: 0; background: none; border: 0; overflow: visible; -webkit-tap-highlight-color: transparent; animation: stay-in .5s cubic-bezier(.2,.9,.3,1.25) both; }
-.peek-stay .hp-char { position: absolute; left: 0; bottom: 0; width: 58px; height: 46px; overflow: hidden; }
-.peek-stay .hp-char svg { position: absolute; left: -10px; top: -12px; width: 78px !important; height: 78px !important; }
-.peek-stay.ps-cloud .hp-char svg { top: -26px; }
-.peek-stay .peek-bubble { right: 20px; bottom: 54px; top: auto; font-size: 13px; padding: 7px 12px; animation: none; transition: opacity .2s, transform .25s cubic-bezier(.2,.9,.3,1.3); }
-.peek-stay.wave .peek-bubble { opacity: 1; transform: scale(1); }
-.peek-stay.wave .hp-char svg { animation: peek-wiggle .6s ease-in-out 2; transform-origin: 50% 100%; }
-.peek-stay.out { animation: stay-out .4s ease-in forwards; }
-.pad .peek-stay { right: 14px; width: 72px; height: 56px; }
-.pad .peek-stay .hp-char { width: 72px; height: 56px; }
-.pad .peek-stay .hp-char svg { left: -12px; top: -16px; width: 96px !important; height: 96px !important; }
-.pad .peek-stay.ps-cloud .hp-char svg { top: -32px; }
-body.locked .peek-stay { display: none; }
 @keyframes stay-in { from { transform: translateY(100%); } }
 @keyframes stay-out { to { transform: translateY(110%); } }
 @keyframes peek-wiggle { 30% { transform: rotate(-8deg); } 70% { transform: rotate(8deg); } }
 /* iPhone: the tab bar fills the bottom, so she leans in sideways from the right edge, just above it */
-body:not(.pad) .peek-stay { right: 0; bottom: calc(env(safe-area-inset-bottom) + 92px); width: 52px; height: 58px; animation-name: stay-side; }
-body:not(.pad) .peek-stay.out { animation: stay-side-out .4s ease-in forwards; }
-body:not(.pad) .peek-stay .hp-char { left: 0; right: auto; width: 52px; height: 58px; }
-body:not(.pad) .peek-stay .hp-char svg { transform: rotate(-90deg); left: 0; top: -10px; }
-body:not(.pad) .peek-stay.ps-cloud .hp-char svg { left: -18px; top: -10px; }
-body:not(.pad) .peek-stay.wave .hp-char svg { animation: peek-wiggle-side .6s ease-in-out 2; transform-origin: 50% 50%; }
-body:not(.pad) .peek-stay .peek-bubble { right: 44px; bottom: 34px; }
-@keyframes stay-side { from { transform: translateX(100%); } }
-@keyframes stay-side-out { to { transform: translateX(110%); } }
-@keyframes peek-wiggle-side { 0%, 100% { transform: rotate(-90deg); } 30% { transform: rotate(-98deg); } 70% { transform: rotate(-82deg); } }
 
 /* Pull to refresh: a heart drops in from the top, fills in when you've pulled far enough, then spins while it reloads */
 .ptr { position: fixed; z-index: 70; left: 50%; top: calc(env(safe-area-inset-top) - 34px); width: 40px; height: 40px; margin-left: -20px; display: grid; place-items: center; border-radius: 50%; background: var(--box); color: var(--mid); box-shadow: 0 8px 20px -10px rgba(0,0,0,.35); transform: translateY(var(--pull, 0)) rotate(var(--spin, 0)); pointer-events: none; }
@@ -1526,4 +1503,19 @@ body:not(.pad) .peek-stay .peek-bubble { right: 44px; bottom: 34px; }
 @keyframes ptr-beat { 50% { transform: scale(.85); } }
 /* Watch list: with the lists closed it all fits on one screen, so nothing scrolls until you open one */
 .pop-over:not(:has(details[open], .pick-card)) { padding-bottom: 0 !important; }
-.peek-stay.wait { animation-play-state: paused; }
+
+
+/* ...and while you're both in, her whole character stands on a spot on the page saying "¡Aquí estoy!" */
+.peek-stay { position: absolute; z-index: 12; width: var(--hs, 52px); height: var(--hs, 52px); padding: 0; min-height: 0; background: none; border: 0; overflow: visible; -webkit-tap-highlight-color: transparent; animation: stay-in .5s cubic-bezier(.2,.9,.3,1.4) both; transform-origin: 50% 100%; }
+.peek-stay .hp-char { position: absolute; inset: 0; display: block; }
+.peek-stay .hp-char svg { width: 100% !important; height: 100% !important; display: block; overflow: visible; }
+.peek-stay .peek-bubble { position: absolute; left: 50%; right: auto; top: auto; bottom: calc(100% - 8px); width: max-content; padding: 5px 10px; font-size: 12px; line-height: 16px; border-radius: 14px; opacity: 1; transform: translateX(var(--bx, -50%)); animation: none; box-shadow: 0 6px 16px -10px rgba(0,0,0,.4); }
+.peek-stay.in-corner { position: fixed; left: auto; right: 12px; top: auto; bottom: calc(env(safe-area-inset-bottom) + 84px); }
+.pad .peek-stay.in-corner { bottom: 16px; }
+.peek-stay.wait { animation-play-state: paused; visibility: hidden; }
+.peek-stay.hop { animation: stay-hop .55s cubic-bezier(.3,1.5,.5,1); }
+.peek-stay.out { animation: stay-out .4s ease-in forwards; }
+body.locked .peek-stay { display: none; }
+@keyframes stay-in { from { transform: scale(0); opacity: 0; } }
+@keyframes stay-out { to { transform: translateY(-30px) scale(.4); opacity: 0; } }
+@keyframes stay-hop { 40% { transform: translateY(-14px) scaleY(1.06); } 70% { transform: translateY(0) scaleY(.92); } }

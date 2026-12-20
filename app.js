@@ -328,24 +328,57 @@ function peekHello(pid) {
   setTimeout(() => addEventListener('scroll', bye, { capture: true, passive: true }), 300);
 }
 
-// While you're both in the app: her character's head peeks up from the bottom-right corner (clear of the tab bar).
-// Tap it and she wiggles and says she's here. It slides away when she closes the app.
+// While you're both in the app her whole little character stands somewhere on the page you're on
+// (on top of a box, the jar's lid, the list...), a different spot per page, saying "¡Aquí estoy!".
+// Tap her and she does a little hop. She hops away when she closes the app.
+let herePid = null;
+const HERE_SPOTS = {
+  diary: [['body.pad:not(.pad-wide) .hcol-b > :first-child', .5], ['.feed-box', .86]],   // iPad upright: the tiles sit right above Today, so she stands on How to love
+  pages: [['.feed-box', .86]],
+  jar: [['.jar-art rect[fill="#8FA8BE"]', .82]],
+  question: [['.answers', .86]],
+  plans: [['.plans-cols > section:nth-child(2)', .8], ['.seg-wide', .86]],
+  loved: [['.lv-add', .84], ['.thing.add', .84]],
+  games: [['.games', .86]],
+  me: [['.sets', .86]],
+};
 function hereStay(pid, afterHello) {
+  herePid = pid;
   let el = document.querySelector('.peek-stay');
-  if (!pid) { if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 500); } return; }
-  if (el && !el.classList.contains('out')) return;
-  el?.remove();
-  el = document.createElement('button');
-  el.className = `peek-stay ps-${kindOf(pid)}`;
-  el.setAttribute('aria-label', `${nameOf(pid)} is here now`);
-  // If she's just said hi, her head waits until the hello has gone (or 10 seconds at most).
-  if (afterHello) { el.classList.add('wait'); setTimeout(() => el.classList.remove('wait'), 10000); }
-  el.innerHTML = `<span class="hp-char">${charFor(pid, 'happy')}</span><span class="peek-bubble">${esc(nameOf(pid))} is here 👀</span>`;
-  el.addEventListener('click', () => {
-    el.classList.remove('wave'); void el.offsetWidth; el.classList.add('wave');
-    clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('wave'), 2200);
-  });
-  document.body.appendChild(el);
+  if (!pid) { if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 450); } return; }
+  if (!el || el.classList.contains('out')) {
+    el?.remove();
+    el = document.createElement('button');
+    el.className = `peek-stay ps-${kindOf(pid)}`;
+    el.setAttribute('aria-label', `${nameOf(pid)} is here now`);
+    // If she's just said hi, she waits until the hello has gone (or 10 seconds at most).
+    if (afterHello) { el.classList.add('wait'); setTimeout(() => el.classList.remove('wait'), 10000); }
+    el.innerHTML = `<span class="peek-bubble">¡Aquí estoy! 👀</span><span class="hp-char">${charFor(pid, 'happy')}</span>`;
+    el.addEventListener('click', () => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); });
+    document.body.appendChild(el);
+  }
+  placeHere();
+}
+// Stand her on the top edge of this page's spot; if it isn't on screen, she waits in the bottom corner instead.
+function placeHere() {
+  const el = document.querySelector('.peek-stay');
+  if (!el || !herePid) return;
+  const size = isPad() ? 72 : 60;
+  el.style.setProperty('--hs', `${size}px`);
+  const spot = (HERE_SPOTS[state.tab] || []).map(([sel, fx]) => [app.querySelector(sel), fx]).find(([n]) => n && n.getBoundingClientRect().width > 80);
+  const r = spot?.[0].getBoundingClientRect();
+  const fx = spot?.[1];
+  const bodyFixed = getComputedStyle(document.body).position === 'fixed';
+  const sy = bodyFixed ? 0 : scrollY;
+  el.classList.toggle('in-corner', !r);
+  if (r) {
+    const x = Math.min(innerWidth - size - 6, Math.max(6, r.left + r.width * fx - size / 2));
+    el.style.left = `${x}px`; el.style.top = `${r.top + sy - size + 6}px`;
+    // keep the little "¡Aquí estoy!" above her head fully on screen
+    const bw = el.querySelector('.peek-bubble').offsetWidth, mid = x + size / 2;
+    el.style.setProperty('--bx', `${Math.round(Math.min(innerWidth - 8 - (mid + bw / 2), Math.max(8 - (mid - bw / 2), 0)) - bw / 2)}px`);
+  } else { el.style.left = ''; el.style.top = ''; }
+  el.style.position = r ? 'absolute' : 'fixed';
 }
 
 // ── push notifications ──────────────────────────────────────────
@@ -600,7 +633,7 @@ function render() {
   restoreInputs(kept);
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  feedBars(); alignTop(); layoutLove(); noBounce();
+  feedBars(); alignTop(); layoutLove(); noBounce(); placeHere();
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
   // A redraw can remove the box you were typing in without a focusout, so check again.
@@ -2292,7 +2325,7 @@ function resync() {
   const was = [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join();
   padClasses();
   if (state.user && was !== [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join()) return render();
-  alignTop(); feedBars(); layoutLove(); packChips(); noBounce();
+  alignTop(); feedBars(); layoutLove(); packChips(); noBounce(); placeHere();
 }
 const resyncSoon = () => [0, 150, 500, 1200].forEach((ms) => setTimeout(() => requestAnimationFrame(resync), ms));
 window.addEventListener('pageshow', resyncSoon); window.addEventListener('focus', resyncSoon);
