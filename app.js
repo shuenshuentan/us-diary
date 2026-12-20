@@ -549,7 +549,7 @@ function layoutLove() {
     if (el.dataset.cloud === key) continue;
     el.dataset.cloud = key;
     el.querySelector(':scope > .cloud-bg')?.remove();
-    el.insertAdjacentHTML('afterbegin', cloudSvg(w, h, (el.dataset.id || 'add').split('').reduce((x, c) => x + c.charCodeAt(0), 0)));
+    el.insertAdjacentHTML('afterbegin', cloudSvg(w, h, el.dataset.id || 'add-bubble'));
   }
   // The add bar floats in the biggest thought, up top and towards the middle.
   const placed = [headBox];
@@ -558,30 +558,28 @@ function layoutLove() {
     add.style.left = `${ax}px`; add.style.top = `${ay}px`;
     placed.push({ x: ax, y: ay, w: add.offsetWidth, h: add.offsetHeight });
   }
-  const saved = lovePos();
-  const gapX = 22, gapY = 30;
+  const gapX = 34, gapY = 36;
   const hit = (r) => placed.some((o) => r.x < o.x + o.w + gapX && r.x + r.w + gapX > o.x && r.y < o.y + o.h + gapY && r.y + r.h + gapY > o.y);
   let bottom = H;
-  // Thoughts you've dragged stay where you put them; the rest find room around them.
-  bubbles.sort((x, y) => !!saved[y.dataset.id] - !!saved[x.dataset.id]).forEach((el) => {
+  bubbles.forEach((el) => {
     const id = el.dataset.id, w = el.offsetWidth, h = el.offsetHeight;
-    let r = saved[id] && { x: saved[id][0] * W, y: saved[id][1] * H, w, h };
-    if (!r) {
+    let r = null;
+    {
       // Scatter: aim each thought at its own spot spread over the space (from its id, so it stays put),
       // then take the free place nearest to that spot.
       const rnd = rng(id);
       const gx = rnd() * (W - w), gy = 20 + rnd() * Math.max(40, H * .75 - h);
       let best = null;
-      for (let i = 0; i < 500; i++) {
-        const c = { x: 8 + rnd() * Math.max(1, W - w - 16), y: 10 + rnd() * Math.max(1, Math.max(H, bottom) - h - 10), w, h };
+      for (let i = 0; i < 1200; i++) {
+        const c = { x: 28 + rnd() * Math.max(1, W - w - 56), y: 24 + rnd() * Math.max(1, Math.max(H, bottom) - h - 48), w, h };
         if (hit(c)) continue;
-        const d = Math.hypot(c.x - gx, (c.y - gy) * 1.3) + c.y * .35;
+        const d = c.y + Math.abs(c.x - gx) * .15;   // fill from the top, each at its own spot across
         if (!best || d < best.d) best = { ...c, d };
       }
       // No room left: start a new row underneath, and the thoughts area scrolls
-      r = best || { x: 8 + rnd() * Math.max(1, W - w - 16), y: bottom + 10, w, h };
+      r = best || { x: 28 + rnd() * Math.max(1, W - w - 56), y: bottom + 10, w, h };
     }
-    r.x = Math.max(0, Math.min(W - w, r.x)); r.y = Math.max(0, r.y);
+    r.x = Math.max(24, Math.min(W - w - 24, r.x)); r.y = Math.max(20, r.y);
     el.style.left = `${r.x}px`; el.style.top = `${r.y}px`;
     placed.push(r); bottom = Math.max(bottom, r.y + h + 30);
   });
@@ -595,7 +593,7 @@ function layoutLove() {
   [[.22, 16], [.46, 24], [.7, 34]].forEach(([f, d], i) => {
     const dot = pad.querySelector(`.d${i + 1}`);
     dot.style.cssText = `width:${d}px;height:${d * .82}px;left:${hx + (tx - hx) * f - d / 2}px;top:${hy + (ty - hy) * f - d / 2}px`;
-    if (!dot.firstChild) dot.innerHTML = cloudSvg(d, d * .82, 5 + i * 11, true);
+    if (!dot.firstChild) dot.innerHTML = cloudSvg(d, d * .82, `dot${i}`, true);
   });
 }
 // A well-mixed random sequence from a string, so ids that differ by one letter still land far apart.
@@ -609,57 +607,40 @@ function rng(str) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-// Where each thought has been dragged to, per person's list, kept on this device (fractions of the space).
-const lovePosKey = () => `us-love-pos-${state.lovedFor || partnerId() || state.user?.id}`;
-function lovePos() { try { return JSON.parse(localStorage.getItem(lovePosKey())) || {}; } catch { return {}; } }
-// Drag a thought anywhere you like (iPad): press on the cloud itself, not its buttons, and move it.
-let loveDrag = null;
-document.addEventListener('pointerdown', (ev) => {
-  const el = ev.target.closest?.('.love-thought .thing[data-id]');
-  if (!el || ev.target.closest('button, input, form, a')) return;
-  loveDrag = { el, x0: ev.clientX, y0: ev.clientY, l: el.offsetLeft, t: el.offsetTop, moved: false, id: ev.pointerId };
-});
-document.addEventListener('pointermove', (ev) => {
-  const d = loveDrag;
-  if (!d || ev.pointerId !== d.id) return;
-  const dx = ev.clientX - d.x0, dy = ev.clientY - d.y0;
-  if (!d.moved && Math.hypot(dx, dy) < 6) return;
-  if (!d.moved) { d.moved = true; d.el.classList.add('dragging'); d.el.setPointerCapture?.(ev.pointerId); }
-  ev.preventDefault();
-  d.el.style.left = `${d.l + dx}px`; d.el.style.top = `${d.t + dy}px`;
-}, { passive: false });
-const endDrag = () => {
-  const d = loveDrag; loveDrag = null;
-  if (!d?.moved) return;
-  d.el.classList.remove('dragging');
-  const field = d.el.closest('.love-thought'), W = field.clientWidth, H = field.clientHeight;
-  const pos = lovePos();
-  pos[d.el.dataset.id] = [Math.max(0, d.el.offsetLeft) / W, Math.max(0, d.el.offsetTop) / H];
-  localStorage.setItem(lovePosKey(), JSON.stringify(pos));
-  findSecret('drift');
-  layoutLove();
-};
-document.addEventListener('pointerup', endDrag); document.addEventListener('pointercancel', endDrag);
-// A dragged thought shouldn't also count as a tap on it.
-document.addEventListener('click', (ev) => { if (ev.target.closest?.('.thing.dragging')) ev.stopPropagation(); }, true);
-
-// A puffy cloud outline around a w × h box: gentle puffs all the way round, like a comic thought bubble.
-// `small` is for the little thought dots.
+// A puffy cloud outline around a w × h box. Every thought gets its own: how many puffs, how big, how round
+// or boxy the cloud is all come from its id. The puffs sit on a rounded-rectangle path just outside the box,
+// so the corners (and the writing in them) are always inside the cloud. `small` is for the thought dots.
 function cloudSvg(w, h, seed, small) {
-  let r = (seed * 9301 + 49297) % 233280;
-  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
-  const m = small ? 4 : 16;                       // room for the puffs outside the box
+  const rnd = rng(seed);
+  const m = small ? 4 : 22;
   const W = w + m * 2, H = h + m * 2, cx = W / 2, cy = H / 2;
-  const a = small ? w * .42 : w / 2 + 4, b = small ? h * .42 : h / 2 + 4;
-  const count = small ? 5 : Math.max(8, Math.round((a + b) / 26));
+  const pad = small ? -w * .08 : 6 + rnd() * 6;                 // how far outside the box the puffs sit
+  const a = w / 2 + pad, b = h / 2 + pad;
+  const k = small ? 1 : .32 + rnd() * .3;                        // squareness: lower = boxier, so corners stay covered
+  const spacing = small ? 0 : 22 + rnd() * 16;                   // puff size
+  const count = small ? 5 : Math.max(7, Math.round((2 * (a + b)) / spacing));
+  // Walk round the rounded shape and drop puffs at even-ish distances along it (not even angles,
+  // which bunch them up at the corners and leave one huge puff along each side).
+  const ring = [], N = 240;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N * Math.PI * 2, c = Math.cos(t), s2 = Math.sin(t);
+    ring.push([cx + a * Math.sign(c) * Math.abs(c) ** k, cy + b * Math.sign(s2) * Math.abs(s2) ** k]);
+  }
+  const len = [0];
+  for (let i = 1; i <= N; i++) len.push(len[i - 1] + Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]));
+  const total = len[N];
+  const steps = Array.from({ length: count }, () => .75 + rnd() * .5), sum = steps.reduce((x, y) => x + y, 0);
   const pts = [];
-  let t = rnd() * Math.PI;
-  const steps = Array.from({ length: count }, () => .85 + rnd() * .3), sum = steps.reduce((x, y) => x + y, 0);
-  for (const st of steps) { pts.push([cx + a * Math.cos(t), cy + b * Math.sin(t)]); t += (st / sum) * Math.PI * 2; }
+  let at = rnd() * total / count, j = 0;
+  for (const st of steps) {
+    while (j < N && len[j + 1] < at) j++;
+    pts.push(ring[Math.min(j, N)]);
+    at += st / sum * total;
+  }
   let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
   pts.forEach((p, i) => {
     const q = pts[(i + 1) % pts.length], ch = Math.hypot(q[0] - p[0], q[1] - p[1]);
-    const rad = ch * (.68 + rnd() * .1);        // flatter than a half circle, so the puffs are gentle
+    const rad = ch * (.6 + rnd() * .2);
     d += `A${rad.toFixed(1)} ${rad.toFixed(1)} 0 0 1 ${q[0].toFixed(1)} ${q[1].toFixed(1)}`;
   });
   return `<svg class="cloud-bg" viewBox="0 0 ${W} ${H}" style="left:${-m}px;top:${-m}px;width:${W}px;height:${H}px" aria-hidden="true"><path d="${d}Z"/></svg>`;
@@ -733,7 +714,6 @@ const SECRETS = [
   { key: 'hold', name: 'Hold that thought', how: 'Press and hold a page to react to it.' },
   { key: 'game', name: 'Swing time', how: 'Tap the logo three times quickly for a secret game.' },
   { key: 'together', name: 'Together at last', how: 'Be on the app at the same time as each other.' },
-  { key: 'drift', name: 'Daydreaming', how: 'On iPad, drag a thought on How to love somewhere new.' },
 ];
 const localSecretsKey = () => `us-secrets-${state.user?.id}`;
 function secretsFound() {

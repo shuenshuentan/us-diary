@@ -1109,11 +1109,10 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 .love-thought > .lv-add, .love-thought > .thing { position: absolute; isolation: isolate; }
 .lv-add { width: 400px; padding: 22px 26px; }
 .lv-add .thing.add { margin: 0; }
-.love-thought > .thing { width: max-content; max-width: 210px; min-width: 130px; padding: 12px 18px 8px; background: none; text-align: center; touch-action: none; cursor: grab; transition: transform .15s; }
+.love-thought > .thing { width: max-content; max-width: 210px; min-width: 130px; padding: 12px 18px 8px; background: none; text-align: center; }
 .love-thought > .thing p { margin: 4px 14px 8px; font-size: 18px; }
 .love-thought > .thing .thing-foot { justify-content: center; gap: 10px; }
 .love-thought > .thing .x { top: -2px; right: -2px; }
-.love-thought > .thing.dragging { cursor: grabbing; transform: scale(1.06) rotate(-2deg); z-index: 5; }
 .love-thought > .being-empty { position: absolute; top: 140px; left: 0; right: 0; text-align: center; }
 .cloud-bg { position: absolute; z-index: -1; overflow: visible; pointer-events: none; }
 .cloud-bg path { fill: var(--box); }
@@ -1431,3 +1430,11 @@ body.pad .go-t { font-size: 17px !important; }
 body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 /* iPad upright Home: her speech bubble sits lower, just resting on her head, leaving her name and the Here now tag clear */
 .pad:not(.pad-wide) .hcol-a .piropo span { top: 74px; }
+/* The add bubble is a white cloud, with a soft beige box to type in */
+.lv-add .cloud-bg path { fill: #fff; }
+.lv-add .thing.add { background: #F3EEE6; }
+.lv-add .thing.add input { color: #1E1E1E; }
+.lv-add .thing.add input::placeholder { color: #9C9589; }
+.lv-add .thing.add .btn { background: #1E1E1E; color: #fff; }
+:root[data-theme="dark"] .lv-add .cloud-bg path { fill: #F3EEE6; }
+:root[data-theme="dark"] .lv-add .thing.add { background: #fff; }
