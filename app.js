@@ -1484,14 +1484,35 @@ function feedHtml(items, { months = false, foldYesterday = false } = {}) {
       <summary>${dayHeader(yday).replace('</h2>', `</h2><small class="fold-n">${n} thing${n === 1 ? '' : 's'}</small>`)}</summary>
       ${feedHtml(y).replace(/^<div class="day">.*?<\/div>/, '')}</details>`;
   }
+  // Back-to-back besitos on the same day pile up into one stack; tap it to spread them out with their times.
+  const isKiss = (it) => it.kind === 'nudge' && !it.n.message;
+  const grouped = [];
+  for (const it of items) {
+    const prev = grouped[grouped.length - 1];
+    if (isKiss(it) && prev && prev.day === it.day && (prev.kind === 'kisses' || isKiss(prev))) {
+      if (prev.kind === 'kisses') prev.list.push(it);
+      else grouped[grouped.length - 1] = { kind: 'kisses', day: it.day, at: prev.at, list: [prev, it] };
+    } else grouped.push(it);
+  }
   let lastDay = '', lastMonth = '';
-  return items.map((it) => {
+  return grouped.map((it) => {
     const month = it.day.slice(0, 7);
     const mh = months && month !== lastMonth ? `<h3 class="month-h">${esc(new Date(`${month}-01T12:00`).toLocaleDateString([], { month: 'long', year: 'numeric' }))}</h3>` : '';
     const header = it.day !== lastDay ? dayHeader(it.day) : '';
     lastDay = it.day; lastMonth = month;
-    return mh + header + (it.kind === 'doodle' ? doodleRow(it.d) : it.kind === 'act' ? actRow(it) : it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
+    return mh + header + (it.kind === 'kisses' ? kissStack(it.list) : it.kind === 'doodle' ? doodleRow(it.d) : it.kind === 'act' ? actRow(it) : it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
   }).join('');
+}
+function kissStack(list) {
+  const ns = list.map((k) => k.n), key = `kiss-${ns[ns.length - 1].id}`;   // keyed by the oldest, which stays put as new ones arrive
+  const mine = ns.filter((n) => isMe(n.author)).length, hers = ns.length - mine, her = esc(nameOf(partnerId()));
+  const text = !hers ? `<span class="kiss-n">You sent ${her} ${ns.length} besitos</span>` : !mine ? `<span class="kiss-n">${her} sent you ${ns.length} besitos</span>`
+    : `<span class="kiss-n">${ns.length} besitos</span><small>You ${mine} · ${her} ${hers}</small>`;
+  const faces = [...new Set(ns.map((n) => n.author))].map((id) => mini(id, 'loved')).join('');
+  const times = `${hhmm(ns[ns.length - 1].created_at)}–${hhmm(ns[0].created_at)}`;
+  return `<details class="kiss-stack" data-open="${key}" ${state.openLists[key] ? 'open' : ''}>
+    <summary class="nudge-row kiss-top"><span class="kiss-faces">${faces}</span><span>${text}</span>${tag(times)}</summary>
+    <div class="kiss-list">${ns.map(nudgeRow).join('')}</div></details>`;
 }
 // Home keeps today and yesterday; everything before that lives on the Older pages screen.
 const recentDays = () => [dateKey(), dateKey(new Date(Date.now() - 86400000))];
