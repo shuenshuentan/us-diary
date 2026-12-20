@@ -2207,10 +2207,6 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
   background: #2C2C2E; color: var(--ink); }
 /* How to love on iPhone: the add box sits at exactly the same height on Claudia's page and Shuen's (the cloud's was 2px higher) */
 .being-cloud .being-body { padding-top: calc(max(0px, calc(min(100vw, 500px) * (150 / 118 - 150 / 200) - 118px - var(--drop))) + 2px); }
-/* iPad watch list: with both lists closed, "See all in the bucket" and "Watched" sit side by side on one line, which
-   gives the popcorn bucket more room; opening one puts them back one under the other */
-.plans-cols .pop-over .pop-lists:not(:has(details[open])) { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 22px; }
-.plans-cols .pop-over .pop-lists:not(:has(details[open])) > details { width: auto; }
 /* Our moods: the baked mood pie with the list of moods under it */
 .ms-stats { position: relative; z-index: 2; align-self: center; margin-top: 10px; padding: 0 16px; border-radius: 999px; font-weight: 700; font-size: 15px; color: var(--ink); background: color-mix(in srgb, var(--ink) 7%, transparent); }
 .moods-seg { margin: 0 0 14px; }
