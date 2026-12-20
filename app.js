@@ -1376,7 +1376,16 @@ function actRow(a) {
   // What she added sits on a little white pill with an emoji, so you can see it at a glance.
   return `<button class="nudge-row act-row" data-action="go" data-go="${a.go}">${mini(a.who)}<span><span class="act-t">${esc(nameOf(a.who))} ${a.text}</span>${a.what ? `<span class="act-pill"><em>${a.emo}</em><span>${esc(a.what.length > 80 ? `${a.what.slice(0, 77)}…` : a.what)}</span></span>` : ''}</span>${tag(hhmm(a.at))}</button>`;
 }
-function feedHtml(items, { months = false } = {}) {
+function feedHtml(items, { months = false, foldYesterday = false } = {}) {
+  // Home: yesterday folds down to its title (and how much is in it); tap it to see the lot.
+  const yday = dateKey(new Date(Date.now() - 86400000));
+  if (foldYesterday && items.some((it) => it.day === yday)) {
+    const rest = items.filter((it) => it.day !== yday), y = items.filter((it) => it.day === yday);
+    const n = y.length;
+    return feedHtml(rest) + `<details class="day-fold" data-open="yesterday" ${state.openLists.yesterday ? 'open' : ''}>
+      <summary>${dayHeader(yday).replace('</h2>', `</h2><small class="fold-n">${n} thing${n === 1 ? '' : 's'}</small>`)}</summary>
+      ${feedHtml(y).replace(/^<div class="day">.*?<\/div>/, '')}</details>`;
+  }
   let lastDay = '', lastMonth = '';
   return items.map((it) => {
     const month = it.day.slice(0, 7);
@@ -1398,7 +1407,7 @@ function diaryView() {
   const items = all.filter((it) => recent.includes(it.day));
   const olderCount = all.filter((it) => !recent.includes(it.day) && it.kind === 'entry').length;
   const more = olderCount || state.entriesMore ? olderButton(olderCount) : '';
-  const feed = items.length ? feedHtml(items) + more : '';
+  const feed = items.length ? feedHtml(items, { foldYesterday: true }) + more : '';
   const empty = `<p class="empty">Escríbeme algo bonito.<br><small>${all.length ? 'Nothing written today yet.' : 'Write me something sweet: the first page is yours.'}</small></p>${more}`;
   // iPad: everything laid out side by side, like a bento box, so Home fits on one screen.
   if (isPad()) {

@@ -1636,3 +1636,13 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .plans-cols .pop-kind { background: color-mix(in srgb, var(--ink) 7%, var(--box)); }
 /* Dates: a little more room above the calendar link (iPhone and iPad) */
 .view-plans .cal-link { margin-top: 10px; }
+/* Home Today: yesterday folds down to its title; tap to open it (iPhone and iPad) */
+.day-fold > summary { list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.day-fold > summary::-webkit-details-marker { display: none; }
+.day-fold > summary .day { align-items: center; }
+.day-fold > summary h2 { display: inline-flex; align-items: center; gap: 8px; }
+.day-fold > summary h2::after { content: ''; width: 8px; height: 8px; margin-top: -3px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; rotate: 45deg; transition: rotate .2s, margin .2s; opacity: .55; }
+.day-fold[open] > summary h2::after { rotate: 225deg; margin-top: 4px; }
+.day-fold > summary .day { flex-wrap: nowrap; gap: 8px; }
+.day-fold .fold-n { margin-right: auto; margin-left: 2px; font-size: 13px; font-weight: 600; color: var(--mid); }
+.day-fold[open] .fold-n { visibility: hidden; }
