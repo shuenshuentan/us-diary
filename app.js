@@ -304,10 +304,10 @@ async function boot() {
     let lastH = -1, lastT = -1;
     const fit = () => {
       // offsetTop is only trusted when it's real (keyboard or zoom), never the brief stretch of a bounce past the end.
-      // Outside typing, the screen can't really be shorter than the window, so a stale small reading
-      // (iPhone hands one over while switching back from another app) can't lift the dock mid-screen.
+      // Outside typing, the screen can't really be shorter than the page's own window, so a stale small reading
+      // (iPhone hands one over after the keyboard or another app) can't lift the dock mid-screen.
       const typing = document.activeElement?.matches?.('input, textarea');
-      const h = Math.round(typing ? vv.height : Math.max(vv.height, innerHeight)), t = typing ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      const h = Math.round(typing ? vv.height : Math.max(vv.height, innerHeight, document.documentElement.clientHeight)), t = typing ? Math.max(0, Math.round(vv.offsetTop)) : 0;
       if (h !== lastH) document.documentElement.style.setProperty('--vvh', `${h}px`);
       if (t !== lastT) document.documentElement.style.setProperty('--vvt', `${t}px`);
       lastH = h; lastT = t;
