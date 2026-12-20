@@ -2207,7 +2207,7 @@ function meView() {
         <div class="seg seg-theme">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</div>
       </div>
       <div class="set">
-        <span class="set-label">Secrets <span class="secret-count">${found.size} of ${SECRETS.length} found</span></span>
+        <span class="set-label secret-hold">Secrets <span class="secret-count">${found.size} of ${SECRETS.length} found</span></span>
         <ul class="secrets">${SECRETS.map((x) => found.has(x.key)
           ? `<li class="got"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>${esc(x.name)}</b><small>${esc(x.how)}</small></span></li>`
           : `<li><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>???</b><small>Keep exploring the app.</small></span></li>`).join('')}</ul>
@@ -3100,3 +3100,131 @@ app.addEventListener('submit', async (ev) => {
 });
 
 boot().catch(fail);
+
+
+// ─── The big question (Shuen only, preview for now) ─────────────
+// Hidden on Shuen's account: press and hold "Secrets" in Settings to open a private sheet with the question
+// and a note, and play the whole scene on this phone to see it. Nothing is sent or saved to the account,
+// and Claudia's account never gets the sheet.
+const askKey = 'us-ask';
+const askSaved = () => { try { return JSON.parse(localStorage.getItem(askKey)) || {}; } catch { return {}; } };
+const askMine = () => state.user && kindOf(state.user.id) === 'arch';
+const HEART_D_ASK = 'M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z';
+(function askHold() {
+  let timer = null;
+  const stop = () => { clearTimeout(timer); timer = null; };
+  addEventListener('touchstart', (e) => {
+    if (!askMine() || !e.target.closest?.('.secret-hold')) return;
+    timer = setTimeout(() => { timer = null; navigator.vibrate?.(15); askSheet(); }, 700);
+  }, { passive: true });
+  addEventListener('mousedown', (e) => {
+    if (!askMine() || !e.target.closest?.('.secret-hold')) return;
+    timer = setTimeout(() => { timer = null; askSheet(); }, 700);
+  });
+  ['touchend', 'touchmove', 'touchcancel', 'mouseup'].forEach((t) => addEventListener(t, stop, { passive: true }));
+})();
+function askSheet() {
+  if (document.querySelector('.ask-sheet')) return;
+  const her = nameOf(partnerId());
+  const saved = askSaved();
+  const wrap = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask-sheet-wrap' }));
+  wrap.innerHTML = `
+    <div class="ask-dim"></div>
+    <form class="ask-sheet">
+      <h3>A secret for ${esc(her)} 🤫</h3>
+      <p class="ask-soft">Only you can see this. Try it out here: nothing is sent to ${esc(her)}.</p>
+      <input name="q" maxlength="80" value="${esc(saved.q || `${her}, will you be my girlfriend?`)}" autocomplete="off">
+      <textarea name="note" maxlength="240" rows="3" placeholder="Add a little note under the question (optional)">${esc(saved.note || '')}</textarea>
+      <button class="ask-go" type="submit">Preview on my phone 💗</button>
+      <button class="ask-close" type="button">Close</button>
+    </form>`;
+  requestAnimationFrame(() => wrap.classList.add('on'));
+  const form = wrap.querySelector('form');
+  const close = () => { wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 300); };
+  wrap.querySelector('.ask-dim').onclick = close;
+  wrap.querySelector('.ask-close').onclick = close;
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const q = form.q.value.trim() || `${her}, will you be my girlfriend?`, note = form.note.value.trim();
+    try { localStorage.setItem(askKey, JSON.stringify({ q, note })); } catch {}
+    document.activeElement?.blur?.();
+    close();
+    setTimeout(() => askScene({ q, note, preview: true }), 320);
+  };
+}
+// The scene: the page melts into soft pink, the sign swings down on its stick as Shuen's character rises up
+// from below holding it, the words write in, then Yes and No. No never lets itself be pressed: it hops away
+// each time a finger comes near, the character gets a bit sadder and Yes a bit bigger. Yes bursts into hearts
+// and Claudia's character bounces in beside him.
+function askScene({ q, note, preview }) {
+  document.querySelector('.ask')?.remove();
+  const me = state.user.id, her = partnerId();
+  const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask' }));
+  el.innerHTML = `
+    ${preview ? '<div class="ask-preview">Preview · only on your phone <button type="button" class="ask-x" aria-label="Close">✕</button></div>' : ''}
+    <div class="ask-stage">
+      <div class="ask-sign"><h2>${esc(q)}</h2>${note ? `<p>${esc(note)}</p>` : ''}</div>
+      <div class="ask-who">${character(kindOf(me), 'loved')}</div>
+      <div class="ask-her">${character(kindOf(her), 'excited')}</div>
+    </div>
+    <div class="ask-btns"><button type="button" class="ask-yes">Yes 💗</button><button type="button" class="ask-no">No</button></div>
+    <div class="ask-done"><h2>Yes!! 💗</h2><p>Official since ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+  const yes = el.querySelector('.ask-yes'), no = el.querySelector('.ask-no'), who = el.querySelector('.ask-who');
+  let dodges = 0;
+  const lines = ['nice try 😝', 'nope', 'try the other one', 'not that one', 'are you sure? 🥺', 'hmm?'];
+  const dodge = (e) => {
+    e?.preventDefault?.();
+    if (el.classList.contains('said-yes')) return;
+    dodges++;
+    if (dodges === 1) {   // leave the row and float free, starting from exactly where it was
+      const r = no.getBoundingClientRect();
+      no.classList.add('free'); no.style.left = `${r.left}px`; no.style.top = `${r.top}px`;
+      void no.offsetWidth;
+      who.innerHTML = character(kindOf(me), 'sad');
+    }
+    const w = innerWidth, h = innerHeight, nw = no.offsetWidth, nh = no.offsetHeight, yr = yes.getBoundingClientRect();
+    let x, y, tries = 0;
+    do { x = 16 + Math.random() * (w - nw - 32); y = 70 + Math.random() * (h - nh - 160); tries++; }
+    while (tries < 30 && x < yr.right + 20 && x + nw > yr.left - 20 && y < yr.bottom + 20 && y + nh > yr.top - 20);
+    no.style.left = `${x}px`; no.style.top = `${y}px`;
+    no.style.setProperty('--r', `${(Math.random() * 30 - 15).toFixed(0)}deg`);
+    no.dataset.say = lines[(dodges - 1) % lines.length];
+    yes.style.setProperty('--grow', Math.min(1.6, 1 + dodges * .1).toFixed(2));
+  };
+  no.addEventListener('touchstart', dodge, { passive: false });
+  no.addEventListener('pointerdown', dodge);
+  no.addEventListener('click', dodge);
+  yes.onclick = () => {
+    if (el.classList.contains('said-yes')) return;
+    el.classList.add('said-yes');
+    who.innerHTML = character(kindOf(me), 'loved');
+    askHearts(el, yes.getBoundingClientRect());
+    navigator.vibrate?.([20, 40, 20]);
+  };
+  const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 500); };
+  el.querySelector('.ask-x')?.addEventListener('click', close);
+}
+// A burst of hearts from the Yes button: they fly up and out, tumble, and drift down as they fade.
+function askHearts(el, from) {
+  const ox = from.left + from.width / 2, oy = from.top + from.height / 2;
+  const cols = ['#F98DCB', '#FF6FAE', '#FFB3D9', '#F45B9A'];
+  for (let i = 0; i < 46; i++) {
+    const hrt = el.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+    hrt.setAttribute('viewBox', '0 0 100 92'); hrt.classList.add('ask-heart');
+    hrt.innerHTML = `<path d="${HEART_D_ASK}" fill="${cols[i % cols.length]}"/>`;
+    const s = 14 + Math.random() * 26, a = -Math.PI / 2 + (Math.random() - .5) * 2.6, v = 6 + Math.random() * 9;
+    let x = ox, y = oy, vx = Math.cos(a) * v, vy = Math.sin(a) * v - 4, r = Math.random() * 60 - 30, vr = Math.random() * 8 - 4, life = 0;
+    const max = 110 + Math.random() * 70, delay = Math.random() * 180;
+    hrt.style.width = `${s}px`;
+    const t0 = performance.now() + delay;
+    const step = (now) => {
+      if (now < t0) return requestAnimationFrame(step);
+      life++; vx *= .985; vy = vy * .985 + .22; x += vx; y += vy; r += vr; vr *= .98;
+      hrt.style.transform = `translate(${x - s / 2}px, ${y - s / 2}px) rotate(${r}deg)`;
+      hrt.style.opacity = Math.min(1, (max - life) / 30).toFixed(2);
+      if (life < max) requestAnimationFrame(step); else hrt.remove();
+    };
+    requestAnimationFrame(step);
+  }
+}
