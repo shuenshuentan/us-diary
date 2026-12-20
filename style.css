@@ -2176,3 +2176,11 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 :root[data-theme="dark"] .mz-care-card { --mz-tint: #9DB9D3; }
 :root[data-theme="dark"] .panel-top.mz { --mid: #4F4A43; }
 :root[data-theme="dark"] :is(.mz-fogfill, .mz-fogblobs circle) { fill: rgba(255,255,255,.32); }   /* the steamed-up glass, softer at night */
+/* Deeper still at night (Shuen: still too light): strong, saturated mid-tones rather than pastels, still no black mixed in */
+:root[data-theme="dark"] .mz-neutral { --mz-tint: #B09C78; } :root[data-theme="dark"] .mz-happy { --mz-tint: #E3A522; } :root[data-theme="dark"] .mz-excited { --mz-tint: #DE7A3E; }
+:root[data-theme="dark"] .mz-horny { --mz-tint: #CC5A90; } :root[data-theme="dark"] .mz-tired { --mz-tint: #8573CF; } :root[data-theme="dark"] .mz-stressed { --mz-tint: #D57352; }
+:root[data-theme="dark"] .mz-sad { --mz-tint: #6690BC; } :root[data-theme="dark"] .mz-grumpy { --mz-tint: #A6977B; } :root[data-theme="dark"] .mz-disconnected { --mz-tint: #8599AD; }
+:root[data-theme="dark"] .mz-space { --mz-tint: #8FA35A; } :root[data-theme="dark"] .mz.mz-pair.mz-horny { --mz-tint: #CF5E94; }
+:root[data-theme="dark"] .mz-care-card { --mz-tint: #6690BC; }
+:root[data-theme="dark"] .panel-top.mz { --mid: #2E2A25; }
+:root[data-theme="dark"] :is(.mz-fogfill, .mz-fogblobs circle) { fill: rgba(255,255,255,.13); }
