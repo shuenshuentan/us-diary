@@ -1374,27 +1374,26 @@ function feedItems() {
 // Everything that sends a notification also shows under Today, as a small line you can tap to go to it.
 function activityItems() {
   // Only hers, like the notifications you get (yours you already know about).
-  const act = (who, at, text, go) => (who && at && !isMe(who) ? [{ kind: 'act', at, who, text, go }] : []);
-  const t = (x) => `<b>${esc(x)}</b>`;
+  const act = (who, at, text, go, what = '', emo = '') => (who && at && !isMe(who) ? [{ kind: 'act', at, who, text, go, what, emo }] : []);
   const flat = (g) => Object.values(g || {}).flat();
+  const herId = (forId) => Object.keys(state.profiles || {}).find((id) => id !== forId);
   return [
-    ...flat(state.replies).flatMap((r) => act(r.author, r.created_at, 'replied to a page', 'diary')),
     ...flat(state.reactions).flatMap((r) => act(r.author, r.created_at, `reacted ${esc(r.emoji || '')} to a page`, 'diary')),
     ...(state.answers || []).flatMap((a) => act(a.author, a.created_at, 'answered the question of the day', 'question')),
     ...(state.moods || []).flatMap((m) => act(m.user_id, m.updated_at, `is feeling ${esc((moodOf(m.mood)?.label || 'something').toLowerCase())} today`, 'diary')),
-    ...(state.loveItems || []).filter((l) => l.last_done_at).flatMap((l) => act(state.profiles && Object.keys(state.profiles).find((id) => id !== l.for_user), l.last_done_at, `did something from How to love: ${t(l.title)}`, 'loved')),
-    ...(state.countdowns || []).flatMap((c) => act(c.created_by, c.created_at, `added a countdown: ${t(c.title)}`, 'plans/coming')),
+    ...(state.loveItems || []).filter((l) => l.last_done_at).flatMap((l) => act(herId(l.for_user), l.last_done_at, 'did something from How to love', 'loved', l.title, '💗')),
+    ...(state.countdowns || []).flatMap((c) => act(c.created_by, c.created_at, 'added a countdown', 'plans/coming', c.title, '🗓️')),
     ...(state.ideas || []).flatMap((i) => (i.done_at && new Date(i.done_at) < new Date(i.created_at)
-      ? act(i.added_by, i.created_at, `added a date you’ve been on: ${t(i.title)}`, 'plans/been')
-      : act(i.added_by, i.created_at, `dropped a date idea in the jar: ${t(i.title)}`, 'jar'))),
-    ...(state.watch || []).flatMap((w) => act(w.added_by, w.created_at, `added to the watch list: ${t(w.title)} 🍿`, 'plans/watch')),
-    ...(state.suggestions || []).flatMap((g) => act(g.added_by, g.created_at, 'dropped a suggestion in the box 📬', 'diary')),
-    ...(state.reminders || []).flatMap((r) => act(r.created_by, r.created_at, `added a reminder: ${t(r.title)}`, 'diary')),
+      ? act(i.added_by, i.created_at, 'added a date you’ve been on', 'plans/been', i.title, '📸')
+      : act(i.added_by, i.created_at, 'dropped a date idea in the jar', 'jar', i.title, '🫙'))),
+    ...(state.watch || []).flatMap((w) => act(w.added_by, w.created_at, 'added to the watch list', 'plans/watch', w.title, '🍿')),
+    ...(state.suggestions || []).flatMap((g) => act(g.added_by, g.created_at, 'dropped a suggestion in the box', 'diary', g.body, '📬')),
+    ...(state.reminders || []).flatMap((r) => act(r.created_by, r.created_at, 'added a reminder', 'diary', r.title, '⏰')),
   ];
 }
 function actRow(a) {
-  const who = isMe(a.who) ? 'You' : esc(nameOf(a.who));
-  return `<button class="nudge-row act-row" data-action="go" data-go="${a.go}">${mini(a.who)}<span>${who} ${a.text}</span>${tag(hhmm(a.at))}</button>`;
+  // What she added sits on a little white pill with an emoji, so you can see it at a glance.
+  return `<button class="nudge-row act-row" data-action="go" data-go="${a.go}">${mini(a.who)}<span><span class="act-t">${esc(nameOf(a.who))} ${a.text}</span>${a.what ? `<span class="act-pill"><em>${a.emo}</em>${esc(a.what.length > 80 ? `${a.what.slice(0, 77)}…` : a.what)}</span>` : ''}</span>${tag(hhmm(a.at))}</button>`;
 }
 function feedHtml(items, { months = false } = {}) {
   let lastDay = '', lastMonth = '';
@@ -1521,9 +1520,11 @@ function entryRow(e) {
             <button class="btn small dark">Save</button>
           </div>
         </form>` : `<div class="body">${esc(e.body)}</div>`}
-      ${replies.length ? `<div class="replies">${replies.map((r) => `
-        <div class="reply"><b>${label(r.author)}</b> ${esc(r.body)}
-          ${isMe(r.author) ? `<button class="x" data-action="delete-reply" data-id="${r.id}" aria-label="Delete reply">${icon('close')}</button>` : ''}</div>`).join('')}</div>` : ''}
+      ${replies.length ? `<div class="thread">${replies.map((r, i) => {
+        // iMessage style: hers on the left with her face, yours on the right in blue; the time shows under the last of a run
+        const mine = isMe(r.author), last = !replies[i + 1] || replies[i + 1].author !== r.author;
+        return `<div class="t-row ${mine ? 'me' : 'her'} ${last ? 'last' : ''}">${last ? mini(r.author) : '<span class="mini-gap"></span>'}<div class="t-b">${esc(r.body)}</div>${mine ? `<button class="x" data-action="delete-reply" data-id="${r.id}" aria-label="Delete reply">${icon('close')}</button>` : ''}</div>${last ? `<div class="t-time ${mine ? 'me' : ''}">${hhmm(r.created_at)}</div>` : ''}`;
+      }).join('')}</div>` : ''}
       <span class="swipe-ic" aria-hidden="true">${icon('reply')}</span>
       ${open ? `
         <form class="line-form" data-form="reply" data-id="${e.id}">
