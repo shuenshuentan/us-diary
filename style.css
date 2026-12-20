@@ -20,17 +20,17 @@
   --glass: #DCE6EE;
   color-scheme: light;
 }
-/* Dark mode: a warm near-black page, cocoa boxes and cream text. The pinks, blues and
+/* Dark mode: a soft charcoal page and boxes with cream text. The pinks, blues and
    pastels stay as they are, with dark text on them so they still read. */
 :root[data-theme="dark"] {
-  --bg: #191714;
-  --box: #47403A;
-  --box2: #544C45;
+  --bg: #141414;
+  --box: #2C2C2E;
+  --box2: #3A3A3C;
   --ink: #F3EEE6;
-  --mid: #A39B8F;
+  --mid: #A1A1A6;
   --line: rgba(255,255,255,.09);
-  --card: #5C544C;
-  --on-ink: #191714;
+  --card: #48484A;
+  --on-ink: #141414;
   --glass: #3C4B59;
   color-scheme: dark;
 }
