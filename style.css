@@ -2274,3 +2274,11 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .pad .ms-arch .ms-char { bottom: -66px; }
 .pad .ms-cloud .ms-char { bottom: 0px; }
 .ms-cloud .ms-char { bottom: -8vw; }
+/* iPad upright Home: Today's things sit in two columns, packed like a pinboard (see feedMason), so a drawing is
+   half as big and more fits on screen. Day titles, folded days and the Older pages button run across both columns. */
+.pad:not(.pad-wide) .home-grid .feed-box { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 2px; column-gap: 14px; align-items: start; }
+.pad:not(.pad-wide) .home-grid .feed-box > :is(.day, .month-h, .day-fold, .older-btn, .empty) { grid-column: 1 / -1; }
+.pad:not(.pad-wide) .home-grid .feed-box > * { min-width: 0; }
+.pad:not(.pad-wide) .home-grid .feed-box > .day-fold > .fold-body { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 2px; column-gap: 14px; align-items: start; }
+.pad:not(.pad-wide) .home-grid .feed-box > .day-fold > .fold-body > * { min-width: 0; }
+.pad:not(.pad-wide) .home-grid .feed-box > .day-fold > .fold-body > :is(.day, .month-h) { grid-column: 1 / -1; }

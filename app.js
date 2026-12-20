@@ -670,7 +670,7 @@ function render() {
   animResume(clock);
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  feedBars(); alignTop(); layoutLove(); noBounce(); placeHere(); hereMoved();
+  feedMason(); feedBars(); alignTop(); layoutLove(); noBounce(); placeHere(); hereMoved();
   setupFog(app); keepFace(app);
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
@@ -954,8 +954,21 @@ addEventListener('resize', () => requestAnimationFrame(pinJar));
 document.addEventListener('toggle', (ev) => {
   const d = ev.target;
   if (d?.dataset?.open) state.openLists[d.dataset.open] = d.open;
-  requestAnimationFrame(() => { feedBars(); noBounce(); });
+  requestAnimationFrame(() => { feedMason(); feedBars(); noBounce(); });
 }, true);
+// iPad upright Home: Today's things sit in two columns, packed tight like a pinboard (newest at the top left,
+// then across), so a drawing is half as big. Each thing spans as many 2px grid rows as it is tall.
+function feedMason() {
+  // the open Yesterday first, since its height feeds into the outer list
+  [...app.querySelectorAll('.pad:not(.pad-wide) .home-grid .feed-box, .pad:not(.pad-wide) .home-grid .feed-box > .day-fold[open] > .fold-body')].reverse().forEach((box) => {
+    for (const el of box.children) {
+      el.style.gridRowEnd = '';
+      const cs = getComputedStyle(el), h = el.getBoundingClientRect().height + parseFloat(cs.marginTop) + parseFloat(cs.marginBottom);
+      el.style.gridRowEnd = `span ${Math.max(1, Math.ceil(h / 2))}`;
+    }
+  });
+}
+app.addEventListener('load', (e) => { if (e.target.closest?.('.home-grid .feed-box')) requestAnimationFrame(feedMason); }, true);
 document.addEventListener('change', (ev) => {
   const el = ev.target;
   if (el.closest?.('.date-chip')) return syncDateChip(el);
@@ -1518,7 +1531,7 @@ function feedHtml(items, { months = false, foldYesterday = false } = {}) {
     const n = y.length;
     return feedHtml(rest) + `<details class="day-fold" data-open="yesterday" ${state.openLists.yesterday ? 'open' : ''}>
       <summary>${dayHeader(yday).replace('</h2>', `</h2><small class="fold-n">${n} thing${n === 1 ? '' : 's'}</small>`)}</summary>
-      ${feedHtml(y).replace(/^<div class="day">.*?<\/div>/, '')}</details>`;
+      <div class="fold-body">${feedHtml(y).replace(/^<div class="day">.*?<\/div>/, '')}</div></details>`;
   }
   // Back-to-back things of the same kind on the same day (besitos, her date ideas, drawings…) pile up into
   // one stack; tap it to spread them out.
@@ -3130,7 +3143,7 @@ function resync() {
   const was = [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join();
   padClasses();
   if (state.user && was !== [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join()) return render();
-  alignTop(); feedBars(); layoutLove(); packChips(); popFit(); noBounce(); placeHere();
+  alignTop(); feedMason(); feedBars(); layoutLove(); packChips(); popFit(); noBounce(); placeHere();
 }
 const resyncSoon = () => [0, 150, 500, 1200].forEach((ms) => setTimeout(() => requestAnimationFrame(resync), ms));
 window.addEventListener('pageshow', resyncSoon); window.addEventListener('focus', resyncSoon);
