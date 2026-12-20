@@ -44,45 +44,60 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toStr
 const okColor = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#1E1E1E');
 const okWidth = (w) => Math.min(60, Math.max(2, Number(w) || 12));
 const okPoints = (p) => (Array.isArray(p) ? p.slice(0, MAX_POINTS * 2).map((v) => Math.round(Number(v)) || 0) : []);
+// Pencil pressure, one value 0–100 per point (only for lines drawn with the Apple Pencil).
+const okPressure = (q, n) => (Array.isArray(q) && q.length === n ? q.map((v) => Math.max(0, Math.min(100, Math.round(Number(v)) || 0))) : null);
 // Anything read from the database or another phone gets cleaned before it's drawn.
-export const cleanStroke = (s) => ({ id: String(s?.id || uid()).slice(0, 40), c: okColor(s?.c), w: okWidth(s?.w), p: okPoints(s?.p), ...(s?.a ? { a: String(s.a) } : {}) });
+export const cleanStroke = (s) => {
+  const p = okPoints(s?.p), q = okPressure(s?.q, p.length >> 1);
+  return { id: String(s?.id || uid()).slice(0, 40), c: okColor(s?.c), w: okWidth(s?.w), p, ...(q ? { q } : {}), ...(s?.a ? { a: String(s.a) } : {}) };
+};
 export const cleanStrokes = (list) => (Array.isArray(list) ? list.map(cleanStroke).filter((s) => s.p.length >= 2) : []);
 
-// A smooth line through the points: curves through the midpoints, like a pen.
-function pathD(p) {
-  const n = p.length >> 1;
-  if (!n) return '';
-  if (n === 1) return `M${p[0]} ${p[1]}h.1`;
-  let d = `M${p[0]} ${p[1]}`;
-  if (n === 2) return `${d}L${p[2]} ${p[3]}`;
-  for (let i = 1; i < n - 1; i++) {
-    const x = p[2 * i], y = p[2 * i + 1];
-    d += `Q${x} ${y} ${(x + p[2 * i + 2]) / 2} ${(y + p[2 * i + 3]) / 2}`;
-  }
-  return `${d}L${p[2 * n - 2]} ${p[2 * n - 1]}`;
+// How thick the line is at a point: pressing harder with the Pencil makes it fuller, like Procreate's ink.
+const widthAt = (s, i) => (s.q ? s.w * (0.3 + 0.95 * Math.pow(s.q[Math.min(i, s.q.length - 1)] / 100, 0.75)) : s.w);
+
+// A line is drawn as small pieces: a straight start, a curve through each point (from midpoint to midpoint,
+// like a pen), and a straight end. Each piece can have its own thickness, so the Pencil's pressure shows.
+// piece(s, i) for i = 0 … n-1 gives [x0, y0, cx, cy, x1, y1] (cx null for a straight piece).
+function piece(s, i) {
+  const p = s.p, n = p.length >> 1;
+  const mid = (a) => [(p[2 * a] + p[2 * a + 2]) / 2, (p[2 * a + 1] + p[2 * a + 3]) / 2];
+  if (i === 0) { const [mx, my] = mid(0); return [p[0], p[1], null, null, mx, my]; }
+  if (i === n - 1) { const [mx, my] = mid(n - 2); return [mx, my, null, null, p[2 * n - 2], p[2 * n - 1]]; }
+  const [ax, ay] = mid(i - 1), [bx, by] = mid(i);
+  return [ax, ay, p[2 * i], p[2 * i + 1], bx, by];
 }
+function drawPieces(ctx, s, from, to) {
+  const n = s.p.length >> 1;
+  if (!n) return;
+  ctx.strokeStyle = s.c;
+  if (n === 1) { ctx.lineWidth = widthAt(s, 0); ctx.beginPath(); ctx.moveTo(s.p[0], s.p[1]); ctx.lineTo(s.p[0] + .1, s.p[1]); ctx.stroke(); return; }
+  if (!s.q) ctx.lineWidth = s.w, ctx.beginPath();
+  for (let i = from; i < to; i++) {
+    const [x0, y0, cx, cy, x1, y1] = piece(s, i);
+    if (s.q) { ctx.lineWidth = widthAt(s, i); ctx.beginPath(); }
+    ctx.moveTo(x0, y0);
+    if (cx == null) ctx.lineTo(x1, y1); else ctx.quadraticCurveTo(cx, cy, x1, y1);
+    if (s.q) ctx.stroke();
+  }
+  if (!s.q) ctx.stroke();
+}
+const drawStroke = (ctx, s) => drawPieces(ctx, s, 0, Math.max(1, s.p.length >> 1));
 
 export function strokesSvg(strokes, cls = '') {
-  const paths = cleanStrokes(strokes).map((s) =>
-    `<path d="${pathD(s.p)}" stroke="${s.c}" stroke-width="${s.w}"/>`).join('');
-  return `<svg class="doodle-svg ${cls}" viewBox="0 0 ${SIZE} ${SIZE}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-}
-
-function drawStroke(ctx, s) {
-  const p = s.p, n = p.length >> 1;
-  if (!n) return;
-  ctx.strokeStyle = s.c; ctx.lineWidth = s.w;
-  ctx.beginPath(); ctx.moveTo(p[0], p[1]);
-  if (n === 1) ctx.lineTo(p[0] + .1, p[1]);
-  else if (n === 2) ctx.lineTo(p[2], p[3]);
-  else {
-    for (let i = 1; i < n - 1; i++) {
-      const x = p[2 * i], y = p[2 * i + 1];
-      ctx.quadraticCurveTo(x, y, (x + p[2 * i + 2]) / 2, (y + p[2 * i + 3]) / 2);
+  const paths = cleanStrokes(strokes).map((s) => {
+    const n = s.p.length >> 1;
+    // Pieces of about the same thickness share one path, so even long Pencil lines stay light.
+    const groups = new Map();
+    for (let i = 0; i < Math.max(1, n); i++) {
+      const w = n === 1 ? widthAt(s, 0) : Math.round(widthAt(s, i) * 2) / 2;
+      const [x0, y0, cx, cy, x1, y1] = n === 1 ? [s.p[0], s.p[1], null, null, s.p[0] + .1, s.p[1]] : piece(s, i);
+      const r = (v) => Math.round(v * 10) / 10;
+      groups.set(w, (groups.get(w) || '') + `M${r(x0)} ${r(y0)}${cx == null ? `L${r(x1)} ${r(y1)}` : `Q${r(cx)} ${r(cy)} ${r(x1)} ${r(y1)}`}`);
     }
-    ctx.lineTo(p[2 * n - 2], p[2 * n - 1]);
-  }
-  ctx.stroke();
+    return [...groups].map(([w, d]) => `<path d="${d}" stroke="${s.c}" stroke-width="${w}"/>`).join('');
+  }).join('');
+  return `<svg class="doodle-svg ${cls}" viewBox="0 0 ${SIZE} ${SIZE}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 }
 
 // Distance from a point to the segment a–b, for the eraser.
@@ -99,16 +114,24 @@ function hits(s, x, y, r) {
 }
 
 // ── The drawing surface ─────────────────────────────────────────
-// Draws with a finger, a mouse or the Apple Pencil. Once the Pencil has touched the page,
-// fingers and palms stop drawing, so a resting hand doesn't leave marks.
+// Draws with a finger, a mouse or the Apple Pencil. Built the way drawing apps like Procreate feel:
+// - every Pencil sample is used (up to 240 a second, not just one per screen refresh),
+// - pressure changes the thickness, smoothed so it doesn't wobble, and the first touch borrows the next reading
+//   (the Pencil's very first pressure value is often 0),
+// - the line runs a little ahead of the Pencil tip, guessed from where it's heading, so it feels glued to the tip,
+// - the line being drawn is added to its own layer piece by piece instead of redrawn whole every frame,
+// - nothing can leave the page stuck: a lost lift or a new touch always ends the old line.
+// Once the Pencil has touched the page, fingers and palms stop drawing, so a resting hand doesn't leave marks.
 class Pad {
   constructor(canvas, hooks = {}) {
-    this.cv = canvas; this.ctx = canvas.getContext('2d');
-    this.cache = document.createElement('canvas'); this.cctx = this.cache.getContext('2d');
+    this.cv = canvas; this.ctx = canvas.getContext('2d', { desynchronized: true });
+    this.cache = document.createElement('canvas'); this.cctx = this.cache.getContext('2d');   // finished lines
+    this.live = document.createElement('canvas'); this.lctx = this.live.getContext('2d');     // the line being drawn
     this.hooks = hooks;
     this.strokes = [];
-    this.remote = new Map();   // the other person's strokes while they're still drawing them
-    this.mine = null;          // { stroke, pointerId, type }
+    this.remote = new Map();   // the other person's lines while they're still drawing them
+    this.mine = null;          // { stroke, pointerId, type, done: pieces already on the live layer }
+    this.pred = null;          // where the tip is heading
     this.color = INKS[0]; this.width = SIZES[1]; this.tool = 'pen';
     this.penSeen = false;
     this.raf = 0;
@@ -117,9 +140,12 @@ class Pad {
     on('pointermove', (e) => this.move(e));
     on('pointerup', (e) => this.up(e));
     on('pointercancel', (e) => this.up(e, true));
-    // Stop iOS from scrolling, zooming or showing the magnifier while drawing.
+    on('lostpointercapture', (e) => this.up(e));
+    // Stop iOS from scrolling, zooming, showing the magnifier or treating the Pencil as Scribble handwriting
+    // (Scribble can swallow the start of a line unless touch moves are cancelled).
     on('touchstart', (e) => e.preventDefault());
     on('touchmove', (e) => e.preventDefault());
+    on('contextmenu', (e) => e.preventDefault());
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(canvas);
   }
@@ -129,84 +155,142 @@ class Pad {
     const dpr = Math.min(3, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
     if (this.cv.width === w && this.cv.height === h) return;
-    this.cv.width = this.cache.width = w; this.cv.height = this.cache.height = h;
+    for (const c of [this.cv, this.cache, this.live]) { c.width = w; c.height = h; }
+    this.rect = null;
     this.redraw();
+    if (this.mine?.stroke) { this.mine.done = 0; this.inkLive(); }
   }
   prep(ctx) {
     const k = this.cv.width / SIZE;
     ctx.setTransform(k, 0, 0, k, 0, 0);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   }
-  // Finished strokes go onto a cached layer; only strokes in progress are re-drawn each frame.
+  wipe(ctx, c) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height); }
   redraw() {
-    this.cctx.setTransform(1, 0, 0, 1, 0, 0);
-    this.cctx.clearRect(0, 0, this.cache.width, this.cache.height);
+    this.wipe(this.cctx, this.cache);
     this.prep(this.cctx);
     for (const s of this.strokes) drawStroke(this.cctx, s);
     this.frame();
+  }
+  // Add the new finished pieces of the line being drawn to its layer (the last piece waits for the next point).
+  inkLive() {
+    const m = this.mine;
+    if (!m?.stroke) return;
+    const n = m.stroke.p.length >> 1;
+    if (!m.done) { this.wipe(this.lctx, this.live); }
+    if (n - 1 > m.done) { this.prep(this.lctx); drawPieces(this.lctx, m.stroke, m.done, n - 1); m.done = n - 1; }
   }
   frame() {
     if (this.raf) return;
     this.raf = requestAnimationFrame(() => {
       this.raf = 0;
       const { ctx } = this;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+      this.wipe(ctx, this.cv);
       ctx.drawImage(this.cache, 0, 0);
+      const s = this.mine?.stroke;
+      if (s) ctx.drawImage(this.live, 0, 0);
       this.prep(ctx);
-      for (const s of this.remote.values()) drawStroke(ctx, s);
-      if (this.mine?.stroke) drawStroke(ctx, this.mine.stroke);
+      for (const r of this.remote.values()) drawStroke(ctx, r);
+      if (s) {
+        const n = s.p.length >> 1;
+        if (n === 1) drawStroke(ctx, s); else drawPieces(ctx, s, n - 1, n);   // the open end
+        if (this.pred && n > 1) {
+          ctx.strokeStyle = s.c; ctx.lineWidth = widthAt(s, n - 1);
+          ctx.beginPath(); ctx.moveTo(s.p[2 * n - 2], s.p[2 * n - 1]); ctx.lineTo(this.pred[0], this.pred[1]); ctx.stroke();
+        }
+      }
     });
   }
   point(e) {
-    const r = this.cv.getBoundingClientRect();
+    const r = this.rect || (this.rect = this.cv.getBoundingClientRect());
     return [
       Math.round(Math.max(0, Math.min(SIZE, ((e.clientX - r.left) / r.width) * SIZE))),
       Math.round(Math.max(0, Math.min(SIZE, ((e.clientY - r.top) / r.height) * SIZE))),
     ];
   }
+  pressure(ev, m) {
+    if (m.type !== 'pen') return null;
+    const raw = ev.pressure > 0 ? ev.pressure : null;
+    if (raw == null) return m.lastQ ?? null;
+    m.lastQ = m.lastQ == null ? raw : m.lastQ * 0.6 + raw * 0.4;
+    return m.lastQ;
+  }
+  // End whatever line is open, keeping it (a lifted Pencil) or dropping it (a palm).
+  finish(keep) {
+    const m = this.mine;
+    this.mine = null; this.pred = null;
+    if (!m || m.erasing) { this.frame(); return; }
+    if (!keep) { this.frame(); return; }
+    const s = m.stroke;
+    if (s.q && s.q.some((v) => v == null)) { const first = s.q.find((v) => v != null) ?? 50; s.q = s.q.map((v) => v ?? first); }
+    if (s.q) s.q = s.q.map((v) => Math.round(v * 100));
+    this.strokes.push(s);
+    drawStroke(this.cctx, s);
+    this.frame();
+    this.hooks.onEnd?.(s);
+    this.hooks.onChange?.();
+  }
   down(e) {
     e.preventDefault();
+    this.rect = this.cv.getBoundingClientRect();
     if (e.pointerType === 'pen') {
       this.penSeen = true;
-      if (this.mine && this.mine.type !== 'pen') this.mine = null;   // a palm landed first: drop it
+      if (this.mine) this.finish(this.mine.type === 'pen');   // a palm landed first (drop it), or a lift we never heard about
     } else if (this.penSeen && e.pointerType === 'touch') return;
-    if (this.mine) return;                                          // one line at a time
+    else if (this.mine) {
+      if (this.mine.type === e.pointerType && e.pointerType === 'touch') return;   // a second finger: ignore it
+      this.finish(true);
+    }
     if (e.button > 0) return;
     if (this.hooks.canDraw && !this.hooks.canDraw()) { this.hooks.onBlocked?.(); return; }
     try { this.cv.setPointerCapture(e.pointerId); } catch {}
     const [x, y] = this.point(e);
     if (this.tool === 'eraser') { this.mine = { pointerId: e.pointerId, type: e.pointerType, erasing: true }; this.erase(x, y); return; }
-    this.mine = { pointerId: e.pointerId, type: e.pointerType, stroke: { id: uid(), c: this.color, w: this.width, p: [x, y] } };
-    this.hooks.onStart?.(this.mine.stroke);
+    const m = { pointerId: e.pointerId, type: e.pointerType, done: 0, lastQ: null };
+    const q = this.pressure(e, m);
+    m.stroke = { id: uid(), c: this.color, w: this.width, p: [x, y], ...(m.type === 'pen' ? { q: [q] } : {}) };
+    this.mine = m;
+    this.wipe(this.lctx, this.live);
+    this.hooks.onStart?.(m.stroke);
     this.frame();
   }
   move(e) {
     const m = this.mine;
     if (!m || e.pointerId !== m.pointerId) return;
     e.preventDefault();
-    const evs = e.getCoalescedEvents?.() || [e];
-    for (const ev of evs.length ? evs : [e]) {
+    // A Pencil hovering (iPad Pro) after a lift we never heard about: end the line.
+    if (m.type === 'pen' && e.buttons === 0) { this.finish(true); return; }
+    let evs = e.getCoalescedEvents?.() || [];
+    if (!evs.length) evs = [e];
+    for (const ev of evs) {
       const [x, y] = this.point(ev);
       if (m.erasing) { this.erase(x, y); continue; }
-      const p = m.stroke.p, lx = p[p.length - 2], ly = p[p.length - 1];
-      if (Math.hypot(x - lx, y - ly) < 1.5 || p.length >= MAX_POINTS * 2) continue;
-      p.push(x, y);
-      this.hooks.onPoint?.(m.stroke, x, y);
+      const s = m.stroke, p = s.p, lx = p[p.length - 2], ly = p[p.length - 1];
+      const q = this.pressure(ev, m);
+      if (s.q && s.q[s.q.length - 1] == null && q != null) s.q = s.q.map((v) => v ?? q);   // the first reading was empty
+      if (Math.hypot(x - lx, y - ly) < 1.2 || p.length >= MAX_POINTS * 2) continue;
+      p.push(x, y); if (s.q) s.q.push(q);
+      this.hooks.onPoint?.(s, x, y);
+    }
+    if (m.stroke) {
+      // Run the line a little ahead of the tip: the browser's own guess where it has one, else from the last move.
+      const pr = e.getPredictedEvents?.() || [];
+      const p = m.stroke.p, n = p.length >> 1;
+      if (pr.length) this.pred = this.point(pr[pr.length - 1]);
+      else if (n > 2) {
+        const dx = p[2 * n - 2] - p[2 * n - 4], dy = p[2 * n - 1] - p[2 * n - 3], d = Math.hypot(dx, dy), k = Math.min(1, 24 / (d || 1));
+        this.pred = d > 1 ? [p[2 * n - 2] + dx * k, p[2 * n - 1] + dy * k] : null;
+      }
+      this.inkLive();
     }
     this.frame();
   }
   up(e, cancelled = false) {
     const m = this.mine;
     if (!m || e.pointerId !== m.pointerId) return;
-    this.mine = null;
-    if (m.erasing) return;
-    if (cancelled && m.type === 'touch' && this.penSeen) { this.frame(); return; }
-    this.strokes.push(m.stroke);
-    drawStroke(this.cctx, m.stroke);
-    this.frame();
-    this.hooks.onEnd?.(m.stroke);
-    this.hooks.onChange?.();
+    if (m.erasing) { this.mine = null; return; }
+    // A cancelled finger after the Pencil has been used is a palm: drop it. Anything else is kept.
+    this.finish(!(cancelled && m.type === 'touch' && this.penSeen));
   }
   erase(x, y) {
     const gone = this.strokes.filter((s) => hits(s, x, y, 14));
@@ -218,7 +302,7 @@ class Pad {
     this.hooks.onChange?.();
   }
   set(strokes) { this.strokes = strokes; this.redraw(); this.hooks.onChange?.(); }
-  add(s) { if (this.strokes.some((x) => x.id === s.id)) return; this.strokes.push(s); drawStroke(this.cctx, s); this.frame(); this.hooks.onChange?.(); }
+  add(s) { if (this.strokes.some((x) => x.id === s.id)) return; this.strokes.push(s); this.prep(this.cctx); drawStroke(this.cctx, s); this.frame(); this.hooks.onChange?.(); }
   remove(ids) { const set = new Set(ids); this.strokes = this.strokes.filter((s) => !set.has(s.id)); this.redraw(); this.hooks.onChange?.(); }
   undo(filter = () => true) {
     for (let i = this.strokes.length - 1; i >= 0; i--) {
@@ -406,9 +490,11 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
     if (!pending) return;
     send('pt', pending); pending = null;
   };
-  const queue = (s, pts, first) => {
-    if (!pending || pending.id !== s.id) { flush(); pending = { id: s.id, c: s.c, w: s.w, p: [], first }; }
+  const q100 = (v) => (v == null ? 50 : Math.round(v * 100));
+  const queue = (s, pts, first, qs) => {
+    if (!pending || pending.id !== s.id) { flush(); pending = { id: s.id, c: s.c, w: s.w, p: [], ...(s.q ? { q: [] } : {}), first }; }
     pending.p.push(...pts);
+    if (pending.q) pending.q.push(...(qs || []).map(q100));
     if (!flushT) flushT = setTimeout(flush, 50);
   };
 
@@ -422,8 +508,8 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
       canDraw: () => canDraw(),
       onBlocked: () => { banner.classList.remove('nudge'); void banner.offsetWidth; banner.classList.add('nudge'); },
       onChange: () => showChal(),
-      onStart: (s) => { s.a = me.id; queue(s, s.p.slice(), true); },
-      onPoint: (s, x, y) => queue(s, [x, y]),
+      onStart: (s) => { s.a = me.id; queue(s, s.p.slice(), true, s.q); },
+      onPoint: (s, x, y) => queue(s, [x, y], false, s.q ? [s.q[s.q.length - 1]] : null),
       onEnd: (s) => {
         flush(); send('end', s);
         sb.from('live_strokes').insert({ id: s.id, stroke: s }).then(({ error }) => error && console.error(error));
@@ -534,7 +620,10 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
     pt: (d) => {
       const s = cleanStroke(d);
       const cur = pad.remote.get(s.id);
-      if (cur) cur.p.push(...s.p); else pad.remote.set(s.id, s);
+      if (cur) {
+        cur.p.push(...s.p);
+        if (cur.q && s.q) cur.q.push(...s.q); else delete cur.q;
+      } else pad.remote.set(s.id, s);
       const p = pad.remote.get(s.id).p;
       if (p.length) showThem(p[p.length - 2], p[p.length - 1]);
       pad.frame();
