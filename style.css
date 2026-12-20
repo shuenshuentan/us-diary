@@ -1313,7 +1313,6 @@ html, body { overscroll-behavior-y: none; }
 :root[data-theme="dark"] .pad-wide .jar-list[open] { background: none; }
 :root[data-theme="dark"] .thing.add .chip { background: var(--box2); }
 :root[data-theme="dark"] :is(.card .card-head .mini, .feed-box .nudge-row .mini) { background: rgba(255,255,255,.1); }
-:root[data-theme="dark"] .scrim { background: rgba(10,9,8,.6); }
 :root[data-theme="dark"] .sbar b { background: rgba(243,238,230,.4); }
 :root[data-theme="dark"] .sbar::before { background: rgba(243,238,230,.08); }
 :root[data-theme="dark"] :is(.sbar.on, .sbar.drag) b { background: rgba(243,238,230,.6); }
@@ -1351,8 +1350,9 @@ html, body { overscroll-behavior-y: none; }
 
 /* Holding a page: it sinks in a touch before the reactions open */
 .card.pressing { transform: scale(.975); transition: transform .4s cubic-bezier(.3,.7,.4,1); }
-/* The dimmed backdrop fades out towards the top, so there's no hard edge under the status bar */
-.scrim { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 90px); mask-image: linear-gradient(to bottom, transparent 0, #000 90px); }
+/* The backdrop is a light frost in the page's own colour rather than a grey dim, so it meets the
+   status bar (which the app can't dim) with no visible edge. */
+.scrim { background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 
 /* Both on the app at once: a little "Here now" tag with a soft beating dot next to her name */
 .here-now { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 4px 10px 4px 8px; vertical-align: middle; border-radius: 999px; background: color-mix(in srgb, var(--pink) 28%, var(--card)); color: var(--ink); font-size: 12px; font-weight: 800; letter-spacing: 0; animation: here-in .5s cubic-bezier(.2,.9,.3,1.3); }
