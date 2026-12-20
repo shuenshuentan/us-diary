@@ -668,11 +668,13 @@ function annoyLevel(ch) {
     a.level = 0; a.taps = ANNOY_AT[0] - 1;   // still a touch touchy: one more tap and the lids drop again
     const live = eyes.filter((g) => g.isConnected && g.dataset.calm != null);
     if (!live.length) { annoy.delete(key); return; }
-    live.forEach((g) => morphFace(g, kind, { t: 1, shut: 0 }, 600 + 600 * Math.max(0, (g._face?.t || 1) - 1), () =>
-      morphFace(g, kind, { t: 1, shut: 1 }, 130, () => {
+    // After the brows have gone they rest on the half-closed lids for a moment, then a slow, sleepy blink
+    // (slower than the idle one) opens into their usual face.
+    live.forEach((g) => morphFace(g, kind, { t: 1, shut: 0 }, 600 + 600 * Math.max(0, (g._face?.t || 1) - 1), () => setTimeout(() =>
+      !a.level && g.dataset.calm != null && !g._closing && morphFace(g, kind, { t: 1, shut: 1 }, 260, () => {
         // Eyes shut: the usual face goes in and opens, the way the idle blink opens, with no fading layers on top.
         g.innerHTML = g.dataset.calm;
-        g.animate([{ transform: 'scaleY(.1)' }, { transform: 'scaleY(1)' }], { duration: 150, easing: 'ease-out' });
+        g.animate([{ transform: 'scaleY(.1)' }, { transform: 'scaleY(1.03)', offset: .8 }, { transform: 'scaleY(1)' }], { duration: 520, easing: 'ease-in-out' });
         delete g.dataset.calm; g._face = null;
         if (g === live[0]) {
           annoy.delete(key);
@@ -682,7 +684,7 @@ function annoyLevel(ch) {
             ch.addEventListener('animationend', () => ch.classList.remove('sigh'), { once: true });
           }
         }
-      })));
+      }), 450)));
   }, level ? 3000 : 2500);
   annoy.set(key, a);
   return level;
