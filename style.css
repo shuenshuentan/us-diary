@@ -1660,7 +1660,7 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .ptr-veil.landed .splash-heart { opacity: 1; animation: heartbeat 1.6s ease-in-out infinite; }
 /* while it falls, the script moves it every frame (see leafFall) */
 .ptr.ptr-leaf { z-index: 200; color: var(--pink); transition: none; opacity: 1; }
-.ptr.ptr-leaf .ic { fill: currentColor; animation: none; }
+.ptr.ptr-leaf .ic { fill: currentColor; animation: none; stroke-width: 0; transition: stroke-width .8s; }   /* no outline, so it matches the loading heart exactly */
 
 /* After a pull to refresh the opening heart doesn't pop in again: it simply keeps beating */
 #splash.soft .splash-heart { animation: heartbeat 1.6s ease-in-out infinite; }

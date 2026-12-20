@@ -2346,11 +2346,15 @@ window.addEventListener('resize', () => alignTop());
 // is the same shape and size as the opening screen's, so landing is seamless.
 const LEAF_MS = 4200;
 const HEART_SPLASH = '<svg class="ic ptr-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg>';
-function leafFall(el, landed) {
+function leafFall(el, landed, target) {
   const pull = parseFloat(el.style.getPropertyValue('--pull')) || 0;
-  const s0 = .6 + (parseFloat(el.style.getPropertyValue('--grow')) || 1) * .5, s1 = 54 / el.offsetWidth;
-  const cx = el.offsetLeft + el.offsetWidth / 2, cy = el.offsetTop + el.offsetHeight / 2;
-  const dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
+  // Measure where things really are on screen (not where they ought to be), so it lands exactly on the
+  // loading heart: its resting spot is where it sits now, less the pull.
+  const r = el.getBoundingClientRect(), t = target?.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2 - pull;
+  const tx = t?.width ? t.left + t.width / 2 : innerWidth / 2, ty = t?.width ? t.top + t.height / 2 : innerHeight / 2;
+  const s0 = .6 + (parseFloat(el.style.getPropertyValue('--grow')) || 1) * .5, s1 = (t?.width || 54) / el.offsetWidth;
+  const dx = tx - cx, dy = ty - cy;
   const swing = Math.min(72, innerWidth * .17);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const smooth = (t) => t * t * (3 - 2 * t);
@@ -2365,7 +2369,7 @@ function leafFall(el, landed) {
   for (let i = 0; i <= N; i++) ths[i] *= n * Math.PI / ths[N];
   for (let i = 1; i <= N; i++) {
     const u = (i - .5) / N, c = Math.cos((ths[i] + ths[i - 1]) / 2);
-    ys.push(ys[i - 1] + (.3 + c * c) * smooth(Math.min(1, u / .18)) * (.25 + .75 * smooth(Math.min(1, (1 - u) / .2))));
+    ys.push(ys[i - 1] + (.3 + c * c) * smooth(Math.min(1, u / .18)) * (.04 + .96 * smooth(Math.min(1, (1 - u) / .3))));
   }
   for (let i = 0; i <= N; i++) ys[i] /= ys[N];
   const at = (arr, u) => { const x = u * N, i = Math.min(N - 1, Math.floor(x)); return arr[i] + (arr[i + 1] - arr[i]) * (x - i); };
@@ -2439,7 +2443,7 @@ function leafFall(el, landed) {
     const veil = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ptr-veil',
       innerHTML: document.querySelector('#splash')?.innerHTML || '<svg class="splash-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg>' }));
     requestAnimationFrame(() => veil.classList.add('on'));
-    leafFall(ind, () => veil.classList.add('landed'));
+    leafFall(ind, () => veil.classList.add('landed'), veil.querySelector('.splash-heart'));
     const started = Date.now();
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
