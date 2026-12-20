@@ -1524,7 +1524,10 @@ function pileHtml(p) {
     const a = list[0], emos = [...new Set(list.map((x) => x.emo).filter(Boolean))].join(' ');
     const what = a.many ? a.many(n) : `${a.text} ×${n}`;
     top = `<summary class="nudge-row act-row pile-top">${mini(a.who)}<span><span class="kiss-n act-t">${esc(nameOf(a.who))} ${what}</span>${emos ? `<small class="pile-emo">${emos}</small>` : ''}</span>${tag(times)}</summary>`;
-    body = list.map(actRow).join('');
+    // Opened, it's one card: each thing she added on its own line, split by a thin rule, instead of the
+    // same 'Claudia added…' over and over.
+    body = list.every((x) => x.what) ? `<div class="pile-items">${list.map((x) => `<button class="pile-item" data-action="go" data-go="${x.go}"><em>${x.emo}</em><span>${esc(x.what.length > 120 ? `${x.what.slice(0, 117)}…` : x.what)}</span>${tag(hhmm(x.at))}</button>`).join('')}</div>`
+      : list.map(actRow).join('');
   } else {
     const d = list[0].d, together = d.kind === 'together';
     const who = together ? `You & ${isMe(d.author) ? her : esc(nameOf(d.author))} drew ${n} together`
