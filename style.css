@@ -1437,3 +1437,4 @@ body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 .lv-add .thing.add .btn { background: #1E1E1E; color: #fff; }
 :root[data-theme="dark"] .lv-add .cloud-bg path { fill: #F3EEE6; }
 :root[data-theme="dark"] .lv-add .thing.add { background: #fff; }
+.pick-card.still { animation: none; }

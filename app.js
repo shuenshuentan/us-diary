@@ -469,7 +469,7 @@ function applyTheme() {
 applyTheme();
 darkQuery.addEventListener?.('change', () => { applyTheme(); render(); });
 
-let lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '', lastReactFor = null;
+let lastPicked = null, lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '', lastReactFor = null;
 // The opening heart stays for at least one heartbeat, then fades as the first real screen appears.
 setTimeout(() => hideSplash(), 6000);   // never stuck on the heart, whatever happens
 function hideSplash() {
@@ -512,6 +512,7 @@ function render() {
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
   duckCorners(); packChips();
+  lastPicked = (state.tab === 'jar' ? state.jarPick : state.watchPick) || null;   // a picked card pops up once, not on every redraw (e.g. deleting from the list)
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
   restoreInputs(kept);
@@ -1573,7 +1574,7 @@ function watchSection(head = '') {
     <section class="pop-page">${head}
       <div class="pop-over">
         ${pick ? `
-          <div class="pick-card">
+          <div class="pick-card ${pick.id === lastPicked ? 'still' : ''}">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${kernel(pick.id, 0, 0, 56, 0)}</svg>
             <p>${esc(pick.title)}</p>
             <small class="soft">${pick.kind === 'show' ? 'TV show' : 'Movie'}</small>
@@ -1727,7 +1728,7 @@ function jarView() {
       <div class="jar-over">
         <div class="jar-top">
         ${pick ? `
-          <div class="pick-card">
+          <div class="pick-card ${pick.id === lastPicked ? 'still' : ''}">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(sh.kind, 0, 0, 52, 0, sh.color === '#FFFFFF' ? '#F2CF63' : sh.color)}</svg>
             <p>${esc(pick.title)}</p>
           </div>
