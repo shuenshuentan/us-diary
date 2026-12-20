@@ -2130,3 +2130,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .hcol-a .mz-wifi { width: 84px; }
 /* Drawings in the feed: the box is the drawing itself, square like the page it was drawn on, with rounded corners */
 .doodle-card .doodle-paper { aspect-ratio: 1; border-radius: 18px; }
+/* The dock stands out from whatever is behind it (the beige Pages box matched it exactly):
+   a frosted, lighter bar with a hairline edge and a soft shadow, on iPhone and iPad, light and dark */
+.nav { background: rgba(255,255,255,.8); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 0 0 1px rgba(30,30,30,.07), 0 12px 30px -10px rgba(0,0,0,.32); }
+:root[data-theme="dark"] .nav { background: rgba(70,70,74,.82); box-shadow: 0 0 0 1px rgba(243,238,230,.12), 0 12px 32px -10px rgba(0,0,0,.8); }
