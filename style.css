@@ -616,8 +616,8 @@ body.typing .view { padding-bottom: 50vh; }
 .cal-bind i:nth-child(1) { left: 24%; } .cal-bind i:nth-child(2) { left: 50%; } .cal-bind i:nth-child(3) { left: 76%; }
 .cal-page { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; min-height: 214px; padding: 22px 18px 20px; background: #FFFBF5; border-radius: 0 0 24px 24px;
   box-shadow: calc(2px + var(--thick, 0) * 2px) calc(4px + var(--thick, 0) * 3px) 0 #E6D8C6; transform-origin: 50% 0; transition: transform .4s cubic-bezier(.5,0,.75,.3), opacity .4s; }
-.cal-page::after { content: ""; position: absolute; right: 0; bottom: 0; width: 46px; height: 46px; border-radius: 22px 0 24px 0; background: linear-gradient(135deg, #EFE5D8 50%, var(--behind, #F8F5F0) 50%); }
-/* the folded corner shows whatever is behind the calendar: the page, or the column box on iPad */
+.cal-page::after { content: ""; position: absolute; right: 0; bottom: 0; width: 46px; height: 46px; border-radius: 22px 0 24px 0; background: linear-gradient(135deg, #EFE5D8 50%, #E6D8C6 50%); }
+/* under the folded corner is the next page of the pad (the same cream as the page edges), never a hole to the background */
 .view-plans { --behind: var(--bg); }
 .plans-cols > section { --behind: var(--box); }
 .cal-page.tearing { transform: translate(60px, 70px) rotate(16deg); opacity: 0; }
