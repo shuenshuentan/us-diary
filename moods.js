@@ -18,7 +18,7 @@ const drop = (c = '#7FB2E5', s = 14) => `<svg viewBox="-10 -12 20 22" width="${s
 const cloudShape = (fill, w = 110) => `<svg viewBox="0 0 110 60" width="${w}"><path d="M20 56c-12 0-18-8-15-17 3-8 11-10 16-8 1-12 12-21 25-19 9 1 15 7 17 13 4-4 11-5 17-2 7 4 9 11 7 16 9 0 15 6 14 12-1 4-4 5-8 5z" fill="${fill}"/></svg>`;
 const sadCloud = (c = '#93A3B5') => `<svg viewBox="0 0 120 64"><path d="M22 58 A18 18 0 0 1 18 22 A24 24 0 0 1 62 12 A20 20 0 0 1 98 26 A16 16 0 0 1 102 58 Z" fill="${c}"/></svg>`;
 const rainAll = (n = 34) => `<div class="mz-rain">${[...Array(n)].map(() => `<i style="left:${rnd(0, 100).toFixed(1)}%;animation-duration:${rnd(1.5, 2.2).toFixed(2)}s;animation-delay:${-rnd(0, 2.2).toFixed(2)}s"></i>`).join('')}</div>`;
-const twinkles = (spots, c, sz = (i) => 9 + (i % 3) * 3) => spots.map(([t, l], i) => `<span class="mz-twinkle" style="top:${t}px;left:${l}%;animation-delay:${i * .4}s">${spark(c, sz(i))}</span>`).join('');
+const twinkles = (spots, c, sz = (i) => 9 + (i % 3) * 3) => spots.map(([t, l], i) => `<span class="mz-twinkle" style="top:${t}px;left:${l}%;animation-delay:${-(i * .4).toFixed(1)}s">${spark(c, sz(i))}</span>`).join('');
 
 // A tangled knot: a pen going round and round, never quite the same loop twice.
 function scribble() {
@@ -37,7 +37,8 @@ const cactus = () => `<div class="mz-cactus"><svg viewBox="0 0 70 100"><g class=
   `${[[30, 28], [40, 56], [15, 34], [56, 30], [31, 62]].map(([x, y]) => `<path d="M${x} ${y} l-3 -2" stroke="#F3EEE6" stroke-width="1.5" stroke-linecap="round"/>`).join('')}</g>` +
   `<path d="M14 70 H56 L52 98 H18Z" fill="#D9825B"/><rect x="11" y="66" width="48" height="10" rx="3" fill="#C26E48"/></svg></div>`;
 const wifi = `<svg class="mz-wifi" viewBox="0 0 60 48"><path d="M10 22a28 28 0 0 1 40 0M17 29a18 18 0 0 1 26 0" stroke="#8FA8BE" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="30" cy="37" r="3.5" fill="#8FA8BE"/><path d="M14 8l32 34" stroke="#E46A72" stroke-width="4.5" stroke-linecap="round"/></svg>`;
-const zz = (cls = '') => `<div class="mz-zz ${cls}">${[0, 1, 2].map((i) => `<span style="animation-delay:${i}s;font-size:${16 + i * 6}px">z</span>`).join('')}</div>`;
+// The z's float up and wander (already on their way when the box appears, so none waits frozen), each one leaning a different way (dir -1 drifts left overall, 1 right).
+const zz = (cls = '', dir = -1, lag = 0) => `<div class="mz-zz ${cls}">${[0, 1, 2].map((i) => `<span style="animation-delay:${-(i * 1 + lag).toFixed(2)}s;font-size:${16 + i * 6}px;--zx:${dir * (24 + i * 10)}px;--zw:${(i % 2 ? 1 : -1) * 12}px">z</span>`).join('')}</div>`;
 const sun = `<svg class="mz-sun" viewBox="0 0 120 120"><g class="mz-rays">${[...Array(12)].map((_, i) => `<rect x="57" y="0" width="6" height="18" rx="3" fill="#F2B84B" transform="rotate(${i * 30} 60 60)"/>`).join('')}</g><circle cx="60" cy="60" r="30" fill="#F7C948"/></svg>`;
 const moon = `<svg class="mz-moon" viewBox="0 0 44 44"><path d="M30 4A20 20 0 1 0 40 32 16 16 0 0 1 30 4Z" fill="#F4E3A1"/></svg>`;
 
@@ -53,7 +54,7 @@ const SCENES = {
   tired: { back: () => moon + twinkles([[24, 30], [60, 72], [14, 84], [96, 40], [40, 92], [120, 60]], '#F4E3A1'), front: () => zz() },
   stressed: { back: () => `<div class="mz-scribble">${scribble()}</div><span class="mz-drip">${drop('#7FB2E5', 14)}</span>` },
   sad: { back: () => `<div class="mz-rc" style="left:36%;top:-14px;width:120px">${sadCloud()}</div><div class="mz-rc" style="right:-20px;top:-22px;width:150px">${sadCloud('#8696A9')}</div><div class="mz-rc" style="left:-30px;top:-30px;width:110px">${sadCloud('#A3B1C0')}</div>` + rainAll() },
-  grumpy: { back: () => `<div class="mz-grumble">${grumpCloud()}</div>` + cactus(), front: () => `<div class="mz-steam">${[0, 1, 2].map((i) => `<i style="left:${i * 14}px;--sx:${(i - 1) * 14}px;animation-delay:${i * .08}s"></i>`).join('')}</div>` },
+  grumpy: { back: () => `<div class="mz-grumble">${grumpCloud()}</div>` + cactus(), front: () => `<div class="mz-steam">${[0, 1, 2].map((i) => `<i style="left:${i * 14}px;--sx:${(i - 1) * 14}px;animation-delay:${-(i * .08).toFixed(2)}s"></i>`).join('')}</div>` },
   disconnected: { back: () => `<div class="mz-static"></div>`, front: () => wifi },
   space: { back: () => `<div class="mz-bubble"></div>` },
 };
@@ -93,7 +94,7 @@ const puff = `<div class="mz-puff"><svg viewBox="0 0 320 210">${[[160, 110, 80],
 
 // faceA is Shuen's arch on the left, faceB Claudia's cloud on the right.
 const PAIRS = {
-  tired: { faceA: 'space', faceB: 'space', lean: true, back: () => SCENES.tired.back(), front: () => blanket + zz('mz-zz-pair') },
+  tired: { faceA: 'space', faceB: 'space', lean: true, back: () => SCENES.tired.back(), front: () => blanket + zz('mz-zz-a', -.6) + zz('mz-zz-b', .8, .5) },
   happy: { back: () => SCENES.happy.back() },
   excited: { alt: true, back: () => bunting() + SCENES.excited.back() },
   sad: { lean: true, back: () => rainAll(40) + umbrella },

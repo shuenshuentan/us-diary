@@ -2008,7 +2008,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .mz-idle-happy .panel-char > svg, .mz-pair.mz-happy .panel-char > svg { animation: mz-bounce 1.1s cubic-bezier(.4,0,.6,1) infinite; transform-origin: 50% 100%; }
 @keyframes mz-bounce { 0%,100% { translate: 0 0; scale: 1 1; } 10% { scale: 1.05 .94; translate: 0 2px; } 45% { translate: 0 -12px; scale: .98 1.03; } 80% { translate: 0 0; scale: 1 1; } }
 .mz-idle-excited .panel-char > svg, .mz-pair.mz-excited .panel-char > svg { animation: mz-wiggle-idle 1.6s ease-in-out infinite; transform-origin: 50% 100%; }
-.mz-alt .mz-b > svg { animation-delay: .7s !important; }
+.mz-alt .mz-b > svg { animation-delay: -.7s !important; }
 @keyframes mz-wiggle-idle { 0%,45%,100% { rotate: 0deg; scale: 1 1; } 5% { rotate: -5deg; scale: 1.03 .97; } 12% { rotate: 5deg; } 19% { rotate: -4deg; } 26% { rotate: 3deg; } 33% { rotate: -1deg; scale: 1 1; } }
 .mz-idle-tired .panel-char > svg, .mz-pair.mz-tired .panel-char > svg { animation: mz-droop 5s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes mz-droop { 0%,100% { rotate: -2deg; translate: 0 6px; } 40%,60% { rotate: 3deg; translate: 0 12px; } }
@@ -2070,7 +2070,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .mz-moon { position: absolute; left: 50%; top: 18px; width: 44px; }
 .mz-zz { position: absolute; right: calc(120px + var(--mz-cr)); top: 70px; font-weight: 900; color: var(--ink); opacity: .8; }
 .mz-zz span { position: absolute; animation: mz-zz 3s ease-out infinite; }
-@keyframes mz-zz { 0% { opacity: 0; transform: translate(0,0) scale(.5); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-40px,-60px) scale(1.2); } }
+@keyframes mz-zz { 0% { opacity: 0; transform: translate(0,0) scale(.5); } 20% { opacity: 1; } 50% { transform: translate(calc(var(--zx, -40px) * .4 + var(--zw, 0px)), -30px) scale(.9); } 100% { opacity: 0; transform: translate(var(--zx, -40px), -62px) scale(1.2); } }
 .mz-scribble { position: absolute; right: calc(46px + var(--mz-cr)); top: 0; width: 124px; animation: mz-wob 1.2s ease-in-out infinite; }
 .mz-scribble svg, .mz-rc svg, .mz-grumble svg { width: 100%; }
 .mz-knot { stroke: #4E4A46; opacity: .85; }
@@ -2112,7 +2112,9 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 @keyframes mz-snore { 50% { scale: 1 1.04; } }
 .mz-pair.mz-tired .panel-char { bottom: -8px; }
 .mz-pair.mz-tired .panel-char.mz-b { bottom: 22px; }
-.mz-zz-pair { right: 170px; top: 60px; }
+.mz-zz-a { right: 196px; top: 46px; } .mz-zz-b { right: 34px; top: 50px; }
+.mz-zz-a span, .mz-zz-b span { animation-name: mz-zz-pair; }
+@keyframes mz-zz-pair { 0% { opacity: 0; transform: translate(0,0) scale(.5); } 20% { opacity: 1; } 50% { transform: translate(calc(var(--zx) * .4 + var(--zw)), -22px) scale(.9); } 100% { opacity: 0; transform: translate(var(--zx), -44px) scale(1.15); } }
 .mz-umbrella { position: absolute; right: -22px; top: -22px; width: 300px; }
 .mz-pair.mz-sad .panel-name, .mz-pair.mz-sad .panel-sub { text-shadow: 0 0 8px var(--mz-tint), 0 0 2px var(--mz-tint); }
 .mz-pair .mz-g1 { right: 92px; top: 10px; width: 112px; }
@@ -2134,7 +2136,6 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .mz-dnd { position: absolute; left: 22px; bottom: 8px; width: 74px; transform-origin: 50% 4px; animation: mz-dndswing 2.6s ease-in-out infinite; }
 @keyframes mz-dndswing { 0%,100% { rotate: -9deg; } 50% { rotate: 9deg; } }
 .mz-pair.mz-horny .panel-char > svg { animation: mz-duckdown 7s ease-in-out infinite; }
-.mz-pair.mz-horny .mz-b > svg { animation-delay: .25s; }
 @keyframes mz-duckdown { 0%,15% { translate: 0 0; } 28%,80% { translate: 0 150px; } 92%,100% { translate: 0 0; } }
 
 /* a hug or a snack you send plays over the mood box */
@@ -2315,3 +2316,20 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
   html, body { overflow: hidden; }
 }
 @keyframes turn-back { 0%, 25% { transform: rotate(90deg); } 55%, 100% { transform: rotate(0deg); } }
+
+/* Two of you in the same mood don't move in lockstep: each has their own pace and starting point (and for
+   tired and sad, a sway that leans the other way). */
+.mz-pair.mz-neutral .panel-char > svg { animation: mz-breathe 4s ease-in-out infinite; transform-origin: 50% 100%; }
+.mz-pair.mz-disconnected .panel-char > svg { animation: mz-drift-s 6s ease-in-out infinite; }
+@keyframes mz-drift-s { 0%,100% { translate: 0 0; } 50% { translate: 0 -7px; } }
+.mz-pair.mz-neutral .mz-b > svg { animation-duration: 4.7s; animation-delay: -1.9s; }
+.mz-pair.mz-disconnected .mz-b > svg { animation-duration: 7.1s; animation-delay: -3s; }
+.mz-pair.mz-happy .mz-b > svg { animation-duration: 1.3s; animation-delay: -.45s; }
+.mz-pair.mz-excited .mz-b > svg { animation-duration: 1.9s; }
+.mz-pair.mz-tired .mz-b > svg { animation: mz-droop-b 6.2s ease-in-out -2.1s infinite; transform-origin: 50% 100%; }
+@keyframes mz-droop-b { 0%,100% { rotate: 2deg; translate: 0 5px; } 40%,60% { rotate: -3deg; translate: 0 11px; } }
+.mz-pair.mz-stressed .mz-b > svg { animation-duration: .43s; animation-delay: -.2s; }
+.mz-pair.mz-sad .mz-b > svg { animation-duration: 4.9s; animation-delay: -1.7s; }
+.mz-pair.mz-grumpy .mz-b > svg { animation-duration: 2.9s; animation-delay: -1.2s; }
+.mz-pair.mz-space .mz-b > svg { animation-duration: 6.1s; animation-delay: -2.6s; }
+.mz-pair.mz-horny .mz-b > svg { animation-delay: -6.55s; }   /* a beat behind her */
