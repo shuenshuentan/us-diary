@@ -2340,7 +2340,7 @@ window.addEventListener('resize', () => alignTop());
 // checks for a new version of the app and reloads everything (new pages, notes and fixes).
 (function pullToRefresh() {
   const TRIGGER = 80;
-  let y0 = null, x0 = 0, dy = 0, live = false, ind = null;
+  let y0 = null, x0 = 0, dy = 0, live = false, ind = null, refreshing = false;
   const atTop = (t) => {
     if (window.scrollY > 0 || document.body.classList.contains('locked')) return false;
     // inside a box that scrolls on its own, only when that box is at its top too
@@ -2348,10 +2348,12 @@ window.addEventListener('resize', () => alignTop());
     return !t.closest('input, textarea, select, .compose, .mood-sheet');
   };
   addEventListener('touchstart', (e) => {
-    if (e.touches.length !== 1 || !atTop(e.target)) return (y0 = null);
+    if (refreshing || e.touches.length !== 1 || !atTop(e.target)) return (y0 = null);
     y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; dy = 0; live = false;
   }, { passive: true });
   addEventListener('touchmove', (e) => {
+    // Once a refresh has started, nothing else moves (no second pull, no scrolling) until it reloads.
+    if (refreshing) { if (e.cancelable) e.preventDefault(); return; }
     if (y0 == null) return;
     const t = e.touches[0];
     dy = t.clientY - y0;
@@ -2374,6 +2376,7 @@ window.addEventListener('resize', () => alignTop());
     if (y0 == null || !live) return (y0 = null);
     y0 = null; live = false;
     if (!ind.classList.contains('ptr-ready')) { ind.classList.add('ptr-back'); setTimeout(() => ind.remove(), 300); return; }
+    refreshing = true;
     ind.classList.add('ptr-go');
     // Melt into the opening screen: the page fades to the background while the heart glides to the middle
     // and becomes the opening heart, beating, so the reload starts on exactly what you're already seeing.
@@ -2389,7 +2392,7 @@ window.addEventListener('resize', () => alignTop());
       await Promise.race([reg?.update(), new Promise((ok) => setTimeout(ok, 2500))]);
     } catch {}
     try { sessionStorage.setItem('ptr', '1'); } catch {}
-    setTimeout(() => location.reload(), Math.max(0, 900 - (Date.now() - started)));
+    setTimeout(() => location.reload(), Math.max(0, 2000 - (Date.now() - started)));
   });
 })();
 
