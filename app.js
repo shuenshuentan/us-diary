@@ -2339,32 +2339,51 @@ window.addEventListener('resize', () => alignTop());
 // Pull down from the very top to refresh: a little heart follows your finger, and letting go past the line
 // checks for a new version of the app and reloads everything (new pages, notes and fixes).
 // A falling leaf: it rocks from side to side like a pendulum, dipping fastest through the middle of each
-// swing and floating (even lifting a touch) at the ends, tilting the way it's moving. The swings get smaller
-// as it nears the ground, so it settles softly in the middle of the screen.
-const LEAF_MS = 2600;
+// swing and floating (even lifting a touch) at the ends, tilting the way it's moving. No two swings are alike:
+// each one is a little wider or narrower, quicker or lazier, with a faint flutter on top, and it can set off
+// either way. The swings fade out and the drop eases to a stop, so it comes to rest softly in the middle of
+// the screen. The heart is the same shape and size as the opening screen's, so landing is seamless.
+const LEAF_MS = 2800;
+const HEART_SPLASH = '<svg class="ic ptr-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg>';
 function leafFall(el, landed) {
   const pull = parseFloat(el.style.getPropertyValue('--pull')) || 0;
-  const s0 = .6 + (parseFloat(el.style.getPropertyValue('--grow')) || 1) * .5, s1 = 1.93;
+  const s0 = .6 + (parseFloat(el.style.getPropertyValue('--grow')) || 1) * .5, s1 = 54 / el.offsetWidth;
   const cx = el.offsetLeft + el.offsetWidth / 2, cy = el.offsetTop + el.offsetHeight / 2;
   const dx = innerWidth / 2 - cx, dy = innerHeight / 2 - cy;
-  const swing = Math.min(46, innerWidth * .1), swings = 2.5;   // two and a half swings, ending in the middle
+  const swing = Math.min(46, innerWidth * .1);
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // Uneven swings: the swing speed and width drift smoothly over the fall (a few slow waves with random
+  // offsets), so each side-to-side is a little different, but nothing ever jerks. The speeds are scaled so it
+  // makes exactly n half-swings and finishes back in the middle.
+  const n = 5, dir = Math.random() < .5 ? -1 : 1;
+  const wave = () => { const p1 = rnd(0, 6.28), p2 = rnd(0, 6.28), f1 = rnd(1, 1.6), f2 = rnd(2, 2.8);
+    return (u) => Math.sin(6.28 * f1 * u + p1) * .6 + Math.sin(6.28 * f2 * u + p2) * .4; };
+  const speed = wave(), width = wave();
+  const N = 240, cum = [0];
+  for (let i = 1; i <= N; i++) cum.push(cum[i - 1] + 1 + .3 * speed((i - .5) / N));
+  const ths = cum.map((c) => c / cum[N] * n * Math.PI);
+  const thAt = (u) => { const x = u * N, i = Math.min(N - 1, Math.floor(x)); return ths[i] + (ths[i + 1] - ths[i]) * (x - i); };
+  const fl = rnd(0, 6.28), drift = rnd(-.25, .25) * swing;
   el.classList.add('ptr-leaf');
   const t0 = performance.now();
   const step = (now) => {
     const u = Math.min(1, (now - t0) / LEAF_MS);
-    const th = swings * Math.PI * u;                          // where it is in its swing
-    const calm = Math.pow(1 - u, .8);                         // swings die down towards the ground
-    const sway = Math.sin(th);
-    // overall drop: picks up gently, drifts, then eases down onto the spot
-    const fall = .2 * u + .8 * (.5 - .5 * Math.cos(Math.PI * u));
+    const th = thAt(u);
+    const amp = 1 + .22 * width(u);                           // this swing a bit wider, the next a bit narrower
+    const calm = .5 + .5 * Math.cos(Math.PI * Math.pow(u, 1.5)); // swings die down late, reaching zero gently
+    const sway = dir * Math.sin(th) * amp;                    // out to one side, back through the middle, out to the other
+    // overall drop: lets go gently, drifts down, then eases to a stop right on the spot
+    const fall = .35 * (1 - (1 - u) * (1 - u)) + .65 * u * u * (3 - 2 * u);
     const lift = -14 * sway * sway * calm;                    // floats up a little at the ends of each swing
-    const x = dx * fall + swing * sway * calm;
+    const flutter = Math.sin(u * 23 + fl) * 3 * calm;         // a faint wobble, like air under a leaf
+    const x = dx * fall + (swing * sway + drift * Math.sin(Math.PI * u)) * calm;
     const y = pull + (dy - pull) * fall + lift;
-    const rot = 22 * Math.cos(th) * calm * (u < .05 ? u / .05 : 1);   // leans into the way it's swinging
+    const lean = dir * Math.cos(th) * amp;                    // leans the way it's swinging
+    const rot = (22 * lean + flutter) * calm * Math.min(1, u / .08);
     const sc = s0 + (s1 - s0) * fall;
     el.style.transform = `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${sc})`;
     if (u < 1) requestAnimationFrame(step);
-    else { landed?.(); el.style.opacity = '0'; }
+    else { landed?.(); requestAnimationFrame(() => { el.style.opacity = '0'; }); }
   };
   requestAnimationFrame(step);
 }
@@ -2393,7 +2412,7 @@ function leafFall(el, landed) {
     if (!live) {
       if (Math.abs(t.clientX - x0) > Math.abs(dy) || dy < 8) { if (dy < -4 || Math.abs(t.clientX - x0) > 12) y0 = null; return; }
       live = true;
-      ind = document.querySelector('.ptr') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ptr', innerHTML: icon('heart') }));
+      ind = document.querySelector('.ptr') || document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ptr', innerHTML: HEART_SPLASH }));
       ind.classList.remove('ptr-go', 'ptr-back');
     }
     const pull = Math.min(130, dy * .55);

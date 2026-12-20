@@ -1494,7 +1494,8 @@ body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 
 /* Pull to refresh: just a heart that drops in from the top and grows as you pull, turns pink when it's far enough, then beats while it reloads */
 .ptr { position: fixed; z-index: 70; left: 50%; top: calc(env(safe-area-inset-top) - 30px); width: 28px; height: 28px; margin-left: -14px; color: var(--mid); opacity: var(--op, 0); transform: translateY(var(--pull, 0)) scale(calc(.6 + var(--grow, 0) * .5)); pointer-events: none; }
-.ptr .ic { width: 28px; height: 28px; display: block; transition: color .2s; }
+.ptr { height: 25.76px; }
+.ptr .ic { width: 28px; height: 25.76px; display: block; stroke-width: 8; transition: color .2s; }
 .ptr.ptr-ready { color: #F98DCB; }
 .ptr.ptr-ready .ic { fill: currentColor; }
 .ptr.ptr-go { transition: transform .25s; transform: translateY(70px) scale(1.1); opacity: 1; }
