@@ -476,10 +476,15 @@ function hideSplash() {
   const sp = document.getElementById('splash');
   if (!sp || sp.dataset.going) return;
   sp.dataset.going = '1';
+  // Wait for the heart to finish a beat, then cross-fade slowly: the heart swells and fades while Home
+  // drifts up softly underneath.
+  const beat = 1100, since = performance.now() - 500;   // beats start once the heart has popped in
+  const wait = Math.max(1500 - performance.now(), beat - (since % beat) + 40);
   setTimeout(() => {
     sp.classList.add('out');
-    setTimeout(() => sp.remove(), 500);
-  }, Math.max(0, 900 - performance.now()));
+    app.classList.add('app-in');
+    setTimeout(() => { sp.remove(); app.classList.remove('app-in'); }, 1000);
+  }, Math.max(0, wait));
 }
 function render() {
   hideSplash();
