@@ -1608,3 +1608,10 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .pad:not(.pad-wide) .love-cards .love-thought { top: 0; bottom: 0; }
 .pad:not(.pad-wide) .love-cards.love-cloud .love-thought { left: 44%; right: 12px; }
 .pad:not(.pad-wide) .love-cards.love-arch .love-thought { right: 44%; left: 12px; }
+/* the character is measured and slid flush with the screen edge (see layoutCards), so start it at the edge */
+.pad .love-cards.love-cloud .love-char { left: 0; }
+.pad .love-cards.love-arch .love-char { right: 0; }
+/* every emoji gets the same slot, so the text always starts the same distance from it */
+.act-pill { gap: 10px; align-items: flex-start; border-radius: 22px; padding: 7px 14px 7px 12px; line-height: 1.3; }
+.act-pill em { flex: none; width: 22px; text-align: center; font-size: 17px; line-height: 1.1; }
+.act-pill > span { min-width: 0; }

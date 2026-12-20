@@ -640,6 +640,17 @@ function render() {
 // iPad How to love, iPhone style: the big character on one side, and on the other the add bar across the top
 // with the cards in tidy columns below it. When they don't all fit, the next ones are a tap of "More" away.
 function layoutCards(pad, box, field, F, add, cards) {
+  // The character sits exactly against the screen edge: measure where her drawing really starts and slide it flush.
+  const ch = pad.querySelector('.love-char');
+  if (ch) {
+    ch.style.translate = '';
+    const parts = [...ch.querySelectorAll('svg path, svg ellipse, svg circle')].map((n) => n.getBoundingClientRect()).filter((r) => r.width);
+    if (parts.length) {
+      const leftSide = pad.classList.contains('love-cloud');
+      const gap = leftSide ? Math.min(...parts.map((r) => r.left)) : innerWidth - Math.max(...parts.map((r) => r.right));
+      ch.style.translate = `${leftSide ? -gap : gap}px 0`;
+    }
+  }
   const W = F.width - (isWide() ? 0 : 20), H = F.height, GAP = 9;   // upright: room on the right for the scroll bar
   // Upright iPad: one column down the side, like the pages on Home; sideways: as many as fit (3 on most iPads)
   const n = isWide() ? Math.max(1, Math.floor((W + GAP) / (210 + GAP))) : 1, colW = (W - GAP * (n - 1)) / n;
@@ -1394,7 +1405,7 @@ function activityItems() {
 }
 function actRow(a) {
   // What she added sits on a little white pill with an emoji, so you can see it at a glance.
-  return `<button class="nudge-row act-row" data-action="go" data-go="${a.go}">${mini(a.who)}<span><span class="act-t">${esc(nameOf(a.who))} ${a.text}</span>${a.what ? `<span class="act-pill"><em>${a.emo}</em>${esc(a.what.length > 80 ? `${a.what.slice(0, 77)}…` : a.what)}</span>` : ''}</span>${tag(hhmm(a.at))}</button>`;
+  return `<button class="nudge-row act-row" data-action="go" data-go="${a.go}">${mini(a.who)}<span><span class="act-t">${esc(nameOf(a.who))} ${a.text}</span>${a.what ? `<span class="act-pill"><em>${a.emo}</em><span>${esc(a.what.length > 80 ? `${a.what.slice(0, 77)}…` : a.what)}</span></span>` : ''}</span>${tag(hhmm(a.at))}</button>`;
 }
 function feedHtml(items, { months = false } = {}) {
   let lastDay = '', lastMonth = '';
