@@ -3188,15 +3188,14 @@ function askSheet() {
     setTimeout(() => askScene({ q, note, font, preview: true }), 320);
   };
 }
-// The scene, a little cutscene along the bottom of the screen: the page melts into soft pink and Shuen's
-// character waddles in along the bottom. In the middle it turns its back to you and scribbles away (pencil
-// wiggling, "scribble scribble" drifting up), turns back round with a little folded note on its head, and the note
-// floats up and unfolds (one fold, then the other), and the question writes itself in a child's handwriting.
-// Then a comically huge Yes with a smaller No beside it. No hops somewhere else every time it's pressed, always
-// clear of Yes, saying something new each time ("Are you sure?", "I think the button you're looking for is over
-// there 👉"…), and if she keeps at it long enough it gives up and becomes a Yes too. Yes bursts into hearts and
-// Claudia's character waddles in along the bottom to join him.
-const ASK_FONTS = [{ name: 'Indie Flower', size: 1.05 }, { name: 'Gloria Hallelujah', size: .86 }, { name: 'Short Stack', size: .82 }];
+// The scene, a little cutscene: the page melts into soft pink and Shuen's character waddles in with a big blank
+// piece of cardboard held up on its head, puts it down in the middle, turns its back to you and writes on it in
+// thick marker, hopping along each line: the words appear behind it as it goes. Then it hops down, turns round,
+// and the buttons come up at the bottom: a comically huge Yes and a smaller No beside it. No hops somewhere else
+// every time it's pressed, always clear of Yes, saying something new each time ("Are you sure?", "I think the
+// button you're looking for is over there 👉"…), and if she keeps at it long enough it gives up and becomes a
+// Yes too. Yes bursts into hearts and Claudia's character waddles in to join him.
+const ASK_FONTS = [{ name: 'Finger Paint', size: 1 }, { name: 'Shantell Sans', size: 1.02 }, { name: 'Darumadrop One', size: 1.06 }];
 const ASK_NO = ['Are you sure?', 'I think the button you’re looking for is over there POINT', 'Really?? 🥺', 'Wrong button 🙃',
   'Try the big one', 'Nice try 😝', 'Error 404: No not found', 'Pretty please?', 'You missed. It’s right there POINT',
   'Ok now you’re just being mean', 'Think about it…', 'Last chance to say yes'];
@@ -3208,58 +3207,82 @@ function askScene({ q, note, font = 0, preview }) {
   const me = state.user.id, her = partnerId(), kind = kindOf(me), f = ASK_FONTS[font] || ASK_FONTS[0];
   const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask' }));
   el.style.setProperty('--hand', `'${f.name}'`); el.style.setProperty('--hs', f.size);
+  const words = (t, c) => esc(t).split(/\s+/).filter(Boolean).map((w) => `<span class="w ${c}">${w}</span>`).join(' ');
   el.innerHTML = `
     ${preview ? '<div class="ask-preview">Preview · only on your phone <button type="button" class="ask-replay">Replay</button><button type="button" class="ask-x" aria-label="Close">✕</button></div>' : ''}
-    <div class="ask-note">
-      <div class="nq tl"></div><div class="nq bl"></div>
-      <div class="nr"><div class="nq tr"></div><div class="nq br"></div></div>
-      <i class="crease ch-h"></i><i class="crease ch-v"></i>
-      <div class="ink"><h2>${esc(q)}</h2>${note ? `<p>${esc(note)}</p>` : ''}</div>
-    </div>
+    <div class="ask-board"><i class="tape t1"></i><i class="tape t2"></i><div class="txt"><h2>${words(q, 'q')}</h2>${note ? `<p>${words(note, 'n')}</p>` : ''}</div></div>
     <div class="ask-walk"><div class="ask-who"><div class="ask-face">${character(kind, 'happy')}</div><span class="ask-pencil">✏️</span></div></div>
     <div class="ask-her">${character(kindOf(her), 'excited')}</div>
-    <div class="ask-scribbles"></div>
     <div class="ask-btns"><button type="button" class="ask-yes">YES</button><button type="button" class="ask-no">No</button></div>
     <div class="ask-done"><h2>YAY!! 💗</h2><p>Official since ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
   const $ = (c) => el.querySelector(c);
-  const face = $('.ask-face'), yes = $('.ask-yes'), no = $('.ask-no'), paper = $('.ask-note');
-  const timers = [];
-  const at = (ms, fn) => timers.push(setTimeout(() => el.isConnected && fn(), ms));
+  const face = $('.ask-face'), yes = $('.ask-yes'), no = $('.ask-no'), board = $('.ask-board'), walk = $('.ask-walk'), who = $('.ask-who');
+  let alive = true;
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const stage = (c) => el.classList.add(c);
   const flip = (html) => {   // turn round: squash to nothing, swap the drawing, spring back out
     face.classList.add('turning');
     setTimeout(() => { face.innerHTML = html; face.classList.remove('turning'); }, 180);
   };
-  // The note is laid out open, in its final spot; folded, it's just its top-left quarter. Work out how far that
-  // quarter has to move to sit on the character's head.
-  const place = () => {
-    const ink = $('.ink');
-    paper.style.setProperty('--h', `${Math.ceil(ink.offsetHeight)}px`);
-    // sit it in the middle of the space between the top bar and the buttons
-    const top = (el.querySelector('.ask-preview')?.getBoundingClientRect().bottom || 40) + 12, bottom = $('.ask-btns').getBoundingClientRect().top - 16;
-    paper.style.top = `${Math.max(top, top + (bottom - top - ink.offsetHeight) / 2.4)}px`;
-    const n = paper.getBoundingClientRect(), w = $('.ask-who').getBoundingClientRect();
-    const qx = n.left + n.width / 4, qy = n.top + n.height / 4;
-    paper.style.setProperty('--fx', `${w.left + w.width / 2 - qx}px`);
-    paper.style.setProperty('--fy', `${w.top + 10 - n.height * .16 - qy}px`);
+  // Moving things about: the character and the board are placed by their top-left corner on the screen.
+  let pos = { x: 0, y: 0 };
+  const put = (node, x, y, extra = '') => { node.style.transform = `translate(${x}px, ${y}px) ${extra}`; };
+  const glide = (node, from, to, ms, easing = 'cubic-bezier(.35,.1,.4,1)', extraFrom = '', extraTo = '') => {
+    put(node, to.x, to.y, extraTo);
+    return node.animate([{ transform: `translate(${from.x}px, ${from.y}px) ${extraFrom}` }, { transform: `translate(${to.x}px, ${to.y}px) ${extraTo}` }],
+      { duration: ms, easing }).finished.catch(() => {});
   };
-  (document.fonts?.load(`40px '${f.name}'`) || Promise.resolve()).catch(() => {}).then(() => {
-    requestAnimationFrame(() => requestAnimationFrame(() => stage('on')));
-    at(400, () => stage('walking'));                            // waddle in along the bottom
-    at(2900, () => { stage('arrived'); flip(askBack(kind)); }); // stop, turn its back
-    at(3300, () => stage('writing'));                           // scribble scribble
-    ['scribble', 'scribble', 'hmm…', 'scribble'].forEach((w, i) => at(3500 + i * 650, () => {
-      const sc = $('.ask-scribbles').appendChild(Object.assign(document.createElement('span'), { textContent: w }));
-      sc.style.setProperty('--x', `${(i % 2 ? 1 : -1) * (30 + Math.random() * 40)}px`);
-      setTimeout(() => sc.remove(), 1800);
-    }));
-    at(6300, () => { el.classList.remove('writing'); place(); flip(character(kind, 'loved')); stage('held'); });   // turn round, note on its head
-    at(7200, () => stage('up'));                                // the note floats up…
-    at(8200, () => stage('unfold1'));                           // …opens one fold…
-    at(8900, () => stage('unfold2'));                           // …then the other
-    at(9600, () => stage('words'));                             // and the words write themselves in
-    at(11400, () => stage('asking'));                           // the huge Yes and the smaller No
-  });
+  const move = async (to, ms, easing) => { const from = pos; pos = to; await glide(walk, from, to, ms, easing); };
+  const run = async () => {
+    await (document.fonts?.load(`40px '${f.name}'`) || Promise.resolve()).catch(() => {});
+    const W = innerWidth, H = innerHeight, ch = walk.offsetWidth, ground = $('.ask-btns').getBoundingClientRect().top - 22;
+    const bw = board.offsetWidth, bh = board.offsetHeight;
+    const bx = (W - bw) / 2, by = Math.max((el.querySelector('.ask-preview')?.getBoundingClientRect().bottom || 30) + 16, ground - bh);
+    // carried: the board rides on its head, a bit smaller, tipped back a little
+    const carry = (p) => ({ x: p.x + ch / 2 - bw / 2, y: p.y + 16 - bh });   // its bottom edge resting on the head
+    const start = { x: -ch - bw, y: ground - ch }, stop = { x: bx + 6, y: ground - ch };
+    pos = start; put(walk, start.x, start.y); put(board, carry(start).x, carry(start).y, 'scale(.62) rotate(-4deg)');
+    requestAnimationFrame(() => stage('on'));
+    await wait(500); if (!alive) return;
+    who.classList.add('waddling');
+    glide(board, carry(start), carry(stop), 2600, undefined, 'scale(.62) rotate(-4deg)', 'scale(.62) rotate(-4deg)');
+    await move(stop, 2600); if (!alive) return;
+    who.classList.remove('waddling');
+    // put it down: the board drops into place in the middle with a little thump
+    await wait(200);
+    await glide(board, carry(stop), { x: bx, y: by }, 600, 'cubic-bezier(.3,1.35,.5,1)', 'scale(.62) rotate(-4deg)', 'scale(1) rotate(0deg)');
+    board.classList.add('down'); if (!alive) return;
+    await wait(250); flip(askBack(kind)); await wait(450); if (!alive) return;
+    // write: hop up under each line and work along it; each word appears once the character has passed over it
+    stage('writing');
+    const ws = [...board.querySelectorAll('.w')], lines = [];
+    ws.forEach((w) => {
+      const r = w.getBoundingClientRect(), line = lines.find((l) => Math.abs(l.top - r.top) < r.height / 2);
+      if (line) { line.words.push(w); line.left = Math.min(line.left, r.left); line.right = Math.max(line.right, r.right); line.bottom = Math.max(line.bottom, r.bottom); }
+      else lines.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right, words: [w] });
+    });
+    for (const line of lines) {
+      if (!alive) return;
+      const y = Math.min(ground - ch, line.bottom - ch * .12), x0 = line.left - ch * .35, x1 = line.right - ch * .6;
+      await move({ x: x0, y }, 380, 'cubic-bezier(.3,1.4,.5,1)');
+      const t0 = performance.now(), ms = Math.max(500, (x1 - x0) / .2);
+      const reveal = () => {
+        const cx = walk.getBoundingClientRect().left + ch * .8;
+        line.words.forEach((w) => { if (!w.classList.contains('on') && w.getBoundingClientRect().left + 6 < cx) w.classList.add('on'); });
+        if (performance.now() - t0 < ms + 100 && alive) requestAnimationFrame(reveal);
+        else line.words.forEach((w) => w.classList.add('on'));
+      };
+      requestAnimationFrame(reveal);
+      await move({ x: x1, y }, ms, 'linear');
+    }
+    el.classList.remove('writing'); if (!alive) return;
+    // hop down beside the board, turn round, and ask
+    await move({ x: Math.min(W - ch - 4, bx + bw - ch * .75), y: ground - ch }, 500, 'cubic-bezier(.3,1.3,.5,1)');
+    flip(character(kind, 'loved'));
+    await wait(500); if (!alive) return;
+    stage('asking');
+  };
+  run();
   let tries = 0;
   const point = () => {   // which way is the big button from where No just landed?
     const y = yes.getBoundingClientRect(), n = no.getBoundingClientRect();
@@ -3279,16 +3302,16 @@ function askScene({ q, note, font = 0, preview }) {
       el.appendChild(no); no.classList.add('free'); no.style.left = `${r.left}px`; no.style.top = `${r.top}px`; void no.offsetWidth;
     }
     no.textContent = line.replace(' POINT', '');
-    // somewhere new, clear of Yes, the note and the character, so it's always readable and never on top of Yes
+    // somewhere new, clear of Yes, the board and the character, so it's always readable and never on top of Yes
     const w = innerWidth, h = innerHeight, nw = no.offsetWidth, nh = no.offsetHeight;
-    const avoid = [yes, paper, $('.ask-who')].map((x) => x.getBoundingClientRect());
+    const avoid = [yes, board, who].map((x) => x.getBoundingClientRect());
     const hits = (x, y) => avoid.some((r) => x < r.right + 12 && x + nw > r.left - 12 && y < r.bottom + 12 && y + nh > r.top - 12);
     let x, y, n = 0;
-    do { x = 12 + Math.random() * (w - nw - 24); y = 70 + Math.random() * (h - nh - 90); n++; } while (n < 120 && hits(x, y));
+    do { x = 12 + Math.random() * (w - nw - 24); y = 60 + Math.random() * (h - nh - 80); n++; } while (n < 150 && hits(x, y));
     no.style.left = `${x}px`; no.style.top = `${y}px`;
     no.style.setProperty('--r', `${(Math.random() * 14 - 7).toFixed(0)}deg`);
     if (line.includes('POINT')) setTimeout(() => { if (no.textContent === line.replace(' POINT', '')) no.textContent = `${line.replace(' POINT', '')} ${point()}`; }, 460);
-    yes.style.setProperty('--grow', Math.min(1.12, 1 + tries * .015).toFixed(3));
+    yes.style.setProperty('--grow', Math.min(1.08, 1 + tries * .01).toFixed(3));
     face.innerHTML = character(kind, 'sad');
     clearTimeout(dodge.t); dodge.t = setTimeout(() => { if (!el.classList.contains('said-yes')) face.innerHTML = character(kind, 'loved'); }, 1100);
   };
@@ -3302,9 +3325,9 @@ function askScene({ q, note, font = 0, preview }) {
     navigator.vibrate?.([20, 40, 20]);
   };
   yes.onclick = sayYes;
-  const close = () => { timers.forEach(clearTimeout); el.classList.remove('on'); setTimeout(() => el.remove(), 500); };
+  const close = () => { alive = false; el.classList.remove('on'); setTimeout(() => el.remove(), 500); };
   $('.ask-x')?.addEventListener('click', close);
-  $('.ask-replay')?.addEventListener('click', () => { timers.forEach(clearTimeout); el.remove(); askScene({ q, note, font, preview }); });
+  $('.ask-replay')?.addEventListener('click', () => { alive = false; el.remove(); askScene({ q, note, font, preview }); });
 }
 // A burst of hearts from the Yes button: they fly up and out, tumble, and drift down as they fade.
 function askHearts(el, from) {
