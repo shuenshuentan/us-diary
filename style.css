@@ -1784,3 +1784,5 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
   .pad-wide .plans-cols .pop-over .idea-list > summary { padding-top: 4px; padding-bottom: 4px; }
   .pad-wide .plans-cols .pop-over .pick-card p { font-size: 20px; }
 }
+/* iPad How to love: the page itself never moves; only the list of cards scrolls (portrait and landscape) */
+html:has(body.pad .view-loved), body.pad:has(.view-loved) { overflow: hidden; height: 100%; overscroll-behavior: none; }
