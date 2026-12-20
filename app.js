@@ -303,6 +303,19 @@ async function enablePush() {
   if (error) throw error;
   state.push = 'on';
 }
+// Notifications switch themselves on for each device: if this one already has permission, sign it up straight away;
+// if it was never asked, the first tap anywhere in the app brings up the iPhone/iPad "Allow notifications?" prompt
+// (Apple only shows it after a tap). Asked once per device, so "Don't Allow" is respected.
+function autoPush() {
+  if (state.push !== 'off' || !('Notification' in window)) return;
+  const done = () => { render(); };
+  if (Notification.permission === 'granted') return void enablePush().then(done, () => {});
+  if (Notification.permission !== 'default' || localStorage.getItem('us-push-asked')) return;
+  document.addEventListener('click', () => {
+    localStorage.setItem('us-push-asked', '1');
+    enablePush().then(done, () => done());
+  }, { once: true, capture: true });
+}
 async function disablePush() {
   const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
@@ -390,6 +403,7 @@ async function start() {
       }
     }
     await checkPush().catch(() => (state.push = 'off'));
+    autoPush();
     navigator.clearAppBadge?.();
     subscribe();
     render();
