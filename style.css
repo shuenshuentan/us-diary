@@ -1312,7 +1312,7 @@ html, body { overscroll-behavior-y: none; }
 :root[data-theme="dark"] :is(.jar-list[open], .been-list[open]) { background: var(--card); }
 :root[data-theme="dark"] .pad-wide .jar-list[open] { background: none; }
 :root[data-theme="dark"] .thing.add .chip { background: var(--box2); }
-:root[data-theme="dark"] :is(.card .card-head .mini, .feed-box .nudge-row .mini) { background: rgba(255,255,255,.1); }
+:root[data-theme="dark"] :is(.card .card-head .mini, .feed-box .nudge-row .mini) { background: #5A5A5D; }
 :root[data-theme="dark"] .sbar b { background: rgba(243,238,230,.4); }
 :root[data-theme="dark"] .sbar::before { background: rgba(243,238,230,.08); }
 :root[data-theme="dark"] :is(.sbar.on, .sbar.drag) b { background: rgba(243,238,230,.6); }
