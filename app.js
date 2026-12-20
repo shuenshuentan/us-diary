@@ -121,6 +121,15 @@ function fail(err) {
   state.busy = false;
   render();
 }
+// Besitos: the first one buzzes her straight away. If you keep tapping, the rest are still saved (and show
+// up live on her screen), but her phone gets one more buzz once you pause, not one for every tap.
+let kissRun = 0, kissRunT = 0, besitoLast = 0, besitoHeld = null, besitoTimer = 0;
+function besitoPush(id) {
+  const now = Date.now();
+  if (now - besitoLast > 3000 && !besitoHeld) { besitoLast = now; notify('nudge', id); return; }
+  besitoHeld = id; clearTimeout(besitoTimer);
+  besitoTimer = setTimeout(() => { besitoLast = Date.now(); notify('nudge', besitoHeld); besitoHeld = null; }, 1500);
+}
 // Fire-and-forget push to your partner (needs the "notify" function; see README).
 function notify(kind, id) {
   if (!pushConfigured) return;
@@ -220,6 +229,19 @@ function scheduleReload() {
     try { await loadAll(); render(); } catch (err) { console.error(err); }
   }, 250);
 }
+// She sent you a besito while you're in the app: a toast, and hearts pop off her character on Home.
+// Lots in a row (she's spamming) just keep the hearts coming, with the toast counting them.
+let besitoRun = 0, besitoRunT = 0;
+function besitoIn(n) {
+  if (!n?.id || isMe(n.author) || document.hidden) return;
+  if (state.nudges.some((x) => x.id === n.id)) return;
+  state.nudges.unshift(n);
+  besitoRun = Date.now() - besitoRunT < 4000 ? besitoRun + 1 : 1; besitoRunT = Date.now();
+  const who = nameOf(n.author);
+  flash(n.message ? `${who}: ${n.message}` : besitoRun > 1 ? `${who} te mandó ${besitoRun} besitos 💋` : `${who} te mandó un besito 💋`);
+  navigator.vibrate?.(20);
+  requestAnimationFrame(() => { const ch = app.querySelector('.panel-char'); if (ch) popHearts(ch, 3); });
+}
 let channel;
 function subscribe() {
   if (channel) return;
@@ -227,13 +249,15 @@ function subscribe() {
   for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'suggestions']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
   }
+  // A besito from her shows the moment it lands, without waiting for the reload or the push.
+  channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'nudges' }, (ev) => besitoIn(ev?.new));
   channel.subscribe();
   watchPresence();
 }
 
 // Here together: each of you is marked "here" while the app is open on screen, so the other sees it live.
 // (Realtime presence: nothing is stored, it goes away when the app closes or goes to the background.)
-let here, partnerHere = false, hereToldAt = 0;
+let here, partnerHere = false, hereToldAt = 0, hereShown = false;   // hereShown: the Here now pill has already popped in
 function watchPresence() {
   if (here || !sb.channel) return;
   here = sb.channel('here', { config: { presence: { key: state.user.id } } });
@@ -576,6 +600,7 @@ function render() {
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
+  hereShown = partnerHere && !!app.querySelector('.here-now');   // redraws (a besito, a toast) don't pop it in again
   // a redraw puts them straight where they belong, without replaying the glide
   const qcs = app.querySelectorAll('.q-corners .qc');
   qcs.forEach((q) => q.classList.add('still')); duckCorners(true);
@@ -1258,7 +1283,7 @@ function coverParts() {
     panel: `
     <section class="panel">
       <div class="panel-top">
-        <p class="panel-name">${esc(nameOf(p))}${partnerHere ? '<span class="here-now" title="On the app right now"><i></i>Here now</span>' : ''}</p>
+        <p class="panel-name">${esc(nameOf(p))}${partnerHere ? `<span class="here-now ${hereShown ? 'still' : ''}" title="On the app right now"><i></i>Here now</span>` : ''}</p>
         <p class="panel-sub">${p ? (herMood ? `Feeling ${herMood.label.toLowerCase()} today` : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
         <span class="panel-char ${state.kissed ? 'kissed' : ''}" data-action="poke" role="button" aria-label="Poke ${esc(nameOf(p))}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>
       </div>
@@ -2847,9 +2872,10 @@ app.addEventListener('click', async (ev) => {
         kissFly(el);
         const { data: row, error } = await sb.from('nudges').insert({}).select().single();
         if (error) throw error;
+        besitoPush(row.id);   // the buzz goes out first, then the screen catches up
         state.nudges.unshift(row);
-        flash(`Besito enviado a ${nameOf(partnerId())} 💋`);
-        notify('nudge', row.id);
+        kissRun = Date.now() - kissRunT < 4000 ? kissRun + 1 : 1; kissRunT = Date.now();
+        flash(kissRun > 1 ? `${kissRun} besitos enviados a ${nameOf(partnerId())} 💋` : `Besito enviado a ${nameOf(partnerId())} 💋`);
         break;
       }
       case 'signout': await sb.auth.signOut(); state.profiles = {}; state.entries = []; render(); break;

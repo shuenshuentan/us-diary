@@ -1,5 +1,5 @@
 // Offline shell for the app. Bump VERSION when you change files to refresh caches.
-const VERSION = 'us-v265';
+const VERSION = 'us-v266';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'questions.js',
   'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'fonts/figtree.woff2', 'characters.js', 'webgame.js',
@@ -50,12 +50,13 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Notifications from your partner.
+// Each besito is its own notification (sharing one tag made a new one silently replace the last).
 self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data.json(); } catch { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(
     self.registration.showNotification(d.title || 'Us', {
-      body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag, data: { url: d.url || './' },
+      body: d.body || '', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: d.tag === 'nudge' ? `nudge-${Date.now()}` : d.tag, data: { url: d.url || './' },
     }).then(() => self.navigator?.setAppBadge?.())
   );
 });

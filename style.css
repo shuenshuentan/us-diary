@@ -1668,3 +1668,5 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 0 auto; padding: 8px 16px; border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 700; box-shadow: 0 6px 18px -10px rgba(0,0,0,.45); }
 /* Dark mode: the dock stands apart from the boxes behind it (it was the same grey): a lighter grey, a faint edge and a deeper shadow */
 :root[data-theme="dark"] .nav { background: #3E3E42; box-shadow: 0 0 0 1px rgba(243,238,230,.1), 0 12px 32px -10px rgba(0,0,0,.8); }
+/* The Here now pill pops in once when she arrives, not again on every redraw (a besito, a toast) */
+.here-now.still { animation: none; }
