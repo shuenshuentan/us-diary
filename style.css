@@ -1773,3 +1773,14 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .suggest .sbox-body .suggest-head b { font: 400 24px/1.15 "Permanent Marker", "Figtree", sans-serif !important; letter-spacing: .5px; }
 .suggest .sbox-body .suggest-head small { display: none; }
 .pad .suggest .sbox-body .suggest-head b { font-size: 21px !important; }
+/* iPad Dates watch list on shorter screens: everything above the bucket packs a little tighter, and the bucket always
+   keeps a good amount of room (it never shrinks to a peek). */
+.plans-cols > section.pop-page > .pop-art, .pad-wide .plans-cols > section.pop-page > .pop-art { min-height: 150px; }
+.plans-cols > section.pop-page:has(details[open]) > .pop-art { min-height: 0; }
+@media (max-height: 860px) {
+  .pad-wide .plans-cols .pop-over { gap: 6px; padding-top: 6px; }
+  .pad-wide .plans-cols .pop-over .jar-n b { font-size: 50px; }
+  .pad-wide .plans-cols .pop-over > .btn { min-height: 44px; }
+  .pad-wide .plans-cols .pop-over .idea-list > summary { padding-top: 4px; padding-bottom: 4px; }
+  .pad-wide .plans-cols .pop-over .pick-card p { font-size: 20px; }
+}
