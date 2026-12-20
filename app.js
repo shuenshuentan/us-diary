@@ -605,6 +605,16 @@ let leaving = false;
 // A redraw (a besito, a toast) rebuilds the mood box, which would start its weather and moves over.
 // Note where each looping animation was, by name and order, and carry on from there afterwards.
 // One-off animations (a kiss's squish, a tap's move) aren't carried, so they still play when they start.
+// Every character blinks on its own clock: each gets a different pace and starting point, picked by its
+// place on the page, so a redraw gives it the same rhythm again and no two ever blink together for long.
+const BLINK_PACE = [4.1, 5.3, 6.7, 4.7, 5.9, 7.3, 4.4, 6.2, 5.0, 6.9];
+function staggerBlinks(root) {
+  root.querySelectorAll('.ch-eyes').forEach((e, i) => {
+    const pace = BLINK_PACE[i % BLINK_PACE.length];
+    e.style.animationDuration = `${pace}s`;
+    e.style.animationDelay = `${-(((i * .618) % 1) * pace).toFixed(2)}s`;   // golden-ratio steps spread the starts evenly
+  });
+}
 function animClock() {
   const box = state.tab === 'diary' && app.querySelector('.panel');
   if (!box?.getAnimations) return null;
@@ -667,6 +677,7 @@ function render() {
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
   restoreInputs(kept);
+  staggerBlinks(app);
   animResume(clock);
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
