@@ -253,3 +253,45 @@ alter table public.nudges add column if not exists message text check (message i
 
 -- Secrets: the hidden things each person has discovered in the app (Settings shows them).
 alter table public.profiles add column if not exists secrets text[] not null default '{}';
+-- ── Doodles: drawn notes, drawing together live, and the Dibújalo game ──
+-- A drawing is a list of strokes on a 1000 × 1000 square: [{ id, c: colour, w: width, p: [x, y, x, y, …] }]
+create table if not exists public.doodle_rounds (      -- Dibújalo: one of you names something, you both draw it
+  id uuid primary key default gen_random_uuid(),
+  prompt text not null check (char_length(prompt) between 1 and 120),
+  surprise boolean not null default false,              -- picked by the app instead of named by one of you
+  created_by uuid not null default auth.uid() references auth.users on delete cascade,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.doodles (
+  id uuid primary key default gen_random_uuid(),
+  author uuid not null default auth.uid() references auth.users on delete cascade,
+  kind text not null check (kind in ('note', 'together', 'game')),
+  round_id uuid references public.doodle_rounds on delete cascade,
+  strokes jsonb not null check (jsonb_typeof(strokes) = 'array' and octet_length(strokes::text) < 900000),
+  created_at timestamptz not null default now(),
+  check ((kind = 'game') = (round_id is not null))
+);
+create unique index if not exists doodles_one_per_round on public.doodles (round_id, author) where round_id is not null;
+create index if not exists doodles_created_idx on public.doodles (created_at desc);
+create table if not exists public.live_strokes (       -- the shared canvas: one row per finished line
+  id text primary key check (char_length(id) between 1 and 40),
+  author uuid not null default auth.uid() references auth.users on delete cascade,
+  stroke jsonb not null check (octet_length(stroke::text) < 200000),
+  created_at timestamptz not null default now()
+);
+alter table public.doodle_rounds enable row level security;
+alter table public.doodles enable row level security;
+alter table public.live_strokes enable row level security;
+create policy "members read rounds"   on public.doodle_rounds for select to authenticated using (public.is_member());
+create policy "members add rounds"    on public.doodle_rounds for insert to authenticated with check (public.is_member() and created_by = auth.uid());
+create policy "delete own rounds"     on public.doodle_rounds for delete to authenticated using (created_by = auth.uid());
+create policy "members read doodles"  on public.doodles for select to authenticated using (public.is_member());
+create policy "add own doodles"       on public.doodles for insert to authenticated with check (public.is_member() and author = auth.uid());
+create policy "delete own doodles"    on public.doodles for delete to authenticated using (author = auth.uid());
+-- The live canvas is shared: either of you can erase any line or clear it.
+create policy "members read live"     on public.live_strokes for select to authenticated using (public.is_member());
+create policy "add own live"          on public.live_strokes for insert to authenticated with check (public.is_member() and author = auth.uid());
+create policy "members erase live"    on public.live_strokes for delete to authenticated using (public.is_member());
+grant select, insert, update, delete on public.doodle_rounds, public.doodles, public.live_strokes to authenticated;
+grant all on public.doodle_rounds, public.doodles, public.live_strokes to service_role;
+alter publication supabase_realtime add table public.doodle_rounds, public.doodles;

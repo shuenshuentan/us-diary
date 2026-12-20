@@ -1,0 +1,549 @@
+// Doodles: a drawing pad that works with a finger on iPhone and the Apple Pencil on iPad,
+// a canvas you draw on together live, and a helper that shows any drawing as crisp SVG.
+//
+// A drawing is a list of strokes on a 1000 × 1000 square, whatever the screen size:
+//   { id, c: '#RRGGBB', w: width, p: [x0, y0, x1, y1, …], a: author id (live canvas only) }
+
+export const INKS = ['#1E1E1E', '#F98DCB', '#E4473F', '#F2CF63', '#8E9C4C', '#7FB2E5', '#B0815A'];
+export const SIZES = [7, 14, 28];
+const SIZE = 1000;
+const MAX_POINTS = 2500;
+
+// Things to name for Dibújalo when nobody has an idea.
+export const PROMPTS = [
+  'our first date', 'your dream date', 'me, as an animal', 'you, as an animal', 'our future home',
+  'a dumpling with feelings', 'the other one asleep', 'your favourite food', 'where we should travel next',
+  'a cat in love', 'our song, as a picture', 'a dragon who loves tea', 'the moon on a date', 'a very tired spider',
+  'breakfast in bed', 'a rainy day together', 'your happy place', 'a snowman in summer', 'us in 50 years',
+  'a ghost who is shy', 'a picnic', 'the best kiss', 'a sloth at the gym', 'our dream dog', 'the beach at sunset',
+  'a cupcake hugging a coffee', 'what I look like when I’m hungry', 'a penguin wedding', 'a hot air balloon',
+  'the sound of rain', 'the first thing you notice about me', 'a cactus that wants a hug', 'a superhero for couples',
+  'a fancy dinner', 'a lazy Sunday', 'something that makes you laugh', 'a pizza with a face', 'a cloud with a crush',
+  'your favourite memory of us', 'a tiny house in the woods', 'a robot falling in love', 'a sleepy moon',
+  'what we’ll do this weekend', 'a dog driving a car', 'a mermaid at the supermarket', 'my hair in the morning',
+];
+export const randomPrompt = (not = '') => {
+  const pool = PROMPTS.filter((p) => p !== not);
+  return pool[Math.floor(Math.random() * pool.length)];
+};
+
+// The twists a challenge can come with.
+const TWISTS = {
+  speed: { emoji: '⏱', name: 'Speed round', how: 'One minute, then the pens stop' },
+  turns: { emoji: '🔁', name: 'Line by line', how: 'Take turns, one line each' },
+  colour: { emoji: '🎨', name: 'One colour each', how: 'You each get one colour, no swapping' },
+};
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`);
+const okColor = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#1E1E1E');
+const okWidth = (w) => Math.min(60, Math.max(2, Number(w) || 12));
+const okPoints = (p) => (Array.isArray(p) ? p.slice(0, MAX_POINTS * 2).map((v) => Math.round(Number(v)) || 0) : []);
+// Anything read from the database or another phone gets cleaned before it's drawn.
+export const cleanStroke = (s) => ({ id: String(s?.id || uid()).slice(0, 40), c: okColor(s?.c), w: okWidth(s?.w), p: okPoints(s?.p), ...(s?.a ? { a: String(s.a) } : {}) });
+export const cleanStrokes = (list) => (Array.isArray(list) ? list.map(cleanStroke).filter((s) => s.p.length >= 2) : []);
+
+// A smooth line through the points: curves through the midpoints, like a pen.
+function pathD(p) {
+  const n = p.length >> 1;
+  if (!n) return '';
+  if (n === 1) return `M${p[0]} ${p[1]}h.1`;
+  let d = `M${p[0]} ${p[1]}`;
+  if (n === 2) return `${d}L${p[2]} ${p[3]}`;
+  for (let i = 1; i < n - 1; i++) {
+    const x = p[2 * i], y = p[2 * i + 1];
+    d += `Q${x} ${y} ${(x + p[2 * i + 2]) / 2} ${(y + p[2 * i + 3]) / 2}`;
+  }
+  return `${d}L${p[2 * n - 2]} ${p[2 * n - 1]}`;
+}
+
+export function strokesSvg(strokes, cls = '') {
+  const paths = cleanStrokes(strokes).map((s) =>
+    `<path d="${pathD(s.p)}" stroke="${s.c}" stroke-width="${s.w}"/>`).join('');
+  return `<svg class="doodle-svg ${cls}" viewBox="0 0 ${SIZE} ${SIZE}" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+}
+
+function drawStroke(ctx, s) {
+  const p = s.p, n = p.length >> 1;
+  if (!n) return;
+  ctx.strokeStyle = s.c; ctx.lineWidth = s.w;
+  ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+  if (n === 1) ctx.lineTo(p[0] + .1, p[1]);
+  else if (n === 2) ctx.lineTo(p[2], p[3]);
+  else {
+    for (let i = 1; i < n - 1; i++) {
+      const x = p[2 * i], y = p[2 * i + 1];
+      ctx.quadraticCurveTo(x, y, (x + p[2 * i + 2]) / 2, (y + p[2 * i + 3]) / 2);
+    }
+    ctx.lineTo(p[2 * n - 2], p[2 * n - 1]);
+  }
+  ctx.stroke();
+}
+
+// Distance from a point to the segment a–b, for the eraser.
+function segDist(px, py, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l)) : 0;
+  return Math.hypot(px - ax - t * dx, py - ay - t * dy);
+}
+function hits(s, x, y, r) {
+  const p = s.p, n = p.length >> 1, reach = r + s.w / 2;
+  if (n === 1) return Math.hypot(x - p[0], y - p[1]) < reach;
+  for (let i = 0; i < n - 1; i++) if (segDist(x, y, p[2 * i], p[2 * i + 1], p[2 * i + 2], p[2 * i + 3]) < reach) return true;
+  return false;
+}
+
+// ── The drawing surface ─────────────────────────────────────────
+// Draws with a finger, a mouse or the Apple Pencil. Once the Pencil has touched the page,
+// fingers and palms stop drawing, so a resting hand doesn't leave marks.
+class Pad {
+  constructor(canvas, hooks = {}) {
+    this.cv = canvas; this.ctx = canvas.getContext('2d');
+    this.cache = document.createElement('canvas'); this.cctx = this.cache.getContext('2d');
+    this.hooks = hooks;
+    this.strokes = [];
+    this.remote = new Map();   // the other person's strokes while they're still drawing them
+    this.mine = null;          // { stroke, pointerId, type }
+    this.color = INKS[0]; this.width = SIZES[1]; this.tool = 'pen';
+    this.penSeen = false;
+    this.raf = 0;
+    const on = (t, f) => canvas.addEventListener(t, f, { passive: false });
+    on('pointerdown', (e) => this.down(e));
+    on('pointermove', (e) => this.move(e));
+    on('pointerup', (e) => this.up(e));
+    on('pointercancel', (e) => this.up(e, true));
+    // Stop iOS from scrolling, zooming or showing the magnifier while drawing.
+    on('touchstart', (e) => e.preventDefault());
+    on('touchmove', (e) => e.preventDefault());
+    this.ro = new ResizeObserver(() => this.resize());
+    this.ro.observe(canvas);
+  }
+  destroy() { this.ro.disconnect(); cancelAnimationFrame(this.raf); }
+  resize() {
+    const r = this.cv.getBoundingClientRect();
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+    if (this.cv.width === w && this.cv.height === h) return;
+    this.cv.width = this.cache.width = w; this.cv.height = this.cache.height = h;
+    this.redraw();
+  }
+  prep(ctx) {
+    const k = this.cv.width / SIZE;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  }
+  // Finished strokes go onto a cached layer; only strokes in progress are re-drawn each frame.
+  redraw() {
+    this.cctx.setTransform(1, 0, 0, 1, 0, 0);
+    this.cctx.clearRect(0, 0, this.cache.width, this.cache.height);
+    this.prep(this.cctx);
+    for (const s of this.strokes) drawStroke(this.cctx, s);
+    this.frame();
+  }
+  frame() {
+    if (this.raf) return;
+    this.raf = requestAnimationFrame(() => {
+      this.raf = 0;
+      const { ctx } = this;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, this.cv.width, this.cv.height);
+      ctx.drawImage(this.cache, 0, 0);
+      this.prep(ctx);
+      for (const s of this.remote.values()) drawStroke(ctx, s);
+      if (this.mine?.stroke) drawStroke(ctx, this.mine.stroke);
+    });
+  }
+  point(e) {
+    const r = this.cv.getBoundingClientRect();
+    return [
+      Math.round(Math.max(0, Math.min(SIZE, ((e.clientX - r.left) / r.width) * SIZE))),
+      Math.round(Math.max(0, Math.min(SIZE, ((e.clientY - r.top) / r.height) * SIZE))),
+    ];
+  }
+  down(e) {
+    e.preventDefault();
+    if (e.pointerType === 'pen') {
+      this.penSeen = true;
+      if (this.mine && this.mine.type !== 'pen') this.mine = null;   // a palm landed first: drop it
+    } else if (this.penSeen && e.pointerType === 'touch') return;
+    if (this.mine) return;                                          // one line at a time
+    if (e.button > 0) return;
+    if (this.hooks.canDraw && !this.hooks.canDraw()) { this.hooks.onBlocked?.(); return; }
+    try { this.cv.setPointerCapture(e.pointerId); } catch {}
+    const [x, y] = this.point(e);
+    if (this.tool === 'eraser') { this.mine = { pointerId: e.pointerId, type: e.pointerType, erasing: true }; this.erase(x, y); return; }
+    this.mine = { pointerId: e.pointerId, type: e.pointerType, stroke: { id: uid(), c: this.color, w: this.width, p: [x, y] } };
+    this.hooks.onStart?.(this.mine.stroke);
+    this.frame();
+  }
+  move(e) {
+    const m = this.mine;
+    if (!m || e.pointerId !== m.pointerId) return;
+    e.preventDefault();
+    const evs = e.getCoalescedEvents?.() || [e];
+    for (const ev of evs.length ? evs : [e]) {
+      const [x, y] = this.point(ev);
+      if (m.erasing) { this.erase(x, y); continue; }
+      const p = m.stroke.p, lx = p[p.length - 2], ly = p[p.length - 1];
+      if (Math.hypot(x - lx, y - ly) < 1.5 || p.length >= MAX_POINTS * 2) continue;
+      p.push(x, y);
+      this.hooks.onPoint?.(m.stroke, x, y);
+    }
+    this.frame();
+  }
+  up(e, cancelled = false) {
+    const m = this.mine;
+    if (!m || e.pointerId !== m.pointerId) return;
+    this.mine = null;
+    if (m.erasing) return;
+    if (cancelled && m.type === 'touch' && this.penSeen) { this.frame(); return; }
+    this.strokes.push(m.stroke);
+    drawStroke(this.cctx, m.stroke);
+    this.frame();
+    this.hooks.onEnd?.(m.stroke);
+    this.hooks.onChange?.();
+  }
+  erase(x, y) {
+    const gone = this.strokes.filter((s) => hits(s, x, y, 14));
+    if (!gone.length) return;
+    const ids = new Set(gone.map((s) => s.id));
+    this.strokes = this.strokes.filter((s) => !ids.has(s.id));
+    this.redraw();
+    this.hooks.onErase?.([...ids]);
+    this.hooks.onChange?.();
+  }
+  set(strokes) { this.strokes = strokes; this.redraw(); this.hooks.onChange?.(); }
+  add(s) { if (this.strokes.some((x) => x.id === s.id)) return; this.strokes.push(s); drawStroke(this.cctx, s); this.frame(); this.hooks.onChange?.(); }
+  remove(ids) { const set = new Set(ids); this.strokes = this.strokes.filter((s) => !set.has(s.id)); this.redraw(); this.hooks.onChange?.(); }
+  undo(filter = () => true) {
+    for (let i = this.strokes.length - 1; i >= 0; i--) {
+      if (!filter(this.strokes[i])) continue;
+      const [s] = this.strokes.splice(i, 1);
+      this.redraw(); this.hooks.onChange?.();
+      return s;
+    }
+    return null;
+  }
+}
+
+// ── The full-screen drawing page ────────────────────────────────
+const X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const UNDO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+const ERASER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h12"/><path d="M4.5 15.5 14 6a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L10.5 19H8z"/><path d="m9 11 5 5"/></svg>';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let openOne = null;
+export const padOpen = () => !!openOne;
+
+// opts: { title, sub, action, draftKey, live, extraTools, onDone(strokes), onClose() }
+export function openPad(opts) {
+  openOne?.close();
+  const root = document.createElement('div');
+  root.className = `dpad ${opts.live ? 'dpad-live' : ''}`;
+  root.innerHTML = `
+    <div class="dpad-in">
+      <header class="dpad-head">
+        <button class="dpad-x" aria-label="Close">${X_ICON}</button>
+        <div class="dpad-title"><b>${esc(opts.title)}</b><small class="dpad-sub">${opts.sub || ''}</small></div>
+        <button class="dpad-go" disabled>${esc(opts.action || 'Send')}</button>
+      </header>
+      <div class="dpad-banner" hidden></div>
+      <div class="dpad-paper"><div class="dpad-sheet">
+        <canvas></canvas>
+        <div class="dpad-offer" hidden></div>
+        <span class="dpad-hint">Draw with your finger or Apple Pencil</span>
+        <span class="dpad-them" hidden></span>
+      </div></div>
+      <div class="dpad-tools">
+        <div class="dpad-inks">${INKS.map((c, i) => `<button class="dpad-ink ${i === 0 ? 'on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Colour ${i + 1}"></button>`).join('')}</div>
+        <div class="dpad-row">
+          <div class="dpad-sizes">${SIZES.map((w, i) => `<button class="dpad-size ${i === 1 ? 'on' : ''}" data-w="${w}" aria-label="${['Thin', 'Medium', 'Thick'][i]} line"><i style="--w:${6 + i * 6}px"></i></button>`).join('')}</div>
+          <button class="dpad-tool dpad-eraser" aria-label="Eraser" aria-pressed="false">${ERASER_ICON}</button>
+          <button class="dpad-tool dpad-undo" aria-label="Undo">${UNDO_ICON}</button>
+          ${opts.extraTools || ''}
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(root);
+  document.body.classList.add('dpad-open');
+
+  const $ = (s) => root.querySelector(s);
+  const go = $('.dpad-go'), hint = $('.dpad-hint');
+  const draftKey = opts.draftKey ? `us-doodle-draft-${opts.draftKey}` : null;
+  const sync = () => {
+    const any = pad.strokes.length > 0;
+    if (!opts.live) go.disabled = !any;
+    hint.hidden = any;
+  };
+  const pad = new Pad($('canvas'), {
+    ...opts.hooks,
+    onChange: () => {
+      sync();
+      if (draftKey) { try { localStorage.setItem(draftKey, JSON.stringify(pad.strokes)); } catch {} }
+      opts.hooks?.onChange?.();
+    },
+  });
+  if (opts.live) go.disabled = false;
+  if (draftKey) {
+    try { const saved = cleanStrokes(JSON.parse(localStorage.getItem(draftKey) || '[]')); if (saved.length) pad.set(saved); } catch {}
+  }
+  sync();
+
+  root.querySelectorAll('.dpad-ink').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll('.dpad-ink').forEach((x) => x.classList.toggle('on', x === b));
+    pad.color = b.dataset.c; setTool('pen');
+  }));
+  root.querySelectorAll('.dpad-size').forEach((b) => b.addEventListener('click', () => {
+    root.querySelectorAll('.dpad-size').forEach((x) => x.classList.toggle('on', x === b));
+    pad.width = Number(b.dataset.w); setTool('pen');
+  }));
+  const eraser = $('.dpad-eraser');
+  const setTool = (t) => { pad.tool = t; eraser.classList.toggle('on', t === 'eraser'); eraser.setAttribute('aria-pressed', String(t === 'eraser')); root.classList.toggle('erasing', t === 'eraser'); };
+  eraser.addEventListener('click', () => setTool(pad.tool === 'eraser' ? 'pen' : 'eraser'));
+  $('.dpad-undo').addEventListener('click', () => { const s = opts.onUndo ? opts.onUndo(pad) : pad.undo(); if (s && !opts.onUndo) sync(); });
+
+  const ctl = {
+    root, pad,
+    setSub(html) { $('.dpad-sub').innerHTML = html; },
+    clearDraft() { if (draftKey) localStorage.removeItem(draftKey); },
+    busy(on) { go.disabled = on || (!opts.live && !pad.strokes.length); },
+    close() {
+      if (openOne !== ctl) return;
+      openOne = null;
+      pad.destroy(); root.remove();
+      document.body.classList.remove('dpad-open');
+      opts.onClose?.();
+    },
+  };
+  $('.dpad-x').addEventListener('click', () => ctl.close());
+  go.addEventListener('click', async () => {
+    if (go.disabled) return;
+    ctl.busy(true);
+    try { await opts.onDone?.(pad.strokes.map(({ id, c, w, p }) => ({ id, c, w, p })), ctl); }
+    finally { if (openOne === ctl) ctl.busy(false); }
+  });
+  openOne = ctl;
+  return ctl;
+}
+
+// A drawing shown full screen, from the feed or a notification.
+export function openViewer({ title, sub, strokes, actions = [] }) {
+  openOne?.close();
+  const root = document.createElement('div');
+  root.className = 'dpad dpad-view';
+  root.innerHTML = `
+    <div class="dpad-in">
+      <header class="dpad-head">
+        <button class="dpad-x" aria-label="Close">${X_ICON}</button>
+        <div class="dpad-title"><b>${esc(title)}</b><small>${sub || ''}</small></div>
+        <span></span>
+      </header>
+      <div class="dpad-paper"><div class="dpad-sheet">${strokesSvg(strokes)}</div></div>
+      <div class="dpad-acts">${actions.map((a, i) => `<button class="${a.cls || 'btn'}" data-i="${i}">${a.label}</button>`).join('')}</div>
+    </div>`;
+  document.body.appendChild(root);
+  document.body.classList.add('dpad-open');
+  const ctl = {
+    root,
+    close() {
+      if (openOne !== ctl) return;
+      openOne = null; root.remove(); document.body.classList.remove('dpad-open');
+    },
+  };
+  root.querySelector('.dpad-x').addEventListener('click', () => ctl.close());
+  root.querySelectorAll('.dpad-acts button').forEach((b) => b.addEventListener('click', () => actions[Number(b.dataset.i)].run(ctl)));
+  openOne = ctl;
+  return ctl;
+}
+
+// ── Drawing together, live ──────────────────────────────────────
+// Lines travel between the two phones over a Supabase Realtime channel as they're drawn,
+// and every finished line is kept in the live_strokes table so the canvas is still there next time.
+let live = null;   // { ch, me, handlers, partnerHere }
+export const partnerDrawing = () => !!live?.partnerHere;
+
+export function connectLive(sb, me, onPresence) {
+  if (live) return;
+  const ch = sb.channel('doodle-live', { config: { broadcast: { self: false }, presence: { key: me.id } } });
+  live = { ch, me, handlers: null, partnerHere: false };
+  const h = (ev) => ({ payload }) => live.handlers?.[ev]?.(payload);
+  ch.on('broadcast', { event: 'pt' }, h('pt'))
+    .on('broadcast', { event: 'end' }, h('end'))
+    .on('broadcast', { event: 'del' }, h('del'))
+    .on('broadcast', { event: 'clear' }, h('clear'))
+    .on('broadcast', { event: 'chal' }, h('chal'))
+    .on('presence', { event: 'sync' }, () => {
+      const here = Object.keys(ch.presenceState()).some((k) => k !== me.id);
+      if (here === live.partnerHere) return;
+      live.partnerHere = here;
+      live.handlers?.presence?.(here);
+      onPresence?.(here);
+    })
+    .subscribe();
+}
+
+// opts: { sb, me, partnerName, onSave(strokes), onInvite() }
+export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
+  if (!live) connectLive(sb, me);
+  const { ch } = live;
+  const send = (event, payload) => ch.send({ type: 'broadcast', event, payload }).catch(() => {});
+  const status = (here) => here
+    ? `<span class="dpad-dot"></span>${esc(partnerName)} is drawing with you right now ✏️`
+    : `${esc(partnerName)} isn’t here yet · <button class="dpad-invite">Invite ${esc(partnerName)}</button>`;
+
+  // Points of the line being drawn go out in small batches, about 20 times a second.
+  let pending = null, flushT = 0;
+  const flush = () => {
+    flushT = 0;
+    if (!pending) return;
+    send('pt', pending); pending = null;
+  };
+  const queue = (s, pts, first) => {
+    if (!pending || pending.id !== s.id) { flush(); pending = { id: s.id, c: s.c, w: s.w, p: [], first }; }
+    pending.p.push(...pts);
+    if (!flushT) flushT = setTimeout(flush, 50);
+  };
+
+  const ctl = openPad({
+    live: true,
+    title: 'Dibujemos juntos',
+    sub: status(live.partnerHere),
+    action: 'Save to diary',
+    extraTools: '<button class="dpad-tool dpad-clear">Clear</button><button class="dpad-tool dpad-chal">🎲 Challenge</button>',
+    hooks: {
+      canDraw: () => canDraw(),
+      onBlocked: () => { banner.classList.remove('nudge'); void banner.offsetWidth; banner.classList.add('nudge'); },
+      onChange: () => showChal(),
+      onStart: (s) => { s.a = me.id; queue(s, s.p.slice(), true); },
+      onPoint: (s, x, y) => queue(s, [x, y]),
+      onEnd: (s) => {
+        flush(); send('end', s);
+        sb.from('live_strokes').insert({ id: s.id, stroke: s }).then(({ error }) => error && console.error(error));
+      },
+      onErase: (ids) => { send('del', { ids }); sb.from('live_strokes').delete().in('id', ids).then(() => {}); },
+    },
+    onUndo: (pad) => {
+      const s = pad.undo((x) => !x.a || x.a === me.id);
+      if (s) { send('del', { ids: [s.id] }); sb.from('live_strokes').delete().eq('id', s.id).then(() => {}); }
+      return s;
+    },
+    onDone: async (strokes, c) => { if (strokes.length) await onSave(strokes, c); },
+    onClose: () => { live.handlers = null; clearInterval(tick); ch.untrack().catch(() => {}); },
+  });
+  const { pad, root } = ctl;
+  const them = root.querySelector('.dpad-them');
+  them.textContent = `✏️ ${partnerName}`;
+  let themT = 0;
+  const showThem = (x, y) => {
+    them.hidden = false;
+    them.style.left = `${x / 10}%`; them.style.top = `${y / 10}%`;
+    them.classList.toggle('flip', x > 650);
+    clearTimeout(themT); themT = setTimeout(() => (them.hidden = true), 1600);
+  };
+  // ── Challenges: a random thing to draw together, with a twist ──
+  const banner = root.querySelector('.dpad-banner'), offer = root.querySelector('.dpad-offer');
+  let chal = null, tick = 0, draft = null;
+  const myColour = () => chal?.colours?.[me.id] || chal?.colours?.other;
+  const turnOk = () => {
+    if (pad.remote.size) return false;
+    const last = pad.strokes[pad.strokes.length - 1];
+    return !last || last.a !== me.id;
+  };
+  const canDraw = () => {
+    if (!chal) return true;
+    if (chal.mode === 'speed') return Date.now() < chal.end;
+    if (chal.mode === 'turns') return turnOk();
+    return true;
+  };
+  const mmss = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  function showChal() {
+    root.classList.toggle('chal-colour', chal?.mode === 'colour');
+    if (!chal) { banner.hidden = true; clearInterval(tick); tick = 0; return; }
+    if (chal.mode === 'colour' && myColour()) {
+      pad.color = myColour(); if (pad.tool === 'eraser') root.querySelector('.dpad-eraser').click();
+    }
+    const rule = TWISTS[chal.mode];
+    let state = '';
+    if (chal.mode === 'speed') {
+      const left = chal.end - Date.now();
+      state = left > 0 ? `<b class="dpad-clock ${left < 10000 ? 'hurry' : ''}">⏱ ${mmss(left)}</b>` : '<b>Time’s up! Save it to keep it ✨</b>';
+      if (left > 0 && !tick) tick = setInterval(showChal, 250);
+      if (left <= 0) { clearInterval(tick); tick = 0; }
+    } else if (chal.mode === 'turns') {
+      state = turnOk() ? '<b>Your turn: one line</b>' : `<b>${esc(partnerName)}’s turn</b>`;
+    } else {
+      state = `<b>Your colour <i class="dpad-swatch" style="--c:${myColour()}"></i></b>`;
+    }
+    banner.hidden = false;
+    banner.innerHTML = `<span class="dpad-chal-t"><small>Draw together · ${rule.name}</small>${esc(chal.prompt)}</span>${state}`;
+  }
+  function applyChal(c) {
+    if (!c || !c.prompt || !TWISTS[c.mode]) { chal = null; showChal(); return; }
+    chal = { prompt: String(c.prompt).slice(0, 120), mode: c.mode, end: Number(c.end) || 0, colours: c.colours || {} };
+    showChal();
+  }
+  function roll() {
+    const modes = Object.keys(TWISTS);
+    const mode = modes[Math.floor(Math.random() * modes.length)];
+    const cs = INKS.slice(1).sort(() => Math.random() - .5);
+    draft = { prompt: randomPrompt(draft?.prompt || chal?.prompt), mode, colours: { [me.id]: cs[0], other: cs[1] } };
+    offer.hidden = false;
+    offer.innerHTML = `
+      <small>Draw together</small>
+      <b>${esc(draft.prompt)}</b>
+      <span class="dpad-twist">${TWISTS[mode].emoji} ${TWISTS[mode].name}<small>${TWISTS[mode].how}</small></span>
+      ${pad.strokes.length ? '<small class="dpad-fresh">Starts a fresh page</small>' : ''}
+      <span class="dpad-offer-b"><button class="dpad-tool dpad-reroll">🎲 Another</button><button class="dpad-go dpad-start">Start</button></span>
+      <button class="dpad-offer-x" aria-label="Never mind">${X_ICON}</button>`;
+  }
+  function wipe() {
+    pad.remote.clear(); pad.set([]);
+    return sb.from('live_strokes').delete().not('id', 'is', null).then(() => {});
+  }
+  async function start() {
+    const c = { ...draft, end: draft.mode === 'speed' ? Date.now() + 60000 : 0 };
+    offer.hidden = true; draft = null;
+    const wiped = wipe(); send('clear', {});
+    applyChal(c); send('chal', c);
+    // Kept on the canvas too, so it's still there when the other one opens it later
+    await wiped;
+    sb.from('live_strokes').insert({ id: 'challenge', stroke: { chal: c } }).then(() => {});
+  }
+
+  root.addEventListener('click', (e) => {
+    if (e.target.closest('.dpad-chal, .dpad-reroll')) roll();
+    if (e.target.closest('.dpad-offer-x')) { offer.hidden = true; draft = null; }
+    if (e.target.closest('.dpad-start')) start();
+    if (e.target.closest('.dpad-invite')) { onInvite(); ctl.setSub(`Invite sent. Waiting for ${esc(partnerName)}…`); }
+    if (e.target.closest('.dpad-clear')) {
+      if (!pad.strokes.length && !chal) return;
+      wipe(); send('clear', {}); applyChal(null);
+    }
+  });
+
+  live.handlers = {
+    presence: (here) => ctl.setSub(status(here)),
+    pt: (d) => {
+      const s = cleanStroke(d);
+      const cur = pad.remote.get(s.id);
+      if (cur) cur.p.push(...s.p); else pad.remote.set(s.id, s);
+      const p = pad.remote.get(s.id).p;
+      if (p.length) showThem(p[p.length - 2], p[p.length - 1]);
+      pad.frame();
+    },
+    end: (d) => { const s = cleanStroke(d); pad.remote.delete(s.id); if (s.p.length >= 2) pad.add(s); else pad.frame(); },
+    del: (d) => { if (Array.isArray(d?.ids)) pad.remove(d.ids.map(String)); },
+    clear: () => { pad.remote.clear(); pad.set([]); applyChal(null); },
+    chal: (c) => applyChal(c),
+  };
+  ch.track({ name: me.name, at: Date.now() }).catch(() => {});
+
+  // What's already on the canvas from before
+  const { data, error } = await sb.from('live_strokes').select('id,author,stroke').order('created_at', { ascending: true }).limit(3000);
+  if (!error && data) {
+    const c = data.find((r) => r.id === 'challenge');
+    if (c) applyChal(c.stroke?.chal);
+    const known = new Set(pad.strokes.map((s) => s.id));
+    const saved = cleanStrokes(data.map((r) => ({ ...r.stroke, id: r.id, a: r.author }))).filter((s) => !known.has(s.id));
+    if (saved.length) pad.set([...saved, ...pad.strokes]);
+  }
+  return ctl;
+}
