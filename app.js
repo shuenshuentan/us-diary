@@ -3221,6 +3221,9 @@ app.addEventListener('click', async (ev) => {
         flash('Guardado, bebé 💕');
         const { error } = await sb.from('daily_moods').upsert(row, { onConflict: 'user_id,day' });
         if (error) throw error;
+        // Every pick also goes in the mood history (for the mood stats), so changing your mood during the day
+        // counts each mood, not just the last one. Quietly does nothing until the mood_log table exists.
+        sb.from('mood_log').insert({ user_id: state.user.id, mood }).then(() => {}, () => {});
         notify('mood', mood);
         break;
       }

@@ -295,3 +295,22 @@ create policy "members erase live"    on public.live_strokes for delete to authe
 grant select, insert, update, delete on public.doodle_rounds, public.doodles, public.live_strokes to authenticated;
 grant all on public.doodle_rounds, public.doodles, public.live_strokes to service_role;
 alter publication supabase_realtime add table public.doodle_rounds, public.doodles;
+
+-- ── Mood history: every time either of you picks a mood, not just the last one of the day ──
+-- (daily_moods still holds today's mood; mood_log keeps each change, for the mood stats)
+create table if not exists public.mood_log (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  mood text not null,
+  at timestamptz not null default now()
+);
+create index if not exists mood_log_user_at on public.mood_log (user_id, at);
+alter table public.mood_log enable row level security;
+create policy "members read mood log" on public.mood_log for select to authenticated using (public.is_member());
+create policy "log own mood"          on public.mood_log for insert to authenticated with check (public.is_member() and user_id = auth.uid());
+grant select, insert on public.mood_log to authenticated;
+grant all on public.mood_log to service_role;
+-- Start the history with the moods already saved (one per day, the last one picked that day).
+insert into public.mood_log (user_id, mood, at)
+  select user_id, mood, updated_at from public.daily_moods
+  where not exists (select 1 from public.mood_log);
