@@ -1506,21 +1506,22 @@ body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 
 
 /* ...and while you're both in, she peeks in from the edge of the screen saying "¡Aquí estoy!" */
-.peek-stay { --deep: .6; position: fixed; z-index: 12; width: calc(var(--hs) * var(--deep)); height: var(--hs); padding: 0; min-height: 0; background: none; border: 0; border-radius: 0; overflow: visible; -webkit-tap-highlight-color: transparent; animation: hs-in-r .55s cubic-bezier(.2,.9,.3,1.3) both; }
-.peek-stay.ps-cloud { --deep: .7; }
+/* --head is how far down the drawing her head starts; everything from there shows, only the flat bottom stays off screen */
+.peek-stay { --head: .21; position: fixed; z-index: 12; width: calc(var(--hs) * (1 - var(--head)) - 6px); height: var(--hs); padding: 0; min-height: 0; background: none; border: 0; border-radius: 0; overflow: visible; -webkit-tap-highlight-color: transparent; animation: hs-in-r .55s cubic-bezier(.2,.9,.3,1.3) both; }
+.peek-stay.ps-cloud { --head: .38; }
 .peek-stay[data-side="right"] { right: 0; }
 .peek-stay[data-side="left"] { left: 0; animation-name: hs-in-l; }
-.hs-clip { position: absolute; inset: 0; overflow: hidden; }
+.hs-clip { position: absolute; inset: 0; }
 .peek-stay .hp-char { position: absolute; top: 0; width: var(--hs); height: var(--hs); display: block; }
-.peek-stay .hp-char svg { width: 100% !important; height: 100% !important; display: block; }
+.peek-stay .hp-char svg { width: 100% !important; height: 100% !important; display: block; overflow: visible; }
 /* her head points into the screen: the top of the drawing faces inwards */
-.peek-stay[data-side="right"] .hp-char { left: calc(var(--hs) * -.2); rotate: -90deg; }
-.peek-stay[data-side="left"] .hp-char { right: calc(var(--hs) * -.2); rotate: 90deg; }
-.peek-stay.ps-cloud[data-side="right"] .hp-char { left: calc(var(--hs) * -.38); }
-.peek-stay.ps-cloud[data-side="left"] .hp-char { right: calc(var(--hs) * -.38); }
-.peek-stay .peek-bubble { position: absolute; top: -18px; bottom: auto; width: max-content; padding: 6px 11px; font-size: 13px; line-height: 16px; opacity: 1; transform: none; animation: none; box-shadow: 0 6px 16px -10px rgba(0,0,0,.4); }
-.peek-stay[data-side="right"] .peek-bubble { right: calc(100% - 4px); left: auto; border-radius: 14px 14px 4px 14px; }
-.peek-stay[data-side="left"] .peek-bubble { left: calc(100% - 4px); right: auto; border-radius: 14px 14px 14px 4px; }
+.peek-stay[data-side="right"] .hp-char { left: calc(var(--hs) * var(--head) * -1 + 4px); rotate: -90deg; }
+.peek-stay[data-side="left"] .hp-char { right: calc(var(--hs) * var(--head) * -1 + 4px); rotate: 90deg; }
+/* the bubble turns the same way she does, white, just past the top of her head */
+.peek-stay .peek-bubble { position: absolute; top: 50%; bottom: auto; right: auto; width: max-content; padding: 6px 12px; background: #fff; color: #1E1E1E; font-size: 13px; line-height: 16px; border-radius: 14px; opacity: 1; animation: none; box-shadow: 0 6px 16px -10px rgba(0,0,0,.4); }
+.peek-stay[data-side="right"] .peek-bubble { left: -20px; transform-origin: 0 0; transform: rotate(-90deg) translate(-50%, -50%); }
+.peek-stay[data-side="left"] .peek-bubble { left: calc(100% + 20px); transform-origin: 0 0; transform: rotate(90deg) translate(-50%, -50%); }
+:root[data-theme="dark"] .peek-stay .peek-bubble { background: #fff; color: #1E1E1E; }
 .peek-stay.wait { animation-play-state: paused; visibility: hidden; }
 .peek-stay.hop .hs-clip { animation: hs-wiggle .6s ease-in-out; }
 .peek-stay.out { animation: hs-out-r .4s ease-in forwards; }
