@@ -637,9 +637,9 @@ function render() {
 // iPad How to love, iPhone style: the big character on one side, and on the other the add bar across the top
 // with the cards in tidy columns below it. When they don't all fit, the next ones are a tap of "More" away.
 function layoutCards(pad, box, field, F, add, cards) {
-  const W = F.width, H = F.height, GAP = 14;
+  const W = F.width, H = F.height, GAP = 9;
   const n = Math.max(1, Math.floor((W + GAP) / (240 + GAP))), colW = (W - GAP * (n - 1)) / n;
-  if (add) { add.style.left = '0px'; add.style.top = '0px'; add.style.width = `${Math.min(W, 560)}px`; }
+  if (add) { add.style.left = '0px'; add.style.top = '0px'; add.style.width = `${W}px`; }   // same ends as the columns
   const top0 = add ? add.offsetHeight + 20 : 0, bottom = H - 62;
   const pages = [];
   let tops = null;
