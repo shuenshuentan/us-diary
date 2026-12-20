@@ -2375,11 +2375,21 @@ window.addEventListener('resize', () => alignTop());
     y0 = null; live = false;
     if (!ind.classList.contains('ptr-ready')) { ind.classList.add('ptr-back'); setTimeout(() => ind.remove(), 300); return; }
     ind.classList.add('ptr-go');
+    // Melt into the opening screen: the page fades to the background while the heart glides to the middle
+    // and becomes the opening heart, beating, so the reload starts on exactly what you're already seeing.
+    const veil = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ptr-veil',
+      innerHTML: document.querySelector('#splash')?.innerHTML || '<svg class="splash-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg>' }));
+    // measured from where the heart sits before any movement, so it lands dead centre like the opening heart
+    ind.style.setProperty('--tx', `${innerWidth / 2 - (ind.offsetLeft + ind.offsetWidth / 2)}px`);
+    ind.style.setProperty('--ty', `${innerHeight / 2 - (ind.offsetTop + ind.offsetHeight / 2)}px`);
+    requestAnimationFrame(() => requestAnimationFrame(() => { veil.classList.add('on'); ind.classList.add('ptr-home'); }));
+    const started = Date.now();
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
       await Promise.race([reg?.update(), new Promise((ok) => setTimeout(ok, 2500))]);
     } catch {}
-    setTimeout(() => location.reload(), 500);
+    try { sessionStorage.setItem('ptr', '1'); } catch {}
+    setTimeout(() => location.reload(), Math.max(0, 900 - (Date.now() - started)));
   });
 })();
 
