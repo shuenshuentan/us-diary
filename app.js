@@ -174,18 +174,24 @@ function repaint() {
 window.addEventListener('pageshow', repaint);
 // iPad Question: the corner characters sink exactly as far as the page's cards would cover them,
 // moving with the scroll itself so they keep up however fast you scroll, and rise again once there's room.
+// On a fast flick the screen can move further than our scroll events keep up with, so look ahead by how fast
+// it's going: the characters start sinking a little early instead of a card sliding over them.
+let duckY = scrollY, duckT = performance.now(), duckV = 0;
 function duckCorners() {
   const qcs = document.querySelectorAll('.q-corners .qc');
   if (!qcs.length) return;
+  const now = performance.now(), dt = Math.max(1, now - duckT);
+  duckV = (scrollY - duckY) / dt; duckY = scrollY; duckT = now;
+  const ahead = Math.min(420, Math.max(0, duckV) * 160);
   const boxes = [...document.querySelectorAll('.view-question > section, .view-question > .sec > *, .view-question > .hl, .view-question > :not(section):not(.sec):not(.q-corners):not(.top):not(.toast)')]
-    .map((el) => el.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight);
+    .map((el) => el.getBoundingClientRect()).filter((r) => r.height && r.top < innerHeight + ahead);
   qcs.forEach((qc) => {
     const head = qc.querySelector('path')?.getBoundingClientRect();
     if (!head) return;
-    const now = parseFloat(qc.style.translate?.split(' ')[1]) || 0;
-    const top = head.top - now, max = qc.offsetHeight * 1.05;
+    const cur = parseFloat(qc.style.translate?.split(' ')[1]) || 0;
+    const top = head.top - cur, max = qc.offsetHeight * 1.05;
     let shift = 0;
-    boxes.forEach((r) => { if (r.right > head.left + 8 && r.left < head.right - 8) shift = Math.max(shift, r.bottom - top + 12); });
+    boxes.forEach((r) => { if (r.right > head.left + 8 && r.left < head.right - 8) shift = Math.max(shift, r.bottom + ahead - top + 12); });
     shift = Math.min(max, Math.max(0, shift));
     qc.style.translate = `0 ${Math.round(shift)}px`;
     qc.classList.toggle('duck', shift > max * .6);
@@ -343,7 +349,8 @@ async function boot() {
     if (document.visibilityState === 'visible' && state.user) { scheduleReload(); navigator.clearAppBadge?.(); }
   });
   window.addEventListener('scroll', () => { if (state.reactFor) { state.reactFor = null; render(); } }, { passive: true });
-  window.addEventListener('scroll', duckCorners, { passive: true });
+  let duckSettle = 0;
+  window.addEventListener('scroll', () => { duckCorners(); clearTimeout(duckSettle); duckSettle = setTimeout(duckCorners, 160); }, { passive: true });
   // iPhone only shows :active (press) styles when the page listens for touches.
   document.addEventListener('touchstart', () => {}, { passive: true });
   // Keep the writing page sized to the part of the screen above the keyboard.
@@ -381,6 +388,7 @@ async function boot() {
   });
   document.addEventListener('focusout', () => setTimeout(() => {
     if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
+    noBounce();
   }, 100));
   window.addEventListener('hashchange', () => {
     const [t, seg] = location.hash.slice(1).split('/');
@@ -504,7 +512,7 @@ function render() {
   restoreInputs(kept);
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  feedBars(); alignTop(); layoutLove();
+  feedBars(); alignTop(); layoutLove(); noBounce();
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
   // A redraw can remove the box you were typing in without a focusout, so check again.
@@ -685,7 +693,7 @@ addEventListener('resize', () => requestAnimationFrame(pinJar));
 document.addEventListener('toggle', (ev) => {
   const d = ev.target;
   if (d?.dataset?.open) state.openLists[d.dataset.open] = d.open;
-  requestAnimationFrame(feedBars);
+  requestAnimationFrame(() => { feedBars(); noBounce(); });
 }, true);
 document.addEventListener('change', (ev) => {
   const el = ev.target;
@@ -2122,11 +2130,17 @@ window.addEventListener('resize', () => alignTop());
 // Coming back from the background (or the app switcher), iPadOS and iOS can hand the page a stale screen size
 // and then never send a resize for the real one, leaving Home scaled for the wrong screen. So measure everything
 // again whenever the app comes back, a few times while the screen settles, and whenever the page box changes size.
+// iPad: when a page fits the screen exactly, pin it so it can't be dragged up and down a little
+// (not while typing, so the box you're in can still move above the keyboard).
+function noBounce() {
+  document.body.classList.remove('no-bounce');
+  if (isPad() && !document.body.classList.contains('typing') && app.offsetHeight <= innerHeight + 1) document.body.classList.add('no-bounce');
+}
 function resync() {
   const was = [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join();
   padClasses();
   if (state.user && was !== [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join()) return render();
-  alignTop(); feedBars(); layoutLove(); packChips();
+  alignTop(); feedBars(); layoutLove(); packChips(); noBounce();
 }
 const resyncSoon = () => [0, 150, 500, 1200].forEach((ms) => setTimeout(() => requestAnimationFrame(resync), ms));
 window.addEventListener('pageshow', resyncSoon); window.addEventListener('focus', resyncSoon);

@@ -1426,3 +1426,6 @@ body.pad .go-t { font-size: 17px !important; }
 .plans-cols .cam-wrap { --cw: min(300px, 86cqw); }
 /* iPad upright: a bigger camera to fill its column */
 .pad:not(.pad-wide) .cam-wrap { --cw: min(460px, 86cqw); }
+body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
+/* iPad upright Home: her speech bubble sits lower, just resting on her head, leaving her name and the Here now tag clear */
+.pad:not(.pad-wide) .hcol-a .piropo span { top: 74px; }
