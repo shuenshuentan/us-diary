@@ -3606,16 +3606,39 @@ function askScene({ q, note, preview }) {
     <div class="ask-done"><div class="ask-yay"></div><p>Official since ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
   const $ = (c) => el.querySelector(c);
   const yes = $('.ask-yes'), no = $('.ask-no'), paper = $('.ask-paper'), ink = $('.ask-ink');
-  const meEl = $('.ask-me'), herEl = $('.ask-her');
+  const meEl = $('.ask-me'), herEl = $('.ask-her'), pair = $('.ask-pair');
   let alive = true;
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
   const stage = (c) => el.classList.add(c);
   let hw;
+  // You write it live: your character walks in under the paper with a big marker, and you watch the pen
+  // write every stroke, the character shuffling along underneath to keep up. Then the marker gets tossed,
+  // both hands grab the paper and hold it up to show her, and the buttons come up.
+  const arms = el.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+  arms.classList.add('ask-arms');
+  const pen = el.appendChild(Object.assign(document.createElement('div'), { className: 'ask-pen' }));
+  pen.innerHTML = `<svg viewBox="-12 -2 24 66" width="24" height="66"><path d="M-2.6 0 H2.6 L5.5 10 H-5.5 Z" fill="#1E1E1E"/><rect x="-7.5" y="9" width="15" height="50" rx="5" fill="#fff" stroke="#1E1E1E" stroke-width="2.5"/><rect x="-7.5" y="9" width="15" height="13" rx="4" fill="#F98DCB" stroke="#1E1E1E" stroke-width="2.5"/></svg>`;
+  const tint = COLORS[kind] || '#8E9C4C', PEN_A = -28 * Math.PI / 180, PEN_S = 1.3, GRIP = 30 * PEN_S;
+  const shoulder = (side) => {   // where an arm leaves the body, as a fraction of the character's box
+    const s = kind === 'cloud' ? [.84, .72] : [.79, .64];
+    return [side > 0 ? s[0] : 1 - s[0], s[1]];
+  };
+  let meX = 0, meY = 0, ch = 0;
+  const place = (lift = 0) => { meEl.style.transform = `translateX(${meX}px) translateY(${-lift}px)`; };
+  const drawArms = (list, lift = 0) => {   // list of [side, handX, handY]: bendy cartoon arms, a round hand at the end
+    arms.innerHTML = list.map(([side, hx, hy]) => {
+      const [fx, fy] = shoulder(side), sx = meX + fx * ch, sy = meY + fy * ch - lift;
+      const dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || 1, bend = Math.min(40, d * .28) * side;
+      const cx = (sx + hx) / 2 + (-dy / d) * -bend, cy = (sy + hy) / 2 + (dx / d) * -bend;
+      return `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${hx.toFixed(1)} ${hy.toFixed(1)}" fill="none" stroke="${tint}" stroke-width="${(ch * .085).toFixed(1)}" stroke-linecap="round"/>` +
+        `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${(ch * .075).toFixed(1)}" fill="${tint}"/>`;
+    }).join('');
+  };
   const run = async () => {
     hw = await import('./handwriting.js');
     yes.innerHTML = hw.handSVG('YES', { size: 54, maxWidth: 400, stroke: 9, seed: 5 });
     no.innerHTML = hw.handSVG('No', { size: 24, maxWidth: 200, stroke: 4.5, seed: 9 });
-    // the paper: sized to fit the question and note, written in hand-drawn marker strokes
+    // the paper: sized to fit the question and note
     const pw = paper.offsetWidth, padX = 20, padY = 24, tw = pw - padX * 2;
     const big = hw.layoutHand(q, { size: Math.min(36, tw / 10.5), maxWidth: tw, seed: 11 });
     const small = note ? hw.layoutHand(note, { size: Math.min(18, tw / 19), maxWidth: tw, lineGap: 1.7, seed: 23 }) : null;
@@ -3633,18 +3656,134 @@ function askScene({ q, note, preview }) {
     }));
     addLines(big, padX, padY, 5.5, '#1E1E1E');
     if (small) addLines(small, padX, padY + big.height + gap, 3, '#5A544B');
+    // paper coordinates to the screen (the paper sits a touch crooked, and can be lifted and scaled)
+    const rot = -1.2 * Math.PI / 180;
+    const toScreen = (x, y, lift = 0, s = 1) => {
+      const cx = paper.offsetLeft, cy = paper.offsetTop + ph / 2 - lift, dx = (x - pw / 2) * s, dy = (y - ph / 2) * s;
+      return [cx + dx * Math.cos(rot) - dy * Math.sin(rot), cy + dx * Math.sin(rot) + dy * Math.cos(rot)];
+    };
+    // you stand just under the paper (never down on the buttons)
+    ch = meEl.offsetWidth;
+    const btnTop = el.querySelector('.ask-btns').offsetTop;
+    // the paper and you sit as one group, nudged down into the space above the buttons
+    const top0 = paper.offsetTop, free = btnTop - 30 - top0 - (ph + 18 + ch);
+    if (free > 0) paper.style.top = `${Math.round(top0 + free * .45)}px`;
+    meY = Math.max(paper.offsetTop + 40, Math.min(paper.offsetTop + ph + 18, btnTop - ch - 16));
+    pair.style.top = `${meY}px`; pair.style.bottom = 'auto';
+    const W = el.clientWidth, clampX = (x) => Math.max(6, Math.min(W - ch - 6, x));
+    const gripOf = (tx, ty) => [tx + GRIP * -Math.sin(PEN_A), ty + GRIP * Math.cos(PEN_A)];
+    const penAt = (tx, ty, s = 1) => { pen.style.transform = `translate(${(tx - 12).toFixed(1)}px, ${(ty - 2).toFixed(1)}px) rotate(${PEN_A}rad) scale(${(s * PEN_S).toFixed(3)})`; };
+    const start = strokes[0].p.getPointAtLength(0), [sx0, sy0] = toScreen(start.x, start.y);
+    meX = clampX(gripOf(sx0, sy0)[0] - shoulder(1)[0] * ch - 14);
     requestAnimationFrame(() => stage('on'));
-    await wait(700); if (!alive) return;
-    // the words write themselves on, quickly, one stroke after another
-    const total = strokes.reduce((t, st) => t + st.len, 0), budget = Math.min(3400, 900 + strokes.length * 22);
-    let at = 0;
-    strokes.forEach((st) => {
-      const ms = Math.max(30, (st.len / total) * budget);
-      st.p.animate([{ strokeDashoffset: st.len + 1 }, { strokeDashoffset: 0 }], { duration: ms, delay: at, easing: 'ease-in-out', fill: 'forwards' });
-      at += ms;
+    // walk in from the left, marker in hand
+    const bob = meEl.firstElementChild;
+    bob.animate([{ transform: 'translateY(0) rotate(-6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(-6deg)' }], { duration: 560, iterations: 2 });
+    await meEl.animate([{ transform: `translateX(${-ch * 1.3}px)` }, { transform: `translateX(${meX}px)` }], { duration: 1100, easing: 'cubic-bezier(.3,.05,.45,1)' }).finished.catch(() => {});
+    if (!alive) return;
+    place();
+    // the arm reaches up and the marker goes to the first letter
+    const reach = 380, t0r = performance.now(), [gx0, gy0] = gripOf(sx0, sy0);
+    stage('pen');
+    await new Promise((done) => {
+      const f = (now) => {
+        if (!alive) return done();
+        const t = Math.min(1, (now - t0r) / reach), e = 1 - (1 - t) ** 3;
+        const [fx, fy] = shoulder(1), hx0 = meX + fx * ch, hy0 = meY + fy * ch;
+        drawArms([[1, hx0 + (gx0 - hx0) * e, hy0 + (gy0 - hy0) * e]]);
+        penAt(sx0 + (hx0 - gx0) * (1 - e), sy0 + (hy0 - gy0) * (1 - e) - 6 * (1 - e), 1.08 - .08 * e);
+        if (t < 1) requestAnimationFrame(f); else done();
+      };
+      requestAnimationFrame(f);
     });
-    await wait(at + 250); if (!alive) return;
-    stage('asking');
+    if (!alive) return;
+    // the timeline: draw a stroke, lift and hop to the next one, draw it, …
+    const total = strokes.reduce((t, st) => t + st.len, 0), budget = Math.min(5200, 1300 + strokes.length * 34);
+    const steps = [];
+    strokes.forEach((st, i) => {
+      if (i) {
+        const a = strokes[i - 1].p.getPointAtLength(strokes[i - 1].len), b = st.p.getPointAtLength(0);
+        const d = Math.hypot(b.x - a.x, b.y - a.y);
+        steps.push({ move: true, a, b, ms: Math.min(150, 35 + d * .7) });
+      }
+      steps.push({ st, ms: Math.max(40, (st.len / total) * budget) });
+    });
+    // a long note writes faster, so the whole thing never drags on
+    const cap = small ? 8000 : 5600, sum = steps.reduce((t, s) => t + s.ms, 0);
+    if (sum > cap) steps.forEach((s) => { s.ms = Math.max(10, s.ms * cap / sum); });
+    await new Promise((done) => {
+      let k = 0, t0 = performance.now(), last = t0;
+      const f = (now) => {
+        if (!alive) return done();
+        while (k < steps.length && now - t0 >= steps[k].ms) {   // finish any steps whose time is up
+          const s = steps[k]; if (s.st) s.st.p.style.strokeDashoffset = '0';
+          t0 += s.ms; k++;
+        }
+        if (k >= steps.length) return done();
+        const s = steps[k], t = (now - t0) / s.ms;
+        let x, y, lift = 1;
+        if (s.move) {   // pen up: a little arc over to the next stroke
+          const e = t * t * (3 - 2 * t);
+          x = s.a.x + (s.b.x - s.a.x) * e; y = s.a.y + (s.b.y - s.a.y) * e - Math.sin(Math.PI * t) * 7; lift = 1 + Math.sin(Math.PI * t) * .08;
+        } else {
+          const pt = s.st.p.getPointAtLength(s.st.len * t);
+          s.st.p.style.strokeDashoffset = `${((s.st.len + 1) * (1 - t)).toFixed(2)}`;
+          x = pt.x; y = pt.y;
+        }
+        const [tx, ty] = toScreen(x, y), [hx, hy] = gripOf(tx, ty);
+        const dt = Math.min(60, now - last); last = now;
+        meX += (clampX(hx - shoulder(1)[0] * ch - 14) - meX) * (1 - Math.exp(-dt / 260));   // shuffle along to keep up
+        place();
+        bob.style.transform = `translateY(${(-Math.abs(Math.sin(now / 110)) * 3).toFixed(1)}px) rotate(${(Math.sin(now / 220) * 3).toFixed(1)}deg)`;
+        drawArms([[1, hx, hy]]); penAt(tx, ty, lift);
+        requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    });
+    if (!alive) return;
+    strokes.forEach((st) => { st.p.style.strokeDashoffset = '0'; });
+    bob.style.transform = '';
+    await wait(260); if (!alive) return;
+    // toss the marker over the shoulder
+    const pm = new DOMMatrix(getComputedStyle(pen).transform);
+    stage('tossed');
+    pen.animate([{ transform: pm.toString() }, { transform: `translate(${pm.e + 70}px, ${pm.f - 140}px) rotate(200deg)`, offset: .45 }, { transform: `translate(${pm.e + 160}px, ${el.clientHeight + 80}px) rotate(520deg)` }],
+      { duration: 1100, easing: 'cubic-bezier(.2,.6,.5,1)', fill: 'forwards' });
+    meEl.querySelector('.ask-bob').innerHTML = character(kind, 'excited');
+    // walk to the middle, grab the paper's bottom corners with both hands, and hold it up to show her
+    const fromX = meX, toX = (W - ch) / 2, [rh0x, rh0y] = gripOf(...toScreen(...(() => { const e = strokes.at(-1); const p = e.p.getPointAtLength(e.len); return [p.x, p.y]; })()));
+    const corner = (side, lift = 0, s = 1) => toScreen(side > 0 ? pw * .86 : pw * .14, ph - 4, lift, s);
+    const grabMs = 520, liftMs = 900;
+    await new Promise((done) => {
+      const t0 = performance.now();
+      const f = (now) => {
+        if (!alive) return done();
+        const t = Math.min(1, (now - t0) / grabMs), e = 1 - (1 - t) ** 3;
+        meX = fromX + (toX - fromX) * e; place();
+        const [rx, ry] = corner(1), [lx, ly] = corner(-1), [lsx, lsy] = shoulder(-1);
+        const l0x = meX + lsx * ch, l0y = meY + lsy * ch;
+        drawArms([[1, rh0x + (rx - rh0x) * e, rh0y + (ry - rh0y) * e], [-1, l0x + (lx - l0x) * e, l0y + (ly - l0y) * e]]);
+        if (t < 1) requestAnimationFrame(f); else done();
+      };
+      requestAnimationFrame(f);
+    });
+    if (!alive) return;
+    // hup! up it goes, a happy bounce, then it stays held up with a gentle sway while she decides
+    const t0 = performance.now();
+    let asked = false;
+    const hold = (now) => {
+      if (!alive || el.classList.contains('said-yes')) return;
+      const t = (now - t0) / liftMs;
+      let lift, s;
+      if (t < 1) { lift = Math.sin(Math.PI * Math.min(1, t * 1.25)) * 34 * (1 - t * .6) + 10 * Math.min(1, t * 2); s = 1 + .06 * Math.sin(Math.PI * Math.min(1, t * 1.25)); }
+      else { lift = 10 + Math.sin((now - t0 - liftMs) / 520) * 3; s = 1; if (!asked) { asked = true; stage('asking'); } }
+      paper.style.transform = `translateX(-50%) translateY(${-lift}px) rotate(-1.2deg) scale(${s})`;
+      place(lift * .55);
+      const [rx, ry] = corner(1, lift, s), [lx, ly] = corner(-1, lift, s);
+      drawArms([[1, rx, ry], [-1, lx, ly]], lift * .55);
+      requestAnimationFrame(hold);
+    };
+    requestAnimationFrame(hold);
   };
   run();
   let tries = 0;
@@ -3668,7 +3807,7 @@ function askScene({ q, note, preview }) {
     no.textContent = line.replace(' POINT', '');
     // somewhere new, clear of Yes and the paper, so it's always readable and never on top of Yes
     const w = innerWidth, h = innerHeight, nw = no.offsetWidth, nh = no.offsetHeight;
-    const avoid = [yes, paper].map((x) => x.getBoundingClientRect());
+    const avoid = [yes, paper, meEl].map((x) => x.getBoundingClientRect());
     const hits = (x, y) => avoid.some((r) => x < r.right + 12 && x + nw > r.left - 12 && y < r.bottom + 12 && y + nh > r.top - 12);
     let x, y, n = 0;
     do { x = 12 + Math.random() * (w - nw - 24); y = 60 + Math.random() * (h - nh - 80); n++; } while (n < 150 && hits(x, y));
@@ -3696,10 +3835,13 @@ function askScene({ q, note, preview }) {
         { duration: 560, iterations: Math.round(ms / 560), easing: 'linear' });
       return node.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: ms, easing: 'cubic-bezier(.3,.05,.45,1)' }).finished.catch(() => {});
     };
+    meEl.querySelector('.ask-bob').innerHTML = character(kind, 'happy');
+    // meet a little lower, under the YAY
+    if (ch) { pair.style.transition = 'top .9s cubic-bezier(.4,0,.2,1)'; pair.style.top = `${Math.round(Math.max(meY, el.clientHeight * .24 + 150))}px`; }
     await wait(380); if (!alive) return;
     stage('walking');
     const ms = 1680;
-    await Promise.all([walkIn(meEl, -ch * 1.2, meTo - ch * .12, ms), walkIn(herEl, W + ch * .2, herTo + ch * .12, ms)]);
+    await Promise.all([walkIn(meEl, meX, meTo - ch * .12, ms), walkIn(herEl, W + ch * .2, herTo + ch * .12, ms)]);
     if (!alive) return;
     await wait(220); if (!alive) return;
     // a shy little lean in until they touch

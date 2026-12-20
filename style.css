@@ -1732,7 +1732,7 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .ask-sheet textarea { font-weight: 500; }
 .ask-go { min-height: 52px; border-radius: 999px; background: #F98DCB; color: #1E1E1E; font-size: 17px; font-weight: 800; }
 .ask-close { min-height: 40px; color: var(--mid); font-weight: 700; }
-.ask { --ch: 110px; position: fixed; inset: 0; z-index: 300; overflow: hidden; background: color-mix(in srgb, var(--bg) 80%, #F98DCB); opacity: 0; transition: opacity .7s ease; touch-action: none; -webkit-user-select: none; user-select: none; }
+.ask { --ch: 140px; position: fixed; inset: 0; z-index: 300; overflow: hidden; background: color-mix(in srgb, var(--bg) 80%, #F98DCB); opacity: 0; transition: opacity .7s ease; touch-action: none; -webkit-user-select: none; user-select: none; }
 .ask.on { opacity: 1; }
 .ask-preview { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--box); color: var(--mid); font-size: 13px; font-weight: 700; white-space: nowrap; z-index: 9; }
 .ask-preview button { min-height: 32px; padding: 0 10px; border-radius: 999px; color: var(--ink); font-weight: 700; }
@@ -1756,21 +1756,25 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .ask-no.free { position: fixed; z-index: 8; width: max-content; max-width: min(230px, 70vw); min-height: 50px; font-size: 15px; line-height: 1.25; text-align: center; transform: rotate(var(--r, 0deg)); transition: left .4s cubic-bezier(.3,1.5,.5,1), top .4s cubic-bezier(.3,1.5,.5,1), transform .4s; }
 .ask-no.gave-up { background: #F98DCB; color: #1E1E1E; font-size: 18px; padding: 8px 18px; }
 /* Yes: the paper and buttons clear away, he hops, she waddles in from the side to stand beside him */
-.ask-pair { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 30%); height: var(--ch); z-index: 5; pointer-events: none; }
+.ask-pair { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 30%); height: var(--ch); z-index: 6; pointer-events: none; }
 .ask-me, .ask-her { position: absolute; left: 0; top: 0; width: var(--ch); transform: translateX(-200vw); will-change: transform; }
 .ask-bob { transform-origin: 50% 100%; }
-.ask.said-yes :is(.ask-paper, .ask-btns, .ask-no) { opacity: 0 !important; pointer-events: none !important; transition: opacity .4s; }
+.ask.said-yes :is(.ask-paper, .ask-btns, .ask-no, .ask-arms) { opacity: 0 !important; pointer-events: none !important; transition: opacity .4s; }
 .ask-done { position: absolute; left: 0; right: 0; top: 24%; z-index: 5; display: grid; justify-items: center; text-align: center; opacity: 0; transform: scale(.6); pointer-events: none; color: var(--ink); }
 .ask-yay .hand { height: 72px; width: auto; }
 .ask-done p { margin: 12px 0 0; font-size: 16px; font-weight: 700; color: var(--mid); }
 .ask.met .ask-done { opacity: 1; transform: none; transition: opacity .5s .2s, transform .7s cubic-bezier(.3,1.6,.5,1) .2s; }
+.ask-arms { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; z-index: 5; pointer-events: none; }
+.ask-pen { position: absolute; left: 0; top: 0; z-index: 4; width: 24px; height: 66px; transform-origin: 12px 2px; opacity: 0; pointer-events: none; will-change: transform; }
+.ask-pen svg { display: block; overflow: visible; }
+.ask.pen .ask-pen { opacity: 1; transition: opacity .2s; }
 .ask-heart { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; height: auto; }
-.pad .ask { --ch: 160px; }
+.pad .ask { --ch: 190px; }
 .pad .ask-paper { width: 480px; top: calc(env(safe-area-inset-top) + 100px); }
 .pad .ask-yes { min-height: 130px; }
 .pad .ask-yes .hand { height: 74px; }
 .pad .ask-no:not(.free), .pad .ask-no-gap { width: 110px; }
-@media (max-height: 700px) { .ask { --ch: 90px; } .ask-yes { min-height: 88px; } .ask-yes .hand { height: 50px; } }
+@media (max-height: 700px) { .ask { --ch: 108px; } .ask-yes { min-height: 88px; } .ask-yes .hand { height: 50px; } }
 /* iPad Dates watch list: the bucket never disappears. It always sits at the bottom of the column at its full size,
    and when the column is too full (a picked film, an open list, a short screen) the column scrolls and the films
    slide down into the bucket; at the end of the scroll everything is clear of it. */
