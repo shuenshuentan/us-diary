@@ -1150,6 +1150,26 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 .kiss-stack[open] .kiss-n::after { rotate: 225deg; margin-bottom: -2px; }
 .kiss-list { padding: 6px 0 0 14px; animation: kiss-open .25s ease-out; }
 @keyframes kiss-open { from { opacity: 0; transform: translateY(-6px); } }
+/* The same pile for her other activity (soft card) and for drawings (a fan of little previews) */
+.pile-row { position: relative; isolation: isolate; margin: 4px 0 24px; }
+.pile-row > summary { position: relative; z-index: 1; list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent; margin: 0 !important; }
+.pile-row > summary::-webkit-details-marker { display: none; }
+.pile-row:not([open])::before, .pile-row:not([open])::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -6px; height: 24px; border-radius: 0 0 22px 22px; background: color-mix(in srgb, color-mix(in srgb, var(--box) 55%, var(--card)) 86%, var(--ink)); }
+.pile-row:not([open])::after { left: 24px; right: 24px; bottom: -12px; background: color-mix(in srgb, color-mix(in srgb, var(--box) 55%, var(--card)) 93%, var(--ink)); z-index: -1; }
+.pile-top { padding: 10px 16px 10px 10px !important; border-radius: 22px; background: color-mix(in srgb, var(--box) 55%, var(--card)) !important; align-items: center !important; }
+.pile-card .tag { white-space: nowrap; }
+.pile-top > span:not(.mini):not(.tag) { gap: 2px !important; }
+.pile-top .tag { white-space: nowrap; }
+.pile-emo { font-size: 13px; letter-spacing: 2px; }
+.pile-card { display: block; margin: 0; }
+.pile-fan { display: flex; justify-content: center; padding: 14px 0 6px; }
+.pile-fan .doodle-paper { width: min(40%, 200px); aspect-ratio: 4 / 3; flex: none; box-shadow: 0 4px 12px -4px rgba(0,0,0,.25); }
+.pile-fan .doodle-paper:nth-child(1) { rotate: -6deg; }
+.pile-fan .doodle-paper:nth-child(2) { rotate: 4deg; margin-left: max(-12%, -60px); }
+.pile-fan .doodle-paper:nth-child(3) { rotate: -2deg; margin-left: max(-12%, -60px); }
+.pile-row[open] .pile-fan { display: none; }
+.doodle-pile .kiss-list { padding-left: 0; }
+.pile-row .kiss-list { padding-top: 8px; }
 /* iPad Home: the bubble's point comes from between the eyes, where the mouth would be */
 .hcol-a .piropo span::after { right: 104px; }
 /* Swipe to reply: the card springs back slowly when you let go, like Messages */

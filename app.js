@@ -1453,21 +1453,21 @@ function feedItems() {
 // Everything that sends a notification also shows under Today, as a small line you can tap to go to it.
 function activityItems() {
   // Only hers, like the notifications you get (yours you already know about).
-  const act = (who, at, text, go, what = '', emo = '') => (who && at && !isMe(who) ? [{ kind: 'act', at, who, text, go, what, emo }] : []);
+  const act = (who, at, text, go, what = '', emo = '', grp = text, many = null) => (who && at && !isMe(who) ? [{ kind: 'act', at, who, text, go, what, emo, grp, many }] : []);
   const flat = (g) => Object.values(g || {}).flat();
   const herId = (forId) => Object.keys(state.profiles || {}).find((id) => id !== forId);
   return [
-    ...flat(state.reactions).flatMap((r) => act(r.author, r.created_at, `reacted ${esc(r.emoji || '')} to a page`, 'diary')),
+    ...flat(state.reactions).flatMap((r) => act(r.author, r.created_at, `reacted ${esc(r.emoji || '')} to a page`, 'diary', '', '', 'react', (n) => `reacted to ${n} pages`)),
     ...(state.answers || []).flatMap((a) => act(a.author, a.created_at, 'answered the question of the day', 'question')),
     ...(state.moods || []).flatMap((m) => act(m.user_id, m.updated_at, `is feeling ${esc((moodOf(m.mood)?.label || 'something').toLowerCase())} today`, 'diary')),
-    ...(state.loveItems || []).filter((l) => l.last_done_at).flatMap((l) => act(herId(l.for_user), l.last_done_at, 'did something from How to love', 'loved', l.title, '💗')),
-    ...(state.countdowns || []).flatMap((c) => act(c.created_by, c.created_at, 'added a countdown', 'plans/coming', c.title, '🗓️')),
+    ...(state.loveItems || []).filter((l) => l.last_done_at).flatMap((l) => act(herId(l.for_user), l.last_done_at, 'did something from How to love', 'loved', l.title, '💗', 'love', (n) => `did ${n} things from How to love`)),
+    ...(state.countdowns || []).flatMap((c) => act(c.created_by, c.created_at, 'added a countdown', 'plans/coming', c.title, '🗓️', 'count', (n) => `added ${n} countdowns`)),
     ...(state.ideas || []).flatMap((i) => (i.done_at && new Date(i.done_at) < new Date(i.created_at)
-      ? act(i.added_by, i.created_at, 'added a date you’ve been on', 'plans/been', i.title, '📸')
-      : act(i.added_by, i.created_at, 'dropped a date idea in the jar', 'jar', i.title, '🫙'))),
-    ...(state.watch || []).flatMap((w) => act(w.added_by, w.created_at, 'added to the watch list', 'plans/watch', w.title, '🍿')),
-    ...(state.suggestions || []).flatMap((g) => act(g.added_by, g.created_at, 'dropped a suggestion in the box', 'diary', g.body, '📬')),
-    ...(state.reminders || []).flatMap((r) => act(r.created_by, r.created_at, 'added a reminder', 'diary', r.title, '⏰')),
+      ? act(i.added_by, i.created_at, 'added a date you’ve been on', 'plans/been', i.title, '📸', 'been', (n) => `added ${n} dates you’ve been on`)
+      : act(i.added_by, i.created_at, 'dropped a date idea in the jar', 'jar', i.title, '🫙', 'jar', (n) => `dropped ${n} date ideas in the jar`))),
+    ...(state.watch || []).flatMap((w) => act(w.added_by, w.created_at, 'added to the watch list', 'plans/watch', w.title, '🍿', 'watch', (n) => `added ${n} things to the watch list`)),
+    ...(state.suggestions || []).flatMap((g) => act(g.added_by, g.created_at, 'dropped a suggestion in the box', 'diary', g.body, '📬', 'sug', (n) => `dropped ${n} suggestions in the box`)),
+    ...(state.reminders || []).flatMap((r) => act(r.created_by, r.created_at, 'added a reminder', 'diary', r.title, '⏰', 'rem', (n) => `added ${n} reminders`)),
   ];
 }
 function actRow(a) {
@@ -1484,14 +1484,17 @@ function feedHtml(items, { months = false, foldYesterday = false } = {}) {
       <summary>${dayHeader(yday).replace('</h2>', `</h2><small class="fold-n">${n} thing${n === 1 ? '' : 's'}</small>`)}</summary>
       ${feedHtml(y).replace(/^<div class="day">.*?<\/div>/, '')}</details>`;
   }
-  // Back-to-back besitos on the same day pile up into one stack; tap it to spread them out with their times.
-  const isKiss = (it) => it.kind === 'nudge' && !it.n.message;
+  // Back-to-back things of the same kind on the same day (besitos, her date ideas, drawings…) pile up into
+  // one stack; tap it to spread them out.
+  const pileOf = (it) => it.kind === 'nudge' ? (it.n.message ? '' : 'kiss')
+    : it.kind === 'act' ? `act:${it.who}:${it.grp}`
+    : it.kind === 'doodle' ? `doodle:${it.d.author}:${it.d.kind || ''}` : '';
   const grouped = [];
   for (const it of items) {
-    const prev = grouped[grouped.length - 1];
-    if (isKiss(it) && prev && prev.day === it.day && (prev.kind === 'kisses' || isKiss(prev))) {
-      if (prev.kind === 'kisses') prev.list.push(it);
-      else grouped[grouped.length - 1] = { kind: 'kisses', day: it.day, at: prev.at, list: [prev, it] };
+    const prev = grouped[grouped.length - 1], k = pileOf(it);
+    if (k && prev && prev.day === it.day && (prev.pile || pileOf(prev)) === k) {
+      if (prev.kind === 'pile') prev.list.push(it);
+      else grouped[grouped.length - 1] = { kind: 'pile', pile: k, day: it.day, at: prev.at, list: [prev, it] };
     } else grouped.push(it);
   }
   let lastDay = '', lastMonth = '';
@@ -1500,19 +1503,38 @@ function feedHtml(items, { months = false, foldYesterday = false } = {}) {
     const mh = months && month !== lastMonth ? `<h3 class="month-h">${esc(new Date(`${month}-01T12:00`).toLocaleDateString([], { month: 'long', year: 'numeric' }))}</h3>` : '';
     const header = it.day !== lastDay ? dayHeader(it.day) : '';
     lastDay = it.day; lastMonth = month;
-    return mh + header + (it.kind === 'kisses' ? kissStack(it.list) : it.kind === 'doodle' ? doodleRow(it.d) : it.kind === 'act' ? actRow(it) : it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
+    return mh + header + (it.kind === 'pile' ? pileHtml(it) : it.kind === 'doodle' ? doodleRow(it.d) : it.kind === 'act' ? actRow(it) : it.kind === 'nudge' ? nudgeRow(it.n) : isSealed(it.e) ? sealedRow(it.e) : entryRow(it.e));
   }).join('');
 }
-function kissStack(list) {
-  const ns = list.map((k) => k.n), key = `kiss-${ns[ns.length - 1].id}`;   // keyed by the oldest, which stays put as new ones arrive
-  const mine = ns.filter((n) => isMe(n.author)).length, hers = ns.length - mine, her = esc(nameOf(partnerId()));
-  const text = !hers ? `<span class="kiss-n">You sent ${her} ${ns.length} besitos</span>` : !mine ? `<span class="kiss-n">${her} sent you ${ns.length} besitos</span>`
-    : `<span class="kiss-n">${ns.length} besitos</span><small>You ${mine} · ${her} ${hers}</small>`;
-  const faces = [...new Set(ns.map((n) => n.author))].map((id) => mini(id, 'loved')).join('');
-  const times = `${hhmm(ns[ns.length - 1].created_at)}–${hhmm(ns[0].created_at)}`;
-  return `<details class="kiss-stack" data-open="${key}" ${state.openLists[key] ? 'open' : ''}>
-    <summary class="nudge-row kiss-top"><span class="kiss-faces">${faces}</span><span>${text}</span>${tag(times)}</summary>
-    <div class="kiss-list">${ns.map(nudgeRow).join('')}</div></details>`;
+function pileHtml(p) {
+  const list = p.list, n = list.length, last = list[n - 1];
+  const key = `pile-${p.pile}-${last.n?.id || last.d?.id || last.at}`;   // keyed by the oldest, which stays put as new ones arrive
+  const times = `${hhmm(last.at)}–${hhmm(list[0].at)}`;
+  const her = esc(nameOf(partnerId()));
+  let cls = 'pile-row', top, body;
+  if (p.pile === 'kiss') {
+    const ns = list.map((k) => k.n), mine = ns.filter((x) => isMe(x.author)).length, hers = n - mine;
+    const text = !hers ? `<span class="kiss-n">You sent ${her} ${n} besitos</span>` : !mine ? `<span class="kiss-n">${her} sent you ${n} besitos</span>`
+      : `<span class="kiss-n">${n} besitos</span><small>You ${mine} · ${her} ${hers}</small>`;
+    const faces = [...new Set(ns.map((x) => x.author))].map((id) => mini(id, 'loved')).join('');
+    cls = 'kiss-stack';
+    top = `<summary class="nudge-row kiss-top"><span class="kiss-faces">${faces}</span><span>${text}</span>${tag(times)}</summary>`;
+    body = ns.map(nudgeRow).join('');
+  } else if (p.pile.startsWith('act:')) {
+    const a = list[0], emos = [...new Set(list.map((x) => x.emo).filter(Boolean))].join(' ');
+    const what = a.many ? a.many(n) : `${a.text} ×${n}`;
+    top = `<summary class="nudge-row act-row pile-top">${mini(a.who)}<span><span class="kiss-n act-t">${esc(nameOf(a.who))} ${what}</span>${emos ? `<small class="pile-emo">${emos}</small>` : ''}</span>${tag(times)}</summary>`;
+    body = list.map(actRow).join('');
+  } else {
+    const d = list[0].d, together = d.kind === 'together';
+    const who = together ? `You & ${isMe(d.author) ? her : esc(nameOf(d.author))} drew ${n} together`
+      : isMe(d.author) ? `You drew ${her} ${n} things` : `${esc(nameOf(d.author))} drew you ${n} things ✏️`;
+    cls = 'pile-row doodle-pile';
+    top = `<summary class="card pile-card"><span class="card-head">${mini(d.author, 'loved')}<b class="kiss-n">${who}</b>${tag(times)}</span>
+      <span class="pile-fan">${list.slice(0, 3).map((x) => `<span class="doodle-paper">${doodleImg(x.d)}</span>`).join('')}</span></summary>`;
+    body = list.map((x) => doodleRow(x.d)).join('');
+  }
+  return `<details class="${cls}" data-open="${key}" ${state.openLists[key] ? 'open' : ''}>${top}<div class="kiss-list">${body}</div></details>`;
 }
 // Home keeps today and yesterday; everything before that lives on the Older pages screen.
 const recentDays = () => [dateKey(), dateKey(new Date(Date.now() - 86400000))];

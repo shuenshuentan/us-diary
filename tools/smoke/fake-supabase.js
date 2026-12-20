@@ -103,6 +103,8 @@ const db = {
     { id: 'a2', question_date: key(now - d), author: ME, body: 'A tiny café in Lisbon, by the water.' },
     { id: 'a3', question_date: key(now - d), author: YOU, body: 'Lisbon too!! Pastéis de nata for dinner.' },
   ],
+  doodles: [{ id: 'd1', author: YOU, kind: 'note', strokes: plant.strokes, created_at: iso(now - 0.3*h) }, { id: 'd2', author: YOU, kind: 'note', strokes: sea.strokes, created_at: iso(now - 0.35*h) }],
+  date_ideas: [{ id: 'i1', added_by: YOU, title: 'Night market and egg waffles', created_at: iso(now - 0.4*h) }, { id: 'i2', added_by: YOU, title: 'Sunrise hike up Lion Rock', created_at: iso(now - 0.45*h) }],
   nudges: [
     { id: 'n1', author: ME, message: null, created_at: iso(now - 0.6*h) }, { id: 'n2', author: ME, message: null, created_at: iso(now - 0.8*h) },
     { id: 'n3', author: YOU, message: null, created_at: iso(now - 1.1*h) }, { id: 'n4', author: ME, message: null, created_at: iso(now - 2.2*h) },
