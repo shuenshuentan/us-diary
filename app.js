@@ -1057,10 +1057,12 @@ const addedBy = (who) => esc(isMe(who) ? 'you' : nameOf(who));
 const hhmm = (ts) => new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 const daysUntil = (ts) => Math.max(0, Math.ceil((new Date(ts) - Date.now()) / 86400000));
 const isSealed = (e) => e.open_at && new Date(e.open_at) > Date.now();
-const topbar = () => `
+// close: pages you open from Home (like How to love) get an X back to Home where the settings button usually sits.
+const topbar = (close = false) => `
   <header class="top">
     <button class="logo" data-action="tab" data-tab="diary" aria-label="${esc(APP_NAME)}">${mark()}</button>
-    ${state.tab === 'me'
+    ${close ? `<button class="menu" data-action="tab" data-tab="diary" aria-label="Close">${icon('close')}</button>`
+    : state.tab === 'me'
       ? `<button class="menu on" data-action="tab" data-tab="diary" aria-label="Close settings">${icon('close')}</button>`
       : `<button class="menu" data-action="tab" data-tab="me" aria-label="Settings">${icon('gear')}</button>`}
   </header>`;
@@ -1411,11 +1413,11 @@ function lovedView() {
   const things = `${addForm}
         ${items.map(thingCard).join('') || `<p class="being-empty">Nothing in here yet.</p>`}
 `;  const head = `
-    ${topbar()}
+    ${topbar(true)}
+    ${headline(`How to love ${isMe(who) ? 'me' : esc(nameOf(who))}`)}
     ${p ? `<div class="seg">
       ${[p, state.user.id].map((id) => `<button class="${id === who ? 'on' : ''}" data-action="loved-for" data-id="${id}">${isMe(id) ? 'Me' : esc(nameOf(id))}</button>`).join('')}
-    </div>` : ''}
-    ${headline(`How to love ${isMe(who) ? 'me' : esc(nameOf(who))}`)}`;
+    </div>` : ''}`;
   // iPad: the character stands big on one side, thinking everything on the list in a bubble beside it
   // (Claudia's cloud on the left, Shuen's arch on the right).
   if (isPad()) return `${head}
