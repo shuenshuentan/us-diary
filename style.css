@@ -458,9 +458,6 @@ body.typing .view { padding-bottom: 50vh; }
 /* my mood: the tile takes on your mood's colour, with a little something by your head */
 
 .t-mood .t-char { animation: peek 3.6s ease-in-out infinite; }
-/* Tired: a slow, heavy nod, like dozing off, instead of the usual bob */
-.t-mood[data-mood="tired"] .t-char { animation: doze 4.8s ease-in-out infinite; transform-origin: 50% 100%; }
-@keyframes doze { 0%, 100% { transform: translate(-50%, 0) rotate(0); } 45% { transform: translate(-50%, 4px) rotate(-4deg); } 60% { transform: translate(-50%, 5px) rotate(-5deg); } 75% { transform: translate(-50%, -2px) rotate(1deg); } }
 @keyframes peek { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -5px); } }
 .t-prop { position: absolute; left: calc(50% + 24px); bottom: 24px; width: 46px; height: auto; animation: drift 3s ease-in-out infinite; }
 @keyframes drift { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(4deg); } }

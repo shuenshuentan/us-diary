@@ -916,7 +916,6 @@ const SECRETS = [
   { key: 'annoyed', name: 'Getting on their nerves', how: 'Tap a character over and over until their eyes go flat.' },
   { key: 'cross', name: 'Properly cross', how: 'Keep tapping until they go red in the face.' },
   { key: 'calm', name: 'Deep breaths', how: 'Leave a grumpy character alone and watch them sigh it off.' },
-  { key: 'doze', name: 'Nodding off', how: 'Check in as Tired and your character starts to doze.' },
   { key: 'swipe', name: 'Quick reply', how: 'Swipe a page to the right to reply to it.' },
   { key: 'hold', name: 'Hold that thought', how: 'Press and hold a page to react to it.' },
   { key: 'game', name: 'Swing time', how: 'Tap the logo three times quickly for a secret game.' },
@@ -945,7 +944,6 @@ function syncSecrets() {
   const found = secretsFound(), before = found.size;
   if (Object.values(state.reactions).flat().some((r) => r.author === uid)) found.add('hold');
   if (Object.values(state.replies).flat().some((r) => r.author === uid)) found.add('swipe');
-  if (state.moods.some((m) => m.user_id === uid && m.mood === 'tired')) found.add('doze');
   if (found.size > before || ('secrets' in me && found.size > me.secrets.length)) saveSecrets(found);
 }
 function findSecret(key) {
@@ -2715,7 +2713,6 @@ app.addEventListener('click', async (ev) => {
         state.moods = [...state.moods.filter((x) => !(x.user_id === row.user_id && x.day === row.day)), row];
         state.moodSheet = false; render();
         flash('Guardado, bebé 💕');
-        if (mood === 'tired') findSecret('doze');
         const { error } = await sb.from('daily_moods').upsert(row, { onConflict: 'user_id,day' });
         if (error) throw error;
         notify('mood', mood);
