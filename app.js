@@ -1359,12 +1359,8 @@ function revealPair(r, flip) {
 function newRoundForm(first) {
   return `
     <div class="round-new">
-      <p class="round-ask">${first ? 'Name something, then you both draw it. The drawings stay hidden until you’ve both finished.' : 'Another one?'}</p>
-      <form class="add-line" data-form="round">
-        <input name="prompt" data-keep="round" placeholder="Name something to draw" maxlength="120" autocomplete="off" enterkeyhint="go" required>
-        <button class="btn">Go</button>
-      </form>
-      <button class="btn ghost small round-dice" data-action="surprise-round">🎲 Surprise us</button>
+      <p class="round-ask">${first ? 'Get a random idea, then you both draw it. The drawings stay hidden until you’ve both finished.' : 'Another one?'}</p>
+      <button class="btn dark round-dice" data-action="surprise-round">🎲 ${first ? 'Give us an idea' : 'New idea'}</button>
     </div>`;
 }
 
@@ -1372,8 +1368,7 @@ function gameSection() {
   const p = esc(nameOf(partnerId()));
   const cur = state.rounds[0];
   if (!cur) return newRoundForm(true);
-  const named = cur.surprise ? 'A surprise' : isMe(cur.created_by) ? 'You named it' : `${esc(nameOf(cur.created_by))} named it`;
-  const head = `<div class="round-head"><small>Dibuja… · ${named}</small><h3>${esc(cur.prompt)}</h3></div>`;
+  const head = `<div class="round-head"><small>Dibuja…</small><h3>${esc(cur.prompt)}</h3></div>`;
   if (roundDone(cur)) {
     const flip = !seenReveals().has(cur.id);
     if (flip) setTimeout(() => markRevealSeen(cur.id), 0);
@@ -1419,7 +1414,7 @@ function drawView() {
         <small>Draw something for ${p}’s phone</small>
       </button>
     </div>
-    ${sec('Dibújalo', 'Name it, both draw it, reveal')}
+    ${sec('Dibújalo', 'One idea, two drawings, then the reveal')}
     ${gameSection()}
     ${past.length ? sec('Earlier rounds') : ''}
     ${past.map((r) => `
