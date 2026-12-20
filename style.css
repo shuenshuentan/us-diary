@@ -2156,3 +2156,11 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 /* Mood scenes in dark mode: the same clear pastel colours as in light mode (a dark tint made yellow look like
    yellow mixed with black), with dark writing on them, like the How to love card */
 :root[data-theme="dark"] :is(.panel-top.mz, .mz-care-card) { --ink: #1E1E1E; --mid: #7D776D; --line: rgba(30,30,30,.08); color: #1E1E1E; }
+/* ...but a little deeper and richer than the daytime pastels, so they don't glare at night (still no black mixed in) */
+:root[data-theme="dark"] .mz-neutral { --mz-tint: #CDBFA6; } :root[data-theme="dark"] .mz-happy { --mz-tint: #EAC65C; } :root[data-theme="dark"] .mz-excited { --mz-tint: #E9A273; }
+:root[data-theme="dark"] .mz-horny { --mz-tint: #DB86AE; } :root[data-theme="dark"] .mz-tired { --mz-tint: #AFA2DD; } :root[data-theme="dark"] .mz-stressed { --mz-tint: #E4A68A; }
+:root[data-theme="dark"] .mz-sad { --mz-tint: #9DB9D3; } :root[data-theme="dark"] .mz-grumpy { --mz-tint: #BCB29F; } :root[data-theme="dark"] .mz-disconnected { --mz-tint: #AFBCC8; }
+:root[data-theme="dark"] .mz-space { --mz-tint: #B6C38F; } :root[data-theme="dark"] .mz.mz-pair.mz-horny { --mz-tint: #DE8AB2; }
+:root[data-theme="dark"] .mz-care-card { --mz-tint: #9DB9D3; }
+:root[data-theme="dark"] .panel-top.mz { --mid: #4F4A43; }
+:root[data-theme="dark"] :is(.mz-fogfill, .mz-fogblobs circle) { fill: rgba(255,255,255,.32); }   /* the steamed-up glass, softer at night */
