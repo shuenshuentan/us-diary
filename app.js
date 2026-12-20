@@ -608,8 +608,20 @@ function annoyLevel(ch) {
   const eyes = [...ch.querySelectorAll('.ch-eyes')];
   if (level && a.level !== level) {
     eyes.forEach((g) => {
-      // Coming from their usual face: a quick blink that opens into half-closed lids, then the brows come in.
-      if (g.dataset.calm == null) { g.dataset.calm = g.innerHTML; g._face = { t: 1, shut: 1 }; }
+      // Coming from their usual face: a full quick blink (the round eyes close, then open as half-closed lids),
+      // then the brows come in. Taps during the blink just change where it ends up.
+      g._target = level;
+      if (g._closing) return;
+      if (g.dataset.calm == null) {
+        g.dataset.calm = g.innerHTML; g._face = { t: 1, shut: 1 };
+        g._closing = g.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.1)' }], { duration: 90, easing: 'ease-in', fill: 'forwards' });
+        g._closing.onfinish = () => {
+          g.innerHTML = annoyFace(kind, 1, 1);   // eyes shut, so dropping the squash shows a closed line, not the round eyes
+          g._closing.cancel(); g._closing = null;
+          morphFace(g, kind, { t: g._target, shut: 0 }, 380);
+        };
+        return;
+      }
       morphFace(g, kind, { t: level, shut: 0 }, 380);
     });
     if (level >= 2) navigator.vibrate?.(level === 3 ? [20, 40, 20] : 15);
