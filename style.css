@@ -1803,3 +1803,9 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 }
 /* iPad How to love: the page itself never moves; only the list of cards scrolls (portrait and landscape) */
 html:has(body.pad .view-loved), body.pad:has(.view-loved) { overflow: hidden; height: 100%; overscroll-behavior: none; }
+/* iPad Dates watch list: the same proportions as on iPhone, so the add box, the picked film and the lists use
+   the column's width instead of sitting in a narrow strip down the middle */
+.plans-cols .pop-over { padding-left: 4px; padding-right: 4px; }
+.plans-cols .pop-over .jar-add { width: 100%; max-width: none; box-sizing: border-box; }
+.plans-cols .pop-over .pick-card { max-width: none; box-sizing: border-box; }
+.plans-cols .pop-over .pop-lists, .plans-cols .pop-over .pop-lists > details { width: 100%; max-width: none; }

@@ -224,6 +224,7 @@ function packChips() {
 window.addEventListener('resize', () => requestAnimationFrame(packChips));
 document.fonts?.ready.then(() => packChips());
 function scheduleReload() {
+  if (leaving) return;
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(async () => {
     try { await loadAll(); render(); } catch (err) { console.error(err); }
@@ -575,7 +576,10 @@ function hideSplash() {
     setTimeout(() => { sp.remove(); app.classList.remove('app-in'); }, 1000);
   }, Math.max(0, wait));
 }
+// While a pull to refresh is falling into the reload, nothing redraws, so the heart never stutters.
+let leaving = false;
 function render() {
+  if (leaving) return;
   hideSplash();
   if (!configured) return renderSetupNeeded();
   if (!state.user) return renderAuth();
@@ -2409,9 +2413,11 @@ function leafFall(el, landed, target) {
   const at = (arr, u) => { const x = u * N, i = Math.min(N - 1, Math.floor(x)); return arr[i] + (arr[i + 1] - arr[i]) * (x - i); };
   const fl = rnd(0, 6.28), tilt0 = -dir * rnd(10, 20), tiltW = wave();
   el.classList.add('ptr-leaf');
-  const t0 = performance.now();
+  // Its own clock: if the phone hitches for a moment, the heart pauses rather than jumping ahead.
+  let last = performance.now(), run = 0;
   const step = (now) => {
-    const u = Math.min(1, (now - t0) / LEAF_MS);
+    run += Math.min(50, Math.max(0, now - last)); last = now;
+    const u = Math.min(1, run / LEAF_MS);
     const th = at(ths, u);
     const amp = (1 + .22 * width(u)) * smooth(Math.min(1, u / .25));   // grows into its first swoop
     const calm = .5 + .5 * Math.cos(Math.PI * Math.pow(u, 1.8));        // swoops fade out, reaching zero gently
@@ -2477,14 +2483,17 @@ function leafFall(el, landed, target) {
     const veil = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ptr-veil',
       innerHTML: document.querySelector('#splash')?.innerHTML || '<svg class="splash-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg>' }));
     requestAnimationFrame(() => veil.classList.add('on'));
-    leafFall(ind, () => veil.classList.add('landed'), veil.querySelector('.splash-heart'));
-    const started = Date.now();
-    try {
+    leaving = true;   // no redraws (new data, toasts) while it falls, so nothing makes it stutter
+    // Reload only once the heart has really landed (not after a set time: if the phone is slow for a moment
+    // the fall would otherwise be cut short) and the update check is done.
+    const landedP = new Promise((ok) => leafFall(ind, () => { veil.classList.add('landed'); ok(); }, veil.querySelector('.splash-heart')));
+    const updated = (async () => { try {
       const reg = await navigator.serviceWorker?.getRegistration();
       await Promise.race([reg?.update(), new Promise((ok) => setTimeout(ok, 2500))]);
-    } catch {}
+    } catch {} })();
+    await Promise.all([landedP, updated]);
     try { sessionStorage.setItem('ptr', '1'); } catch {}
-    setTimeout(() => location.reload(), Math.max(0, LEAF_MS + 250 - (Date.now() - started)));
+    setTimeout(() => location.reload(), 250);
   });
 })();
 
