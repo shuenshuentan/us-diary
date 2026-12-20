@@ -2319,7 +2319,7 @@ app.addEventListener('submit', async (ev) => {
           { question_date: day, author: state.user.id, body },
           { onConflict: 'question_date,author' }
         ).select().single();
-        if (error) { state.answers = prev; render(); throw error; }
+        if (error) { state.answers = prev; render(); const ta = app.querySelector('form[data-form="answer"] textarea'); if (ta) ta.value = body; throw error; }
         if (row) state.answers = state.answers.map((a) => (a === draft ? row : a));
         if (firstTime && row) notify('answer', row.id);
         break;
