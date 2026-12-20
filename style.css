@@ -1247,7 +1247,7 @@ body:not(.pad) .suggest .add-line input { min-height: 46px; }
 .qc-r { right: calc(min(480px, 42vw, 52dvh) * -.18); }
 .qc .ch-arch { margin-bottom: -30%; }
 .qc .ch-cloud { margin-bottom: -10%; }
-.pad .view-question > :not(.q-corners):not(.top):not(.toast):not(.side-peek) { position: relative; z-index: 1; }
+.pad .view-question > :not(.q-corners):not(.top):not(.toast):not(.side-peek):not(.qa-preview) { position: relative; z-index: 1; }
 /* How to love: the title always fits on one line, so the list box sits in the same place on both pages */
 body:not(.pad) .view-loved .hl { font-size: min(44px, 8.4vw); white-space: nowrap; }
 /* How to love: Claudia's cloud stands shorter, so her eyes sit level with Shuen's; the add box stays put */
@@ -1732,49 +1732,47 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .ask-sheet textarea { font-weight: 500; }
 .ask-go { min-height: 52px; border-radius: 999px; background: #F98DCB; color: #1E1E1E; font-size: 17px; font-weight: 800; }
 .ask-close { min-height: 40px; color: var(--mid); font-weight: 700; }
+.ask-sheet .link { color: var(--ink); font-weight: 700; text-decoration: underline; }
+.ask-set { margin: 0; padding: 12px 16px; border-radius: 16px; background: color-mix(in srgb, var(--pink) 30%, var(--card)); font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ask-day { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 8px 6px 16px; border-radius: 16px; background: var(--card); font-size: 16px; font-weight: 700; }
+.ask-sheet .ask-day input { width: auto; padding: 8px 12px; border-radius: 12px; background: var(--box); color: var(--ink); font-size: 16px; font-weight: 700; color-scheme: light dark; }
+.ask-err { margin: 0; font-size: 14px; font-weight: 700; color: #D9437F; }
+.ask-prev { min-height: 48px; border-radius: 999px; background: var(--card); color: var(--ink); font-size: 16px; font-weight: 700; }
+.ask-toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 100px); z-index: 320; padding: 12px 20px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 700; white-space: nowrap; transform: translate(-50%, 20px); opacity: 0; transition: opacity .3s, transform .4s cubic-bezier(.3,1.5,.5,1); pointer-events: none; }
+.ask-toast.on { opacity: 1; transform: translate(-50%, 0); }
+/* The big question on the question page: YES and No in place of the answer box */
+.qa-preview { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.qa-preview button { min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--pink); color: #1E1E1E; font-weight: 800; }
+.pad .qa-preview { top: auto; bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.qa-note { margin-top: -6px; }
+.qa-card { display: grid; gap: 14px; }
+.qa-btns { display: flex; align-items: center; gap: 12px; }
+.qa-yes { flex: 1; min-height: 96px; border-radius: 30px; background: var(--pink); color: #1E1E1E; font-size: 40px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 7px 0 #E06BAE; transform: scale(var(--grow, 1)); transition: transform .3s cubic-bezier(.3,1.6,.5,1); animation: qa-wobble 2.6s ease-in-out 1.2s infinite; }
+.qa-yes:active { translate: 0 5px; box-shadow: 0 2px 0 #E06BAE; }
+@keyframes qa-wobble { 0%, 80%, 100% { rotate: 0deg; } 85% { rotate: -2deg; } 90% { rotate: 2deg; } 95% { rotate: -1deg; } }
+.qa-slot { flex: none; width: 88px; display: grid; }
+.qa-no { position: relative; z-index: 40; min-height: 56px; padding: 6px 14px; border-radius: 20px; background: var(--box); color: var(--ink); font-size: 18px; font-weight: 800; box-shadow: 0 4px 12px rgba(0,0,0,.1); transition: transform .4s cubic-bezier(.3,1.5,.5,1); touch-action: none; }
+.qa-no.free { justify-self: start; width: max-content; max-width: min(230px, 70vw); font-size: 15px; line-height: 1.25; }
+.qa-no.gave-up { background: var(--pink); color: #1E1E1E; }
+.qa-said { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin: 0; }
+.pad .qa-yes { min-height: 116px; font-size: 48px; }
+.pad .qa-slot { width: 110px; }
+/* The celebration after YES */
 .ask { --ch: 140px; position: fixed; inset: 0; z-index: 300; overflow: hidden; background: color-mix(in srgb, var(--bg) 80%, #F98DCB); opacity: 0; transition: opacity .7s ease; touch-action: none; -webkit-user-select: none; user-select: none; }
 .ask.on { opacity: 1; }
-.ask-preview { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 6px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--box); color: var(--mid); font-size: 13px; font-weight: 700; white-space: nowrap; z-index: 9; }
-.ask-preview button { min-height: 32px; padding: 0 10px; border-radius: 999px; color: var(--ink); font-weight: 700; }
-.ask-x { width: 32px; padding: 0 !important; }
+.ask-x { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 14px; z-index: 9; width: 40px; height: 40px; border-radius: 999px; background: var(--box); color: var(--ink); font-size: 16px; font-weight: 800; }
 .ask .ch { display: block; width: 100%; height: auto; }
-.ask .hand { display: block; max-width: 100%; height: auto; }
-/* the sheet of paper in the middle; its height is set to fit the writing */
-.ask-paper { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 70px); z-index: 3; width: min(340px, 88vw); height: 220px; transform: translateX(-50%) rotate(-1.2deg); background: #FFFDF8; border-radius: 4px; box-shadow: 0 10px 26px rgba(0,0,0,.14), 0 1px 3px rgba(0,0,0,.08); opacity: 0; transition: opacity .6s .3s; }
-.ask.on .ask-paper { opacity: 1; }
-.ask-ink { position: absolute; left: 0; top: 0; overflow: visible; }
-.ask-btns { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); width: min(92vw, 460px); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; z-index: 7; }
-.ask-yes { flex: 1; min-height: 110px; display: grid; place-items: center; border-radius: 34px; background: #F98DCB; color: #1E1E1E; box-shadow: 0 9px 0 #E06BAE, 0 16px 28px rgba(249,141,203,.5); transform: scale(0); transition: transform .5s cubic-bezier(.3,1.7,.5,1); }
-.ask-yes .hand { width: auto; height: 62px; }
-.ask.asking .ask-yes { transform: scale(var(--grow, 1)); animation: ask-yes-wobble 2.4s ease-in-out 1s infinite; }
-@keyframes ask-yes-wobble { 0%, 80%, 100% { rotate: 0deg; } 85% { rotate: -2deg; } 90% { rotate: 2deg; } 95% { rotate: -1deg; } }
-.ask-yes:active { translate: 0 5px; box-shadow: 0 4px 0 #E06BAE, 0 10px 20px rgba(249,141,203,.5); }
-.ask-no, .ask-no-gap { flex: none; width: 92px; }
-.ask-no { min-height: 60px; display: grid; place-items: center; padding: 4px 12px; border-radius: 22px; background: var(--card); box-shadow: 0 4px 12px rgba(0,0,0,.14); color: var(--ink); font-size: 16px; font-weight: 800; opacity: 0; pointer-events: none; transition: opacity .4s .6s; }
-.ask-no .hand { width: auto; height: 30px; }
-.ask.asking .ask-no { opacity: 1; pointer-events: auto; }
-.ask-no.free { position: fixed; z-index: 8; width: max-content; max-width: min(230px, 70vw); min-height: 50px; font-size: 15px; line-height: 1.25; text-align: center; transform: rotate(var(--r, 0deg)); transition: left .4s cubic-bezier(.3,1.5,.5,1), top .4s cubic-bezier(.3,1.5,.5,1), transform .4s; }
-.ask-no.gave-up { background: #F98DCB; color: #1E1E1E; font-size: 18px; padding: 8px 18px; }
-/* Yes: the paper and buttons clear away, he hops, she waddles in from the side to stand beside him */
 .ask-pair { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 30%); height: var(--ch); z-index: 6; pointer-events: none; }
 .ask-me, .ask-her { position: absolute; left: 0; top: 0; width: var(--ch); transform: translateX(-200vw); will-change: transform; }
 .ask-bob { transform-origin: 50% 100%; }
-.ask.said-yes :is(.ask-paper, .ask-btns, .ask-no, .ask-arms) { opacity: 0 !important; pointer-events: none !important; transition: opacity .4s; }
 .ask-done { position: absolute; left: 0; right: 0; top: 24%; z-index: 5; display: grid; justify-items: center; text-align: center; opacity: 0; transform: scale(.6); pointer-events: none; color: var(--ink); }
-.ask-yay .hand { height: 72px; width: auto; }
+.ask-yay { font-size: 72px; line-height: 1; font-weight: 800; letter-spacing: -.035em; }
 .ask-done p { margin: 12px 0 0; font-size: 16px; font-weight: 700; color: var(--mid); }
 .ask.met .ask-done { opacity: 1; transform: none; transition: opacity .5s .2s, transform .7s cubic-bezier(.3,1.6,.5,1) .2s; }
-.ask-arms { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; z-index: 5; pointer-events: none; }
-.ask-pen { position: absolute; left: 0; top: 0; z-index: 4; width: 24px; height: 66px; transform-origin: 12px 2px; opacity: 0; pointer-events: none; will-change: transform; }
-.ask-pen svg { display: block; overflow: visible; }
-.ask.pen .ask-pen { opacity: 1; transition: opacity .2s; }
 .ask-heart { position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; height: auto; }
 .pad .ask { --ch: 190px; }
-.pad .ask-paper { width: 480px; top: calc(env(safe-area-inset-top) + 100px); }
-.pad .ask-yes { min-height: 130px; }
-.pad .ask-yes .hand { height: 74px; }
-.pad .ask-no:not(.free), .pad .ask-no-gap { width: 110px; }
-@media (max-height: 700px) { .ask { --ch: 108px; } .ask-yes { min-height: 88px; } .ask-yes .hand { height: 50px; } }
+.pad .ask-yay { font-size: 96px; }
+@media (max-height: 700px) { .ask { --ch: 108px; } }
 /* iPad Dates watch list: the bucket never disappears. It always sits at the bottom of the column at its full size,
    and when the column is too full (a picked film, an open list, a short screen) the column scrolls and the films
    slide down into the bucket; at the end of the scroll everything is clear of it. */

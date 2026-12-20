@@ -128,18 +128,27 @@ window.__SKETCHES = { mugs, plant, night, sea };
 { const u = new URLSearchParams(location.search), today = key(now);
   db.daily_moods = [u.get('her') && { user_id: YOU, day: today, mood: u.get('her') }, u.get('mine') && { user_id: ME, day: today, mood: u.get('mine') }].filter(Boolean); }
 
+// ?ask=N sets Shuen's big question for N days from today (0 = today); &yes also gives her YES.
+{ const u = new URLSearchParams(location.search);
+  if (u.has('ask')) {
+    const day = key(now + Number(u.get('ask')) * d);
+    db.answers = db.answers.filter((a) => a.question_date !== day);
+    db.answers.unshift({ id: 'ask1', question_date: day, author: ME, body: '\u2063ask:' + JSON.stringify({ q: 'Claudia, will you be my girlfriend?', note: u.get('note') || '' }), created_at: iso(now - d) });
+    if (u.has('yes')) db.answers.unshift({ id: 'ask2', question_date: day, author: YOU, body: 'YES 💗', created_at: iso(now - h) });
+  } }
 function q(table) {
   const res = { data: db[table] ?? [], error: null };
   let added = null;   // an insert hands back the new row, like the real thing
   const b = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad)
-    : k === 'insert' ? (row) => { added = { id: `new-${Date.now()}`, author: ME, created_at: iso(Date.now()), ...(Array.isArray(row) ? row[0] : row) }; return b; }
+    : k === 'insert' || k === 'upsert' ? (row) => { added = { id: `new-${Date.now()}`, author: ME, created_at: iso(Date.now()), ...(Array.isArray(row) ? row[0] : row) }; return b; }
     : k === 'single' || k === 'maybeSingle' ? () => Promise.resolve({ data: added ?? res.data[0] ?? null, error: null }) : () => b });
   return b;
 }
 
 export function createClient() {
   const signedIn = !new URLSearchParams(location.search).has('signedout');
-  const user = { id: ME, email: 'shuen@example.com' };
+  const as = new URLSearchParams(location.search).get('as');   // ?as=her signs in as Claudia
+  const user = as === 'her' ? { id: YOU, email: 'claudia@example.com' } : { id: ME, email: 'shuen@example.com' };
   return {
     from: q,
     rpc: async () => ({ data: true, error: null }),

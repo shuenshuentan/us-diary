@@ -601,6 +601,7 @@ function hideSplash() {
 let leaving = false;
 function render() {
   if (leaving) return;
+  if (state.tab !== 'question') state.askPreview = null;   // Shuen's preview ends when he leaves the page
   hideSplash();
   if (!configured) return renderSetupNeeded();
   if (!state.user) return renderAuth();
@@ -1417,7 +1418,9 @@ function places() {
   const ideas = state.ideas.filter((i) => !i.done_at).length;
   const been = state.ideas.filter((i) => i.done_at).length;
   const cds = upcomingCountdowns().length;
-  const answered = state.answers.some((a) => a.question_date === dateKey() && isMe(a.author));
+  const todayAsk = askFor(dateKey(), false), herYes = todayAsk && state.answers.some((a) => a.question_date === dateKey() && !isMe(a.author) && !isAsk(a));
+  const answered = state.answers.some((a) => a.question_date === dateKey() && isMe(a.author) && !isAsk(a));
+  const qNote = todayAsk && isMe(todayAsk.author) ? (herYes ? 'She said YES 💗' : 'Yours today 🤫') : answered ? 'Answered' : 'Waiting for you';
   const go = (cls, to, ic, title, note) => `
     <button class="go ${cls}" data-action="go" data-go="${to}">
       <span class="go-ic">${icon(ic)}</span>
@@ -1425,7 +1428,7 @@ function places() {
     </button>`;
   return `${sec('Jump to')}
     <div class="gos">
-      ${go('go-q', 'question', 'question', 'Pregunta del día', answered ? 'Answered' : 'Waiting for you')}
+      ${go('go-q', 'question', 'question', 'Pregunta del día', qNote)}
       ${go('go-jar', 'jar', 'jar', 'Frasco de citas', `${ideas} idea${ideas === 1 ? '' : 's'}${isPad() && !isWide() ? '' : ' inside'}`)}
       ${go('go-cd', 'plans/coming', 'calendar', 'Cuenta regresiva', cds ? `${cds} coming up` : 'Add one')}
       ${go('go-been', 'plans/been', 'pin', 'Nuestras citas', `${been} so far`)}
@@ -1458,7 +1461,7 @@ function activityItems() {
   const herId = (forId) => Object.keys(state.profiles || {}).find((id) => id !== forId);
   return [
     ...flat(state.reactions).flatMap((r) => act(r.author, r.created_at, `reacted ${esc(r.emoji || '')} to a page`, 'diary', '', '', 'react', (n) => `reacted to ${n} pages`)),
-    ...(state.answers || []).flatMap((a) => act(a.author, a.created_at, 'answered the question of the day', 'question')),
+    ...(state.answers || []).filter((a) => !isAsk(a)).flatMap((a) => act(a.author, a.created_at, a.body === ASK_YES && askFor(a.question_date) ? 'said YES 💗' : 'answered the question of the day', 'question')),
     ...(state.moods || []).flatMap((m) => act(m.user_id, m.updated_at, `is feeling ${esc((moodOf(m.mood)?.label || 'something').toLowerCase())} today`, 'diary')),
     ...(state.loveItems || []).filter((l) => l.last_done_at).flatMap((l) => act(herId(l.for_user), l.last_done_at, 'did something from How to love', 'loved', l.title, '💗', 'love', (n) => `did ${n} things from How to love`)),
     ...(state.countdowns || []).flatMap((c) => act(c.created_by, c.created_at, 'added a countdown', 'plans/coming', c.title, '🗓️', 'count', (n) => `added ${n} countdowns`)),
@@ -1883,21 +1886,31 @@ function gamesView() {
 }
 
 // Question ────────────────────────
+// The big question: Shuen can set a day when his own question replaces the question of the day for both of
+// you. It's saved as his "answer" for that day with a hidden marker, so it needs nothing new on the server,
+// and it never shows anywhere (not even in Earlier) until that day comes. Claudia answers with YES or No;
+// No hops away every time she tries it, and YES saves "YES 💗" as her answer and plays the celebration.
+const ASK_MARK = '\u2063ask:', ASK_YES = 'YES 💗';
+const isAsk = (a) => typeof a?.body === 'string' && a.body.startsWith(ASK_MARK);
+function askFor(day, preview = true) {
+  if (preview && state.askPreview && day === dateKey()) return state.askPreview;
+  const a = state.answers.find((x) => isAsk(x) && x.question_date === day);
+  if (!a) return null;
+  try { return { ...JSON.parse(a.body.slice(ASK_MARK.length)), author: a.author, date: a.question_date, id: a.id }; } catch { return null; }
+}
 function questionView() {
   const key = dateKey();
-  const q = questionFor(key);
-  const todays = state.answers.filter((a) => a.question_date === key);
+  const ask = askFor(key);
+  const q = ask ? ask.q : questionFor(key);
+  const todays = ask?.preview ? [] : state.answers.filter((a) => a.question_date === key && !isAsk(a));
   const mine = todays.find((a) => isMe(a.author));
   const theirs = todays.find((a) => !isMe(a.author));
   const partner = partnerId() ? nameOf(partnerId()) : 'Your partner';
-  const past = Object.entries(groupBy(state.answers.filter((a) => a.question_date !== key), 'question_date'))
+  const past = Object.entries(groupBy(state.answers.filter((a) => a.question_date < key && !isAsk(a)), 'question_date'))
     .sort(([a], [b]) => (a < b ? 1 : -1));
-  return `
-    ${topbar()}
-    <span class="side-peek">${charFor(partnerId() || state.user.id, 'peekup')}</span>
-    ${tag('Question of the day')}
-    <div class="q-hl">${headline(esc(q))}</div>
-    <section class="answers">
+  const asker = ask && !ask.preview && isMe(ask.author);
+  const saidYes = ask && (ask.preview ? ask.yes : mine);
+  const answers = !ask ? `
       ${mine && !state.editingAnswer ? `
         <div class="answer">
           <div class="meta-row"><span class="who me">You</span><button class="link" data-action="edit-answer">Edit</button></div>
@@ -1918,7 +1931,32 @@ function questionView() {
                 <div class="peek-face">¡No peeking!<small>Answer first, then I’ll flip it</small></div>
               </div>`)
           : `<p class="soft">Not yet.</p>`}
+      </div>` : asker ? `
+      <div class="answer">
+        <div class="meta-row"><span class="who me">You</span><span>asked</span></div>
+        <p class="soft">Today’s question is yours 🤫</p>
       </div>
+      <div class="answer">
+        <div class="meta-row"><span class="who">${esc(partner)}</span></div>
+        ${theirs ? `<p class="qa-said">${esc(theirs.body)}</p>` : '<p class="soft">Not yet.</p>'}
+      </div>` : `
+      <div class="answer qa-card">
+        <div class="meta-row"><span class="who me">You</span>${saidYes ? '<button class="link" data-action="ask-replay">Watch it again</button>' : ''}</div>
+        ${saidYes ? `<p class="qa-said">${ASK_YES}</p>` : `
+          <div class="qa-btns"><button type="button" class="qa-yes" data-action="ask-yes">YES</button><span class="qa-slot"><button type="button" class="qa-no">No</button></span></div>`}
+      </div>
+      <div class="answer">
+        <div class="meta-row"><span class="who">${esc(ask.preview ? nameOf(state.user.id) : partner)}</span><span>asked</span></div>
+        <p class="soft">${saidYes ? 'Official 💗' : 'Waiting for your answer 💗'}</p>
+      </div>`;
+  return `
+    ${ask?.preview ? '<div class="qa-preview">Preview · how she’ll see it <button type="button" data-action="ask-exit">Done</button></div>' : ''}
+    ${topbar()}
+    <span class="side-peek">${charFor(ask?.preview ? state.user.id : partnerId() || state.user.id, 'peekup')}</span>
+    ${tag('Question of the day')}
+    <div class="q-hl">${headline(esc(q))}</div>
+    ${ask?.note ? `<p class="sub qa-note">${esc(ask.note)}</p>` : ''}
+    <section class="answers">${answers}
     </section>
     ${past.length ? sec('Earlier', `${past.length} question${past.length === 1 ? '' : 's'}`) : ''}
     ${isPad() ? `<div class="q-corners" aria-hidden="true">
@@ -1928,10 +1966,61 @@ function questionView() {
     ${past.map(([d, rows]) => `
       <section class="past">
         <div class="meta-row"><span>${esc(prettyDate(d))}</span></div>
-        <h3>${esc(questionFor(d))}</h3>
+        <h3>${esc(askFor(d, false)?.q || questionFor(d))}</h3>
         ${rows.map((a) => `<div class="past-answer"><span class="who ${isMe(a.author) ? 'me' : ''}">${label(a.author)}</span><p>${esc(a.body)}</p></div>`).join('')}
       </section>`).join('')}`;
 }
+// YES: save it as her answer for today (or, in Shuen's preview, just pretend) and play the celebration.
+async function askYes() {
+  const day = dateKey(), ask = askFor(day);
+  if (!ask) return;
+  navigator.vibrate?.([20, 40, 20]);
+  if (ask.preview) { state.askPreview = { ...ask, yes: true }; render(); yayScene(); return; }
+  const prev = state.answers;
+  const draft = { id: `tmp-${Date.now()}`, question_date: day, author: state.user.id, body: ASK_YES, created_at: new Date().toISOString() };
+  state.answers = [...prev.filter((a) => !(a.question_date === day && a.author === state.user.id)), draft];
+  render(); yayScene();
+  const { data: row, error } = await sb.from('answers').upsert({ question_date: day, author: state.user.id, body: ASK_YES }, { onConflict: 'question_date,author' }).select().single();
+  if (error) { state.answers = prev; render(); throw error; }
+  if (row) state.answers = state.answers.map((a) => (a === draft ? row : a));
+  notify('answer', row?.id);
+}
+// No: hops somewhere else on the screen every time she goes for it, clear of YES and the question, saying
+// something new each time. Keep at it long enough and it gives up and turns into a YES.
+const ASK_NO = ['Are you sure?', 'I think the button you’re looking for is over there POINT', 'Really?? 🥺', 'Wrong button 🙃',
+  'Try the big one', 'Nice try 😝', 'Error 404: No not found', 'Pretty please?', 'You missed. It’s right there POINT',
+  'Ok now you’re just being mean', 'Think about it…', 'Last chance to say yes'];
+function askDodge(e) {
+  const no = e.target.closest?.('.qa-no');
+  if (!no || no.classList.contains('gave-up')) return;
+  e.preventDefault();
+  const yes = app.querySelector('.qa-yes');
+  if (!yes) return;
+  const tries = Number(no.dataset.tries || 0);
+  if (tries >= ASK_NO.length) {
+    no.classList.add('gave-up'); no.textContent = 'Fine… YES 💗'; no.dataset.action = 'ask-yes'; return;
+  }
+  no.dataset.tries = tries + 1;
+  const line = ASK_NO[tries], text = line.replace(' POINT', '');
+  no.classList.add('free'); no.textContent = text;
+  // where it sits now without the hop, so the hop can be worked out in screen space
+  const cur = new DOMMatrix(getComputedStyle(no).transform), r = no.getBoundingClientRect();
+  const baseX = r.left - cur.e, baseY = r.top - cur.f, nw = r.width, nh = r.height;
+  const avoid = [yes, app.querySelector('.q-hl'), app.querySelector('.qa-preview'), document.querySelector('.nav')].filter(Boolean).map((x) => x.getBoundingClientRect());
+  const hits = (x, y) => avoid.some((a) => x < a.right + 12 && x + nw > a.left - 12 && y < a.bottom + 12 && y + nh > a.top - 12);
+  let x, y, n = 0;
+  const vr = no.closest('.view')?.getBoundingClientRect() || { left: 0, width: innerWidth };   // the page clips anything wider
+  do { x = vr.left + 12 + Math.random() * (vr.width - nw - 24); y = 70 + Math.random() * (innerHeight - nh - 170); n++; } while (n < 150 && hits(x, y));
+  no.style.transform = `translate(${(x - baseX).toFixed(0)}px, ${(y - baseY).toFixed(0)}px) rotate(${(Math.random() * 14 - 7).toFixed(0)}deg)`;
+  if (line.includes('POINT')) setTimeout(() => {
+    if (no.textContent !== text) return;
+    const a = yes.getBoundingClientRect(), b = no.getBoundingClientRect();
+    const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+    no.textContent = `${text} ${Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '👉' : '👈') : (dy > 0 ? '👇' : '👆')}`;
+  }, 460);
+  yes.style.setProperty('--grow', Math.min(1.08, 1 + (tries + 1) * .01).toFixed(3));
+}
+document.addEventListener('pointerdown', askDodge);
 
 // Watch list: movies and shows to watch together ─
 // The watch list is a roll of tickets. Tearing one off picks what to watch tonight.
@@ -3303,6 +3392,9 @@ app.addEventListener('click', async (ev) => {
       }
       case 'signout': await sb.auth.signOut(); state.profiles = {}; state.entries = []; render(); break;
       case 'edit-answer': state.editingAnswer = true; render(); break;
+      case 'ask-yes': await askYes(); break;
+      case 'ask-replay': yayScene(); break;
+      case 'ask-exit': state.askPreview = null; render(); window.scrollTo(0, 0); break;
       case 'toggle-done': state.showDone = !state.showDone; render(); break;
       case 'toggle-replies':
         state.openReplies.has(id) ? state.openReplies.delete(id) : state.openReplies.add(id);
@@ -3533,10 +3625,11 @@ app.addEventListener('submit', async (ev) => {
 boot().catch(fail);
 
 
-// ─── The big question (Shuen only, preview for now) ─────────────
-// Hidden on Shuen's account: press and hold "Secrets" in Settings to open a private sheet with the question
-// and a note, and play the whole scene on this phone to see it. Nothing is sent or saved to the account,
-// and Claudia's account never gets the sheet.
+// ─── The big question (Shuen only) ─────────────
+// Hidden on Shuen's account: press and hold "Secrets" in Settings to open a private sheet. Write the
+// question (and a note if you like), pick the day, and on that day it replaces the question of the day for
+// both of you. Before then it shows nowhere. Preview shows the question page exactly as she'll see it.
+// Claudia's account never gets the sheet.
 const askKey = 'us-ask';
 const askSaved = () => { try { return JSON.parse(localStorage.getItem(askKey)) || {}; } catch { return {}; } };
 const askMine = () => state.user && kindOf(state.user.id) === 'arch';
@@ -3554,316 +3647,132 @@ const HEART_D_ASK = 'M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 6
   });
   ['touchend', 'touchmove', 'touchcancel', 'mouseup'].forEach((t) => addEventListener(t, stop, { passive: true }));
 })();
+// The ask that's set and still to come (or today's), if there is one.
+const askSet = () => state.answers.filter((a) => isAsk(a) && isMe(a.author) && a.question_date >= dateKey())
+  .map((a) => askFor(a.question_date, false)).filter(Boolean)[0] || null;
 function askSheet() {
   if (document.querySelector('.ask-sheet')) return;
   const her = nameOf(partnerId());
-  const saved = askSaved();
+  const set = askSet(), saved = set || askSaved();
+  const today = dateKey();
   const wrap = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask-sheet-wrap' }));
   wrap.innerHTML = `
     <div class="ask-dim"></div>
     <form class="ask-sheet">
       <h3>A secret for ${esc(her)} 🤫</h3>
-      <p class="ask-soft">Only you can see this. Try it out here: nothing is sent to ${esc(her)}.</p>
+      <p class="ask-soft">On the day you pick, this becomes the question of the day for both of you, with YES and No for ${esc(her)} to answer. Until then it shows nowhere.</p>
+      ${set ? `<p class="ask-set">Set for ${esc(prettyDate(set.date))} 💗 <button type="button" class="link ask-cancel">Cancel it</button></p>` : ''}
       <input name="q" maxlength="80" value="${esc(saved.q || `${her}, will you be my girlfriend?`)}" autocomplete="off">
       <textarea name="note" maxlength="240" rows="3" placeholder="Add a little note under the question (optional)">${esc(saved.note || '')}</textarea>
-      <button class="ask-go" type="submit">Preview on my phone 💗</button>
+      <label class="ask-day"><span>Ask ${esc(her)} on</span><input type="date" name="day" min="${today}" value="${set?.date || today}" required></label>
+      <p class="ask-err" hidden></p>
+      <button class="ask-go" type="submit">${set ? 'Save changes' : 'Set it for that day'} 💗</button>
+      <button class="ask-prev" type="button">Preview how she’ll see it</button>
       <button class="ask-close" type="button">Close</button>
     </form>`;
   requestAnimationFrame(() => wrap.classList.add('on'));
-  const form = wrap.querySelector('form');
+  const form = wrap.querySelector('form'), err = wrap.querySelector('.ask-err');
   const close = () => { wrap.classList.remove('on'); setTimeout(() => wrap.remove(), 300); };
-  wrap.querySelector('.ask-dim').onclick = close;
-  wrap.querySelector('.ask-close').onclick = close;
-  form.onsubmit = (e) => {
-    e.preventDefault();
+  const read = () => {
     const q = form.q.value.trim() || `${her}, will you be my girlfriend?`, note = form.note.value.trim();
     try { localStorage.setItem(askKey, JSON.stringify({ q, note })); } catch {}
+    return { q, note };
+  };
+  const oops = (text) => { err.textContent = text; err.hidden = false; };
+  wrap.querySelector('.ask-dim').onclick = close;
+  wrap.querySelector('.ask-close').onclick = close;
+  wrap.querySelector('.ask-prev').onclick = () => {
+    const { q, note } = read();
     document.activeElement?.blur?.();
     close();
-    setTimeout(() => askScene({ q, note, preview: true }), 320);
+    state.askPreview = { q, note, preview: true, author: state.user.id };
+    state.tab = 'question'; history.replaceState(null, '', '#question'); render(); window.scrollTo(0, 0);
+  };
+  wrap.querySelector('.ask-cancel')?.addEventListener('click', async () => {
+    const { error } = await sb.from('answers').delete().eq('id', set.id);
+    if (error) return oops('Couldn’t cancel it. Try again in a moment.');
+    state.answers = state.answers.filter((a) => a.id !== set.id);
+    close(); render();
+  });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const { q, note } = read(), day = form.day.value;
+    if (!day || day < dateKey()) return oops('Pick today or a day after.');
+    // the day's answers can't clash: yours would be replaced, and hers couldn't be saved
+    const taken = state.answers.find((a) => a.question_date === day && !isAsk(a));
+    if (taken) return oops(isMe(taken.author) ? 'You already answered that day’s question. Pick another day.' : `${her} already answered that day’s question. Pick another day.`);
+    const go = form.querySelector('.ask-go'); go.disabled = true;
+    try {
+      if (set && set.date !== day) {
+        const { error } = await sb.from('answers').delete().eq('id', set.id);
+        if (error) throw error;
+        state.answers = state.answers.filter((a) => a.id !== set.id);
+      }
+      const body = ASK_MARK + JSON.stringify({ q, note });
+      const { data: row, error } = await sb.from('answers').upsert({ question_date: day, author: state.user.id, body }, { onConflict: 'question_date,author' }).select().single();
+      if (error) throw error;
+      state.answers = [...state.answers.filter((a) => !(a.question_date === day && isMe(a.author))), row || { id: `tmp-${Date.now()}`, question_date: day, author: state.user.id, body }];
+      document.activeElement?.blur?.();
+      close(); render();
+      toastAsk(`Set for ${prettyDate(day)} 💗`);
+    } catch { go.disabled = false; oops('Couldn’t save it. Try again in a moment.'); }
   };
 }
-// The scene: the page melts into soft pink with a sheet of paper, and the question writes itself on in
-// hand-drawn marker strokes (no font). The buttons come up at the bottom: a comically huge Yes and a smaller
-// No beside it. No hops somewhere else every time it's pressed, always clear of Yes, saying something new
-// each time, and if she keeps at it long enough it gives up and becomes a Yes too. On Yes, Shuen's character
-// walks in from one side and Claudia's from the other; they meet in the middle, touch, and hearts burst out.
-const ASK_NO = ['Are you sure?', 'I think the button you’re looking for is over there POINT', 'Really?? 🥺', 'Wrong button 🙃',
-  'Try the big one', 'Nice try 😝', 'Error 404: No not found', 'Pretty please?', 'You missed. It’s right there POINT',
-  'Ok now you’re just being mean', 'Think about it…', 'Last chance to say yes'];
-function askScene({ q, note, preview }) {
+function toastAsk(text) {
+  const t = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask-toast', textContent: text }));
+  requestAnimationFrame(() => t.classList.add('on'));
+  setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, 2600);
+}
+// The celebration after YES: you both walk in from either side, meet in the middle, lean in until you
+// touch, and hearts burst out from where you meet. Tap anywhere (or the x) to go back.
+function yayScene() {
   document.querySelector('.ask')?.remove();
   const me = state.user.id, her = partnerId(), kind = kindOf(me), herKind = kindOf(her);
   const el = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask' }));
   el.innerHTML = `
-    ${preview ? '<div class="ask-preview">Preview · only on your phone <button type="button" class="ask-replay">Replay</button><button type="button" class="ask-x" aria-label="Close">✕</button></div>' : ''}
-    <div class="ask-paper"><svg class="ask-ink"></svg></div>
+    <button type="button" class="ask-x" aria-label="Close">✕</button>
     <div class="ask-pair">
       <div class="ask-me"><div class="ask-bob">${character(kind, 'happy')}</div></div>
       <div class="ask-her"><div class="ask-bob">${character(herKind, 'happy')}</div></div>
     </div>
-    <div class="ask-btns"><button type="button" class="ask-yes"></button><button type="button" class="ask-no"></button></div>
-    <div class="ask-done"><div class="ask-yay"></div><p>Official since ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
+    <div class="ask-done"><div class="ask-yay">YAY!!</div><p>Official since ${new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p></div>`;
   const $ = (c) => el.querySelector(c);
-  const yes = $('.ask-yes'), no = $('.ask-no'), paper = $('.ask-paper'), ink = $('.ask-ink');
-  const meEl = $('.ask-me'), herEl = $('.ask-her'), pair = $('.ask-pair');
+  const meEl = $('.ask-me'), herEl = $('.ask-her');
   let alive = true;
   const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-  const stage = (c) => el.classList.add(c);
-  let hw;
-  // You write it live: your character walks in under the paper with a big marker, and you watch the pen
-  // write every stroke, the character shuffling along underneath to keep up. Then the marker gets tossed,
-  // both hands grab the paper and hold it up to show her, and the buttons come up.
-  const arms = el.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
-  arms.classList.add('ask-arms');
-  const pen = el.appendChild(Object.assign(document.createElement('div'), { className: 'ask-pen' }));
-  pen.innerHTML = `<svg viewBox="-12 -2 24 66" width="24" height="66"><path d="M-2.6 0 H2.6 L5.5 10 H-5.5 Z" fill="#1E1E1E"/><rect x="-7.5" y="9" width="15" height="50" rx="5" fill="#fff" stroke="#1E1E1E" stroke-width="2.5"/><rect x="-7.5" y="9" width="15" height="13" rx="4" fill="#F98DCB" stroke="#1E1E1E" stroke-width="2.5"/></svg>`;
-  const tint = COLORS[kind] || '#8E9C4C', PEN_A = -28 * Math.PI / 180, PEN_S = 1.3, GRIP = 30 * PEN_S;
-  const shoulder = (side) => {   // where an arm leaves the body, as a fraction of the character's box
-    const s = kind === 'cloud' ? [.84, .72] : [.79, .64];
-    return [side > 0 ? s[0] : 1 - s[0], s[1]];
+  const close = () => { alive = false; el.classList.remove('on'); setTimeout(() => el.remove(), 500); };
+  $('.ask-x').addEventListener('click', close);
+  el.addEventListener('click', () => { if (el.classList.contains('met')) close(); });
+  const walkIn = (node, from, to, ms) => {
+    node.style.transform = `translateX(${to}px)`;
+    const bob = node.firstElementChild;
+    bob.animate([{ transform: 'translateY(0) rotate(-6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(-6deg)' }],
+      { duration: 560, iterations: Math.round(ms / 560), easing: 'linear' });
+    return node.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: ms, easing: 'cubic-bezier(.3,.05,.45,1)' }).finished.catch(() => {});
   };
-  let meX = 0, meY = 0, ch = 0;
-  const place = (lift = 0) => { meEl.style.transform = `translateX(${meX}px) translateY(${-lift}px)`; };
-  const drawArms = (list, lift = 0) => {   // list of [side, handX, handY]: bendy cartoon arms, a round hand at the end
-    arms.innerHTML = list.map(([side, hx, hy]) => {
-      const [fx, fy] = shoulder(side), sx = meX + fx * ch, sy = meY + fy * ch - lift;
-      const dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || 1, bend = Math.min(40, d * .28) * side;
-      const cx = (sx + hx) / 2 + (-dy / d) * -bend, cy = (sy + hy) / 2 + (dx / d) * -bend;
-      return `<path d="M${sx.toFixed(1)} ${sy.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${hx.toFixed(1)} ${hy.toFixed(1)}" fill="none" stroke="${tint}" stroke-width="${(ch * .085).toFixed(1)}" stroke-linecap="round"/>` +
-        `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="${(ch * .075).toFixed(1)}" fill="${tint}"/>`;
-    }).join('');
+  const lean = (node, from, to, r) => {
+    node.style.transform = `translateX(${to}px)`;
+    node.firstElementChild.style.transformOrigin = '50% 100%';
+    node.firstElementChild.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${r}deg)` }, { transform: `rotate(${r * .4}deg)` }], { duration: 900, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
+    return node.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1.3)' }).finished.catch(() => {});
   };
-  const run = async () => {
-    hw = await import('./handwriting.js');
-    yes.innerHTML = hw.handSVG('YES', { size: 54, maxWidth: 400, stroke: 9, seed: 5 });
-    no.innerHTML = hw.handSVG('No', { size: 24, maxWidth: 200, stroke: 4.5, seed: 9 });
-    // the paper: sized to fit the question and note
-    const pw = paper.offsetWidth, padX = 20, padY = 24, tw = pw - padX * 2;
-    const big = hw.layoutHand(q, { size: Math.min(36, tw / 10.5), maxWidth: tw, seed: 11 });
-    const small = note ? hw.layoutHand(note, { size: Math.min(18, tw / 19), maxWidth: tw, lineGap: 1.7, seed: 23 }) : null;
-    const gap = small ? 16 : 0, ph = padY * 2 + big.height + gap + (small?.height || 0);
-    paper.style.height = `${ph}px`;
-    ink.setAttribute('viewBox', `0 0 ${pw} ${ph}`); ink.setAttribute('width', pw); ink.setAttribute('height', ph);
-    const strokes = [];
-    const addLines = (L, dx, dy, width, color) => L.lines.forEach((line) => line.strokes.forEach((pts) => {
-      const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      p.setAttribute('d', hw.strokePath(pts.map(([x, y]) => [x + dx, y + dy])));
-      Object.assign(p.style, { fill: 'none', stroke: color, strokeWidth: width, strokeLinecap: 'round', strokeLinejoin: 'round' });
-      ink.appendChild(p);
-      const len = p.getTotalLength(); p.style.strokeDasharray = `${len + 1}`; p.style.strokeDashoffset = `${len + 1}`;
-      strokes.push({ p, len });
-    }));
-    addLines(big, padX, padY, 5.5, '#1E1E1E');
-    if (small) addLines(small, padX, padY + big.height + gap, 3, '#5A544B');
-    // paper coordinates to the screen (the paper sits a touch crooked, and can be lifted and scaled)
-    const rot = -1.2 * Math.PI / 180;
-    const toScreen = (x, y, lift = 0, s = 1) => {
-      const cx = paper.offsetLeft, cy = paper.offsetTop + ph / 2 - lift, dx = (x - pw / 2) * s, dy = (y - ph / 2) * s;
-      return [cx + dx * Math.cos(rot) - dy * Math.sin(rot), cy + dx * Math.sin(rot) + dy * Math.cos(rot)];
-    };
-    // you stand just under the paper (never down on the buttons)
-    ch = meEl.offsetWidth;
-    const btnTop = el.querySelector('.ask-btns').offsetTop;
-    // the paper and you sit as one group, nudged down into the space above the buttons
-    const top0 = paper.offsetTop, free = btnTop - 30 - top0 - (ph + 18 + ch);
-    if (free > 0) paper.style.top = `${Math.round(top0 + free * .45)}px`;
-    meY = Math.max(paper.offsetTop + 40, Math.min(paper.offsetTop + ph + 18, btnTop - ch - 16));
-    pair.style.top = `${meY}px`; pair.style.bottom = 'auto';
-    const W = el.clientWidth, clampX = (x) => Math.max(6, Math.min(W - ch - 6, x));
-    const gripOf = (tx, ty) => [tx + GRIP * -Math.sin(PEN_A), ty + GRIP * Math.cos(PEN_A)];
-    const penAt = (tx, ty, s = 1) => { pen.style.transform = `translate(${(tx - 12).toFixed(1)}px, ${(ty - 2).toFixed(1)}px) rotate(${PEN_A}rad) scale(${(s * PEN_S).toFixed(3)})`; };
-    const start = strokes[0].p.getPointAtLength(0), [sx0, sy0] = toScreen(start.x, start.y);
-    meX = clampX(gripOf(sx0, sy0)[0] - shoulder(1)[0] * ch - 14);
-    requestAnimationFrame(() => stage('on'));
-    // walk in from the left, marker in hand
-    const bob = meEl.firstElementChild;
-    bob.animate([{ transform: 'translateY(0) rotate(-6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(-6deg)' }], { duration: 560, iterations: 2 });
-    await meEl.animate([{ transform: `translateX(${-ch * 1.3}px)` }, { transform: `translateX(${meX}px)` }], { duration: 1100, easing: 'cubic-bezier(.3,.05,.45,1)' }).finished.catch(() => {});
-    if (!alive) return;
-    place();
-    // the arm reaches up and the marker goes to the first letter
-    const reach = 380, t0r = performance.now(), [gx0, gy0] = gripOf(sx0, sy0);
-    stage('pen');
-    await new Promise((done) => {
-      const f = (now) => {
-        if (!alive) return done();
-        const t = Math.min(1, (now - t0r) / reach), e = 1 - (1 - t) ** 3;
-        const [fx, fy] = shoulder(1), hx0 = meX + fx * ch, hy0 = meY + fy * ch;
-        drawArms([[1, hx0 + (gx0 - hx0) * e, hy0 + (gy0 - hy0) * e]]);
-        penAt(sx0 + (hx0 - gx0) * (1 - e), sy0 + (hy0 - gy0) * (1 - e) - 6 * (1 - e), 1.08 - .08 * e);
-        if (t < 1) requestAnimationFrame(f); else done();
-      };
-      requestAnimationFrame(f);
-    });
-    if (!alive) return;
-    // the timeline: draw a stroke, lift and hop to the next one, draw it, …
-    const total = strokes.reduce((t, st) => t + st.len, 0), budget = Math.min(5200, 1300 + strokes.length * 34);
-    const steps = [];
-    strokes.forEach((st, i) => {
-      if (i) {
-        const a = strokes[i - 1].p.getPointAtLength(strokes[i - 1].len), b = st.p.getPointAtLength(0);
-        const d = Math.hypot(b.x - a.x, b.y - a.y);
-        steps.push({ move: true, a, b, ms: Math.min(150, 35 + d * .7) });
-      }
-      steps.push({ st, ms: Math.max(40, (st.len / total) * budget) });
-    });
-    // a long note writes faster, so the whole thing never drags on
-    const cap = small ? 8000 : 5600, sum = steps.reduce((t, s) => t + s.ms, 0);
-    if (sum > cap) steps.forEach((s) => { s.ms = Math.max(10, s.ms * cap / sum); });
-    await new Promise((done) => {
-      let k = 0, t0 = performance.now(), last = t0;
-      const f = (now) => {
-        if (!alive) return done();
-        while (k < steps.length && now - t0 >= steps[k].ms) {   // finish any steps whose time is up
-          const s = steps[k]; if (s.st) s.st.p.style.strokeDashoffset = '0';
-          t0 += s.ms; k++;
-        }
-        if (k >= steps.length) return done();
-        const s = steps[k], t = (now - t0) / s.ms;
-        let x, y, lift = 1;
-        if (s.move) {   // pen up: a little arc over to the next stroke
-          const e = t * t * (3 - 2 * t);
-          x = s.a.x + (s.b.x - s.a.x) * e; y = s.a.y + (s.b.y - s.a.y) * e - Math.sin(Math.PI * t) * 7; lift = 1 + Math.sin(Math.PI * t) * .08;
-        } else {
-          const pt = s.st.p.getPointAtLength(s.st.len * t);
-          s.st.p.style.strokeDashoffset = `${((s.st.len + 1) * (1 - t)).toFixed(2)}`;
-          x = pt.x; y = pt.y;
-        }
-        const [tx, ty] = toScreen(x, y), [hx, hy] = gripOf(tx, ty);
-        const dt = Math.min(60, now - last); last = now;
-        meX += (clampX(hx - shoulder(1)[0] * ch - 14) - meX) * (1 - Math.exp(-dt / 260));   // shuffle along to keep up
-        place();
-        bob.style.transform = `translateY(${(-Math.abs(Math.sin(now / 110)) * 3).toFixed(1)}px) rotate(${(Math.sin(now / 220) * 3).toFixed(1)}deg)`;
-        drawArms([[1, hx, hy]]); penAt(tx, ty, lift);
-        requestAnimationFrame(f);
-      };
-      requestAnimationFrame(f);
-    });
-    if (!alive) return;
-    strokes.forEach((st) => { st.p.style.strokeDashoffset = '0'; });
-    bob.style.transform = '';
-    await wait(260); if (!alive) return;
-    // toss the marker over the shoulder
-    const pm = new DOMMatrix(getComputedStyle(pen).transform);
-    stage('tossed');
-    pen.animate([{ transform: pm.toString() }, { transform: `translate(${pm.e + 70}px, ${pm.f - 140}px) rotate(200deg)`, offset: .45 }, { transform: `translate(${pm.e + 160}px, ${el.clientHeight + 80}px) rotate(520deg)` }],
-      { duration: 1100, easing: 'cubic-bezier(.2,.6,.5,1)', fill: 'forwards' });
-    meEl.querySelector('.ask-bob').innerHTML = character(kind, 'excited');
-    // walk to the middle, grab the paper's bottom corners with both hands, and hold it up to show her
-    const fromX = meX, toX = (W - ch) / 2, [rh0x, rh0y] = gripOf(...toScreen(...(() => { const e = strokes.at(-1); const p = e.p.getPointAtLength(e.len); return [p.x, p.y]; })()));
-    const corner = (side, lift = 0, s = 1) => toScreen(side > 0 ? pw * .86 : pw * .14, ph - 4, lift, s);
-    const grabMs = 520, liftMs = 900;
-    await new Promise((done) => {
-      const t0 = performance.now();
-      const f = (now) => {
-        if (!alive) return done();
-        const t = Math.min(1, (now - t0) / grabMs), e = 1 - (1 - t) ** 3;
-        meX = fromX + (toX - fromX) * e; place();
-        const [rx, ry] = corner(1), [lx, ly] = corner(-1), [lsx, lsy] = shoulder(-1);
-        const l0x = meX + lsx * ch, l0y = meY + lsy * ch;
-        drawArms([[1, rh0x + (rx - rh0x) * e, rh0y + (ry - rh0y) * e], [-1, l0x + (lx - l0x) * e, l0y + (ly - l0y) * e]]);
-        if (t < 1) requestAnimationFrame(f); else done();
-      };
-      requestAnimationFrame(f);
-    });
-    if (!alive) return;
-    // hup! up it goes, a happy bounce, then it stays held up with a gentle sway while she decides
-    const t0 = performance.now();
-    let asked = false;
-    const hold = (now) => {
-      if (!alive || el.classList.contains('said-yes')) return;
-      const t = (now - t0) / liftMs;
-      let lift, s;
-      if (t < 1) { lift = Math.sin(Math.PI * Math.min(1, t * 1.25)) * 34 * (1 - t * .6) + 10 * Math.min(1, t * 2); s = 1 + .06 * Math.sin(Math.PI * Math.min(1, t * 1.25)); }
-      else { lift = 10 + Math.sin((now - t0 - liftMs) / 520) * 3; s = 1; if (!asked) { asked = true; stage('asking'); } }
-      paper.style.transform = `translateX(-50%) translateY(${-lift}px) rotate(-1.2deg) scale(${s})`;
-      place(lift * .55);
-      const [rx, ry] = corner(1, lift, s), [lx, ly] = corner(-1, lift, s);
-      drawArms([[1, rx, ry], [-1, lx, ly]], lift * .55);
-      requestAnimationFrame(hold);
-    };
-    requestAnimationFrame(hold);
-  };
-  run();
-  let tries = 0;
-  const point = () => {   // which way is the big button from where No just landed?
-    const y = yes.getBoundingClientRect(), n = no.getBoundingClientRect();
-    const dx = y.left + y.width / 2 - (n.left + n.width / 2), dy = y.top + y.height / 2 - (n.top + n.height / 2);
-    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? '👉' : '👈') : (dy > 0 ? '👇' : '👆');
-  };
-  const dodge = (e) => {
-    e?.preventDefault?.();
-    if (!el.classList.contains('asking') || el.classList.contains('said-yes') || no.classList.contains('gave-up')) return;
-    if (tries >= ASK_NO.length) {   // she's earned it: No gives up and turns into a Yes
-      no.classList.add('gave-up'); no.textContent = 'Fine… YES 💗'; no.onclick = sayYes; return;
-    }
-    const line = ASK_NO[tries++];
-    if (!no.classList.contains('free')) {   // leave the row from exactly where it is; a spacer keeps Yes where it was
-      const r = no.getBoundingClientRect();
-      no.insertAdjacentHTML('beforebegin', `<span class="ask-no-gap" style="width:${r.width}px"></span>`);
-      el.appendChild(no); no.classList.add('free'); no.style.left = `${r.left}px`; no.style.top = `${r.top}px`; void no.offsetWidth;
-    }
-    no.textContent = line.replace(' POINT', '');
-    // somewhere new, clear of Yes and the paper, so it's always readable and never on top of Yes
-    const w = innerWidth, h = innerHeight, nw = no.offsetWidth, nh = no.offsetHeight;
-    const avoid = [yes, paper, meEl].map((x) => x.getBoundingClientRect());
-    const hits = (x, y) => avoid.some((r) => x < r.right + 12 && x + nw > r.left - 12 && y < r.bottom + 12 && y + nh > r.top - 12);
-    let x, y, n = 0;
-    do { x = 12 + Math.random() * (w - nw - 24); y = 60 + Math.random() * (h - nh - 80); n++; } while (n < 150 && hits(x, y));
-    no.style.left = `${x}px`; no.style.top = `${y}px`;
-    no.style.setProperty('--r', `${(Math.random() * 14 - 7).toFixed(0)}deg`);
-    if (line.includes('POINT')) setTimeout(() => { if (no.textContent === line.replace(' POINT', '')) no.textContent = `${line.replace(' POINT', '')} ${point()}`; }, 460);
-    yes.style.setProperty('--grow', Math.min(1.08, 1 + tries * .01).toFixed(3));
-  };
-  no.addEventListener('pointerdown', dodge);
-  no.addEventListener('touchstart', dodge, { passive: false });
-  // Yes: the paper and buttons clear away, and the two of you walk in from either side, meet in the
-  // middle, lean in until you touch, and hearts burst out from where you meet.
-  const sayYes = async () => {
-    if (el.classList.contains('said-yes')) return;
-    stage('said-yes');
-    navigator.vibrate?.([20, 40, 20]);
-    hw ||= await import('./handwriting.js');
-    $('.ask-yay').innerHTML = hw.handSVG('YAY!!', { size: 60, maxWidth: 400, stroke: 9, seed: 31 });
+  (async () => {
+    requestAnimationFrame(() => el.classList.add('on'));
+    await wait(450); if (!alive) return;
     const W = innerWidth, ch = meEl.offsetWidth, touch = ch * .08;   // they overlap a touch so they really meet
-    const meTo = W / 2 - ch + touch, herTo = W / 2 - touch;
-    const walkIn = (node, from, to, ms) => {
-      node.style.transform = `translateX(${to}px)`;
-      const bob = node.firstElementChild;
-      bob.animate([{ transform: 'translateY(0) rotate(-6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(6deg)' }, { transform: 'translateY(-9px) rotate(0)' }, { transform: 'translateY(0) rotate(-6deg)' }],
-        { duration: 560, iterations: Math.round(ms / 560), easing: 'linear' });
-      return node.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: ms, easing: 'cubic-bezier(.3,.05,.45,1)' }).finished.catch(() => {});
-    };
-    meEl.querySelector('.ask-bob').innerHTML = character(kind, 'happy');
-    // meet a little lower, under the YAY
-    if (ch) { pair.style.transition = 'top .9s cubic-bezier(.4,0,.2,1)'; pair.style.top = `${Math.round(Math.max(meY, el.clientHeight * .24 + 150))}px`; }
-    await wait(380); if (!alive) return;
-    stage('walking');
-    const ms = 1680;
-    await Promise.all([walkIn(meEl, meX, meTo - ch * .12, ms), walkIn(herEl, W + ch * .2, herTo + ch * .12, ms)]);
+    const meTo = W / 2 - ch + touch, herTo = W / 2 - touch, ms = 1680;
+    await Promise.all([walkIn(meEl, -ch * 1.2, meTo - ch * .12, ms), walkIn(herEl, W + ch * .2, herTo + ch * .12, ms)]);
     if (!alive) return;
     await wait(220); if (!alive) return;
-    // a shy little lean in until they touch
-    const lean = (node, from, to, r) => {
-      node.style.transform = `translateX(${to}px)`;
-      node.firstElementChild.style.transformOrigin = '50% 100%';
-      node.firstElementChild.animate([{ transform: 'rotate(0)' }, { transform: `rotate(${r}deg)` }, { transform: `rotate(${r * .4}deg)` }], { duration: 900, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'forwards' });
-      return node.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1.3)' }).finished.catch(() => {});
-    };
     await Promise.all([lean(meEl, meTo - ch * .12, meTo, 7), lean(herEl, herTo + ch * .12, herTo, -7)]);
     if (!alive) return;
     meEl.querySelector('.ask-bob').innerHTML = character(kind, 'loved');
     herEl.querySelector('.ask-bob').innerHTML = character(herKind, 'loved');
-    stage('met');
+    el.classList.add('met');
     const pr = meEl.getBoundingClientRect();
     askHearts(el, { left: W / 2 - 4, top: pr.top + pr.height * .3, width: 8, height: 8 });
     navigator.vibrate?.(30);
-  };
-  yes.onclick = sayYes;
-  const close = () => { alive = false; el.classList.remove('on'); setTimeout(() => el.remove(), 500); };
-  $('.ask-x')?.addEventListener('click', close);
-  $('.ask-replay')?.addEventListener('click', () => { alive = false; el.remove(); askScene({ q, note, preview }); });
+  })();
 }
 // A burst of hearts from the Yes button: they fly up and out, tumble, and drift down as they fade.
 function askHearts(el, from) {
