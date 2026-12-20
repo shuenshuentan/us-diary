@@ -1480,3 +1480,7 @@ body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 @keyframes peek-wave { 0%, 100% { transform: translateY(6%) rotate(0); } 30% { transform: translateY(4%) rotate(-7deg); } 70% { transform: translateY(4%) rotate(7deg); } }
 @keyframes peek-pop { to { opacity: 1; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .peek-char, .peek-bubble { animation-duration: .01s !important; } }
+
+/* iPad upright: the buttons and add box sit low in the jar like on iPhone (about two thirds down the jar), the count stays up top */
+.pad:not(.pad-wide) .jar-top { grid-template-rows: clamp(262px, calc(262px + (100dvh - 844px) * .63), 640px) auto; }
+.pad:not(.pad-wide) .jar-top > .jar-n { align-self: start; margin-top: 88px; }
