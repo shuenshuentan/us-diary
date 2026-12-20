@@ -2312,12 +2312,16 @@ app.addEventListener('click', async (ev) => {
   } catch (err) { fail(err); scheduleReload(); }
 });
 
+const sending = new Set();
 app.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const form = ev.target;
   const data = Object.fromEntries(new FormData(form));
   const kind = form.dataset.form;
   if (state.busy) return;
+  // One send at a time per form: a second tap while the first is still saving used to add it twice.
+  if (sending.has(kind)) return;
+  sending.add(kind);
   state.message = '';
   try {
     switch (kind) {
@@ -2477,7 +2481,7 @@ app.addEventListener('submit', async (ev) => {
         break;
       }
     }
-  } catch (err) { fail(err); }
+  } catch (err) { fail(err); } finally { sending.delete(kind); }
 });
 
 boot().catch(fail);
