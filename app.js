@@ -652,7 +652,8 @@ function layoutCards(pad, box, field, F, add, cards) {
   const W = F.width - (isWide() ? 0 : 20), H = F.height, GAP = 9;   // upright: room on the right for the scroll bar
   // Upright iPad: one column down the side, like the pages on Home; sideways: as many as fit (3 on most iPads)
   const n = isWide() ? Math.max(1, Math.floor((W + GAP) / (210 + GAP))) : 1, colW = (W - GAP * (n - 1)) / n;
-  if (add) { add.style.left = '0px'; add.style.top = '0px'; add.style.width = `${W}px`; }   // same ends as the columns
+  const X0 = isWide() ? 0 : 20;   // upright: the scroll bar runs down the left of the cards
+  if (add) { add.style.left = `${X0}px`; add.style.top = '0px'; add.style.width = `${W}px`; }   // same ends as the columns
   const top0 = add ? add.offsetHeight + 20 : 0, bottom = Infinity;   // one long list you scroll
   const pages = [];
   let tops = null;
@@ -662,12 +663,12 @@ function layoutCards(pad, box, field, F, add, cards) {
     if (!tops) { tops = Array(n).fill(top0); pages.push([]); }
     let c = tops.indexOf(Math.min(...tops));
     if (tops[c] + h > bottom && tops[c] > top0) { tops = Array(n).fill(top0); pages.push([]); c = 0; }
-    el.style.left = `${c * (colW + GAP)}px`; el.style.top = `${tops[c]}px`;
+    el.style.left = `${X0 + c * (colW + GAP)}px`; el.style.top = `${tops[c]}px`;
     el.dataset.page = pages.length - 1; pages[pages.length - 1].push(el);
     tops[c] += h + GAP;
   });
   field.querySelector('.lv-end')?.remove();
-  field.insertAdjacentHTML('beforeend', `<i class="lv-end" style="top:${Math.max(...(tops || [top0]))}px"></i>`);   // room to scroll to the last card
+  field.insertAdjacentHTML('beforeend', `<i class="lv-end" style="top:${Math.max(...(tops || [top0])) + 24}px"></i>`);   // room to scroll to the last card
   state.lovePage = Math.min(state.lovePage || 0, Math.max(0, pages.length - 1));
   const cur = state.lovePage;
   cards.forEach((el) => {
@@ -698,7 +699,12 @@ function layoutLove() {
   const headBox = { x: head.left - F.left - 20, y: head.top - F.top - 30, w: head.width + 40, h: 9999 };
   const add = field.querySelector('.lv-add');
   const bubbles = [...field.querySelectorAll('.thing[data-id]')];
-  if (pad.classList.contains('love-cards')) { field.style.bottom = ''; return layoutCards(pad, box, field, field.getBoundingClientRect(), add, bubbles); }
+  if (pad.classList.contains('love-cards')) {
+    // The list runs all the way down to the bottom of the screen (the cards scroll out under its edge).
+    field.style.bottom = '';
+    field.style.bottom = `${Math.min(0, Math.round(pad.getBoundingClientRect().bottom - innerHeight))}px`;
+    return layoutCards(pad, box, field, field.getBoundingClientRect(), add, bubbles);
+  }
   // Odd shapes: each thought gets its own width (from its id, so it keeps it), some wide and flat,
   // some tall and narrow, so together they fill the space more like a jumble of thoughts.
   bubbles.forEach((el) => {
@@ -2504,7 +2510,12 @@ function leafFall(el, landed, target) {
     const el = box || de;
     const top = el.scrollTop <= 0, end = el.scrollTop + el.clientHeight >= el.scrollHeight - 1;
     // a list at its end hands the swipe on to the page, so check the page too
-    const pageTop = de.scrollTop <= 0, pageEnd = de.scrollTop + innerHeight >= de.scrollHeight - 1;
+    // A page only a few pixels taller than the screen (iPad Home is laid out to fit exactly) counts as not scrolling
+    // at all, so it can't be nudged up and down.
+    const tiny = de.scrollHeight - innerHeight < 48;
+    if (tiny && de.scrollTop) de.scrollTop = 0;
+    if (tiny && !box) { e.preventDefault(); return; }
+    const pageTop = tiny || de.scrollTop <= 0, pageEnd = tiny || de.scrollTop + innerHeight >= de.scrollHeight - 1;
     if ((dy < 0 && end && (!box || pageEnd)) || (dy > 0 && top && (!box || pageTop))) e.preventDefault();
   }, { passive: false });
 })();
@@ -2546,6 +2557,9 @@ function feedBars() {
       bar.style.height = `${Math.max(0, box.clientHeight - 28)}px`;
       bar.style.bottom = 'auto';
       bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth + 2}px`;
+      bar.style.left = 'auto';
+      // iPad upright How to love: the bar sits on the left of the cards (the character is on the other side)
+      if (box.classList.contains('love-thought')) { bar.style.right = 'auto'; bar.style.left = `${box.offsetLeft + 2}px`; bar.style.height = `${Math.max(0, box.clientHeight - 28 - 34)}px`; }
     }
     const { scrollTop: t, scrollHeight: h, clientHeight: c } = box;
     bar.classList.toggle('none', h <= c + 2 || getComputedStyle(box).overflowY === 'hidden');

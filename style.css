@@ -1716,3 +1716,12 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .ask-heart { position: fixed; left: 0; top: 0; z-index: 6; pointer-events: none; height: auto; }
 .pad .ask-stage { width: 420px; bottom: 170px; }
 .pad .ask-who { width: 260px; } .pad .ask-her { width: 220px; }
+/* iPad Dates watch list: the bucket never disappears. It always sits at the bottom of the column at its full size,
+   and when the column is too full (a picked film, an open list, a short screen) the column scrolls and the films
+   slide down into the bucket; at the end of the scroll everything is clear of it. */
+.plans-cols > section.pop-page { overflow-y: auto !important; }
+.plans-cols > section.pop-page > .pop-art, .pad-wide .plans-cols > section.pop-page > .pop-art {
+  position: sticky; bottom: -52px; z-index: 2; flex: none; width: 62%; height: auto; min-height: 0; max-height: none;
+  margin: auto auto -52px; left: auto; transform: none; }
+.pad-wide .plans-cols .pop-over { gap: 9px; }
+.pad-wide .plans-cols .pop-over .pick-card { margin-top: 8px; }
