@@ -656,9 +656,13 @@ let lastCustomReact = false;
 // Dark mode: follow the phone by default, or stick to light or dark if chosen in Settings.
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 const themePick = () => { try { return localStorage.getItem('us-theme') || 'auto'; } catch { return 'auto'; } };
+// How the Our dates scroll bar looks (Settings): a heart on a dotted line, five dots, a round bead, or a slim line.
+const DBARS = [['heart', 'Heart'], ['dots', 'Dots'], ['bead', 'Bead'], ['line', 'Line']];
+const dbarPick = () => { try { const v = localStorage.getItem('us-dbar'); return DBARS.some(([k]) => k === v) ? v : 'heart'; } catch { return 'heart'; } };
 const isDark = () => themePick() === 'dark' || (themePick() === 'auto' && darkQuery.matches);
 function applyTheme() {
   document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+  document.documentElement.dataset.dbar = dbarPick();
 }
 applyTheme();
 darkQuery.addEventListener?.('change', () => { applyTheme(); render(); });
@@ -1544,14 +1548,19 @@ function scrawl(n) {
 // you are; on the day itself you meet in the middle, blushing, with a heart and confetti.
 function homeCountdown(c, i) {
   const n = cdDays(c), me = state.user.id, p = partnerId();
-  const near = 1 - Math.sqrt(Math.min(n, 60) / 60);   // 0 = far apart (60+ days), 1 = together (today)
+  // How far along the countdown is: the day it was added they stand at opposite ends, and each day they come a
+  // step closer, until on the day itself they meet in the middle.
+  const start = new Date(c.created_at || Date.now()); start.setHours(0, 0, 0, 0);
+  const total = Math.max(n, Math.round((cdDate(c) - start) / 86400000));
+  const near = total > 0 ? Math.min(1, Math.max(0, 1 - n / total)) : 1;
   const face = n === 0 ? 'loved' : n <= 3 ? 'excited' : 'happy';
   const who = (id, side) => `<span class="nr-ch nr-${side}">${charFor(id, face)}</span>`;
   return `
-      <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">${n === 0 ? confetti(c.id) : ''}
+      <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">
         <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
         <span class="num-road" aria-hidden="true">
           <i class="nr-path"></i><i class="nr-heart">${icon('heart')}</i>
+          ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 20 }, (_, k) => `<i style="--k:${k};--dx:${(k % 2 ? 1 : -1) * (14 + seeded(c.id + 'hx' + k, 70))}px;--s:${10 + seeded(c.id + 'hs' + k, 12)}px;--d:${(2.6 + seeded(c.id + 'hd' + k, 14) / 10).toFixed(1)}s">${icon('heart')}</i>`).join('')}</i>` : ''}
           ${who(me, 'a')}${who(p, 'b')}
         </span>
       </button>`;
@@ -3695,6 +3704,8 @@ function meView() {
       ${row('push', icon('bell'), '#E8574B', 'Notifications', pushVal)}
       <div class="set-row"><span class="set-ico" style="background:#5B6B8C"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="set-name">Appearance</span>
         <span class="seg seg-theme">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</span></div>
+      <div class="set-row set-dbar"><span class="set-ico" style="background:#F98DCB"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></span><span class="set-name">Dates scroll bar</span>
+        <span class="seg seg-dbar">${DBARS.map(([k, l]) => `<button type="button" class="${dbarPick() === k ? 'on' : ''}" data-action="dbar" data-dbar="${k}" aria-label="${l} scroll bar"><i class="dbar-mini" data-k="${k}"><b></b></i>${l}</button>`).join('')}</span></div>
       ${row('home', icon('home'), '#8E9C4C', 'Add to Home Screen', `<span class="set-v">${standalone() ? 'Done ✓' : 'How'}</span>`)}
     </div>
     <p class="set-gl">Fun</p>
@@ -4110,8 +4121,8 @@ function feedBars() {
     bar.firstChild.style.transform = `translateY(${h > c ? (track - th) * t / (h - c) : 0}px)`;
   });  pageBar();
 }
-// Our dates on iPhone and upright iPad scrolls as a whole page: a slim bar down the right side, the same as the
-// lists on Home, shows there's more below and can be dragged to get there quickly.
+// Our dates on iPhone and upright iPad scrolls as a whole page: a short scroll bar sits just above the right edge
+// arrow (always there when there's more to see, brighter while you scroll) and can be dragged to get there quickly.
 function pageBar() {
   let bar = document.querySelector('.page-bar');
   const want = state.user && state.tab === 'plans' && !isWide();
@@ -4132,9 +4143,13 @@ function pageBar() {
   }
   const h = document.documentElement.scrollHeight, c = innerHeight, t = scrollY;
   bar.classList.toggle('none', h <= c + 2);
-  const track = bar.clientHeight, th = Math.max(44, track * c / Math.max(h, 1));
-  bar.firstChild.style.height = `${th}px`;
-  bar.firstChild.style.transform = `translateY(${h > c ? Math.min(track - th, (track - th) * t / (h - c)) : 0}px)`;
+  // The slim line grows with how much there is to see; the heart, dots and bead are a fixed knob that slides along.
+  const kind = document.documentElement.dataset.dbar || 'heart', track = bar.clientHeight;
+  const th = kind === 'line' ? Math.max(28, track * c / Math.max(h, 1)) : bar.firstChild.offsetHeight;
+  if (kind === 'line') bar.firstChild.style.height = `${th}px`; else bar.firstChild.style.height = '';
+  let f = h > c ? Math.min(1, Math.max(0, t / (h - c))) : 0;
+  if (kind === 'dots') f = Math.round(f * 4) / 4;   // hops from dot to dot
+  bar.firstChild.style.transform = `translateY(${(track - th) * f}px)`;
 }
 window.addEventListener('scroll', () => {
   const bar = document.querySelector('.page-bar'); if (!bar) return;
@@ -4300,6 +4315,10 @@ app.addEventListener('click', async (ev) => {
         break;
       case 'set-page': state.setPage = el.dataset.page || ''; state.editName = false; render(); if (!isPad()) window.scrollTo(0, 0); break;
       case 'edit-name': state.editName = true; render(); break;
+      case 'dbar': {
+        try { localStorage.setItem('us-dbar', el.dataset.dbar); } catch {}
+        applyTheme(); render(); break;
+      }
       case 'theme': {
         try { localStorage.setItem('us-theme', el.dataset.theme); } catch {}
         applyTheme(); render(); break;
