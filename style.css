@@ -2589,3 +2589,81 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .piropo span { animation: bubble-sway 4.6s ease-in-out infinite; }
 @keyframes bubble-sway { 0%,100% { rotate: 0deg; translate: 0 0; } 30% { rotate: 2.2deg; translate: 0 -3px; } 65% { rotate: -1.6deg; translate: 0 -1px; } }
 @media (prefers-reduced-motion: reduce) { .piropo span, .mz-ask { animation: none; } }
+
+/* Pizza: places you try on dates, rated in slices. The best one sits open in a square kraft box with its
+   name printed inside the lid; the rest stack up underneath as closed boxes. Box colours stay the same in dark mode. */
+.pz-slices { display: inline-flex; gap: 2px; flex: none; }
+.pz-slices svg { width: 17px; height: 17px; display: block; }
+.pz-add { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 360px; margin: 0 auto; padding: 10px 12px; background: var(--card); border-radius: 24px; }
+.pz-add input:not([type=date]) { min-height: 40px; padding: 0 8px; border: 0; background: none; font-size: 16px; }
+.pz-add input:focus { outline: none; }
+.pz-add .pz-ordered { min-height: 32px !important; font-size: 15px !important; }
+.pz-r { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-left: 8px; }
+.pz-r .lab { font-size: 14px; }
+.pz-pick { display: flex; }
+.pz-pick button, .pz-rerate button { min-height: 44px; min-width: 40px; display: grid; place-items: center; }
+.pz-pick svg { width: 30px; height: 30px; transition: transform .15s; }
+.pz-pick button.on svg { animation: pz-pop .25s ease-out; }
+@keyframes pz-pop { 50% { transform: scale(1.25) rotate(-8deg); } }
+.pz-open { margin-top: 22px; }
+.pz-hw { position: relative; width: min(290px, 80%); margin: 0 auto; container-type: inline-size; }
+.pz-box-art { display: block; width: 100%; }
+/* The name leans back with the lid, as if printed on its inside. */
+.pz-lid { position: absolute; left: 6%; right: 6%; top: 3.7%; height: 20%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1cqw;
+  color: #B5473A; text-align: center; transform-origin: 50% 100%; transform: perspective(60cqw) rotateX(-28deg); pointer-events: none; }
+.pz-lid b { font-size: 7.4cqw; font-weight: 900; letter-spacing: .04em; line-height: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pz-lid i { font-style: normal; font-size: 3.2cqw; font-weight: 800; letter-spacing: .3em; opacity: .75; }
+.pz-x { position: absolute; top: 28%; right: 4%; color: #8C6A3C; }
+.pz-x.armed { color: #fff; }
+.pz-crown { text-align: center; margin-top: 8px; display: grid; justify-items: center; }
+.pz-crown b { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.pz-crown small { color: var(--mid); font-weight: 600; font-size: 14px; }
+.pz-rerate { display: flex; margin-top: 2px; }
+.pz-rerate svg { width: 22px; height: 22px; }
+.pz-empty { text-align: center; color: var(--mid); margin-top: 10px; }
+.pz-hint { text-align: center; margin-top: 12px; font-size: 14px; font-weight: 700; color: var(--mid); }
+.pz-stack { display: flex; flex-direction: column; margin: 14px auto 0; width: 100%; max-width: 360px; }
+.pz-box { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; transform: translateX(var(--x, 0)); padding: 14px 16px 12px;
+  background: #D9B98A; color: #3F2E1C; border-radius: 3px 3px 5px 5px; font-weight: 800;
+  box-shadow: inset 0 5px 0 #EBD3AA, inset 0 -3px 0 #C7A470, 0 2px 0 rgba(90,60,20,.18); }
+.pz-box:active { filter: brightness(.97); }
+.pz-box::before { content: ""; position: absolute; left: 8px; right: 8px; top: 7px; border-top: 2px dashed rgba(199,164,112,.9); }
+.pz-box::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 5px; height: 4px; border-radius: 2px; opacity: .8;
+  background: linear-gradient(90deg, #B8955F 0 22px, transparent 22px calc(100% - 22px), #B8955F calc(100% - 22px)); }
+.pz-box .n { width: 28px; height: 28px; flex: none; border-radius: 50%; border: 2.5px solid #B5473A; color: #B5473A; display: grid; place-items: center; font-size: 13px; }
+.pz-box .t { flex: 1; line-height: 1.15; font-size: 16px; overflow: hidden; }
+.pz-box .t small { display: block; font-weight: 600; font-size: 12px; opacity: .65; }
+.plans-cols .pz-add { max-width: none; }
+.plans-cols .pz-hw { width: 78%; }
+.plans-cols .pz-open { margin-top: 12px; }
+.plans-cols .pz-crown b { font-size: 19px; }
+.plans-cols .pz-crown small { font-size: 12px; }
+.plans-cols .pz-box { padding: 10px 12px 9px; font-size: 14px; }
+.plans-cols .pz-box .t { font-size: 14px; }
+.plans-cols .pz-box .pz-slices svg { width: 13px; height: 13px; }
+
+/* Our dates tabs: a row that scrolls sideways, so more sections can join. The page underneath swipes too. */
+.dt-wrap { position: relative; margin: 0 -20px 8px; }
+.dt-wrap::after { content: ""; position: absolute; right: 0; top: 0; bottom: 0; width: 28px; background: linear-gradient(90deg, transparent, var(--bg)); pointer-events: none; }
+.dtabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px 20px 4px; overscroll-behavior-x: contain; }
+.dtabs::-webkit-scrollbar { display: none; }
+.dtabs button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 16px; border-radius: 999px; background: var(--box); font-weight: 700; font-size: 15px; white-space: nowrap; transition: background .2s, color .2s; }
+.dtabs button span { font-size: 16px; }
+.dtabs button.on { background: var(--ink); color: var(--on-ink); }
+
+.dt-page.slide-l > section { animation: dt-in-l .28s cubic-bezier(.2,.8,.3,1); }
+.dt-page.slide-r > section { animation: dt-in-r .28s cubic-bezier(.2,.8,.3,1); }
+@keyframes dt-in-l { from { transform: translateX(60px); opacity: 0; } }
+@keyframes dt-in-r { from { transform: translateX(-60px); opacity: 0; } }
+/* iPad on its side: the sections are cards in a row; three fit and the next one peeks in at the edge. */
+.view-plans .plans-cols { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 36px) / 3.22);
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.view-plans .plans-cols::-webkit-scrollbar { display: none; }
+.view-plans .plans-cols > section { scroll-snap-align: start; }
+@media (prefers-reduced-motion: reduce) { .dt-page > section { animation: none !important; } }
+.pz-r .lab { white-space: nowrap; }
+.pz-pick button { min-width: 36px; }
+.plans-cols .pz-pick button { min-width: 30px; }
+.plans-cols .pz-pick svg { width: 25px; height: 25px; }
+.plans-cols .pz-r .lab { font-size: 13px; }
+.pad-wide .view-plans .plans-cols { margin-right: -28px; padding-right: 28px; scroll-padding-left: 0; }
