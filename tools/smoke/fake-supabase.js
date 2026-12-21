@@ -144,6 +144,11 @@ window.__HER = YOU;
 // ?cd=0,12 adds countdowns that many days away (0 = today), to look at the Home countdown cards. Default: one 9 days out.
 { const u = new URLSearchParams(location.search), titles = ['En casita con Shuen', 'Trip to Lisbon', 'Her birthday', 'Christmas'];
   db.countdowns = (u.has('cd') ? u.get('cd').split(',').filter((x) => x !== '') : ['9']).map((n, i) => ({ id: `cd${i}`, title: titles[i % titles.length], date: key(now + Number(n) * d), created_at: iso(now - d) })); }
+// ?moodlog=N gives each of you N mood picks spread over this month, across many moods (for the Our moods page).
+{ const n = Number(new URLSearchParams(location.search).get('moodlog') || 0);
+  if (n) { const ms = ['happy', 'tired', 'neutral', 'excited', 'stressed', 'sad', 'grumpy', 'horny', 'space', 'disconnected', 'missing', 'cuddly', 'hangry', 'busy', 'sick'];
+    db.mood_log = [ME, YOU].flatMap((u, k) => [...Array(n)].map((_, i) => ({ user_id: u, mood: ms[(i * (k + 2) + (i % 4)) % ms.length], at: iso(now - (i % 18) * d - i * 3 * h) }))); } }
+
 // window.__fakeIn('nudges', { message: null }) plays a row arriving from the other person, as the realtime feed would.
 const ON = [];
 window.__fakeIn = (table, row) => { const r = { id: `in-${Date.now()}`, author: YOU, created_at: iso(Date.now()), ...row }; ON.filter(([t]) => t === table).forEach(([, cb]) => cb({ new: r })); };

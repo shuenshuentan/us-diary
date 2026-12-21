@@ -705,6 +705,7 @@ function render() {
     ${state.moodSheet ? moodSheet() : ''}
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
+  document.documentElement.classList.toggle('moods-fit', state.tab === 'moods');   // Our moods fits the screen: no scrolling
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
   hereShown = partnerHere && !!app.querySelector('.here-now');   // redraws (a besito, a toast) don't pop it in again
   // a redraw puts them straight where they belong, without replaying the glide
@@ -2067,6 +2068,13 @@ function moodPie(counts) {
     <g transform="translate(${(dx + 4).toFixed(1)} ${(dy + 10).toFixed(1)})" opacity=".22"><path d="${sector(cx, cy, r + 12, big.a, big.b)}" fill="#000"/></g>
     <g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})">${whole(`${id}b`)}</g></svg>`;
 }
+// The page fits on one screen with no scrolling, so the list shows the top few moods and folds the rest into one line.
+function fitRows(counts) {
+  const k = isWide() ? 5 : isPad() ? 7 : innerHeight < 720 ? 3 : 4;   // fewer on a small iPhone
+  if (counts.length <= k) return counts;
+  const rest = counts.slice(k - 1);
+  return [...counts.slice(0, k - 1), ['+', { moods: rest.length, times: rest.reduce((a, [, n]) => a + n, 0) }]];
+}
 function moodsView() {
   if ((state.moodLog === null || state.moodLogStale) && !state.moodLogLoading) {
     state.moodLogStale = false; state.moodLogLoading = true;
@@ -2095,7 +2103,8 @@ function moodsView() {
         ${counts.length ? moodPie(counts) : `<div class="moods-empty">${charFor(who, 'neutral')}</div>`}
         <p class="moods-line"><span class="soft">${named ? `${esc(nameOf(who))} · ` : ''}${esc(when)}</span>${esc(line)}</p>
       </div>
-      <div class="moods-list">${counts.length ? counts.map(([k, n]) => `
+      <div class="moods-list">${counts.length ? fitRows(counts).map(([k, n]) => k === '+' ? `
+        <div class="moods-row moods-more"><span class="mr-e">➕</span><span class="mr-l">${n.moods} more</span><span class="mr-n">${times(n.times)}</span></div>` : `
         <div class="moods-row"><span class="mr-e">${MOOD_EMO[k] || '🙂'}</span><span class="mr-l">${esc(moodOf(k)?.label || k)}</span>
           <span class="mr-bar"><i style="width:${(n / max * 100).toFixed(1)}%;background:${MOOD_PIE[k] || '#C9BFAE'}"></i></span><span class="mr-n">${times(n)}</span></div>`).join('')
         : `<p class="soft moods-hint">${isMe(who) ? 'Pick a mood from Home and it shows up here.' : `When ${esc(nameOf(who))} picks a mood, it shows up here.`}</p>`}</div>`;

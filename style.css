@@ -2351,7 +2351,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 /* Our moods on iPad landscape: both pies side by side, each with its list under it */
 .moods-both { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
 .pad-wide .moods-both .moods-card { grid-template-columns: 1fr; max-width: none; padding: 16px 22px 10px; }
-.pad-wide .moods-both .mood-pie { width: min(100%, 300px); }
+.pad-wide .moods-both .mood-pie { width: min(100%, 300px, calc(var(--mf-h) * 320 / 280)); }
 /* Suggestion box in dark mode (Shuen): still cardboard, but a deeper, muted kraft brown so it doesn't glare at night */
 :root[data-theme="dark"] .suggest .sbox-body.sbox-body { background: #7A5E44; --ink: #F3EEE6; --mid: #D9C7AE; --line: rgba(255,255,255,.12); --card: #F3EEE6; --on-ink: #1E1E1E; color: var(--ink); }
 :root[data-theme="dark"] .suggest :is(.sbox-lid, .sbox-foot) { background: #5E4631; }
@@ -2705,3 +2705,14 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
   html, body { overflow: hidden; }
 }
 @keyframes turn-back { 0%, 25% { transform: rotate(90deg); } 55%, 100% { transform: rotate(0deg); } }
+/* Our moods fits on one screen, no scrolling: the pie takes whatever height is left after everything else
+   (--mf-rest, measured per layout, plus the notch and home bar), and the list shows only the top few moods. */
+html.moods-fit, html.moods-fit body { overflow: hidden; overscroll-behavior: none; }
+.view-moods { --mf-rest: 600px; --mf-h: clamp(96px, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--mf-rest)), 320px);
+  padding-bottom: calc(env(safe-area-inset-bottom) + 95px); }   /* room for the dock and no more */
+.pad .view-moods { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
+.pad-wide .view-moods { --mf-rest: 547px; }
+.view-moods .mood-pie { width: min(100%, calc(var(--mf-h) * 320 / 280)); }
+.view-moods .moods-empty { width: min(120px, calc(var(--mf-h) * .5)); margin: 10px 0 4px; }
+.view-moods .moods-row { padding: 7px 2px; }
+.moods-more .mr-l { flex: 1; color: var(--mid); }
