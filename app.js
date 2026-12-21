@@ -3729,8 +3729,38 @@ function feedBars() {
     const track = bar.clientHeight, th = Math.max(44, track * c / Math.max(h, 1));
     bar.firstChild.style.height = `${th}px`;
     bar.firstChild.style.transform = `translateY(${h > c ? (track - th) * t / (h - c) : 0}px)`;
-  });
+  });  pageBar();
 }
+// Our dates on iPhone and upright iPad scrolls as a whole page: a slim bar down the right side, the same as the
+// lists on Home, shows there's more below and can be dragged to get there quickly.
+function pageBar() {
+  let bar = document.querySelector('.page-bar');
+  const want = state.user && state.tab === 'plans' && !isWide();
+  if (!want) { bar?.remove(); return; }
+  if (!bar) {
+    bar = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'sbar page-bar', innerHTML: '<b></b>' }));
+    bar.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      const thumb = bar.firstChild.getBoundingClientRect(), off = ev.target === bar.firstChild ? ev.clientY - thumb.top : thumb.height / 2;
+      bar.classList.add('drag');
+      const move = (e) => { const r = bar.getBoundingClientRect(), th = bar.firstChild.offsetHeight;
+        const f = Math.min(1, Math.max(0, (e.clientY - off - r.top) / Math.max(1, r.height - th)));
+        scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)); };
+      move(ev);
+      const up = () => { bar.classList.remove('drag'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    });
+  }
+  const h = document.documentElement.scrollHeight, c = innerHeight, t = scrollY;
+  bar.classList.toggle('none', h <= c + 2);
+  const track = bar.clientHeight, th = Math.max(44, track * c / Math.max(h, 1));
+  bar.firstChild.style.height = `${th}px`;
+  bar.firstChild.style.transform = `translateY(${h > c ? Math.min(track - th, (track - th) * t / (h - c)) : 0}px)`;
+}
+window.addEventListener('scroll', () => {
+  const bar = document.querySelector('.page-bar'); if (!bar) return;
+  pageBar(); bar.classList.add('on'); clearTimeout(bar._fade); bar._fade = setTimeout(() => bar.classList.remove('on'), 1200);
+}, { passive: true });
 let sbarFade = 0, sbarDrag = null;
 app.addEventListener('scroll', (ev) => {
   const box = ev.target;

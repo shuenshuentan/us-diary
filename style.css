@@ -2876,3 +2876,8 @@ body:not(.pad):not(.phone-wide) .pz-box .n { width: 24px; height: 24px; font-siz
 .plans-cols .pz-r:has(.pz-ordered) { flex-wrap: wrap; row-gap: 4px; padding-left: 0; }
 .plans-cols .pz-r .pz-ordered { flex: 0 0 100%; padding: 0 8px !important; }
 .plans-cols .pz-r .pz-ordered ~ .btn { margin-left: auto; }
+/* Our dates page bar (iPhone and upright iPad): fixed down the right side, between the top and the dock. */
+.sbar.page-bar { display: block; position: fixed; z-index: 12; right: calc(env(safe-area-inset-right) + 1px); width: 16px; touch-action: none;
+  top: calc(env(safe-area-inset-top) + 72px); bottom: calc(env(safe-area-inset-bottom) + 100px); }
+.sbar.page-bar.none { display: none; }
+body.typing .sbar.page-bar { display: none; }
