@@ -2323,16 +2323,79 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 :root[data-theme="dark"] .suggest .sbox-body ::placeholder { color: #CDBBA3; }
 :root[data-theme="dark"] .suggest .sug-count { background: #7A5E44; }
 
-/* iPhone on its side (iPads still rotate): a cover asking to turn the phone back up. */
-#turn-back { display: none; }
-@media (orientation: landscape) and (max-height: 599px) and (hover: none) and (pointer: coarse) {
-  #turn-back { display: flex; position: fixed; inset: 0; z-index: 9999; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: var(--bg); color: var(--ink); text-align: center; }
-  #turn-back svg { width: 74px; height: 74px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transform: rotate(90deg); animation: turn-back 2.4s ease-in-out infinite; margin-bottom: 10px; }
-  #turn-back p { margin: 0; font: 400 26px "Permanent Marker", "Figtree", sans-serif; }
-  #turn-back span { font-size: 15px; opacity: .65; }
-  html, body { overflow: hidden; }
-}
-@keyframes turn-back { 0%, 25% { transform: rotate(90deg); } 55%, 100% { transform: rotate(0deg); } }
+/* iPhone on its side: the dock becomes a rail down the left, pages use the full width, titles shrink to fit
+   the short screen. (.phone-wide is set from script.) */
+body.phone-wide .nav { left: calc(max(env(safe-area-inset-left), 8px) + 6px); top: 50%; bottom: auto; transform: translateY(-50%); flex-direction: column; }
+.phone-wide .nav-b { width: 46px; height: 46px; }
+.phone-wide .view { max-width: 900px; padding: 12px calc(max(env(safe-area-inset-right), 12px) + 12px) 28px calc(max(env(safe-area-inset-left), 8px) + 84px); }
+body.phone-wide .view .hl { font-size: 34px; margin: 10px 0 14px; white-space: normal; }
+body.phone-wide .view .q-hl .hl { font-size: 28px; }
+.pw-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.pw-col { min-width: 0; }
+/* The jar beside its list, as on iPad landscape */
+.phone-wide .jar-page { display: grid; grid-template-columns: 48% 1fr; align-items: start; height: max(calc(100dvh - env(safe-area-inset-top) - 200px), 440px); min-height: 0; }
+.phone-wide .jar-page .jar-art, .phone-wide .jar-page:has(.jar-list[open]) .jar-art { right: auto; width: 48%; height: 100%; }
+.phone-wide .jar-page::after { display: none; }
+.phone-wide .jar-over { display: contents; }
+.phone-wide .jar-top, .phone-wide .jar-add { grid-column: 1; position: relative; z-index: 1; justify-self: center; }
+.phone-wide .jar-top { padding-top: 104px; }
+.phone-wide .jar-add { width: min(400px, 80%); margin-top: 14px; align-self: start; }
+.phone-wide .jar-page { grid-template-rows: max-content minmax(0, 1fr); }
+.phone-wide .jar-top { align-self: start; }
+.phone-wide .jar-page .jar-list { grid-column: 2; grid-row: 1 / span 2; min-height: 0; width: auto; margin: 0 28px 0 20px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-self: stretch; text-align: left; }
+.phone-wide .jar-page .jar-list > summary { pointer-events: none; list-style: none; text-align: left; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); padding: 6px 0 2px; }
+.phone-wide .jar-page .jar-list > summary::-webkit-details-marker { display: none; }
+.phone-wide .jar-page .jar-list .list-hint { text-align: left; margin: 0 0 8px; }
+.phone-wide .jar-page .jar-list .to-top { display: none; }
+.phone-wide .jar-page .jar-list[open] { display: block; background: none; border-radius: 0; padding: 0 0 12px; }
+.phone-wide .jar-page .jar-list .list-hint { margin-bottom: 10px; }
+.phone-wide .jar-list .ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.phone-wide .jar-list .idea { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px 8px 10px; border: 0; border-radius: 16px; background: var(--card); }
+.phone-wide .jar-list .idea-shape { display: block; width: 24px; height: 24px; flex: none; }
+.phone-wide .jar-list .idea-t { flex: 1; font-size: 15px; font-weight: 600; }
+.phone-wide .jar-list .idea .soft { display: none; }
+.phone-wide .jar-list .idea .x { width: 22px; height: 22px; min-height: 0; padding: 0; opacity: .45; }
+.phone-wide .jar-list .idea-edit { flex: 1 1 100%; border-radius: 18px; background: var(--card); padding: 8px 10px; }
+.phone-wide .jar-page .jar-list, .plans-cols > section { scrollbar-width: none; }
+.phone-wide .jar-page .jar-list::-webkit-scrollbar, .love-thought::-webkit-scrollbar { display: none; }
+.phone-wide .jar-page .jar-list { padding-right: 16px; }
+.phone-wide .jar-page .jar-list .ideas { margin-right: 26px; }
+.phone-wide .jar-top .pick-card { width: min(40vw, 480px); }
+.phone-wide .jar-page { height: calc(100dvh - 92px); min-height: 220px; margin: -4px 0 0; }
+.phone-wide .jar-top { padding-top: 54px; grid-template-rows: auto auto; gap: 10px; }
+.phone-wide .jar-n b { font-size: 48px; }
+.phone-wide .jar-page .jar-list > summary { display: block; width: auto; margin: 0; text-align: left; background: none; box-shadow: none; }
+/* Mood sheet: the words and chips on the left, the big character peeking up on the right */
+body.phone-wide .mood-sheet { padding: 14px calc(max(env(safe-area-inset-right), 12px) + 12px) 0 calc(max(env(safe-area-inset-left), 12px) + 16px); text-align: left; }
+body.phone-wide .mood-sheet > :not(.ms-char):not(.top) { max-width: 54%; }
+body.phone-wide .mood-sheet .hl { font-size: 30px; margin: 8px 0 12px; max-width: 54%; }
+body.phone-wide .mood-sheet .chips { justify-content: flex-start; }
+body.phone-wide .ms-char { left: auto; right: max(2%, env(safe-area-inset-right)); width: min(40vw, 330px); transform: none; }
+body.phone-wide .ms-arch .ms-char { bottom: -30px; }
+body.phone-wide .ms-cloud .ms-char { bottom: -30px; }
+/* Settings: the cards in two columns */
+.phone-wide .sets { display: block; columns: 2; column-gap: 12px; }
+.phone-wide .sets > .set { break-inside: avoid; margin-bottom: 12px; }
+.phone-wide .jar-add { margin-top: 8px; }
+.phone-wide .jar-page .jar-list > summary { background: none; padding-left: 0; }
+.phone-wide .love-cards.love-cloud .love-char { left: 0 !important; }
+.phone-wide .love-cards.love-arch .love-char { right: 0 !important; }
+.phone-wide .jar-page .jar-list { margin: 0 0 0 16px; }
+/* How to love: the character on one side, the list beside it, as on iPad landscape */
+.phone-wide .love-cards .love-char { width: 44%; }
+.phone-wide .love-cards.love-cloud .love-thought { left: 47%; }
+.phone-wide .love-cards.love-arch .love-thought { right: 47%; }
+.phone-wide .love-cards .love-char { width: 46%; }
+.phone-wide .love-cards.love-cloud .love-char { left: -11%; }
+.phone-wide .love-cards.love-arch .love-char { right: -11%; }
+.phone-wide .love-cards.love-cloud .love-thought { left: 37%; right: 12px; }
+.phone-wide .love-cards.love-arch .love-thought { right: 37%; left: 12px; }
+.phone-wide .love-pad { min-height: 220px; margin: 0 -12px; }
+.phone-wide .love-cards .love-char { width: 34%; }
+.phone-wide .love-cards.love-cloud .love-thought { left: 30%; right: 12px; }
+.phone-wide .love-cards.love-arch .love-thought { right: 30%; left: 12px; }
+.phone-wide .love-thought { top: 0; bottom: 0; }
+.pw-b > .sec:first-child, .pw-b > :first-child { margin-top: 10px; }
 
 /* Two of you in the same mood don't move in lockstep: each has their own pace and starting point (and for
    tired and sad, a sway that leans the other way). */

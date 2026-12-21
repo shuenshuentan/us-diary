@@ -1,4 +1,4 @@
-# Smoke test: load the real app with stand-in data on iPhone and iPad, light and dark; visit every tab;
+# Smoke test: load the real app with stand-in data on iPhone (upright and on its side) and iPad, light and dark; visit every tab;
 # report page errors and save screenshots. Usage: python3 smoke.py APP_DIR OUT_DIR [tabs...]
 import sys, asyncio
 from pathlib import Path
@@ -9,6 +9,7 @@ FAKE=(Path(__file__).parent/'fake-supabase.js').read_text()
 CFG=(APP/'config.js').read_text().replace("zljzixcpmunngwkylgdf.supabase.co","demo.supabase.co")
 TYPES={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
 DEV={'iphone':dict(viewport={'width':390,'height':844},device_scale_factor=2,is_mobile=True,has_touch=True),
+     'iphone-wide':dict(viewport={'width':844,'height':390},device_scale_factor=2,is_mobile=True,has_touch=True),
      'ipad':dict(viewport={'width':820,'height':1180},device_scale_factor=2,is_mobile=True,has_touch=True),
      'ipad-wide':dict(viewport={'width':1180,'height':820},device_scale_factor=1,is_mobile=True,has_touch=True)}
 async def main():
