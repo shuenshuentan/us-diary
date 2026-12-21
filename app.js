@@ -1479,20 +1479,21 @@ function careAsk(p) {
   if (!type) return '';
   return `<button class="mz-ask" data-action="care" data-care="${type}" data-kind="${kindOf(p)}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
 }
-// A heart drawn in marker, like a quick doodle: lopsided lobes (the left one bigger), a wobbly line that
-// overshoots where it started, and a loose zigzag scribble in the same ink that strays past the outline.
-const MH_D = 'M57 101 C41 89 15 72 10 47 C6 26 17 10 34 11 C47 12 55 22 58 35 C60 23 69 13 82 13 C99 14 109 29 104 49 C99 70 81 86 64 100 C61 103 58 106 53 109';
-const MH_CLIP = 'M57 106 C38 92 9 74 4 47 C0 22 15 4 34 5 C47 6 54 14 58 26 C62 15 70 7 83 7 C104 8 115 27 110 50 C104 74 83 92 60 108 Z';
-// The scribble: a fast back-and-forth with the wrist, so each stroke is a slight arc, not a ruler line.
-const MH_ZIG = [[2, 57], [20, 20], [13, 65], [30, 8], [23, 73], [40, 6], [33, 81], [50, 14], [43, 97], [61, 24], [54, 106], [70, 15], [63, 97], [81, 9], [74, 85], [91, 9], [84, 74], [101, 16], [94, 71], [112, 34], [105, 60]];
-const HEART_FILL = 'M' + MH_ZIG.map(([x, y], k) => k ? `Q${((x + MH_ZIG[k - 1][0]) / 2 + (k % 2 ? 4 : -4)).toFixed(0)} ${((y + MH_ZIG[k - 1][1]) / 2).toFixed(0)} ${x} ${y}` : `${x} ${y}`).join(' ');
-// A second, quicker pass over part of the outline, the way a marker doodle gets gone over twice.
-const MH_RETRACE = 'M12 40 C11 24 21 13 35 14 C46 15 53 24 56 34 M61 30 C65 20 73 15 84 16 C97 18 104 28 102 44';
+// A heart drawn in marker, like a quick doodle: two strokes (left half, then right half crossing past the tip),
+// then a back-and-forth scribble in a few pen strokes. Each stroke is its own path at a touch of transparency,
+// so where strokes cross the ink gets darker, like a real felt tip; a fine grain roughens the edges.
+const MH_L = 'M59 34 C57 21 47 11 34 12 C18 13 8 26 10 45 C12 67 33 85 57 104';
+const MH_R = 'M56 31 C61 19 70 12 83 13 C100 15 110 30 105 50 C100 71 79 88 52 109';
+const MH_SCRIBBLE = ["M10 59 Q21 40 21 21 Q18 44 19 66 Q28 40 30 13 Q24 44 26 75 Q38 46 38 17 Q33 51 34 85", "M38 17 Q33 51 34 85 Q46 53 47 20 Q42 55 45 90 Q54 58 54 27 Q49 63 50 99 Q62 67 62 34 Q57 64 60 93", "M62 34 Q56 64 60 93 Q70 57 70 21 Q63 54 66 88 Q77 52 77 17 Q73 47 75 77 Q86 47 86 17 Q82 44 83 71 Q95 46 94 21", "M83 71 Q92 46 94 21 Q89 40 93 60 Q101 45 101 29"];
 function markerHeart(cls, label = '') {
   return `<svg class="${cls}" viewBox="0 0 120 112" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
-    <defs><clipPath id="mh-clip"><path d="${MH_CLIP}"/></clipPath>
-      <filter id="mh-rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs>
-    <g filter="url(#mh-rough)" transform="rotate(-7 60 56)"><path class="mh-fill" pathLength="1" clip-path="url(#mh-clip)" d="${HEART_FILL}"/><path class="mh-line" pathLength="1" d="${MH_D}"/><path class="mh-line mh-re" pathLength="1" d="${MH_RETRACE}"/></g></svg>`;
+    <defs><filter id="mh-grain" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="2"/><feDisplacementMap in="SourceGraphic" scale="1.6"/></filter></defs>
+    <g filter="url(#mh-grain)" transform="rotate(-7 60 56)">${MH_SCRIBBLE.map((d, k) => `<path class="mh-fill" style="--k:${k}" pathLength="1" d="${d}"/>`).join('')}
+      <path class="mh-line" pathLength="1" d="${MH_L}"/><path class="mh-line mh-r" pathLength="1" d="${MH_R}"/></g></svg>`;
+}
+// The little heart between you two, flat like the characters: one solid shape and a shine.
+function flatHeart() {
+  return `<svg class="fh" viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21.5C6 17.3 1 13.3 1 7.6 1 4 3.7 1.2 7 1.2c2.1 0 3.9 1.1 5 2.8 1.1-1.7 2.9-2.8 5-2.8 3.3 0 6 2.8 6 6.4 0 5.7-5 9.7-11 13.9Z" fill="#E46A72"/><ellipse cx="6.6" cy="6.4" rx="1.9" ry="1.3" transform="rotate(-35 6.6 6.4)" fill="#fff" opacity=".7"/></svg>`;
 }
 // Confetti that flutters down at scattered spots, speeds and sways (seeded, so it doesn't jump on every redraw).
 function confetti(seed, count = 18) {
@@ -1519,7 +1520,7 @@ function homeCountdown(c, i) {
       <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">${n === 0 ? confetti(c.id) : ''}
         <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
         <span class="num-road" aria-hidden="true">
-          <i class="nr-path"></i><i class="nr-heart">${markerHeart('mh')}</i>
+          <i class="nr-path"></i><i class="nr-heart">${flatHeart()}</i>
           ${who(me, 'a')}${who(p, 'b')}
         </span>
       </button>`;
