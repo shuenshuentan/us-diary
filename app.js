@@ -2143,22 +2143,23 @@ let ruClip = 0;
 function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const id = `ru${++ruClip}`, col = COLORS[kind] || COLORS.arch, cloud = kind === 'cloud';
   const t = top == null ? null : ruColor(top)[1], b = bottom == null ? null : ruColor(bottom)[1];
-  const y = cloud ? 180 : 148;                          // where the shirt starts (under the face)
+  const y = cloud ? 184 : 160;                          // where the shirt starts: well under the eyes
   const L = cloud ? 14 : 38, R = cloud ? 190 : 162;      // the body's sides where the sleeves go
-  const sy = cloud ? 182 : 152, line = 'rgba(0,0,0,.18)', hem = 216;
-  // The shirt hangs a little below the body like a tee; the trousers' waist tucks under it.
-  const legs = `<path d="M58 ${hem - 4} h38 v30 h-38Z M104 ${hem - 4} h38 v30 h-38Z" fill="${b || col}" stroke="${b ? line : 'none'}" stroke-width="3" stroke-linejoin="round"/>
-    ${b ? `<path d="M48 ${hem - 12} H152 V${hem + 6} H48Z" fill="${b}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/><path d="M100 ${hem + 4} V${hem + 26}" stroke="${line}" stroke-width="3"/>` : ''}
-    <ellipse cx="74" cy="${hem + 30}" rx="23" ry="9" fill="#1E1E1E"/><ellipse cx="126" cy="${hem + 30}" rx="23" ry="9" fill="#1E1E1E"/>`;
+  const sy = cloud ? 184 : 162, line = 'rgba(0,0,0,.18)', hem = t ? 214 : 200;
+  // Legs are drawn like the arms: a trouser leg (like a sleeve) ending in a round foot (like a hand).
+  const leg = (x) => `${b ? `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 22} H${x - 13}Z" fill="${b}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>` : ''}
+    <circle cx="${x}" cy="${b ? hem + 28 : hem + 8}" r="10" fill="${col}"/>`;
+  const legs = leg(76) + leg(124);
   const hx = t ? 22 : 6, hands = `<circle cx="${L - hx}" cy="${sy + 30}" r="9" fill="${col}"/><circle cx="${R + hx}" cy="${sy + 30}" r="9" fill="${col}"/>`;   // no shirt: hands at its sides
   const sleeves = t ? `<path d="M${L + 4} ${sy - 6} L${L - 26} ${sy + 14} L${L - 16} ${sy + 30} L${L + 6} ${sy + 22}Z M${R - 4} ${sy - 6} L${R + 26} ${sy + 14} L${R + 16} ${sy + 30} L${R - 6} ${sy + 22}Z" fill="${t}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>` : '';
+  // The shirt: the lower part of the body plus a little that hangs below it, with a collar band along the top.
   const tail = cloud ? `M14 196 H190 V${hem} H14Z` : `M38 196 H162 V${hem} H38Z`;
   const shirt = t ? `<clipPath id="${id}"><path d="${headPath(kind)}"/><path d="${tail}"/></clipPath>
-    <g clip-path="url(#${id})"><path d="M-10 ${y} Q100 ${y - 12} 210 ${y} V${hem} H-10Z" fill="${t}" stroke="${line}" stroke-width="6"/>
-      <path d="M78 ${y - 2} Q100 ${y + 14} 122 ${y - 2}" fill="none" stroke="${line}" stroke-width="4" stroke-linecap="round"/></g>` : '';
+    <g clip-path="url(#${id})"><path d="M-10 ${y} H210 V${hem} H-10Z" fill="${t}" stroke="${line}" stroke-width="6"/>
+      <path d="M-10 ${y + 4} H210" stroke="rgba(0,0,0,.12)" stroke-width="5"/></g>` : '';
   const face = character(kind, mood).match(/<g class="ch-eyes">([\s\S]*)<\/g><\/g><\/svg>\s*$/)?.[1] || '';
-  return `<svg class="ch ch-${kind} ru-body" viewBox="-30 30 260 230" role="img" aria-label="${esc(label)}">
-    ${legs}<g class="ch-bob">${hands}<path d="${headPath(kind)}" fill="${col}"/>${t ? '' : `<path d="${tail}" fill="${col}"/>`}${shirt}<g class="ch-eyes">${face}</g>${sleeves}</g></svg>`;
+  return `<svg class="ch ch-${kind} ru-body" viewBox="-30 30 260 224" role="img" aria-label="${esc(label)}">
+    ${legs}<g class="ch-bob">${hands}<path d="${headPath(kind)}" fill="${col}"/>${shirt}<g class="ch-eyes">${face}</g>${sleeves}</g></svg>`;
 }
 // The wheel: flat wedges, one per color, with nothing between them. Only its top shows.
 function ruWheel(rot, list) {
@@ -2168,8 +2169,9 @@ function ruWheel(rot, list) {
   const spokes = list.map((_, i) => `<path d="M${c} ${c} L${at(i * 360 / n)}" class="ru-spoke"/>`).join('');
   let bulbs = '';
   for (let i = 0; i < 72; i++) { const a = (i * 5 - 90) * Math.PI / 180; bulbs += `<circle cx="${(c + 193 * Math.cos(a)).toFixed(1)}" cy="${(c + 193 * Math.sin(a)).toFixed(1)}" r="2.6" class="ru-bulb ${i % 2 ? 'b2' : ''}"/>`; }
-  return `<svg class="ru-wheel" viewBox="0 0 400 400" aria-hidden="true"><g class="ru-turn" style="transform:rotate(${rot}deg)">${wedges}${spokes}</g>
-    <circle cx="200" cy="200" r="193" class="ru-rim"/>${bulbs}</svg>`;
+  const pegs = list.map((_, i) => { const [x, y] = at(i * 360 / n).split(' ').map(Number); return `<circle cx="${(200 + (x - 200) * .93).toFixed(1)}" cy="${(200 + (y - 200) * .93).toFixed(1)}" r="4.2" class="ru-peg"/>`; }).join('');
+  return `<svg class="ru-wheel" viewBox="0 0 400 400" aria-hidden="true"><g class="ru-turn" style="transform:rotate(${rot}deg)">${wedges}${spokes}<g class="ru-pegs">${pegs}</g></g>
+    <circle cx="200" cy="200" r="193" class="ru-rim"/><circle cx="200" cy="200" r="193" class="ru-rim2"/><g class="ru-bulbs">${bulbs}</g></svg>`;
 }
 function ruletaView() {
   const ru = state.ruleta, me = state.user.id, p = partnerId(), pn = esc(nameOf(p) || 'them');
@@ -2192,13 +2194,15 @@ function ruletaView() {
   } else { cap = 'What are we wearing?'; big = 'Spin to see'; }
   const showMatch = theirs && !same && !ru.spinning;
   const tag = (name, extra = '') => `<span class="ru-tag">${name}${extra}</span>`;
+  const look = new URLSearchParams(location.search).get('rus') || '1';
   return `${topbar()}
+    <span class="ru-look" data-look="${look}" hidden></span>
     ${headline('La ruleta.')}
     <div class="ru-modes">
       <div class="seg seg-wide ru-seg">${RU_MODES.map(([k, l]) => `<button class="${ru.mode === k ? 'on' : ''}" data-action="ruleta-mode" data-mode="${k}" ${ru.spinning ? 'disabled' : ''}>${l}</button>`).join('')}</div>
       <button class="ru-closet-b" data-action="ruleta-closet" aria-label="My closet" ${ru.spinning ? 'disabled' : ''}>${icon('hanger')}</button>
     </div>
-    <div class="ru-sign ${ru.spinning ? 'is-spinning' : ''}"><div class="ru-sign-in"><p class="ru-cap">${cap}</p><p class="ru-big">${big}</p></div></div>
+    <div class="ru-sign ${ru.spinning ? 'is-spinning' : ''}"><svg class="ru-awning" viewBox="0 0 364 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M14 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M28 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M42 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M56 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M70 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M84 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M98 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M112 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M126 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M140 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M154 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M168 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M182 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M196 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M210 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M224 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M238 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M252 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M266 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M280 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M294 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M308 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M322 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/><path d="M336 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#E0482F"/><path d="M350 0 h14 v26 a7 7 0 0 1 -14 0Z" fill="#FBF6EC"/></svg><div class="ru-sign-in"><p class="ru-cap">${cap}</p><p class="ru-big">${big}</p></div></div>
     <div class="ru-pair ${ru.spinning ? 'is-spinning' : ''}">
       <figure class="ru-who-me">${ruDressed(kindOf(me), ...wearMe, mood, nameOf(me))}<figcaption>${tag(esc(nameOf(me)))}</figcaption></figure>
       <figure class="ru-who-them">${ruDressed(kp, ...wearThem, mood, nameOf(p) || '')}<figcaption>${p ? tag(pn) : ''}${showMatch ? `<button class="ru-match" data-action="ruleta-match">Match</button>` : ''}</figcaption></figure>
