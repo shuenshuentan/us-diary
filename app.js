@@ -3258,12 +3258,13 @@ function popFit() {
   const sec = app.querySelector('.plans-cols > section.pop-page'), art = sec?.querySelector(':scope > .pop-art');
   if (!art) return;
   const key = innerWidth + 'x' + innerHeight + art.getAttribute('viewBox');
-  // With shows on the TV shelf the bucket shrinks to fit; the column only scrolls once even a small bucket doesn't
-  // fit (lots of shows, or a show's menu open). The bucket's bottom always tucks 34px under the card's edge.
+  // With shows on the TV shelf the bucket keeps its full width and its bottom tucks under the card's edge; the column
+  // only scrolls once there'd be less than 120px of bucket showing (lots of shows, or a show's menu open).
   if (sec.querySelector('.tv-shelf') && !sec.querySelector('.pick-card, details[open]')) {
     art.style.width = '';
     sec.classList.remove('pop-scroll');
-    sec.classList.toggle('pop-scroll', sec.scrollHeight - sec.clientHeight > 40);
+    const ov = sec.querySelector('.pop-over');
+    sec.classList.toggle('pop-scroll', ov.getBoundingClientRect().bottom - sec.getBoundingClientRect().top + 120 > sec.clientHeight);   // keep at least 120px of bucket showing
     return;
   }
   if (sec.querySelector('.pick-card, .tv-shelf')) { art.style.width = ''; return; }

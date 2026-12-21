@@ -2445,7 +2445,9 @@ body.phone-wide .ms-cloud .ms-char { bottom: -30px; }
 .pad-wide .plans-cols .pop-over:has(.tv-shelf) .jar-n b { display: inline; margin-right: 6px; font-size: 30px; vertical-align: -3px; }
 .pad-wide .plans-cols .pop-over:has(.tv-shelf) { gap: 8px; }
 .pad-wide .plans-cols .pop-over:has(.tv-shelf) > .btn { min-height: 44px; }
-.plans-cols > section.pop-page:has(.tv-shelf):not(:has(.pick-card, details[open])) > .pop-art { flex: 1 1 0; width: 100%; min-height: 110px; max-height: 330px; margin: 0 0 -52px; }
+/* ...and the bucket stays as wide as the calendar and the camera next door (like with no shows on the shelf): when
+   the column is full its bottom tucks under the card's edge instead of the bucket shrinking */
+.plans-cols > section.pop-page:has(.tv-shelf):not(:has(.pick-card, details[open])) > .pop-art { flex: none; width: 92%; max-height: none; min-height: 0; margin: auto auto -34px; }
 /* iPad portrait watch list: with two or more shows, Watching now sits in two columns instead of one tall stack */
 .pad:not(.pad-wide) .tv-shelf:has(.shelf-item + .shelf-item) { max-width: 700px; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start; }
 .pad:not(.pad-wide) .tv-shelf .shelf-h { grid-column: 1 / -1; }
