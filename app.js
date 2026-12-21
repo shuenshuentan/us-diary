@@ -1483,13 +1483,16 @@ function careAsk(p) {
 // overshoots where it started, and a loose zigzag scribble in the same ink that strays past the outline.
 const MH_D = 'M57 101 C41 89 15 72 10 47 C6 26 17 10 34 11 C47 12 55 22 58 35 C60 23 69 13 82 13 C99 14 109 29 104 49 C99 70 81 86 64 100 C61 103 58 106 53 109';
 const MH_CLIP = 'M57 106 C38 92 9 74 4 47 C0 22 15 4 34 5 C47 6 54 14 58 26 C62 15 70 7 83 7 C104 8 115 27 110 50 C104 74 83 92 60 108 Z';
-const MH_ZIG = [[4, 54], [22, 6], [9, 78], [38, 9], [18, 90], [52, 24], [30, 98], [66, 14], [44, 104], [82, 11], [55, 99], [96, 16], [66, 90], [107, 33], [79, 78], [110, 52], [92, 66]];
-const HEART_FILL = 'M' + MH_ZIG.map(([x, y]) => `${x} ${y}`).join(' L');
+// The scribble: a fast back-and-forth with the wrist, so each stroke is a slight arc, not a ruler line.
+const MH_ZIG = [[2, 57], [20, 20], [13, 65], [30, 8], [23, 73], [40, 6], [33, 81], [50, 14], [43, 97], [61, 24], [54, 106], [70, 15], [63, 97], [81, 9], [74, 85], [91, 9], [84, 74], [101, 16], [94, 71], [112, 34], [105, 60]];
+const HEART_FILL = 'M' + MH_ZIG.map(([x, y], k) => k ? `Q${((x + MH_ZIG[k - 1][0]) / 2 + (k % 2 ? 4 : -4)).toFixed(0)} ${((y + MH_ZIG[k - 1][1]) / 2).toFixed(0)} ${x} ${y}` : `${x} ${y}`).join(' ');
+// A second, quicker pass over part of the outline, the way a marker doodle gets gone over twice.
+const MH_RETRACE = 'M12 40 C11 24 21 13 35 14 C46 15 53 24 56 34 M61 30 C65 20 73 15 84 16 C97 18 104 28 102 44';
 function markerHeart(cls, label = '') {
   return `<svg class="${cls}" viewBox="0 0 120 112" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
     <defs><clipPath id="mh-clip"><path d="${MH_CLIP}"/></clipPath>
-      <filter id="mh-rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></defs>
-    <g filter="url(#mh-rough)" transform="rotate(-7 60 56)"><path class="mh-fill" pathLength="1" clip-path="url(#mh-clip)" d="${HEART_FILL}"/><path class="mh-line" pathLength="1" d="${MH_D}"/></g></svg>`;
+      <filter id="mh-rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035 .06" numOctaves="3" seed="7"/><feDisplacementMap in="SourceGraphic" scale="9"/></filter></defs>
+    <g filter="url(#mh-rough)" transform="rotate(-7 60 56)"><path class="mh-fill" pathLength="1" clip-path="url(#mh-clip)" d="${HEART_FILL}"/><path class="mh-line" pathLength="1" d="${MH_D}"/><path class="mh-line mh-re" pathLength="1" d="${MH_RETRACE}"/></g></svg>`;
 }
 // Confetti that flutters down at scattered spots, speeds and sways (seeded, so it doesn't jump on every redraw).
 function confetti(seed, count = 18) {
