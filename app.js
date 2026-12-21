@@ -473,34 +473,59 @@ async function boot() {
   window.addEventListener('scroll', () => { duckCorners(); clearTimeout(duckSettle); duckSettle = setTimeout(() => duckCorners(true), 220); }, { passive: true });
   // iPhone only shows :active (press) styles when the page listens for touches.
   document.addEventListener('touchstart', () => {}, { passive: true });
-  // Apple Pencil works like a finger everywhere. iPadOS's Scribble turns a Pencil tap on a text box into handwriting
-  // mode instead of opening the keyboard, so a Pencil tap on a box is caught and focuses it the way a finger would.
-  // (The drawing pad keeps the Pencil as a pen; it never reaches here because it cancels its own touches.)
-  let penBox = null, penX = 0, penY = 0;
-  const TEXT_BOX = 'textarea, [contenteditable="true"], input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=color])';
+  // Apple Pencil taps like a finger everywhere. iPadOS can swallow a Pencil tap (Scribble waits to see whether you're
+  // writing, and a Pencil hovering over a button can eat the first tap), so a quick Pencil tap is caught here and
+  // played back as one ordinary tap on whatever is under the tip. A Pencil tap on a text box focuses it the way a
+  // finger would, instead of starting Scribble handwriting. Drags, scrolls and press-and-holds are left alone, and so
+  // are pickers (dates, dropdowns) that only the system can open. The drawing pad and the swing game keep the Pencil
+  // as a pen: they cancel their own touches, so they never reach here.
+  let pen = null;
+  const TEXT_BOX = 'textarea, [contenteditable="true"], input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=date]):not([type=datetime-local]):not([type=time]):not([type=month]):not([type=week]):not([type=image])';
+  const SYSTEM_PICKER = 'select, option, input[type=date], input[type=datetime-local], input[type=time], input[type=month], input[type=week], input[type=file], input[type=color], input[type=range], video, audio, iframe';
+  const PEN_TAP_MS = 600;
   document.addEventListener('touchstart', (e) => {
+    pen = null;
     const t = e.touches[0];
-    penBox = null;
     if (e.touches.length !== 1 || t.touchType !== 'stylus' || e.defaultPrevented) return;
-    const box = e.target.closest?.(TEXT_BOX);
-    if (!box || box.disabled || box.readOnly) return;
-    e.preventDefault();
-    penBox = box; penX = t.clientX; penY = t.clientY;
+    const el = e.target;
+    if (!el?.closest || el.closest(SYSTEM_PICKER)) return;
+    const box = el.closest(TEXT_BOX);
+    if (box && (box.disabled || box.readOnly)) return;
+    if (box) e.preventDefault();
+    pen = { box, x: t.clientX, y: t.clientY, at: e.timeStamp };
   }, { passive: false });
   document.addEventListener('touchmove', (e) => {
     const t = e.touches[0];
-    if (penBox && t && Math.hypot(t.clientX - penX, t.clientY - penY) > 10) penBox = null;   // a drag, not a tap
+    if (pen && t && Math.hypot(t.clientX - pen.x, t.clientY - pen.y) > 10) pen = null;   // a drag, not a tap
   }, { passive: true });
+  document.addEventListener('touchcancel', () => { pen = null; }, { passive: true });
   document.addEventListener('touchend', (e) => {
-    const box = penBox; penBox = null;
-    if (!box || e.changedTouches[0]?.touchType !== 'stylus') return;
-    e.preventDefault();
-    if (document.activeElement === box) return;
-    box.focus();
-    // a finger tap on a fresh box lands the cursor at the end of what's there
-    if (typeof box.setSelectionRange === 'function' && /^(text|search|url|tel|password|email|)$/i.test(box.type || '') || box.tagName === 'TEXTAREA') {
-      const n = box.value.length; try { box.setSelectionRange(n, n); } catch {}
+    const p = pen; pen = null;
+    const t = e.changedTouches[0];
+    if (!p || !t || t.touchType !== 'stylus' || e.touches.length || !e.cancelable) return;
+    if (p.box) {
+      e.preventDefault();
+      const box = p.box;
+      if (document.activeElement === box) return;
+      box.focus();
+      // a finger tap on a fresh box lands the cursor at the end of what's there
+      if (typeof box.setSelectionRange === 'function' && /^(text|search|url|tel|password|email|)$/i.test(box.type || '') || box.tagName === 'TEXTAREA') {
+        const n = box.value.length; try { box.setSelectionRange(n, n); } catch {}
+      }
+      return;
     }
+    // Something on the page already handled this touch itself, or it was a press-and-hold: leave it be.
+    if (e.defaultPrevented || e.timeStamp - p.at > PEN_TAP_MS) return;
+    e.preventDefault();   // no tap from the system too, so it never counts twice
+    const x = t.clientX, y = t.clientY;
+    const el = document.elementFromPoint(x, y);
+    if (!el || el.closest(SYSTEM_PICKER)) return;
+    // Tapping away from a text box puts the keyboard away, like a finger does.
+    const act = document.activeElement;
+    if (act && act !== document.body && act.matches?.(TEXT_BOX) && !act.contains(el) && !el.closest('label')?.contains(act)) act.blur();
+    const init = { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: x, clientY: y, screenX: t.screenX, screenY: t.screenY };
+    const ev = typeof PointerEvent === 'function' ? new PointerEvent('click', { ...init, pointerType: 'pen', isPrimary: true }) : new MouseEvent('click', init);
+    el.dispatchEvent(ev);
   }, { passive: false });
   // Keep the writing page sized to the part of the screen above the keyboard.
   const vv = window.visualViewport;
