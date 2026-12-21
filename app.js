@@ -686,7 +686,7 @@ function animResume(clock) {
     if (t != null) a.currentTime = t;
   }
 }
-let lastDateSeg = null;
+let lastDateSeg = null, lastDateHi = null;
 function render() {
   if (leaving) return;
   if (state.tab !== 'question') state.askPreview = null;   // Shuen's preview ends when he leaves the page
@@ -2870,17 +2870,23 @@ function setupDateTabs(prev) {
   const strip = app.querySelector('.dtabs'); if (!strip) return;
   const row = app.querySelector('.plans-cols');
   if (row && prev.row != null) row.scrollLeft = prev.row;
-  const mark = (k) => strip.querySelectorAll('button').forEach((b) => { const on = b.dataset.go === `plans/${k}`; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  // The lighter bubble behind the open section slides over from where it was.
+  const hi = strip.querySelector('.dt-hi');
+  const place = (b, anim) => { if (!b || !hi) return; hi.style.transition = anim ? '' : 'none';
+    hi.style.width = `${b.offsetWidth}px`; hi.style.transform = `translateX(${b.offsetLeft}px)`; lastDateHi = b.dataset.go; };
+  const mark = (k) => strip.querySelectorAll('button').forEach((b) => { const on = b.dataset.go === `plans/${k}`; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) place(b, true); });
+  const was = lastDateHi && strip.querySelector(`[data-go="${lastDateHi}"]`);
+  place(was || strip.querySelector('.on'), false);
+  if (was && was !== strip.querySelector('.on')) requestAnimationFrame(() => requestAnimationFrame(() => place(strip.querySelector('.on'), true)));
   if (prev.strip != null) strip.scrollLeft = prev.strip;
   const on = strip.querySelector('.on');
   if (on && prev.seg !== state.seg) {
     const left = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
     prev.strip == null ? (strip.scrollLeft = left) : strip.scrollTo({ left, behavior: 'smooth' });
   }
-  // iPhone: little arrows at the ends say there's more either way (and step to the next section); the first
-  // few visits the page gives a small nudge sideways, so you know it swipes.
-  const wrap = strip.parentElement, i = PLAN_SEGS.indexOf(state.seg);
-  wrap.classList.toggle('has-l', i > 0); wrap.classList.toggle('has-r', i < PLAN_SEGS.length - 1);
+  // The page dots only show when you arrive on a section, not on every redraw while you're using it.
+  if (prev.seg === state.seg) app.querySelector('.dt-dots')?.remove();
+  // iPhone: the first few visits the page gives a small nudge sideways, so you know it swipes.
   const page = app.querySelector('.dt-page');
   if (page && prev.seg == null) {
     const seen = Number(localStorage.getItem('us-dt-nudge') || 0);
@@ -2951,8 +2957,9 @@ function plansView() {
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <div class="dt-wrap">${isWide() ? '' : `<button class="dt-chev dt-l" data-action="dt-step" data-d="-1" aria-label="Previous">${icon('chevL')}</button><button class="dt-chev dt-r" data-action="dt-step" data-d="1" aria-label="Next">${icon('chevR')}</button>`}<div class="dtabs" role="tablist">${DATE_TABS.map(([k, l, e]) =>
-      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}"><span aria-hidden="true">${e}</span>${l}</button>`).join('')}</div></div>
+    <div class="dt-wrap"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
+      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div></div>
+    ${isWide() ? '' : `<div class="dt-dots" aria-hidden="true">${PLAN_SEGS.map((k) => `<i class="${state.seg === k ? 'on' : ''}"></i>`).join('')}</div>`}
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${show('coming') ? `
     <section class="part dock-page">${pcHead('Countdowns')}
@@ -3877,11 +3884,6 @@ app.addEventListener('click', async (ev) => {
       case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
       case 'surprise-round': await newRound(randomPrompt(state.rounds[0]?.prompt), true); break;
       case 'view-doodle': await viewDoodle(id); break;
-      case 'dt-step': {
-        const j = PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.d);
-        if (j >= 0 && j < PLAN_SEGS.length) goSeg(PLAN_SEGS[j], el.dataset.d > 0 ? 'l' : 'r');
-        break;
-      }
       case 'dt-jump': {
         const k = el.dataset.go.split('/')[1], row = app.querySelector('.plans-cols'), card = row?.querySelector(`[data-seg="${k}"]`);
         if (!card) break;
