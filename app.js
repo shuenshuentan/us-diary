@@ -1524,7 +1524,7 @@ const MH_D = 'M57 100 C42 88 19 72 16 49 C13 30 23 18 37 19 C49 20 56 30 58 41 C
 function markerHeart(cls, label = '') {
   return `<svg class="${cls}" viewBox="0 0 120 112" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
     <defs><filter id="mh-ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".13" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter></defs>
-    <g filter="url(#mh-ink)" transform="rotate(-6 60 56)"><path pathLength="1" d="${MH_D}"/><path class="mh-2" pathLength="1" transform="translate(3 -3)" d="${MH_D}"/></g></svg>`;
+    <g filter="url(#mh-ink)" transform="rotate(-6 60 56)"><path class="mh-fill" d="${MH_D} Z"/><path pathLength="1" d="${MH_D}"/><path class="mh-2" pathLength="1" transform="translate(3 -3)" d="${MH_D}"/></g></svg>`;
 }
 // Confetti that flutters down at scattered spots, speeds and sways (seeded, so it doesn't jump on every redraw).
 function confetti(seed, count = 18) {
@@ -1541,7 +1541,7 @@ function scrawl(n) {
   return String(n).split('').map((d, k) => `<i style="rotate:${SCRAWL[k % 4][0]}deg;translate:0 ${SCRAWL[k % 4][1]}px">${d}</i>`).join('');
 }
 // Home countdowns: the two of you walk toward each other along a dotted path. The closer the day, the closer
-// you are; on the day itself you meet in the middle, blushing, with a heart and confetti.
+// you are; on the day itself you meet in the middle, blushing, with hearts popping up around you.
 function homeCountdown(c, i) {
   const n = cdDays(c), me = state.user.id, p = partnerId();
   // How far along the countdown is: the day it was added they stand at opposite ends, and each day they come a
@@ -1555,8 +1555,16 @@ function homeCountdown(c, i) {
       <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">
         <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
         <span class="num-road" aria-hidden="true">
-          <i class="nr-path"></i><i class="nr-heart">${icon('heart')}</i>
-          ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 20 }, (_, k) => `<i style="--k:${k};--dx:${(k % 2 ? 1 : -1) * (14 + seeded(c.id + 'hx' + k, 70))}px;--s:${10 + seeded(c.id + 'hs' + k, 12)}px;--d:${(2.6 + seeded(c.id + 'hd' + k, 14) / 10).toFixed(1)}s">${icon('heart')}</i>`).join('')}</i>` : ''}
+          <i class="nr-path"></i>${n === 0 ? '' : `<i class="nr-heart">${icon('heart')}</i>`}
+          ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 14 }, (_, k) => {
+            // Each heart pops up at its own spot around the two of you (above and to the sides), at its own
+            // unhurried pace, then drifts and fades: a soft cloud rather than a fountain.
+            const r = (m, salt) => { const t = Math.sin(seeded(c.id + salt + k, 1e6) * 12.9898 + k * 78.233) * 43758.5453; return Math.floor((t - Math.floor(t)) * m); };
+            let x = (r(201, 'hx') - 100) / 100, y = r(101, 'hy') / 100;
+            if (Math.abs(x) < .6 && y < .55) y = .55 + y * .8; // not on top of the two of you
+            const d = 5 + r(30, 'hd') / 10;
+            return `<i style="--hx:${x.toFixed(2)};--hy:${y.toFixed(2)};--s:${9 + r(11, 'hs')}px;--d:${d.toFixed(1)}s;--dl:${(-r(Math.round(d * 10), 'hl') / 10).toFixed(1)}s;--wx:${r(9, 'hw') - 4}px;--tilt:${r(31, 'ht') - 15}deg">${icon('heart')}</i>`;
+          }).join('')}</i>` : ''}
           ${who(me, 'a')}${who(p, 'b')}
         </span>
       </button>`;
