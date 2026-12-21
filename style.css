@@ -3056,7 +3056,7 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .watch-kind-row .pop-kind { margin-top: 0; }
 /* Swipe hints: a small round button tucked half off each edge, halfway down, wherever there's another section that way.
    Tapping one goes there too. */
-.dt-edge { position: fixed; z-index: 13; top: calc(50% - 50px); width: 32px; height: 100px; padding: 0; border-radius: 0; display: block;
+.dt-edge { position: fixed; z-index: 13; top: calc(50% - 75px); width: 32px; height: 150px; padding: 0; border-radius: 0; display: block;
   background: none; color: var(--ink); animation: dt-edge-in .5s .2s cubic-bezier(.3,1.4,.5,1) both; -webkit-tap-highlight-color: transparent; }
 .dt-edge.l { left: 0; --from: -26px; }
 .dt-edge.r { right: 0; --from: 26px; }
@@ -3064,7 +3064,7 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
   filter: drop-shadow(0 3px 6px rgba(0,0,0,.16)); }
 .dt-edge.l .dt-bump { transform: scaleX(-1); }
 .dt-edge .dt-bump path { fill: var(--card); }
-.dt-edge svg.ic { position: absolute; top: 43px; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+.dt-edge svg.ic { position: absolute; top: 68px; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
 .dt-edge.r svg.ic { left: 12px; } .dt-edge.l svg.ic { right: 12px; }   /* centred in the bubble's widest part */
 .dt-edge:active { filter: brightness(.94); }
 @keyframes dt-edge-in { from { transform: translateX(var(--from)); } }

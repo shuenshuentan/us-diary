@@ -3259,10 +3259,17 @@ function setupDateTabs(prev) {
 // on across; otherwise it springs back. Tapping a tab or an edge arrow glides across the same way.
 // It only takes over once the move is clearly sideways, so scrolling up and down works as before.
 const DT_GAP = 24;
-// The edge arrows' bubble: the arrow's round end, flaring out above and below along the same bend as the scroll bar,
-// then running in a straight slope off the screen edge (so no ends show), so the bar keeps one even gap all the way round it (see pageBarPath). Drawn for the right
-// edge; the left one is mirrored.
-const DT_BUMP = '<svg class="dt-bump" viewBox="0 0 32 100" aria-hidden="true"><path d="M44 .66L27.38 24.39A20 20 0 0 1 18.5 31.46A20 20 0 0 0 18.5 68.54A20 20 0 0 1 27.38 75.61L44 99.34Z"/></svg>';
+// The edge arrows' bubble: one smooth bump out of the screen edge, round like the arrow's 20px circle at its tip and
+// easing out into the edge above and below with no corners (a bell curve). The scroll bar follows the same curve at
+// an even gap (see pageBarPath). Drawn for the right edge, in a 32×150 box; the left one is mirrored.
+const BUMP_H = 150, BUMP_BASE = 33, BUMP_TIP = 6, BUMP_S2 = 20 * (33 - 6);   // base sits just off screen; the tip's curve matches the 20px circle
+const bumpX = (y) => BUMP_BASE - (BUMP_BASE - BUMP_TIP) * Math.exp(-((y - BUMP_H / 2) ** 2) / (2 * BUMP_S2));
+const bumpSlope = (y) => (BUMP_BASE - BUMP_TIP) * Math.exp(-((y - BUMP_H / 2) ** 2) / (2 * BUMP_S2)) * (y - BUMP_H / 2) / BUMP_S2;
+const DT_BUMP = (() => {
+  const pts = [];
+  for (let y = 0; y <= BUMP_H; y += 2) pts.push(`${bumpX(y).toFixed(2)} ${y}`);
+  return `<svg class="dt-bump" viewBox="0 0 32 ${BUMP_H}" aria-hidden="true"><path d="M44 0L${pts.join('L')}L44 ${BUMP_H}Z"/></svg>`;
+})();
 let dsw = null;
 // Draw section j beside the page (side -1 = left, 1 = right), moving with it.
 function dtGhost(page, j, side) {
@@ -4153,16 +4160,19 @@ function feedBars() {
 // below and can be dragged to get there quickly. Where the round "next section" arrow sits on the right edge, the bar
 // bends around it, keeping the same gap all the way round, and carries on down; on the last section (no arrow) it's
 // straight. It's one path in an SVG: a faint track, and the pill is a dash that slides along it.
-const PB_GAP = 8, PB_TURN = 12;   // gap kept around the arrow; how tight the bar turns onto and off the curve
+const PB_GAP = 8;   // gap kept between the bar and the arrow's bubble
 function pageBarPath(w, hgt, arrow) {
-  const L = w - 9;   // the line runs where the old bar's pill did
+  const L = w - 7;   // the bar's line: PB_GAP inside where the bubble meets the screen edge
   if (!arrow) return `M${L} 0V${hgt}`;
-  const ax = arrow.x, ay = arrow.y, R = arrow.r + PB_GAP, r = PB_TURN, fx = L - r, dx = fx - ax;
-  if (Math.abs(dx) >= R + r || ay - (R + r) < 0 || ay + (R + r) > hgt) return `M${L} 0V${hgt}`;
-  const dy = Math.sqrt((R + r) ** 2 - dx * dx), k = R / (R + r);
-  const f1 = ay - dy, f2 = ay + dy, n = (v) => v.toFixed(2);
-  const p1 = [ax + dx * k, ay - dy * k], p2 = [ax + dx * k, ay + dy * k];
-  return `M${n(L)} 0V${n(f1)}A${r} ${r} 0 0 1 ${n(p1[0])} ${n(p1[1])}A${R} ${R} 0 0 0 ${n(p2[0])} ${n(p2[1])}A${r} ${r} 0 0 1 ${n(L)} ${n(f2)}V${hgt}`;
+  // The bubble's tip circle is centred 26px into its box and halfway down; the bar runs PB_GAP outside its outline.
+  const ox = arrow.x - 26, oy = arrow.y - BUMP_H / 2;
+  if (oy < 0 || oy + BUMP_H > hgt) return `M${L} 0V${hgt}`;
+  const pts = [];
+  for (let y = 0; y <= BUMP_H; y += 2) {
+    const k = bumpSlope(y), n = Math.hypot(1, k);
+    pts.push(`${(ox + bumpX(y) - PB_GAP / n).toFixed(2)} ${(oy + y + PB_GAP * k / n).toFixed(2)}`);
+  }
+  return `M${L} 0V${oy.toFixed(2)}L${pts.join('L')}V${hgt}`;
 }
 function pageBar() {
   let bar = document.querySelector('.page-bar');
@@ -4198,7 +4208,7 @@ function pageBar() {
   // The bend is kept as how far the bar steps left of its straight line at each height, so it can be eased in and out:
   // going onto the last section (no arrow) it snaps back to a tight straight line with a little twang, and coming
   // back it springs out round the arrow again.
-  const L = w - 9, key = arrow ? `${w}|${hgt}|${arrow.x.toFixed(1)}|${arrow.y.toFixed(1)}` : bar._shapeKey;
+  const L = w - 7, key = arrow ? `${w}|${hgt}|${arrow.x.toFixed(1)}|${arrow.y.toFixed(1)}` : bar._shapeKey;
   if (arrow && key !== bar._shapeKey) {
     const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     tmp.setAttribute('d', pageBarPath(w, hgt, arrow)); svg.appendChild(tmp);
