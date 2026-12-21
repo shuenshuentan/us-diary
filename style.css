@@ -2815,6 +2815,9 @@ html.moods-fit, html.moods-fit body { overflow: hidden; overscroll-behavior: non
 .dtabs button.on { color: var(--ink); }
 .dt-hi { position: absolute; z-index: 0; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 999px; background: var(--card); box-shadow: 0 4px 12px -6px rgba(0,0,0,.28);
   transition: transform .32s cubic-bezier(.3,1.2,.5,1), width .32s cubic-bezier(.3,1.2,.5,1); }
+.dt-page { position: relative; }
+.view-plans { overflow-x: clip; }
+.dt-ghost { position: absolute; top: 0; width: 100%; pointer-events: none; }
 .dt-page.slide-l > section { animation: dt-in-l .42s cubic-bezier(.22,.9,.32,1); }
 .dt-page.slide-r > section { animation: dt-in-r .42s cubic-bezier(.22,.9,.32,1); }
 @keyframes dt-in-l { from { transform: translateX(40%); opacity: 0; } }
