@@ -2218,8 +2218,11 @@ const RU_BASE = [...Array(12).keys()];
 // use the colors you both have; on this phone too, in case that column isn't there yet.
 const RU_CLOSET_KEY = 'us-ruleta-closet';
 const ruCleanList = (l) => (Array.isArray(l) ? [...new Set(l.filter((i) => Number.isInteger(i) && RU_COLORS[i]))] : null);
+// While you're tapping colors in the closet, your own picks win: the app reloads everything from the server when
+// anything changes (your own saves included), and a reload that lands mid-tapping would bring back older picks.
+let ruClosetMine = null, ruClosetTimer = 0;
 function ruClosetOf(id) {
-  let c = state.profiles[id]?.closet;
+  let c = isMe(id) && ruClosetMine ? ruClosetMine : state.profiles[id]?.closet;
   if (!c && isMe(id)) { try { c = JSON.parse(localStorage.getItem(RU_CLOSET_KEY)); } catch {} }
   const top = ruCleanList(c?.top), bottom = ruCleanList(c?.bottom);
   return { top: top?.length >= 2 ? top : RU_BASE, bottom: bottom?.length >= 2 ? bottom : RU_BASE };
@@ -2231,11 +2234,18 @@ function ruWheelColors(part, mode = state.ruleta.mode) {
   const both = mine.filter((i) => ruClosetOf(p)[part].includes(i));
   return both.length >= 2 ? both : mine;
 }
-async function ruSaveCloset(closet) {
+function ruSaveCloset(closet) {
   const me = state.user.id;
+  ruClosetMine = closet;
   try { localStorage.setItem(RU_CLOSET_KEY, JSON.stringify(closet)); } catch {}
   if (state.profiles[me]) state.profiles[me].closet = closet;
-  sb.from('profiles').update({ closet }).eq('id', me).then(() => {}, () => {});
+  // Send only the latest picks, once the tapping stops, then let the server's copy take over again.
+  clearTimeout(ruClosetTimer);
+  ruClosetTimer = setTimeout(async () => {
+    const sent = ruClosetMine;
+    try { await sb.from('profiles').update({ closet: sent }).eq('id', me); } catch {}
+    setTimeout(() => { if (ruClosetMine === sent) { ruClosetMine = null; if (state.profiles[me]) state.profiles[me].closet = sent; } }, 2500);
+  }, 700);
 }
 const RU_MODES = [['match', 'Matching'], ['me', 'Just me']];
 const RU_KEY = 'us-ruleta-spins';
@@ -2300,8 +2310,10 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
     <g clip-path="url(#${id})"><path d="M-10 ${y} H210 V${hem} H-10Z" fill="${t}" stroke="${tl}" stroke-width="4"/></g>` : '';
   // Their name across the shirt (or the body, before there is one), in ink or white, whichever shows better.
   const on = t || col, lum = [1, 3, 5].reduce((a, i, j) => a + parseInt(on.slice(i, i + 2), 16) * [.3, .59, .11][j], 0);
-  const fs = Math.min(27, 120 / Math.max(1, label.length * .62)), ny = t ? (cloud ? 205 : 194) : (cloud ? 200 : 186);
-  const name = label ? `<text x="100" y="${ny}" text-anchor="middle" class="ru-name" transform="rotate(-4 100 ${ny})" font-size="${fs.toFixed(1)}" fill="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}" stroke="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}">${esc(label)}</text>` : '';
+  // Sized to stay inside the shirt: Claudia's is a short band (30 high, about 150 wide inside the cloud's curves).
+  const room = t ? (cloud ? [19, 140] : [26, 104]) : (cloud ? [22, 140] : [24, 104]);
+  const fs = Math.min(room[0], room[1] / Math.max(1, label.length * .56)), mid = t ? (y + hem) / 2 : (cloud ? 194 : 180), ny = +(mid + fs * .33).toFixed(1);
+  const name = label ? `<text x="100" y="${ny}" text-anchor="middle" class="ru-name" transform="rotate(-3 100 ${mid})" font-size="${fs.toFixed(1)}" fill="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}" stroke="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}">${esc(label)}</text>` : '';
   const face = character(kind, mood).match(/<g class="ch-eyes">([\s\S]*)<\/g><\/g><\/svg>\s*$/)?.[1] || '';
   return `<svg class="ch ch-${kind} ru-body" viewBox="-30 30 260 224" role="img" aria-label="${esc(label)}">
     ${legs}<g class="ch-bob">${hands}<path d="${headPath(kind)}" fill="${col}"/>${shirt}${name}<g class="ch-eyes">${face}</g>${sleeves}</g></svg>`;
@@ -4203,7 +4215,7 @@ app.addEventListener('click', async (ev) => {
         const part = state.ruleta.closetPart, closet = ruClosetOf(state.user.id), i = Number(el.dataset.i);
         const list = closet[part].includes(i) ? closet[part].filter((x) => x !== i) : [...closet[part], i].sort((a, b) => a - b);
         if (list.length < 2) { flash('Keep at least two colors on the wheel'); break; }
-        await ruSaveCloset({ ...closet, [part]: list }); render(); break;
+        ruSaveCloset({ ...closet, [part]: list }); render(); break;
       }
       case 'open-draw': state.tab = 'draw'; history.replaceState(null, '', '#draw'); render(); window.scrollTo(0, 0); break;
       case 'draw-note': drawNotePad(); break;
