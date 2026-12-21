@@ -2932,23 +2932,25 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .ru-closet-b { flex: none; width: 46px; height: 46px; min-height: 0; border-radius: 50%; background: var(--box); display: grid; place-items: center; }
 .ru-closet-b .ic { width: 22px; height: 22px; }
 .ru-closet-b:disabled { opacity: .5; }
-/* The result sign: a flat beige ticket, its sides cut with little round grooves, ink words, no outlines */
+/* The result: a beige clothing hang tag, pointed at the left with a punched eyelet and a string, stitched inside */
 .view-ruleta .hl { margin-bottom: 16px; }
-.ru-sign { --g: 10px; --gs: 32px; position: relative; z-index: 2; max-width: 330px; margin: 0 auto; background: var(--box); color: var(--ink); border-radius: 14px;
-  -webkit-mask: radial-gradient(circle at 0 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) left / 51% var(--gs) repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) right / 51% var(--gs) repeat-y;
-  mask: radial-gradient(circle at 0 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) left / 51% var(--gs) repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) right / 51% var(--gs) repeat-y;
-  -webkit-mask-position: 0 center, 100% center; mask-position: 0 center, 100% center; }
-/* a dotted tear line just inside each grooved side */
-.ru-sign::before, .ru-sign::after { content: ""; position: absolute; top: 12px; bottom: 12px; width: 3px; pointer-events: none;
-  background: radial-gradient(circle, var(--box2) 0 1.5px, transparent 2px) 0 0 / 3px 9px repeat-y; }
-.ru-sign::before { left: 20px; } .ru-sign::after { right: 20px; }
-.ru-sign { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
-:root[data-theme="dark"] .ru-sign { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
-/* a thin printed frame inside the tear lines, with little stars beside "Admit two" */
-.ru-sign-in { position: relative; display: grid; justify-items: center; gap: 4px; margin: 13px 32px; padding: 10px 12px 12px; border: 1.5px solid var(--box2); border-radius: 8px; text-align: center; }
-.ru-sign-in::before { content: "★  Admit two  ★"; white-space: pre; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pink); }
-.ru-cap { color: var(--mid); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 800; min-height: 0; }
-.ru-big { font-size: clamp(28px, 8.4vw, 36px); font-weight: 900; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
+.ru-sign { position: relative; z-index: 2; max-width: 330px; margin: 0 auto; color: var(--ink); }
+.ru-tag-bg { position: absolute; inset: 0; background: var(--box); border-radius: 16px; clip-path: polygon(38px 0, 100% 0, 100% 100%, 38px 100%, 0 50%); }
+.ru-eyelet { position: absolute; left: 20px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--bg); box-shadow: 0 0 0 3.5px #CDB78F; }
+.ru-string { position: absolute; left: -30px; top: 50%; width: 60px; height: 70px; margin-top: -57px; overflow: visible; pointer-events: none; }
+.ru-string path { fill: none; stroke: #B79C70; stroke-width: 2.5; stroke-linecap: round; }
+:root[data-theme="dark"] .ru-eyelet { box-shadow: 0 0 0 3.5px #8D7A5A; }
+.ru-sign-in { position: relative; display: grid; justify-items: center; gap: 4px; margin: 8px 8px 8px 46px; padding: 10px 14px 12px; border: 1.5px dashed var(--box2); border-radius: 10px; text-align: center; }
+.ru-cap { color: var(--mid); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; min-height: 0; }
+.ru-big { font-size: clamp(26px, 8vw, 32px); font-weight: 900; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
+.ru-rows { display: grid; gap: 4px; width: 100%; margin: 2px 0 0; }
+.ru-row { display: flex; align-items: center; gap: 8px; }
+.ru-row dt { flex: none; width: 58px; text-align: left; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--mid); }
+.ru-row dd { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 24px; font-weight: 900; letter-spacing: -.02em; }
+.ru-sw { flex: none; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.12); }
+.ru-sw-q { background: var(--box2); }
+:root[data-theme="dark"] .ru-sw { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.28); }
+.ru-sign.is-spinning .ru-sw-q { animation: ru-glow .3s steps(1) infinite; }
 /* The two of you, standing on the wheel */
 .ru-pair { pointer-events: none; position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin-top: 6px; }
 .ru-pair figure { position: relative; margin: 0; display: grid; justify-items: center; }
@@ -2990,8 +2992,9 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .pad .ru-modes { margin-bottom: 20px; }
 .pad .ru-big { font-size: 42px; }
 .pad .ru-cap { font-size: 16px; }
-.pad .ru-sign-in { margin: 14px 40px; padding: 14px 16px 16px; }
-.pad .ru-sign { --g: 12px; --gs: 38px; }
+.pad .ru-sign-in { margin: 10px 10px 10px 54px; padding: 14px 18px 16px; }
+.pad .ru-row dd { font-size: 30px; }
+.pad .ru-row dt { width: 70px; font-size: 12px; }
 .pad .ru-body { width: 250px; }
 .pad .ru-floor { --ru-h: min(33dvh, 420px); --ru-d: min(125vw, 1100px); }
 .pad .ru-go { top: 60px; }
@@ -3000,7 +3003,8 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .pad-wide .view-ruleta .hl { margin-bottom: 12px; }
 .pad-wide .ru-modes { margin-bottom: 12px; }
 .pad-wide .ru-big { font-size: 28px; }
-.pad-wide .ru-sign-in { margin: 8px 32px; padding: 6px 10px 8px; }
+.pad-wide .ru-sign-in { margin: 6px 6px 6px 46px; padding: 6px 12px 8px; gap: 2px; }
+.pad-wide .ru-row dd { font-size: 20px; }
 .pad-wide .ru-sign { max-width: 300px; margin-left: auto; margin-right: auto; }
 .pad-wide .ru-body { width: 124px; }
 .pad-wide .ru-pair figcaption { min-height: 24px; margin-top: 6px; }

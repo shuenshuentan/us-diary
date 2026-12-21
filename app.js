@@ -2363,6 +2363,16 @@ function ruWheel(rot, list) {
   return `<svg class="ru-wheel" viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="ruGlow"><stop offset="0" stop-color="#FFE3A3" stop-opacity=".75"/><stop offset=".45" stop-color="#FFD27A" stop-opacity=".28"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/></radialGradient></defs>
     <g class="ru-turn" style="transform:rotate(${rot}deg)">${wedges}${spokes}<circle cx="200" cy="200" r="191" class="ru-band"/>${glows}${bulbs}</g></svg>`;
 }
+// The result, as a clothing hang tag on a string: the top and bottom, each with a swatch of its color.
+function ruTag(cap, big, top, bottom, spinning) {
+  const row = (label, k) => `<div class="ru-row"><dt>${label}</dt><dd>${k == null ? '<i class="ru-sw ru-sw-q"></i>…' : `<i class="ru-sw" style="background:${ruColor(k)[1]}"></i>${ruColor(k)[0]}`}</dd></div>`;
+  return `<div class="ru-sign ru-tagc ${spinning ? 'is-spinning' : ''}" aria-label="${esc(cap)}">
+    <svg class="ru-string" viewBox="0 0 60 70" aria-hidden="true"><path d="M44 52 C30 50 22 36 26 22 C29 12 20 4 6 2"/></svg>
+    <span class="ru-tag-bg"></span><span class="ru-eyelet"></span>
+    <div class="ru-sign-in">
+      ${top == null ? `<p class="ru-cap">${cap}</p><p class="ru-big">${big}</p>` : `<dl class="ru-rows">${row('Top', top)}${row('Bottom', bottom)}</dl>`}
+    </div></div>`;
+}
 function ruletaView() {
   const ru = state.ruleta, me = state.user.id, p = partnerId(), pn = esc(nameOf(p) || 'them');
   if (ru.spins === null && !ru.loading) { ru.loading = true; ruLoad().finally(() => { ru.loading = false; if (state.tab === 'ruleta') render(); }); }
@@ -2389,7 +2399,7 @@ function ruletaView() {
       <div class="seg seg-wide ru-seg">${RU_MODES.map(([k, l]) => `<button class="${ru.mode === k ? 'on' : ''}" data-action="ruleta-mode" data-mode="${k}" ${ru.spinning ? 'disabled' : ''}>${l}</button>`).join('')}</div>
       <button class="ru-closet-b" data-action="ruleta-closet" aria-label="My closet" ${ru.spinning ? 'disabled' : ''}>${icon('hanger')}</button>
     </div>
-    <div class="ru-sign ${ru.spinning ? 'is-spinning' : ''}"><div class="ru-sign-in"><p class="ru-cap">${cap}</p><p class="ru-big">${big}</p></div></div>
+    ${ruTag(cap, big, ru.spinning ? ru.pick?.top ?? null : mine?.top ?? null, ru.spinning ? null : mine?.bottom ?? null, ru.spinning)}
     <div class="ru-pair ${ru.spinning ? 'is-spinning' : ''}">
       <figure class="ru-who-me">${ruDressed(kindOf(me), ...wearMe, mood, nameOf(me))}<figcaption></figcaption></figure>
       <figure class="ru-who-them">${ruDressed(kp, ...wearThem, mood, nameOf(p) || '')}<figcaption>${showMatch ? `<button class="ru-match" data-action="ruleta-match">Match</button>` : ''}</figcaption></figure>
