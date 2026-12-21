@@ -68,7 +68,7 @@ const state = {
   loveItems: [],
   lovedFor: null,
   moodSheet: false,
-  moodLog: null, moodsRange: 'month', moodsWho: null,   // Our moods page: every mood pick, the week/month/year switch, whose pie
+  moodLog: null, moodsRange: 'month', moodsWho: null, moodsAll: false,   // Our moods page: every mood pick, the week/month/year switch, whose pie
   draftMoodKey: null,
   editingAnswer: false,
   reactFor: null,      // { id, top }
@@ -702,6 +702,7 @@ function render() {
   if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.shelfOpen = null; state.openLists.bucket = false; state.openLists.watched = false; }
   const kept = captureInputs();
   const clock = animClock();
+  const listTops = [...app.querySelectorAll('.moods-list')].map((l) => l.scrollTop);   // the open mood list keeps its place
   const scrollY = window.scrollY;
   const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView };
@@ -729,6 +730,7 @@ function render() {
   restoreInputs(kept);
   staggerBlinks(app);
   animResume(clock);
+  app.querySelectorAll('.moods-list').forEach((l, i) => { if (listTops[i]) l.scrollTop = listTops[i]; });
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
   if (state.tab === 'plans') { setupDateTabs(dtPrev); lastDateSeg = state.seg; } else lastDateSeg = null;
@@ -2114,9 +2116,12 @@ function moodPie(counts) {
     <g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})">${whole(`${id}b`)}</g></svg>`;
 }
 // The page fits on one screen with no scrolling, so the list shows the top few moods and folds the rest into one line.
+// Tapping that line opens the whole list in its own little scroller the same height, so the pie stays put.
+const moodsK = () => isWide() ? 5 : isPad() ? 7 : innerHeight < 720 ? 3 : 4;   // fewer on a small iPhone
 function fitRows(counts) {
-  const k = isWide() ? 5 : isPad() ? 7 : innerHeight < 720 ? 3 : 4;   // fewer on a small iPhone
+  const k = moodsK();
   if (counts.length <= k) return counts;
+  if (state.moodsAll) return [...counts, ['-']];
   const rest = counts.slice(k - 1);
   return [...counts.slice(0, k - 1), ['+', { moods: rest.length, times: rest.reduce((a, [, n]) => a + n, 0) }]];
 }
@@ -2148,8 +2153,9 @@ function moodsView() {
         ${counts.length ? moodPie(counts) : `<div class="moods-empty">${charFor(who, 'neutral')}</div>`}
         <p class="moods-line"><span class="soft">${named ? `${esc(nameOf(who))} · ` : ''}${esc(when)}</span>${esc(line)}</p>
       </div>
-      <div class="moods-list">${counts.length ? fitRows(counts).map(([k, n]) => k === '+' ? `
-        <div class="moods-row moods-more"><span class="mr-e">➕</span><span class="mr-l">${n.moods} more</span><span class="mr-n">${times(n.times)}</span></div>` : `
+      <div class="moods-list ${state.moodsAll && counts.length > moodsK() ? 'open' : ''}" style="--k:${moodsK()}">${counts.length ? fitRows(counts).map(([k, n]) => k === '+' ? `
+        <button class="moods-row moods-more" data-action="moods-more"><span class="mr-e">➕</span><span class="mr-l">${n.moods} more</span><span class="mr-n">${times(n.times)}</span></button>` : k === '-' ? `
+        <button class="moods-row moods-more" data-action="moods-less"><span class="mr-e">➖</span><span class="mr-l">Show less</span></button>` : `
         <div class="moods-row"><span class="mr-e">${MOOD_EMO[k] || '🙂'}</span><span class="mr-l">${esc(moodOf(k)?.label || k)}</span>
           <span class="mr-bar"><i style="width:${(n / max * 100).toFixed(1)}%;background:${MOOD_PIE[k] || '#C9BFAE'}"></i></span><span class="mr-n">${times(n)}</span></div>`).join('')
         : `<p class="soft moods-hint">${isMe(who) ? 'Pick a mood from Home and it shows up here.' : `When ${esc(nameOf(who))} picks a mood, it shows up here.`}</p>`}</div>`;
@@ -3935,6 +3941,8 @@ app.addEventListener('click', async (ev) => {
       case 'close-mood': state.moodSheet = false; render(); break;
       case 'open-moods': findSecret('moodpie'); state.moodSheet = false; state.tab = 'moods'; state.moodsWho = state.user.id; state.message = ''; history.replaceState(null, '', '#moods'); render(); window.scrollTo(0, 0); break;
       case 'moods-range': state.moodsRange = el.dataset.range; render(); break;
+      case 'moods-more': state.moodsAll = true; render(); break;
+      case 'moods-less': state.moodsAll = false; render(); app.querySelectorAll('.moods-list').forEach((l) => { l.scrollTop = 0; }); break;
       case 'moods-who': state.moodsWho = id; render(); break;
       case 'draft-mood': {   // the character shows that mood's face for a moment, then looks back down at "See our moods"
         state.draftMoodKey = el.dataset.mood; state.moodFaceUntil = Date.now() + 1800; render();
