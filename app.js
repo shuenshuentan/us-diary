@@ -2167,43 +2167,15 @@ function ruWheel(rot, list) {
   const at = (deg) => { const a = (deg - 90) * Math.PI / 180; return `${(c + R * Math.cos(a)).toFixed(2)} ${(c + R * Math.sin(a)).toFixed(2)}`; };
   const wedges = list.map((k) => ruColor(k)[1]).map((col, i) => `<path d="M${c} ${c} L${at(i * 360 / n)} A${R} ${R} 0 0 1 ${at((i + 1) * 360 / n)}Z" fill="${col}" stroke="${col}" stroke-width=".6"/>`).join('');
   const spokes = list.map((_, i) => `<path d="M${c} ${c} L${at(i * 360 / n)}" class="ru-spoke"/>`).join('');
-  // Yellow pegs all the way round, like a fairground prize wheel (they turn with it).
-  let pegs = '';
-  for (let i = 0; i < 48; i++) { const a = (i * 7.5 - 90) * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a); pegs += `M${(c + 183 * cs).toFixed(1)} ${(c + 183 * sn).toFixed(1)} L${(c + 197 * cs).toFixed(1)} ${(c + 197 * sn).toFixed(1)} `; }
-  return `<svg class="ru-wheel" viewBox="0 0 400 400" aria-hidden="true"><g class="ru-turn" style="transform:rotate(${rot}deg)">${wedges}${spokes}<circle cx="200" cy="200" r="186" class="ru-ring"/><path d="${pegs}" class="ru-peg-o"/><path d="${pegs}" class="ru-peg"/></g>
-    <circle cx="200" cy="200" r="191" class="ru-rim"/></svg>`;
+  // A dark border round the edge with a string of little lights in it, each with a faint warm glow (they turn with it).
+  let glows = '', bulbs = '';
+  for (let i = 0; i < 40; i++) {
+    const a = (i * 9 - 90) * Math.PI / 180, x = (c + 191 * Math.cos(a)).toFixed(1), y = (c + 191 * Math.sin(a)).toFixed(1), k = i % 2 ? ' b2' : '';
+    glows += `<circle cx="${x}" cy="${y}" r="10" class="ru-glow${k}"/>`; bulbs += `<circle cx="${x}" cy="${y}" r="3.6" class="ru-bulb${k}"/>`;
+  }
+  return `<svg class="ru-wheel" viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="ruGlow"><stop offset="0" stop-color="#FFE3A3" stop-opacity=".75"/><stop offset=".45" stop-color="#FFD27A" stop-opacity=".28"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/></radialGradient></defs>
+    <g class="ru-turn" style="transform:rotate(${rot}deg)">${wedges}${spokes}<circle cx="200" cy="200" r="191" class="ru-band"/>${glows}${bulbs}</g></svg>`;
 }
-// The result sign, like an old circus sign: a curly frame in blue with white bulbs around red and cream stripes.
-// Drawn once (it never changes) on a 360 × 150 box; the words sit over it.
-let ruSignSvg = '';
-function ruSignArt() {
-  if (ruSignSvg) return ruSignSvg;
-  // The outline as quadratic curves, so the bulbs can be spaced along it.
-  const Y = 1.2;   // a bit taller than it is in the picture, to fit two lines
-  const segs = [[20, 40, 70, 28, 130, 22], [130, 22, 168, 18, 180, 5], [180, 5, 192, 18, 230, 22], [230, 22, 290, 28, 340, 40], [340, 40, 358, 75, 340, 110],
-    [340, 110, 290, 122, 230, 128], [230, 128, 192, 132, 180, 145], [180, 145, 168, 132, 130, 128], [130, 128, 70, 122, 20, 110], [20, 110, 2, 75, 20, 40]]
-    .map((sg) => sg.map((v, i) => (i % 2 ? +(v * Y).toFixed(1) : v)));
-  const d = `M20 ${40 * Y} ${segs.map(([, , cx, cy, x, y]) => `Q${cx} ${cy} ${x} ${y}`).join(' ')}Z`;
-  const inner = `translate(180 ${75 * Y}) scale(.9 .84) translate(-180 ${-75 * Y})`;
-  const q = ([x0, y0, cx, cy, x1, y1], t) => [(1 - t) ** 2 * x0 + 2 * (1 - t) * t * cx + t * t * x1, (1 - t) ** 2 * y0 + 2 * (1 - t) * t * cy + t * t * y1];
-  const per = [2, 1, 1, 2, 2, 2, 1, 1, 2, 2];
-  let bulbs = '';
-  segs.forEach((sg, i) => { for (let k = 0; k < per[i]; k++) { const [x, y] = q(sg, k / per[i]); bulbs += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" class="ru-sb ${(i + k) % 2 ? 'b2' : ''}"/>`; } });
-  let stripes = '';
-  for (let x = 0; x < 360; x += 36) stripes += `<rect x="${x}" y="0" width="18" height="${150 * Y}" fill="#E0482F"/>`;
-  ruSignSvg = `<svg class="ru-sign-art" viewBox="-4 -4 368 ${150 * Y + 8}" aria-hidden="true">
-    <defs><clipPath id="ruSignIn"><path d="${d}" transform="${inner}"/></clipPath></defs>
-    <path d="${d}" fill="#2F5DA8" stroke="#24488A" stroke-width="2"/>
-    <g clip-path="url(#ruSignIn)"><rect width="360" height="${150 * Y}" fill="#FBF6EC"/>${stripes}</g>
-    <path d="${d}" fill="none" stroke="#24488A" stroke-width="3" transform="${inner}"/>${bulbs}</svg>`;
-  return ruSignSvg;
-}
-// A string of little flags across the top, in the app's colors.
-const ruBunting = () => `<svg class="ru-bunting" viewBox="0 0 360 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q180 18 360 4" fill="none" stroke="var(--mid)" stroke-width="1.5"/>${
-  ['#F98DCB', '#F2CF63', '#8FA8BE', '#E0482F', '#8E9C4C', '#C3B0EE', '#F98DCB', '#F2CF63', '#8FA8BE', '#E0482F', '#8E9C4C', '#C3B0EE'].map((c, i) => {
-    const x = 12 + i * 30, y = 4 + 14 * (1 - ((x - 180) / 180) ** 2) * 1;
-    return `<path d="M${x - 10} ${y.toFixed(1)} L${x + 10} ${y.toFixed(1)} L${x} ${(y + 18).toFixed(1)}Z" fill="${c}"/>`;
-  }).join('')}</svg>`;
 function ruletaView() {
   const ru = state.ruleta, me = state.user.id, p = partnerId(), pn = esc(nameOf(p) || 'them');
   if (ru.spins === null && !ru.loading) { ru.loading = true; ruLoad().finally(() => { ru.loading = false; if (state.tab === 'ruleta') render(); }); }
@@ -2231,15 +2203,14 @@ function ruletaView() {
       <div class="seg seg-wide ru-seg">${RU_MODES.map(([k, l]) => `<button class="${ru.mode === k ? 'on' : ''}" data-action="ruleta-mode" data-mode="${k}" ${ru.spinning ? 'disabled' : ''}>${l}</button>`).join('')}</div>
       <button class="ru-closet-b" data-action="ruleta-closet" aria-label="My closet" ${ru.spinning ? 'disabled' : ''}>${icon('hanger')}</button>
     </div>
-    ${ruBunting()}
-    <div class="ru-sign ${ru.spinning ? 'is-spinning' : ''}">${ruSignArt()}<div class="ru-sign-in"><p class="ru-cap">${cap}</p><p class="ru-big">${big}</p></div></div>
+    <div class="ru-sign ${ru.spinning ? 'is-spinning' : ''}"><div class="ru-sign-in"><p class="ru-cap">${cap}</p><p class="ru-big">${big}</p></div></div>
     <div class="ru-pair ${ru.spinning ? 'is-spinning' : ''}">
       <figure class="ru-who-me">${ruDressed(kindOf(me), ...wearMe, mood, nameOf(me))}<figcaption>${tag(esc(nameOf(me)))}</figcaption></figure>
       <figure class="ru-who-them">${ruDressed(kp, ...wearThem, mood, nameOf(p) || '')}<figcaption>${p ? tag(pn) : ''}${showMatch ? `<button class="ru-match" data-action="ruleta-match">Match</button>` : ''}</figcaption></figure>
     </div>
     <div class="ru-floor ${ru.spinning ? 'is-spinning' : ''}">
       <div class="ru-disc" data-action="ruleta-spin">${ruWheel(ru.rot, ruWheelColors(ru.spinning && ru.pick?.top != null ? 'bottom' : 'top'))}</div>
-      <svg class="ru-pin" viewBox="0 0 40 52" aria-hidden="true"><path d="M20 50 C14 38 5 26 5 17 A15 15 0 0 1 35 17 C35 26 26 38 20 50Z"/><circle cx="20" cy="17" r="5.5"/></svg>
+      <svg class="ru-pin" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6 H32 Q38 6 35 11 L23 33 Q20 38 17 33 L5 11 Q2 6 8 6Z"/></svg>
       <button class="ru-go" data-action="ruleta-spin" ${ru.spinning ? 'disabled' : ''}><span>${ru.spinning ? '¡Va!' : ru.mode === 'match' ? 'Spin for us' : 'Spin for me'}</span></button>
     </div>
     ${ru.closetOpen ? ruClosetSheet() : ''}`;

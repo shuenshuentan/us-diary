@@ -2364,26 +2364,27 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 
 /* La ruleta: a carnival wheel of outfit colors rising from the bottom of the screen, a marquee sign with the result,
    and the two of you in between wearing it */
-.view-ruleta { min-height: 100dvh; --ru-red: #E0482F; --ru-lamp: #FFE08A; }
+.view-ruleta { min-height: 100dvh; }
 .ru-modes { display: flex; align-items: center; gap: 10px; margin: 0 0 18px; }
 .ru-seg { margin: 0; flex: 1; }
 .ru-seg button:disabled { opacity: .5; }
 .ru-closet-b { flex: none; width: 46px; height: 46px; min-height: 0; border-radius: 50%; background: var(--box); display: grid; place-items: center; }
 .ru-closet-b .ic { width: 22px; height: 22px; }
 .ru-closet-b:disabled { opacity: .5; }
-/* The result sign: an old circus sign (blue curly frame, white bulbs, red and cream stripes), drawn as one picture */
-.ru-bunting { display: block; width: 100%; height: 22px; margin: -6px 0 0; }
+/* The result sign: a flat beige ticket, its sides cut with little round grooves, ink words, no outlines */
 .view-ruleta .hl { margin-bottom: 16px; }
-.ru-sign { position: relative; z-index: 2; display: grid; max-width: 330px; margin: 0 auto; }
-.ru-sign-art { grid-area: 1 / 1; display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 10px rgba(0,0,0,.2)); }
-.ru-sb { fill: #FFFDF6; stroke: rgba(0,0,0,.12); stroke-width: 1; }
-.ru-sign.is-spinning .ru-sb { animation: ru-blink-w .32s steps(1) infinite; }
-.ru-sign.is-spinning .ru-sb.b2 { animation-delay: .16s; }
-@keyframes ru-blink-w { 50% { fill: #FFE08A; } }
-.ru-sign-in { grid-area: 1 / 1; position: relative; z-index: 1; align-self: center; display: grid; justify-items: center; gap: 6px; padding: 0 15% 2px; text-align: center; }
-.ru-cap { padding: 2px 10px; border-radius: 999px; background: #2F5DA8; color: #FFFDF6; font-size: 12px; font-weight: 800; letter-spacing: .02em; min-height: 0; }
-.ru-big { font-size: clamp(26px, 8vw, 34px); font-weight: 900; line-height: 1.04; letter-spacing: -.01em; text-wrap: balance;
-  color: #F6A22B; -webkit-text-stroke: 5px #24488A; paint-order: stroke fill; text-shadow: 0 2px 0 #24488A; }
+.ru-sign { --g: 7px; --gs: 18px; position: relative; z-index: 2; max-width: 330px; margin: 0 auto; background: var(--box); color: var(--ink); border-radius: 14px;
+  -webkit-mask: radial-gradient(circle at 0 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) left / 51% var(--gs) repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) right / 51% var(--gs) repeat-y;
+  mask: radial-gradient(circle at 0 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) left / 51% var(--gs) repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) right / 51% var(--gs) repeat-y;
+  -webkit-mask-position: 0 center, 100% center; mask-position: 0 center, 100% center; }
+/* a dotted tear line just inside each grooved side */
+.ru-sign::before, .ru-sign::after { content: ""; position: absolute; top: 12px; bottom: 12px; width: 3px; pointer-events: none;
+  background: radial-gradient(circle, var(--box2) 0 1.5px, transparent 2px) 0 0 / 3px 9px repeat-y; }
+.ru-sign::before { left: 20px; } .ru-sign::after { right: 20px; }
+.ru-sign-in { position: relative; display: grid; justify-items: center; gap: 4px; padding: 18px 40px 20px; text-align: center; }
+.ru-sign-in::before { content: "Admit two"; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pink); }
+.ru-cap { color: var(--mid); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 800; min-height: 0; }
+.ru-big { font-size: clamp(28px, 8.4vw, 36px); font-weight: 900; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
 /* The two of you, standing on the wheel */
 .ru-pair { pointer-events: none; position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin-top: 6px; }
 .ru-pair figure { position: relative; margin: 0; display: grid; justify-items: center; }
@@ -2399,42 +2400,42 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-disc { position: absolute; left: 50%; top: 0; width: var(--ru-d); height: var(--ru-h); translate: -50% 0; overflow: hidden; pointer-events: auto; cursor: pointer; }
 .ru-wheel { display: block; width: var(--ru-d); height: var(--ru-d); }
 .ru-turn { transform-box: view-box; transform-origin: 200px 200px; will-change: transform; }
-.ru-spoke { stroke: #FBF6EC; stroke-width: 1.6; }
-.ru-rim { fill: none; stroke: none; }
-.ru-ring { fill: none; stroke: #1E1E1E; stroke-width: 5; }
-.ru-peg-o { fill: none; stroke: #1E1E1E; stroke-width: 7.5; stroke-linecap: round; }
-.ru-peg { fill: none; stroke: #F2CF63; stroke-width: 4.5; stroke-linecap: round; }
-.ru-pin { position: absolute; z-index: 2; left: 50%; top: -26px; width: 34px; translate: -50% 0; filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
-.ru-pin path { fill: #F2CF63; stroke: #1E1E1E; stroke-width: 3; stroke-linejoin: round; }
-.ru-pin circle { fill: #E0482F; stroke: #1E1E1E; stroke-width: 2.5; }
-/* The spin button sits on the wheel: a red marquee with a gold edge and warm bulbs, like a fairground "enter" sign */
-.ru-go { position: absolute; z-index: 2; left: 50%; top: 40px; translate: -50% 0; pointer-events: auto; padding: 12px 14px; border-radius: 18px; background: #C8321F;
-  box-shadow: inset 0 0 0 3px #E7B85A, 0 12px 22px -10px rgba(0,0,0,.55); transition: transform .15s; }
-.ru-go::before { content: ""; position: absolute; inset: 4px; border-radius: 14px; pointer-events: none;
-  background: radial-gradient(circle, #FFD27A 0 2.6px, rgba(255,190,90,.35) 3.4px, transparent 5px) 0 0 / 13px 13px space;
-  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: 9px; }
-.ru-go span { position: relative; display: block; padding: 4px 14px; color: #FFF3DC; font-size: 18px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 0 #8E1E12; }
+/* Wide gaps between the colors, like slices, and a dark border of little glowing lights round the edge */
+.ru-spoke { stroke: var(--bg); stroke-width: 6; }
+.ru-band { fill: none; stroke: #2A2724; stroke-width: 19.5; }
+.ru-glow { fill: url(#ruGlow); }
+.ru-bulb { fill: #FFF4D6; }
+.ru-floor.is-spinning .b2 { animation: ru-glow .3s steps(1) infinite; }
+:root[data-theme="dark"] .ru-band { stroke: #3A3A3C; }
+/* The pointer: a soft rounded triangle in pink */
+.ru-pin { position: absolute; z-index: 2; left: 50%; top: -18px; width: 30px; translate: -50% 0; }
+.ru-pin path { fill: var(--pink); }
+/* The spin button on the wheel: the app's ink pill, like "Pick one for us" */
+.ru-go { position: absolute; z-index: 2; left: 50%; top: 42px; translate: -50% 0; pointer-events: auto; min-height: 52px; padding: 0 30px; border-radius: 999px;
+  background: var(--ink); color: var(--on-ink); box-shadow: 0 12px 24px -12px rgba(0,0,0,.45); transition: transform .15s; }
+.ru-go span { display: block; font-size: 17px; font-weight: 800; white-space: nowrap; }
 .ru-go:active { transform: scale(.96); }
 .ru-go:disabled { cursor: default; }
-.ru-go:disabled::before { animation: ru-glow .3s steps(1) infinite; }
-@keyframes ru-glow { 50% { opacity: .45; } }
-:root[data-theme="dark"] .ru-spoke { stroke: #141414; }
+@keyframes ru-glow { 50% { opacity: .35; } }
 /* iPad: bigger everything, centred */
-.pad .ru-modes, .pad .ru-pair, .pad .ru-bunting { max-width: 560px; margin-left: auto; margin-right: auto; }
+.pad .ru-modes, .pad .ru-pair { max-width: 560px; margin-left: auto; margin-right: auto; }
 .pad .ru-sign { max-width: 440px; }
 .pad .ru-modes { margin-bottom: 20px; }
 .pad .ru-big { font-size: 42px; }
-.pad .ru-cap { font-size: 14px; }
+.pad .ru-cap { font-size: 16px; }
+.pad .ru-sign-in { padding: 26px 50px 28px; }
+.pad .ru-sign { --g: 9px; --gs: 22px; }
 .pad .ru-body { width: 210px; }
 .pad .ru-floor { --ru-h: min(33dvh, 420px); --ru-d: min(125vw, 1100px); }
 .pad .ru-go { top: 60px; }
-.pad .ru-go span { font-size: 21px; padding: 6px 22px; }
+.pad .ru-go { min-height: 60px; padding: 0 38px; }
+.pad .ru-go span { font-size: 19px; }
 .pad-wide .view-ruleta .hl { margin-bottom: 12px; }
 .pad-wide .ru-modes { margin-bottom: 12px; }
 .pad-wide .ru-big { font-size: 28px; }
+.pad-wide .ru-sign-in { padding: 12px 36px 14px; }
 .pad-wide .ru-sign { max-width: 300px; margin-left: auto; margin-right: auto; }
 .pad-wide .ru-body { width: 100px; }
-.pad-wide .ru-bunting { display: none; }
 .pad-wide .ru-pair figcaption { min-height: 24px; }
 .pad-wide .ru-floor { --ru-h: 27dvh; --ru-d: 1100px; }
 .pad-wide .ru-go { top: 40px; }
