@@ -2391,9 +2391,9 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 /* The two of you, standing on the wheel */
 .ru-pair { pointer-events: none; position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin-top: 6px; }
 .ru-pair figure { position: relative; margin: 0; display: grid; justify-items: center; }
-.ru-body { display: block; width: 138px; height: auto; }
-.ru-pair figcaption { display: flex; align-items: center; gap: 6px; margin-top: 12px; min-height: 30px; }
-.ru-tag { padding: 4px 11px; border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 12px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+.ru-body { display: block; width: 168px; height: auto; }
+.ru-name { font-family: inherit; font-weight: 900; letter-spacing: .02em; }
+.ru-pair figcaption { display: flex; align-items: center; gap: 6px; margin-top: 8px; min-height: 30px; }
 .ru-match { pointer-events: auto; min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--blue); color: #1E1E1E; font-size: 12px; font-weight: 800; box-shadow: 0 4px 10px -4px rgba(0,0,0,.3); white-space: nowrap; }
 .ru-pair.is-spinning .ch-bob { animation: ru-bounce .45s ease-in-out infinite alternate; }
 .ru-pair.is-spinning .ru-who-them .ch-bob { animation-delay: .22s; }
@@ -2429,7 +2429,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .pad .ru-cap { font-size: 16px; }
 .pad .ru-sign-in { margin: 14px 40px; padding: 14px 16px 16px; }
 .pad .ru-sign { --g: 12px; --gs: 38px; }
-.pad .ru-body { width: 210px; }
+.pad .ru-body { width: 250px; }
 .pad .ru-floor { --ru-h: min(33dvh, 420px); --ru-d: min(125vw, 1100px); }
 .pad .ru-go { top: 60px; }
 .pad .ru-go { min-height: 60px; padding: 0 38px; }
@@ -2439,7 +2439,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .pad-wide .ru-big { font-size: 28px; }
 .pad-wide .ru-sign-in { margin: 8px 32px; padding: 6px 10px 8px; }
 .pad-wide .ru-sign { max-width: 300px; margin-left: auto; margin-right: auto; }
-.pad-wide .ru-body { width: 100px; }
+.pad-wide .ru-body { width: 124px; }
 .pad-wide .ru-pair figcaption { min-height: 24px; margin-top: 6px; }
 .pad-wide .ru-floor { --ru-h: 27dvh; --ru-d: 1100px; }
 .pad-wide .ru-go { top: 40px; }

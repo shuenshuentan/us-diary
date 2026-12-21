@@ -2161,9 +2161,13 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const tail = cloud ? `M14 196 H190 V${hem} H14Z` : `M38 196 H162 V${hem} H38Z`;
   const shirt = t ? `<clipPath id="${id}"><path d="${headPath(kind)}"/><path d="${tail}"/></clipPath>
     <g clip-path="url(#${id})"><path d="M-10 ${y} H210 V${hem} H-10Z" fill="${t}" stroke="${tl}" stroke-width="4"/></g>` : '';
+  // Their name across the shirt (or the body, before there is one), in ink or white, whichever shows better.
+  const on = t || col, lum = [1, 3, 5].reduce((a, i, j) => a + parseInt(on.slice(i, i + 2), 16) * [.3, .59, .11][j], 0);
+  const fs = Math.min(19, 150 / Math.max(1, label.length * .62)), ny = t ? (cloud ? 205 : 194) : (cloud ? 200 : 186);
+  const name = label ? `<text x="100" y="${ny}" text-anchor="middle" class="ru-name" font-size="${fs.toFixed(1)}" fill="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}">${esc(label)}</text>` : '';
   const face = character(kind, mood).match(/<g class="ch-eyes">([\s\S]*)<\/g><\/g><\/svg>\s*$/)?.[1] || '';
   return `<svg class="ch ch-${kind} ru-body" viewBox="-30 30 260 224" role="img" aria-label="${esc(label)}">
-    ${legs}<g class="ch-bob">${hands}<path d="${headPath(kind)}" fill="${col}"/>${shirt}<g class="ch-eyes">${face}</g>${sleeves}</g></svg>`;
+    ${legs}<g class="ch-bob">${hands}<path d="${headPath(kind)}" fill="${col}"/>${shirt}${name}<g class="ch-eyes">${face}</g>${sleeves}</g></svg>`;
 }
 // The wheel: flat wedges, one per color, with nothing between them. Only its top shows.
 function ruWheel(rot, list) {
@@ -2200,7 +2204,6 @@ function ruletaView() {
     big = ruName(mine.top, mine.bottom);
   } else { cap = 'What are we wearing?'; big = 'Spin to see'; }
   const showMatch = theirs && !same && !ru.spinning;
-  const tag = (name, extra = '') => `<span class="ru-tag">${name}${extra}</span>`;
   return `${topbar()}
     ${headline('La ruleta.')}
     <div class="ru-modes">
@@ -2209,8 +2212,8 @@ function ruletaView() {
     </div>
     <div class="ru-sign ${ru.spinning ? 'is-spinning' : ''}"><div class="ru-sign-in"><p class="ru-cap">${cap}</p><p class="ru-big">${big}</p></div></div>
     <div class="ru-pair ${ru.spinning ? 'is-spinning' : ''}">
-      <figure class="ru-who-me">${ruDressed(kindOf(me), ...wearMe, mood, nameOf(me))}<figcaption>${tag(esc(nameOf(me)))}</figcaption></figure>
-      <figure class="ru-who-them">${ruDressed(kp, ...wearThem, mood, nameOf(p) || '')}<figcaption>${p ? tag(pn) : ''}${showMatch ? `<button class="ru-match" data-action="ruleta-match">Match</button>` : ''}</figcaption></figure>
+      <figure class="ru-who-me">${ruDressed(kindOf(me), ...wearMe, mood, nameOf(me))}<figcaption></figcaption></figure>
+      <figure class="ru-who-them">${ruDressed(kp, ...wearThem, mood, nameOf(p) || '')}<figcaption>${showMatch ? `<button class="ru-match" data-action="ruleta-match">Match</button>` : ''}</figcaption></figure>
     </div>
     <div class="ru-floor ${ru.spinning ? 'is-spinning' : ''}">
       <div class="ru-disc" data-action="ruleta-spin">${ruWheel(ru.rot, ruWheelColors(ru.spinning && ru.pick?.top != null ? 'bottom' : 'top'))}</div>
