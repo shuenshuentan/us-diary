@@ -3249,6 +3249,10 @@ function setupDateTabs(prev) {
 // on across; otherwise it springs back. Tapping a tab or an edge arrow glides across the same way.
 // It only takes over once the move is clearly sideways, so scrolling up and down works as before.
 const DT_GAP = 24;
+// The edge arrows' bubble: the arrow's round end, flaring out into the screen edge above and below along the same
+// bend as the scroll bar, so the bar keeps one even gap all the way round it (see pageBarPath). Drawn for the right
+// edge; the left one is mirrored.
+const DT_BUMP = '<svg class="dt-bump" viewBox="0 0 32 100" aria-hidden="true"><path d="M31 .25A42 42 0 0 1 14.06 33.95A20 20 0 0 0 14.06 66.05A42 42 0 0 1 31 99.75H32V.25Z"/></svg>';
 let dsw = null;
 // Draw section j beside the page (side -1 = left, 1 = right), moving with it.
 function dtGhost(page, j, side) {
@@ -3406,7 +3410,7 @@ function plansView() {
       return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
     ${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
       // iPhone and upright iPad: a small tab peeks in at each side where there's another section to swipe to.
-      return `<div class="dt-edges" aria-hidden="true">${i > 0 ? `<button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${icon('chevL')}</button>` : ''}${i < PLAN_SEGS.length - 1 ? `<button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${icon('chevR')}</button>` : ''}</div>`; })()}
+      return `<div class="dt-edges" aria-hidden="true">${i > 0 ? `<button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${DT_BUMP}${icon('chevL')}</button>` : ''}${i < PLAN_SEGS.length - 1 ? `<button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${DT_BUMP}${icon('chevR')}</button>` : ''}</div>`; })()}
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${PLAN_SEGS.filter(show).map((k) => planSection(k, pcHead)).join('')}
     </div>
@@ -4178,7 +4182,8 @@ function pageBar() {
   if (!w || !hgt) return;
   // The arrow's resting place (offsets ignore its slide-in), relative to the bar.
   const ar = document.querySelector('.dt-edge.r');
-  const arrow = ar && ar.offsetWidth ? { x: ar.offsetLeft + ar.offsetWidth / 2 - box.left, y: ar.offsetTop + ar.offsetHeight / 2 - box.top, r: ar.offsetWidth / 2 } : null;
+  // (Its round end is a 20px circle 6px in from the screen edge, halfway down the bubble.)
+  const arrow = ar && ar.offsetWidth ? { x: ar.offsetLeft + ar.offsetWidth - 6 - box.left, y: ar.offsetTop + ar.offsetHeight / 2 - box.top, r: 20 } : null;
   const d = pageBarPath(w, hgt, arrow);
   const svg = bar.firstChild, [track, thumb, hit] = svg.children;
   if (bar._d !== d) {

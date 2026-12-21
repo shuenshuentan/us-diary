@@ -3052,14 +3052,20 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .watch-kind-row .pop-kind { margin-top: 0; }
 /* Swipe hints: a small round button tucked half off each edge, halfway down, wherever there's another section that way.
    Tapping one goes there too. */
-.dt-edge { position: fixed; z-index: 13; top: calc(50% - 20px); width: 40px; height: 40px; border-radius: 50%; display: grid; align-items: center;
-  background: var(--card); color: var(--ink); box-shadow: 0 6px 16px -6px rgba(0,0,0,.35); animation: dt-edge-in .5s .2s cubic-bezier(.3,1.4,.5,1) both; }
-.dt-edge.l { left: -14px; justify-items: end; padding-right: 7px; --from: -26px; }
-.dt-edge.r { right: -14px; justify-items: start; padding-left: 7px; --from: 26px; }
-.dt-edge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+.dt-edge { position: fixed; z-index: 13; top: calc(50% - 50px); width: 32px; height: 100px; padding: 0; border-radius: 0; display: block;
+  background: none; color: var(--ink); animation: dt-edge-in .5s .2s cubic-bezier(.3,1.4,.5,1) both; -webkit-tap-highlight-color: transparent; }
+.dt-edge.l { left: 0; --from: -26px; }
+.dt-edge.r { right: 0; --from: 26px; }
+.dt-edge .dt-bump { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: 1; stroke: none;
+  filter: drop-shadow(0 3px 6px rgba(0,0,0,.16)); }
+.dt-edge.l .dt-bump { transform: scaleX(-1); }
+.dt-edge .dt-bump path { fill: var(--card); }
+.dt-edge svg.ic { position: absolute; top: 43px; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+.dt-edge.r svg.ic { left: 5px; } .dt-edge.l svg.ic { right: 5px; }
 .dt-edge:active { filter: brightness(.94); }
 @keyframes dt-edge-in { from { transform: translateX(var(--from)); } }
-:root[data-theme="dark"] .dt-edge { box-shadow: 0 6px 16px -6px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06); }
+:root[data-theme="dark"] .dt-edge .dt-bump { filter: drop-shadow(0 5px 8px rgba(0,0,0,.6)); }
+:root[data-theme="dark"] .dt-edge .dt-bump path { stroke: rgba(255,255,255,.06); stroke-width: 1; }
 body.typing .dt-edge { display: none; }
 @media (prefers-reduced-motion: reduce) { .dt-edge { animation: none; } }
 .calm .dt-edge { animation: none; }
