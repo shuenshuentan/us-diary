@@ -335,3 +335,7 @@ grant all on public.mood_log to service_role;
 insert into public.mood_log (user_id, mood, at)
   select user_id, mood, updated_at from public.daily_moods
   where not exists (select 1 from public.mood_log);
+
+-- Pizza: each of you gives a place your own score ({ user id: slices }); slices keeps the two together (rounded).
+alter table public.pizza_places add column if not exists scores jsonb not null default '{}'::jsonb;
+update public.pizza_places set scores = jsonb_build_object(added_by::text, slices) where scores = '{}'::jsonb;

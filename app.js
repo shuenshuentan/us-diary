@@ -2734,7 +2734,13 @@ function polaroidCamera(been) {
 // The open box holds the score: one slice for each point, with crumbs and grease where the missing ones were.
 // The rest stack up underneath as closed boxes, best first; tapping one opens it.
 const PZ_MAX = 5;
-const pizzaRanked = () => [...(state.pizza || [])].sort((a, b) => b.slices - a.slices
+// Each of you gives a place your own score; the place's score is the two together (the average).
+// Places from before both scores existed count the one score as whoever added it.
+const pzScores = (p) => (p.scores && Object.keys(p.scores).length ? p.scores : p.added_by ? { [p.added_by]: p.slices } : {});
+const pzAvg = (p) => { const v = Object.values(pzScores(p)).map(Number); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : p.slices; };
+const pzMine = (p) => Number(pzScores(p)[state.user?.id]) || 0;
+const pzFmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+const pizzaRanked = () => [...(state.pizza || [])].sort((a, b) => pzAvg(b) - pzAvg(a)
   || String(b.ate_on || '').localeCompare(String(a.ate_on || '')) || new Date(b.created_at) - new Date(a.created_at));
 const pzWhen = (p) => { if (!p.ate_on) return ''; const [y, m, d] = p.ate_on.split('-').map(Number); const t = new Date(y, m - 1, d);
   return t.toLocaleDateString([], { day: 'numeric', month: 'short', year: y === new Date().getFullYear() ? undefined : 'numeric' }); };
@@ -2872,16 +2878,18 @@ function pizzaBox(p, best) {
           <rect x="33" y="104" width="234" height="226" rx="3" fill="#EFD9B0"/>
           <line x1="28" y1="342" x2="272" y2="342" stroke="#C7A470" stroke-width="2" stroke-dasharray="3 4"/>
           <rect x="44" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/><rect x="230" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/>
-          ${p ? pzPie(150, 217, 100, p.slices, p.ordered, p.id) : '<circle cx="150" cy="217" r="70" fill="#E2C38E" opacity=".45"/>'}
+          ${p ? pzPie(150, 217, 100, p.draft ? p.slices : (pzMine(p) || Math.round(pzAvg(p))), p.ordered, p.id) : '<circle cx="150" cy="217" r="70" fill="#E2C38E" opacity=".45"/>'}
           ${p ? pzTaps(p) : ''}
         </svg>
         ${p && !p.draft ? `<button class="x pz-x" data-action="delete-pizza" data-id="${p.id}" aria-label="Delete ${esc(p.name)}">${icon('close')}</button>` : ''}
       </div>
       ${p?.draft ? `<div class="pz-crown">${state.pzPick ? `<b>${p.slices} out of ${PZ_MAX} slices</b><small>Tap Add to put it in the stack</small>` : '<b>Tap a slice to score it</b><small>Slices count clockwise from the top</small>'}</div>`
       : p ? `<div class="pz-crown">
-        <b>${p.slices} out of ${PZ_MAX} slices</b>
+        <b>${pzFmt(pzAvg(p))} out of ${PZ_MAX} slices</b>
         <small>${best ? '👑 Our best so far' : esc(p.name)}</small>${pzSub(p) ? `<small>${pzSub(p)}</small>` : ''}
-        <small class="pz-tap-hint">Tap the pizza to change the score</small>
+        <span class="pz-two">${[state.user?.id, partnerId()].filter(Boolean).map((u) => { const n = Number(pzScores(p)[u]) || 0;
+          return `<span class="${u === state.user?.id ? 'me' : ''}"><em>${esc(nameOf(u))}</em>${n ? pzSlices(n) : '<i>no score yet</i>'}</span>`; }).join('')}</span>
+        <small class="pz-tap-hint">${pzMine(p) ? 'Tap the pizza to change your score' : 'Tap the pizza to give your score'}</small>
       </div>` : '<p class="pz-empty">Add the first pizza place you try and it goes in the box.</p>'}
     </div>`;
 }
@@ -2902,7 +2910,7 @@ function pizzaSection(head = '') {
     ${ranked.length > 1 ? `<p class="pz-hint">Tap a box to open it</p>
     <div class="pz-stack">${ranked.map((p, i) => [p, i]).filter(([p]) => p !== open).map(([p, i], j) => `
       <button class="pz-box" style="--x:${[0, 10, -8, 6, -4, 8][j % 6]}px" data-action="pz-open" data-id="${p.id}">
-        <span class="n">${i + 1}</span><span class="t">${esc(p.name)}${pzSub(p) ? `<small>${pzSub(p)}</small>` : ''}</span>${pzSlices(p.slices)}
+        <span class="n">${i + 1}</span><span class="t">${esc(p.name)}${pzSub(p) ? `<small>${pzSub(p)}</small>` : ''}</span>${pzSlices(Math.round(pzAvg(p)))}
       </button>`).join('')}</div>` : ''}
     </section>`;
 }
@@ -4045,9 +4053,11 @@ app.addEventListener('click', async (ev) => {
       case 'pz-open': state.pzOpen = id; render(); app.querySelector('.pz-open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); break;
       case 'pz-rate': {
         const pz = state.pizza.find((p) => p.id === id), n = Number(el.dataset.n);
-        if (!pz || pz.slices === n) break;
-        pz.slices = n; state.pzOpen = id; render();
-        { const { error } = await sb.from('pizza_places').update({ slices: n }).eq('id', id); if (error) throw error; }
+        if (!pz || pzMine(pz) === n) break;
+        pz.scores = { ...pzScores(pz), [state.user.id]: n }; pz.slices = Math.max(1, Math.round(pzAvg(pz))); state.pzOpen = id; render();
+        { let { error } = await sb.from('pizza_places').update({ scores: pz.scores, slices: pz.slices }).eq('id', id);
+          if (error && /scores/.test(error.message || '')) ({ error } = await sb.from('pizza_places').update({ slices: pz.slices }).eq('id', id));   // before the scores column exists
+          if (error) throw error; }
         break;
       }
       case 'delete-cd':
@@ -4416,7 +4426,9 @@ app.addEventListener('submit', async (ev) => {
       }
       case 'pizza': {
         if (!state.pzPick) { flash('Tap a slice on the pizza to score it 🍕'); app.querySelector('.pz-open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
-        const { data: row, error } = await sb.from('pizza_places').insert({ name: data.title.trim(), ordered: (data.ordered || '').trim() || null, slices: state.pzPick, ate_on: data.date }).select().single();
+        const pzRow = { name: data.title.trim(), ordered: (data.ordered || '').trim() || null, slices: state.pzPick, ate_on: data.date, scores: { [state.user.id]: state.pzPick } };
+        let { data: row, error } = await sb.from('pizza_places').insert(pzRow).select().single();
+        if (error && /scores/.test(error.message || '')) { delete pzRow.scores; ({ data: row, error } = await sb.from('pizza_places').insert(pzRow).select().single()); }   // before the scores column exists
         if (error) throw error;
         form.reset(); state.pizza.unshift(row); state.pzPick = 0; state.pzDraft = null; state.pzOpen = row.id; render();
         break;
