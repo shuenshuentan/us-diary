@@ -1925,13 +1925,14 @@ html:has(body.pad .view-loved), body.pad:has(.view-loved) { overflow: hidden; he
 .x.armed::after { content: 'Delete?'; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: 0; }
 @keyframes x-arm { from { scale: .7; } }
 /* Date jar picked idea: one steady, wide card whatever the idea (iPhone and iPad), so long ideas fit without a tall
-   tower over the jar; longer ideas get a slightly smaller type instead of a different shape */
+   tower over the jar; every idea gets the same type size */
 .jar-top .pick-card { width: min(calc(100vw - 72px), 440px); max-width: none; box-sizing: border-box; min-height: 150px; align-content: center; padding: 16px 24px; }
 .jar-top .pick-card svg { width: 40px; height: 40px; margin: 0; }
-.jar-top .pick-card.pc-mid p { font-size: 18px; }
-.jar-top .pick-card.pc-long p { font-size: 15px; line-height: 1.25; }
+/* One text size for every idea, short or long (the card just grows taller): the biggest that still keeps a long
+   (~120 character) idea inside the jar on each screen */
+.jar-top .pick-card p { font-size: 22px; line-height: 1.2; }
 .pad-wide .jar-top .pick-card { width: min(40vw, 480px); }
-.pad .jar-top .pick-card.pc-long p { font-size: 17px; } .pad .jar-top .pick-card.pc-mid p { font-size: 20px; }
+.pad-wide .jar-top .pick-card p { font-size: 28px; }
 /* iPad: the Write sheet stays put at the top while the keyboard opens (only its height follows the keyboard) */
 .pad .compose { top: 0; }
 /* iPad watch list: the popcorn bucket keeps one size and shape whether the lists are open or closed */
@@ -1942,9 +1943,7 @@ html:has(body.pad .view-loved), body.pad:has(.view-loved) { overflow: hidden; he
 .pad:not(.pad-wide) .jar-top:has(.pick-card) { grid-template-rows: max(262px, calc(86dvh - 450px)) auto; }
 .pad:not(.pad-wide) .jar-top .pick-card { align-self: start; margin: max(0px, calc(38dvh - 274px)) 0 0; width: min(76vw, 620px); min-height: 230px; padding: 24px 36px; gap: 10px; }
 .pad:not(.pad-wide) .jar-top .pick-card svg { width: 52px; height: 52px; }
-.pad:not(.pad-wide) .jar-top .pick-card p { font-size: 40px; line-height: 1.2; }
-.pad:not(.pad-wide) .jar-top .pick-card.pc-mid p { font-size: 34px; }
-.pad:not(.pad-wide) .jar-top .pick-card.pc-long p { font-size: 28px; }
+.pad:not(.pad-wide) .jar-top .pick-card p { font-size: 38px; line-height: 1.2; }
 
 /* ── Doodles: the drawing page, drawings in the feed, and the Dibujitos page ── */
 .dpad { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; background: var(--bg); overscroll-behavior: none; animation: fadein .2s ease-out; }

@@ -2601,7 +2601,7 @@ function jarView() {
       <div class="jar-over">
         <div class="jar-top">
         ${pick ? `
-          <div class="pick-card ${pick.id === lastPicked ? 'still' : ''} ${pick.title.length > 90 ? 'pc-long' : pick.title.length > 40 ? 'pc-mid' : ''}">
+          <div class="pick-card ${pick.id === lastPicked ? 'still' : ''}">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(sh.kind, 0, 0, 52, 0, sh.color === '#FFFFFF' ? '#F2CF63' : sh.color)}</svg>
             <p>${esc(pick.title)}</p>
           </div>
