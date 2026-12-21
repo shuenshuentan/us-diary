@@ -2,7 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
 import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
-import { scene, pairScene, dressed, moodTap, setupFog, playCare, careFrom, keepFace, HUG, SNACK, SCENE_MOODS } from './moods.js';
+import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods'];
@@ -1032,6 +1032,7 @@ const SECRETS = [
   { key: 'game', name: 'Swing time', how: 'Tap the logo three times quickly for a secret game.' },
   { key: 'together', name: 'Together at last', how: 'Be on the app at the same time as each other.' },
   { key: 'matching', name: 'Two of a kind', how: 'Pick the same mood as each other on the same day.' },
+  { key: 'bothcross', name: 'Double trouble', how: 'When you match moods, tap both characters at once, one finger on each.' },
   { key: 'moodpie', name: 'Mood pie', how: 'On the mood screen, look where your character is looking.' },
 ];
 const localSecretsKey = () => `us-secrets-${state.user?.id}`;
@@ -2923,6 +2924,22 @@ function openReact(id, card) {
   state.customReact = false;
   render();
 }
+// Same mood, both in the box: one finger on each character at the same time and they both get cross.
+let crossUntil = 0;
+const pairTouch = new Map();
+app.addEventListener('pointerdown', (ev) => {
+  const ch = ev.target.closest?.('.panel-top.mz-pair .panel-char');
+  if (!ch) return;
+  const now = Date.now();
+  for (const [id, t] of pairTouch) if (now - t.at > 400) pairTouch.delete(id);
+  pairTouch.set(ev.pointerId, { ch, at: now });
+  const both = new Set([...pairTouch.values()].map((t) => t.ch));
+  if (both.size < 2 || now < crossUntil) return;
+  pairTouch.clear(); crossUntil = now + 2300;
+  bothCross(ch.closest('.panel-top'));
+  navigator.vibrate?.([20, 40, 20]);
+  findSecret('bothcross');
+});
 app.addEventListener('pointerdown', (ev) => {
   const card = ev.target.closest('[data-entry]');
   if (!card || ev.target.closest('button, input, textarea, a, form')) return;
@@ -3321,6 +3338,7 @@ app.addEventListener('click', async (ev) => {
   // Only Claudia's cloud on Home, the big character on the Loved page and the mood screen's character react.
   // On How to love the whole character is tappable, but not the list sitting on it.
   if (action === 'poke' && ev.target.closest('form, .thing, input, textarea, .being-empty')) return;
+  if (action === 'poke' && el.closest('.mz-pair') && Date.now() < crossUntil) return;   // both just got cross: let that play
   const ch = action === 'poke' ? (el.closest('.being') || el) : null;
   if (ch) {
     // A different little reaction each time: a big boing or a giggly wiggle, plus a pop of hearts.

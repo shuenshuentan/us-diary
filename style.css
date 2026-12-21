@@ -2333,3 +2333,9 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .mz-pair.mz-grumpy .mz-b > svg { animation-duration: 2.9s; animation-delay: -1.2s; }
 .mz-pair.mz-space .mz-b > svg { animation-duration: 6.1s; animation-delay: -2.6s; }
 .mz-pair.mz-horny .mz-b > svg { animation-delay: -6.55s; }   /* a beat behind her */
+
+/* Same mood, both poked at once: they puff up and shake, cross with each other. */
+.panel-char.mz-fume { animation: mz-fume 1.1s ease-in-out; transform-origin: 50% 100%; }
+@keyframes mz-fume { 0%,100% { scale: 1 1; translate: 0 0; } 15% { scale: 1.1 .88; } 30% { scale: .95 1.06; translate: 0 -6px; } 40% { translate: -5px 0; } 50% { translate: 5px 0; } 60% { translate: -5px 0; } 70% { translate: 4px 0; } 80% { translate: -2px 0; } }
+.mz-vein { position: absolute; z-index: 6; pointer-events: none; animation: mz-vein 2.2s ease-in-out forwards; }
+@keyframes mz-vein { 0% { scale: 0; opacity: 0; } 12% { scale: 1.3; opacity: 1; } 22%,40%,60% { scale: 1; } 30%,50%,70% { scale: 1.2; } 85% { opacity: 1; } 100% { scale: 1; opacity: 0; } }

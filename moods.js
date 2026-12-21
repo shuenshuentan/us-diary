@@ -150,12 +150,14 @@ function bits(box, x, y, kind) {
 }
 // Swap the eyes for a moment (only while they aren't busy getting annoyed).
 // A face that should outlast a redraw (her smile while she eats your cookie): the app puts it back after each one.
-let held = null;
-const holdFace = (kind, face, ms) => { held = { kind, face, until: Date.now() + ms }; };
+let held = [];
+const holdFace = (kind, face, ms) => { held = held.filter((h) => h.kind !== kind && h.until > Date.now()).concat({ kind, face, until: Date.now() + ms }); };
 export function keepFace(root) {
-  const left = held ? held.until - Date.now() : 0;
-  const ch = left > 0 && root.querySelector(`.panel-top .panel-char[data-kind="${held.kind}"]`);
-  if (ch) blinkFace(ch, held.kind, held.face, left);
+  held = held.filter((h) => h.until > Date.now());
+  for (const h of held) {
+    const ch = root.querySelector(`.panel-top .panel-char[data-kind="${h.kind}"]`);
+    if (ch) blinkFace(ch, h.kind, h.face, h.until - Date.now());
+  }
 }
 function blinkFace(ch, kind, face, ms = 1400) {
   const g = ch.querySelector('.ch-eyes');
@@ -165,6 +167,22 @@ function blinkFace(ch, kind, face, ms = 1400) {
   const eyes = tmp.querySelector('.ch-eyes'); if (!eyes) return;
   g.innerHTML = eyes.innerHTML;
   setTimeout(() => { if (g.isConnected && g.dataset.calm == null) g.innerHTML = was; }, ms);
+}
+// Same mood, and both of you get poked at once (one finger on each): you both get cross, huff and fume.
+const FUME = `<svg viewBox="0 0 24 24" width="26" height="26"><path d="M9 3v4a2 2 0 0 1-2 2H3M15 3v4a2 2 0 0 0 2 2h4M9 21v-4a2 2 0 0 0-2-2H3M15 21v-4a2 2 0 0 1 2-2h4" stroke="#E0482F" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+export function bothCross(box) {
+  const r = box.getBoundingClientRect();
+  box.querySelectorAll('.panel-char').forEach((ch, i) => {
+    const kind = ch.dataset.kind;
+    ch.classList.remove(...MOVES, 'mz-fume'); void ch.offsetWidth; ch.classList.add('mz-fume');
+    ch.addEventListener('animationend', () => ch.classList.remove('mz-fume'), { once: true });
+    blinkFace(ch, kind, 'cross', 2200); holdFace(kind, 'cross', 2200);
+    const c = ch.getBoundingClientRect(), x = (c.left + c.right) / 2 - r.left - 20, y = Math.max(40, c.top - r.top + 50);
+    bits(box, x, y, 'steam');
+    setTimeout(() => bits(box, x, y, 'steam'), 600);
+    const f = document.createElement('span'); f.className = 'mz-p mz-vein'; f.innerHTML = FUME;
+    f.style.cssText = `left:${x + (i ? 44 : -4)}px;top:${y - 26}px`; box.append(f); setTimeout(() => f.remove(), 2200);
+  });
 }
 // Returns true when the mood had its own reaction.
 export function moodTap(ch, mood, kind) {
