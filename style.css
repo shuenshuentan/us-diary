@@ -2407,9 +2407,10 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-bulb { fill: #FFF4D6; }
 .ru-floor.is-spinning .b2 { animation: ru-glow .3s steps(1) infinite; }
 :root[data-theme="dark"] .ru-band { stroke: #8A7260; }
-/* The pointer: a soft rounded triangle in pink */
-.ru-pin { position: absolute; z-index: 2; left: 50%; top: -18px; width: 30px; translate: -50% 0; }
-.ru-pin path { fill: var(--pink); }
+/* The pointer: a big soft red rounded triangle that flicks as the lights pass it */
+.ru-pin { position: absolute; z-index: 2; left: 50%; top: -30px; width: 48px; margin-left: -24px; transform-origin: 50% 12%; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); }
+.ru-pin path { fill: #EC7B6C; }
+.pad .ru-pin { width: 60px; margin-left: -30px; top: -38px; }
 /* The spin button on the wheel: the app's ink pill, like "Pick one for us" */
 .ru-go { position: absolute; z-index: 2; left: 50%; top: 42px; translate: -50% 0; pointer-events: auto; min-height: 52px; padding: 0 30px; border-radius: 999px;
   background: var(--ink); color: var(--on-ink); box-shadow: 0 12px 24px -12px rgba(0,0,0,.45); transition: transform .15s; }

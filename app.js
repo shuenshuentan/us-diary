@@ -2210,7 +2210,7 @@ function ruletaView() {
     </div>
     <div class="ru-floor ${ru.spinning ? 'is-spinning' : ''}">
       <div class="ru-disc" data-action="ruleta-spin">${ruWheel(ru.rot, ruWheelColors(ru.spinning && ru.pick?.top != null ? 'bottom' : 'top'))}</div>
-      <svg class="ru-pin" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 6 H32 Q38 6 35 11 L23 33 Q20 38 17 33 L5 11 Q2 6 8 6Z"/></svg>
+      <svg class="ru-pin" viewBox="0 0 40 50" aria-hidden="true"><path d="M7 4 H33 Q39 4 36.5 10 L23.5 43 Q20 50 16.5 43 L3.5 10 Q1 4 7 4Z"/></svg>
       <button class="ru-go" data-action="ruleta-spin" ${ru.spinning ? 'disabled' : ''}><span>${ru.spinning ? '¡Va!' : ru.mode === 'match' ? 'Spin for us' : 'Spin for me'}</span></button>
     </div>
     ${ru.closetOpen ? ruClosetSheet() : ''}`;
@@ -2240,8 +2240,25 @@ function ruTurn(list, avoid = -1) {
     const g = app.querySelector('.ru-turn');
     const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 3400;
     if (g) { g.style.transition = `transform ${ms}ms cubic-bezier(.15,.7,.15,1)`; g.getBoundingClientRect(); g.style.transform = `rotate(${rot}deg)`; }
+    ruFlick(ms + 80);
     setTimeout(() => done(list[k]), ms + 80);
   });
+}
+// While the wheel turns, the pointer gets pushed aside by each light coming round and springs back once it passes.
+function ruFlick(ms) {
+  const end = performance.now() + ms;
+  let v = 0;
+  const step = (t) => {
+    const g = app.querySelector('.ru-turn'), pin = app.querySelector('.ru-pin');
+    if (!g || !pin) return;
+    const m = new DOMMatrix(getComputedStyle(g).transform);
+    const a = ((Math.atan2(m.b, m.a) * 180 / Math.PI) % 9 + 9) % 9 / 9;   // how far the next light is (lights sit every 9°)
+    const want = a > .6 ? (a - .6) / .4 * 24 : 0;
+    v = want >= v ? want : v + (want - v) * .4;
+    pin.style.transform = `rotate(${(-v).toFixed(2)}deg)`;
+    if (t < end || v > .1) requestAnimationFrame(step); else pin.style.transform = '';
+  };
+  requestAnimationFrame(step);
 }
 async function ruletaSpin() {
   const ru = state.ruleta;
