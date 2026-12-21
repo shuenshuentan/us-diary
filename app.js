@@ -2409,7 +2409,7 @@ function shelfItem(w) {
         <div class="shelf-btns">
           ${wait
             ? `<button class="btn dark small" data-action="show-out" data-id="${w.id}">It's out!</button>`
-            : `<button class="btn dark small hold-btn" data-hold="show-plus" data-id="${w.id}" aria-label="Hold to count one more episode of ${esc(w.title)}"><span>+1<span class="ep-word"> episode</span></span><small>hold</small></button>`}
+            : `<button class="btn dark small hold-btn" data-hold="show-plus" data-id="${w.id}" aria-label="Hold to count one more episode of ${esc(w.title)}"><span>+1<span class="ep-word"> episode</span></span></button>`}
           <button class="btn white small shelf-more ${open ? 'on' : ''}" data-action="shelf-more" data-id="${w.id}" aria-expanded="${open}" aria-label="More for ${esc(w.title)}">•••</button>
         </div>
       </div>
