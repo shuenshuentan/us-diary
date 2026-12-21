@@ -123,8 +123,8 @@ h1, h2, h3, p { margin: 0; }
 .scrawl-heart { display: block; width: 1.05em; height: .95em; overflow: visible; }
 .scrawl-heart, .mh { overflow: visible; }
 .scrawl-heart path, .mh path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.mh-line { stroke: #D9505C; stroke-width: 9; }
-.mh-fill { stroke: #F07C86; stroke-width: 7; }
+.mh-line { stroke: #DE5562; stroke-width: 8; }
+.mh-fill { stroke: #DE5562; stroke-width: 6.5; }
 /* The big heart draws itself: the outline first, then it gets scribbled in */
 .scrawl-heart path { stroke-dasharray: 1; }
 .scrawl-heart .mh-line { animation: scrawl-draw 1s ease-out .3s both; }
