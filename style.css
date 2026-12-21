@@ -2818,6 +2818,10 @@ html.moods-fit, html.moods-fit body { overflow: hidden; overscroll-behavior: non
 .dt-page { position: relative; }
 .view-plans { overflow-x: clip; }
 .dt-ghost { position: absolute; top: 0; width: 100%; pointer-events: none; }
+.dt-ghost .part, .dt-ghost .part * { animation-delay: 0s !important; }
+.dt-ghost .part { animation: none !important; }
+/* A section that just glided in is already drawn: its heart doesn't draw itself again */
+.calm .scrawl-heart path, .calm .dt-edge { animation: none; }
 .dt-page.slide-l > section { animation: dt-in-l .42s cubic-bezier(.22,.9,.32,1); }
 .dt-page.slide-r > section { animation: dt-in-r .42s cubic-bezier(.22,.9,.32,1); }
 @keyframes dt-in-l { from { transform: translateX(40%); opacity: 0; } }
@@ -2882,6 +2886,13 @@ body:not(.pad):not(.phone-wide) .pz-box .n { width: 24px; height: 24px; font-siz
 .sbar.page-bar { display: block; position: fixed; z-index: 12; right: calc(env(safe-area-inset-right) + 1px); width: 16px; touch-action: none;
   top: calc(env(safe-area-inset-top) + 72px); bottom: calc(env(safe-area-inset-bottom) + 100px); }
 .sbar.page-bar.none { display: none; }
+/* It shows only while you scroll (or drag it), as a slim pill with no track, and the round edge arrows step
+   out of its way for that moment, so the two never sit on top of each other. */
+.sbar.page-bar::before { display: none; }
+.sbar.page-bar b { opacity: 0; transition: opacity .3s, width .15s, right .15s; }
+.sbar.page-bar:is(.on, .drag) b { opacity: 1; transition-duration: .12s; }
+.dt-edge { transition: translate .25s ease, opacity .25s ease; }
+body:has(.page-bar:is(.on, .drag)) .dt-edge.r { translate: 24px 0; opacity: 0; pointer-events: none; }
 body.typing .sbar.page-bar { display: none; }
 
 /* Date jar (iPhone): while typing, the jar carries on down behind the keyboard instead of ending above it */

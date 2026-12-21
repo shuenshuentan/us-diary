@@ -740,7 +740,7 @@ function render() {
   const kept = captureInputs();
   const clock = animClock();
   // A redraw of the page you're already on (a tap, new data) doesn't replay the sections' rise-in, so nothing blinks.
-  const viewKey = `${state.tab}/${state.tab === 'plans' && !isWide() ? state.seg : ''}`, calm = viewKey === lastViewKey; lastViewKey = viewKey;
+  const viewKey = `${state.tab}/${state.tab === 'plans' && !isWide() ? state.seg : ''}`, calm = viewKey === lastViewKey || state.dtGlided; lastViewKey = viewKey; state.dtGlided = false;   // after a swipe the section is already on screen, so it doesn't fade in again
   const listTops = [...app.querySelectorAll('.moods-list')].map((l) => l.scrollTop);   // the open mood list keeps its place
   const scrollY = window.scrollY;
   const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
@@ -2916,7 +2916,7 @@ function tearStack(cds) {
       <button class="cd-pill" data-action="cd-show" data-i="${i}"><b>${esc(x.title)}</b><span>${cdDays(x) || '¡Hoy!'}${cdDays(x) ? 'd' : ''}</span></button>`).join('')}</div>` : ''}
     <div class="cal-wrap">
       <div class="cal" data-action="cd-flip" role="button" aria-label="Tear off this page">
-        <div class="cal-page" style="--thick:${under}">${n === 0 ? confetti(c.id + 'cal', 22) : ''}
+        <div class="cal-page" style="--thick:${under}">
           <span class="cal-t">${esc(c.title)}</span>
           <span class="cal-s">${n === 0 ? '¡Hoy! es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
           <b class="cal-n scrawl scrawl-${String(n).length}">${scrawl(n)}</b>
@@ -3243,7 +3243,19 @@ function dtLiftArt(page, side) {
     return { el, home, off };
   });
 }
+// The lighter bubble in the tab bar slides between the two tabs as far as the page has moved.
+function dtHi(d, x, ease) {
+  const strip = app.querySelector('.dtabs'), hi = strip?.querySelector('.dt-hi'); if (!hi) return;
+  const i = PLAN_SEGS.indexOf(state.seg), a = strip.querySelector(`[data-go="plans/${PLAN_SEGS[i]}"]`);
+  const b = d.side && strip.querySelector(`[data-go="plans/${PLAN_SEGS[d.to ?? i + d.side]}"]`) || a; if (!a) return;
+  const f = Math.min(1, Math.abs(x) / (d.page.offsetWidth + DT_GAP));
+  hi.style.transition = ease ? `transform ${ease}, width ${ease}` : 'none';
+  hi.style.width = `${a.offsetWidth + (b.offsetWidth - a.offsetWidth) * f}px`;
+  hi.style.transform = `translateX(${a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f}px)`;
+  strip.querySelectorAll('button').forEach((el) => el.classList.toggle('on', el === (f > .5 ? b : a)));
+}
 function dtMove(d, x, ease = '') {
+  dtHi(d, x, ease);
   d.page.style.transition = ease ? `transform ${ease}` : 'none';
   d.page.style.transform = `translateX(${x}px)`;
   d.arts.forEach((a) => { a.el.style.transition = ease ? `transform ${ease}` : 'none'; a.el.style.transform = `translateX(calc(-50% + ${a.off + x}px))`; });
@@ -3253,7 +3265,7 @@ function dtGlide(d, j, ms = 340) {
   const w = d.page.offsetWidth + DT_GAP;
   navigator.vibrate?.(8);
   dtMove(d, -d.side * w, `${ms}ms cubic-bezier(.2,.75,.25,1)`);
-  setTimeout(() => { d.arts.forEach((a) => a.el.remove()); goSeg(PLAN_SEGS[j], null); }, ms);
+  setTimeout(() => { d.arts.forEach((a) => a.el.remove()); state.dtGlided = true; lastDateHi = `plans/${PLAN_SEGS[j]}`; goSeg(PLAN_SEGS[j], null); }, ms);
 }
 function dtGo(j) {
   const page = app.querySelector('.dt-page'), i = PLAN_SEGS.indexOf(state.seg);
@@ -3262,7 +3274,7 @@ function dtGo(j) {
   const side = j > i ? 1 : -1;
   page.querySelector('.dt-ghost')?.remove();
   dtGhost(page, j, side);
-  const d = { page, side, arts: dtLiftArt(page, side) };
+  const d = { page, side, to: j, arts: dtLiftArt(page, side) };
   dtMove(d, 0);
   requestAnimationFrame(() => dtGlide(d, j, 380));
 }
