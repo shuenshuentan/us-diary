@@ -2349,8 +2349,8 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   // Their name across the shirt (or the body, before there is one), in ink or white, whichever shows better.
   const on = t || col, lum = [1, 3, 5].reduce((a, i, j) => a + parseInt(on.slice(i, i + 2), 16) * [.3, .59, .11][j], 0);
   // Sized to stay inside the shirt: Claudia's is a short band (30 high, about 150 wide inside the cloud's curves).
-  const room = t ? (cloud ? [19, 140] : [26, 104]) : (cloud ? [22, 140] : [24, 104]);
-  const fs = Math.min(room[0], room[1] / Math.max(1, label.length * .56)), mid = t ? (y + hem) / 2 : (cloud ? 194 : 180), ny = +(mid + fs * .33).toFixed(1);
+  const room = t ? (cloud ? [19, 140] : [26, 104]) : (cloud ? [18, 120] : [24, 104]);   // no shirt: Claudia's body ends just under her eyes
+  const fs = Math.min(room[0], room[1] / Math.max(1, label.length * .56)), mid = t ? (y + hem) / 2 : (cloud ? 181 : 180), ny = +(mid + fs * .33).toFixed(1);
   const name = label ? `<text x="100" y="${ny}" text-anchor="middle" class="ru-name" transform="rotate(-3 100 ${mid})" font-size="${fs.toFixed(1)}" fill="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}" stroke="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}">${esc(label)}</text>` : '';
   const face = character(kind, mood).match(/<g class="ch-eyes">([\s\S]*)<\/g><\/g><\/svg>\s*$/)?.[1] || '';
   return `<svg class="ch ch-${kind} ru-body" viewBox="-30 30 260 224" role="img" aria-label="${esc(label)}">
