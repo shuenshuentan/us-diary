@@ -1477,11 +1477,27 @@ function careAsk(p) {
   if (!type) return '';
   return `<button class="mz-ask" data-action="care" data-care="${type}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
 }
+// A heart drawn in marker: a wobbly outline over a zigzag scribble fill, both with rough edges like real ink.
+const MH_D = 'M61 100 C44 86 14 66 11 41 C8 20 24 8 39 10 C51 12 58 22 60 33 C63 19 74 8 89 9 C106 11 114 27 109 46 C104 68 82 86 60 101';
+const HEART_FILL = 'M' + Array.from({ length: 21 }, (_, k) => `${-30 + k * 8 + (k % 2 ? 24 : 0) + (k % 3) * 2} ${k % 2 ? 4 + (k % 3) * 3 : 104 - (k % 4) * 3}`).join(' L');
+function markerHeart(cls, label = '') {
+  return `<svg class="${cls}" viewBox="0 0 120 110" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
+    <defs><clipPath id="mh-clip"><path d="${MH_D} Z"/></clipPath>
+      <filter id="mh-rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="5"/></filter></defs>
+    <g filter="url(#mh-rough)"><path class="mh-fill" pathLength="1" clip-path="url(#mh-clip)" d="${HEART_FILL}"/><path class="mh-line" pathLength="1" d="${MH_D}"/></g></svg>`;
+}
+// Confetti that flutters down at scattered spots, speeds and sways (seeded, so it doesn't jump on every redraw).
+function confetti(seed, count = 18) {
+  return `<i class="confetti" aria-hidden="true">${Array.from({ length: count }, (_, k) => {
+    const r = (m, salt) => seeded(`${seed}${k}${salt}`, m);
+    return `<i style="--x:${r(96, 'x') + 2}%;--d:${(2.6 + r(22, 'd') / 10).toFixed(1)}s;--dl:-${(r(50, 'l') / 10).toFixed(1)}s;--sx:${r(28, 's') - 14}px;--rot:${r(2, 'r') ? '' : '-'}${360 + r(360, 'a')}deg"></i>`;
+  }).join('')}</i>`;
+}
 // The big countdown number, written by hand: each digit sits at its own little tilt and height, like it was
 // scribbled on. On the day itself there's no number, just a heart drawn in marker.
 const SCRAWL = [[-7, 2], [5, -5], [-3, 4], [6, -2]];
 function scrawl(n) {
-  if (n === 0) return `<svg class="scrawl-heart" viewBox="0 0 120 110" aria-label="Today"><path pathLength="1" d="M61 100 C44 86 14 66 11 41 C8 20 24 8 39 10 C51 12 58 22 60 33 C63 19 74 8 89 9 C106 11 114 27 109 46 C104 68 82 86 60 101"/></svg>`;
+  if (n === 0) return markerHeart('scrawl-heart', 'Today');
   return String(n).split('').map((d, k) => `<i style="rotate:${SCRAWL[k % 4][0]}deg;translate:0 ${SCRAWL[k % 4][1]}px">${d}</i>`).join('');
 }
 // Home countdowns: the two of you walk toward each other along a dotted path. The closer the day, the closer
@@ -1492,11 +1508,10 @@ function homeCountdown(c, i) {
   const face = n === 0 ? 'loved' : n <= 3 ? 'excited' : 'happy';
   const who = (id, side) => `<span class="nr-ch nr-${side}">${charFor(id, face)}</span>`;
   return `
-      <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">
+      <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">${n === 0 ? confetti(c.id) : ''}
         <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
         <span class="num-road" aria-hidden="true">
-          <i class="nr-path"></i><i class="nr-heart">${icon('heart')}</i>
-          ${n === 0 ? `<i class="nr-confetti">${Array.from({ length: 12 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</i>` : ''}
+          <i class="nr-path"></i><i class="nr-heart">${markerHeart('mh')}</i>
           ${who(me, 'a')}${who(p, 'b')}
         </span>
       </button>`;
@@ -2633,7 +2648,7 @@ function tearStack(cds) {
       <button class="cd-pill" data-action="cd-show" data-i="${i}"><b>${esc(x.title)}</b><span>${cdDays(x) || '¡Hoy!'}${cdDays(x) ? 'd' : ''}</span></button>`).join('')}</div>` : ''}
     <div class="cal-wrap">
       <div class="cal" data-action="cd-flip" role="button" aria-label="Tear off this page">
-        <div class="cal-page" style="--thick:${under}">
+        <div class="cal-page" style="--thick:${under}">${n === 0 ? confetti(c.id + 'cal', 22) : ''}
           <span class="cal-t">${esc(c.title)}</span>
           <span class="cal-s">${n === 0 ? '¡Hoy! es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
           <b class="cal-n scrawl scrawl-${String(n).length}">${scrawl(n)}</b>
