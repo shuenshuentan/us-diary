@@ -2284,11 +2284,11 @@ function shelfItem(w) {
       ${tvArt(w)}
       <div class="shelf-main">
         <span class="watch-t">${esc(w.title)}</span>
-        <span class="watch-m">${wait ? `Waiting for season ${s}` : `Next up: season ${s}, episode ${e}`}</span>
+        <span class="watch-m"><span class="m-long">${wait ? `Waiting for season ${s}` : `Next up: season ${s}, episode ${e}`}</span><span class="m-short">${wait ? `Waiting for S${s}` : `Next: S${s} E${e}`}</span></span>
         <div class="shelf-btns">
           ${wait
             ? `<button class="btn dark small" data-action="show-out" data-id="${w.id}">It's out!</button>`
-            : `<button class="btn dark small" data-action="show-plus" data-id="${w.id}">+1 episode</button>`}
+            : `<button class="btn dark small" data-action="show-plus" data-id="${w.id}">+1<span class="ep-word"> episode</span></button>`}
           <button class="btn white small shelf-more ${open ? 'on' : ''}" data-action="shelf-more" data-id="${w.id}" aria-expanded="${open}" aria-label="More for ${esc(w.title)}">•••</button>
         </div>
       </div>
@@ -3241,6 +3241,14 @@ function popFit() {
   const sec = app.querySelector('.plans-cols > section.pop-page'), art = sec?.querySelector(':scope > .pop-art');
   if (!art) return;
   const key = innerWidth + 'x' + innerHeight + art.getAttribute('viewBox');
+  // With shows on the TV shelf the bucket shrinks to fit; the column only scrolls once even a small bucket doesn't
+  // fit (lots of shows, or a show's menu open). The bucket's bottom always tucks 34px under the card's edge.
+  if (sec.querySelector('.tv-shelf') && !sec.querySelector('.pick-card, details[open]')) {
+    art.style.width = '';
+    sec.classList.remove('pop-scroll');
+    sec.classList.toggle('pop-scroll', sec.scrollHeight - sec.clientHeight > 40);
+    return;
+  }
   if (sec.querySelector('.pick-card, .tv-shelf')) { art.style.width = ''; return; }
   if (sec.querySelector('details[open]')) { art.style.width = popW?.key === key ? popW.w + 'px' : ''; return; }
   art.style.width = '';

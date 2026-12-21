@@ -2360,4 +2360,29 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 /* iPad Dates watch list with shows on the TV shelf: the shelf sits on the page colour so it stands out from the
    card, and the column scrolls (like an open list) so the bucket keeps its full size below. */
 .plans-cols .tv-shelf { max-width: none; background: var(--bg); }
-.plans-cols > section.pop-page:has(.tv-shelf) { overflow-y: auto !important; }
+.plans-cols > section.pop-page.pop-scroll { overflow-y: auto !important; }
+
+/* TV shelf, short and long labels: the long ones everywhere except the narrow iPad landscape column */
+.shelf-main .m-short { display: none; }
+/* iPad landscape watch list: a compact TV shelf (one line per show, buttons on the right) and a bucket that takes the
+   room that's left, so the column fits without scrolling until lots of shows are on the shelf */
+.pad-wide .plans-cols .tv-shelf { gap: 6px; padding: 8px 10px 10px; border-radius: 20px; }
+.pad-wide .plans-cols .shelf-h { font-size: 11px; margin: 2px 2px 0; }
+.pad-wide .plans-cols .shelf-item { grid-template-columns: auto 1fr auto; column-gap: 10px; }
+.pad-wide .plans-cols .shelf-main { display: contents; }
+.pad-wide .plans-cols .tv-art { grid-row: 1 / 3; width: 44px; }
+.pad-wide .plans-cols .shelf-item .watch-t { grid-column: 2; grid-row: 1; align-self: end; font-size: 15px !important; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pad-wide .plans-cols .shelf-item .watch-m { grid-column: 2; grid-row: 2; align-self: start; font-size: 13px !important; }
+.pad-wide .plans-cols .shelf-main .m-long, .pad-wide .plans-cols .ep-word { display: none; }
+.pad-wide .plans-cols .shelf-main .m-short { display: inline; }
+.pad-wide .plans-cols .shelf-btns { grid-column: 3; grid-row: 1 / 3; margin: 0; gap: 5px; }
+.pad-wide .plans-cols .shelf-btns .btn { min-height: 36px; padding: 0 13px; }
+.pad-wide .plans-cols .shelf-btns .shelf-more { width: 36px; padding: 0; }
+.pad-wide .plans-cols .shelf-menu { grid-row: 3; margin-top: 8px; }
+.pad-wide .plans-cols .pop-over:has(.tv-shelf) .jar-n b { display: inline; margin-right: 6px; font-size: 30px; vertical-align: -3px; }
+.pad-wide .plans-cols .pop-over:has(.tv-shelf) { gap: 8px; }
+.pad-wide .plans-cols .pop-over:has(.tv-shelf) > .btn { min-height: 44px; }
+.plans-cols > section.pop-page:has(.tv-shelf):not(:has(.pick-card, details[open])) > .pop-art { flex: 1 1 0; width: 100%; min-height: 110px; max-height: 330px; margin: 0 0 -52px; }
+/* iPad portrait watch list: with two or more shows, Watching now sits in two columns instead of one tall stack */
+.pad:not(.pad-wide) .tv-shelf:has(.shelf-item + .shelf-item) { max-width: 700px; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start; }
+.pad:not(.pad-wide) .tv-shelf .shelf-h { grid-column: 1 / -1; }
