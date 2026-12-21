@@ -2371,61 +2371,72 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-closet-b { flex: none; width: 46px; height: 46px; min-height: 0; border-radius: 50%; background: var(--box); display: grid; place-items: center; }
 .ru-closet-b .ic { width: 22px; height: 22px; }
 .ru-closet-b:disabled { opacity: .5; }
-/* The marquee sign: a red frame full of little lights around a cream panel */
-.ru-sign { position: relative; z-index: 2; padding: 13px; border-radius: 26px; background: var(--ru-red); box-shadow: 0 10px 22px -14px rgba(0,0,0,.45); }
-.ru-sign::before, .ru-sign::after { content: ""; position: absolute; inset: 2px; border-radius: 24px; pointer-events: none;
-  background: radial-gradient(circle, var(--ru-lamp) 0 3px, transparent 3.6px) 0 0 / 14px 14px space; }
-.ru-sign::after { background-image: radial-gradient(circle, #fff 0 2px, transparent 2.6px); opacity: 0; }
-.ru-sign.is-spinning::after { animation: ru-twinkle .35s steps(1) infinite; }
-@keyframes ru-twinkle { 50% { opacity: 1; } }
-.ru-sign-in { position: relative; z-index: 1; display: grid; justify-items: center; gap: 2px; padding: 12px 14px 14px; border-radius: 15px; background: #FBF6EC; color: #1E1E1E; text-align: center; }
-.ru-cap { font-size: 14px; font-weight: 700; color: #8C8579; min-height: 20px; }
-.ru-big { font-size: clamp(30px, 9.5vw, 42px); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; text-wrap: balance; }
+/* The result sign: an old circus sign (blue curly frame, white bulbs, red and cream stripes), drawn as one picture */
+.ru-bunting { display: block; width: 100%; height: 22px; margin: -6px 0 0; }
+.view-ruleta .hl { margin-bottom: 16px; }
+.ru-sign { position: relative; z-index: 2; display: grid; max-width: 330px; margin: 0 auto; }
+.ru-sign-art { grid-area: 1 / 1; display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 10px rgba(0,0,0,.2)); }
+.ru-sb { fill: #FFFDF6; stroke: rgba(0,0,0,.12); stroke-width: 1; }
+.ru-sign.is-spinning .ru-sb { animation: ru-blink-w .32s steps(1) infinite; }
+.ru-sign.is-spinning .ru-sb.b2 { animation-delay: .16s; }
+@keyframes ru-blink-w { 50% { fill: #FFE08A; } }
+.ru-sign-in { grid-area: 1 / 1; position: relative; z-index: 1; align-self: center; display: grid; justify-items: center; gap: 6px; padding: 0 15% 2px; text-align: center; }
+.ru-cap { padding: 2px 10px; border-radius: 999px; background: #2F5DA8; color: #FFFDF6; font-size: 12px; font-weight: 800; letter-spacing: .02em; min-height: 0; }
+.ru-big { font-size: clamp(26px, 8vw, 34px); font-weight: 900; line-height: 1.04; letter-spacing: -.01em; text-wrap: balance;
+  color: #F6A22B; -webkit-text-stroke: 5px #24488A; paint-order: stroke fill; text-shadow: 0 2px 0 #24488A; }
 /* The two of you, standing on the wheel */
-.ru-pair { position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin-top: 6px; }
+.ru-pair { pointer-events: none; position: relative; z-index: 3; display: flex; justify-content: center; align-items: flex-end; gap: 4px; margin-top: 6px; }
 .ru-pair figure { position: relative; margin: 0; display: grid; justify-items: center; }
-.ru-body { display: block; width: 168px; height: auto; }
+.ru-body { display: block; width: 138px; height: auto; }
 .ru-pair figcaption { display: flex; align-items: center; gap: 6px; margin-top: -2px; min-height: 30px; }
 .ru-tag { padding: 4px 11px; border-radius: 999px; background: var(--bg); color: var(--ink); font-size: 12px; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
-.ru-match { min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--pink); color: #1E1E1E; font-size: 12px; font-weight: 800; box-shadow: 0 4px 10px -4px rgba(0,0,0,.3); white-space: nowrap; }
+.ru-match { pointer-events: auto; min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--pink); color: #1E1E1E; font-size: 12px; font-weight: 800; box-shadow: 0 4px 10px -4px rgba(0,0,0,.3); white-space: nowrap; }
 .ru-pair.is-spinning .ch-bob { animation: ru-bounce .45s ease-in-out infinite alternate; }
 .ru-pair.is-spinning .ru-who-them .ch-bob { animation-delay: .22s; }
 @keyframes ru-bounce { to { transform: translateY(-7px); } }
 /* The wheel is much wider than the screen; only its top shows. */
-.ru-floor { --ru-h: min(34dvh, 330px); --ru-d: min(max(170vw, 660px), 1150px); position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--ru-h); pointer-events: none; }
+.ru-floor { --ru-h: min(31dvh, 300px); --ru-d: min(max(170vw, 660px), 1150px); position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--ru-h); pointer-events: none; }
 .ru-disc { position: absolute; left: 50%; top: 0; width: var(--ru-d); height: var(--ru-h); translate: -50% 0; overflow: hidden; pointer-events: auto; cursor: pointer; }
 .ru-wheel { display: block; width: var(--ru-d); height: var(--ru-d); }
 .ru-turn { transform-box: view-box; transform-origin: 200px 200px; will-change: transform; }
 .ru-spoke { stroke: #FBF6EC; stroke-width: 1.6; }
-.ru-rim { fill: none; stroke: var(--ru-red); stroke-width: 11; }
-.ru-bulb { fill: var(--ru-lamp); }
-.ru-floor.is-spinning .ru-bulb { animation: ru-blink .3s steps(1) infinite; }
-.ru-floor.is-spinning .ru-bulb.b2 { animation-delay: .15s; }
-@keyframes ru-blink { 50% { fill: #fff; } }
-.ru-pin { position: absolute; z-index: 2; left: 50%; top: -12px; width: 32px; translate: -50% 0; }
-.ru-pin path { fill: var(--ink); stroke: var(--bg); stroke-width: 3.5; stroke-linejoin: round; }
-/* The spin button sits on the wheel, like a little marquee */
-.ru-go { position: absolute; z-index: 2; left: 50%; top: 46px; translate: -50% 0; pointer-events: auto; padding: 6px; border-radius: 999px; background: var(--ru-red); box-shadow: 0 10px 22px -10px rgba(0,0,0,.5); transition: transform .15s; }
-.ru-go span { display: block; padding: 12px 26px; border-radius: 999px; border: 2.5px dotted var(--ru-lamp); color: #FBF6EC; font-size: 17px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.ru-rim { fill: none; stroke: none; }
+.ru-ring { fill: none; stroke: #1E1E1E; stroke-width: 5; }
+.ru-peg-o { fill: none; stroke: #1E1E1E; stroke-width: 7.5; stroke-linecap: round; }
+.ru-peg { fill: none; stroke: #F2CF63; stroke-width: 4.5; stroke-linecap: round; }
+.ru-pin { position: absolute; z-index: 2; left: 50%; top: -26px; width: 34px; translate: -50% 0; filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)); }
+.ru-pin path { fill: #F2CF63; stroke: #1E1E1E; stroke-width: 3; stroke-linejoin: round; }
+.ru-pin circle { fill: #E0482F; stroke: #1E1E1E; stroke-width: 2.5; }
+/* The spin button sits on the wheel: a red marquee with a gold edge and warm bulbs, like a fairground "enter" sign */
+.ru-go { position: absolute; z-index: 2; left: 50%; top: 40px; translate: -50% 0; pointer-events: auto; padding: 12px 14px; border-radius: 18px; background: #C8321F;
+  box-shadow: inset 0 0 0 3px #E7B85A, 0 12px 22px -10px rgba(0,0,0,.55); transition: transform .15s; }
+.ru-go::before { content: ""; position: absolute; inset: 4px; border-radius: 14px; pointer-events: none;
+  background: radial-gradient(circle, #FFD27A 0 2.6px, rgba(255,190,90,.35) 3.4px, transparent 5px) 0 0 / 13px 13px space;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: 9px; }
+.ru-go span { position: relative; display: block; padding: 4px 14px; color: #FFF3DC; font-size: 18px; font-weight: 900; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; text-shadow: 0 2px 0 #8E1E12; }
 .ru-go:active { transform: scale(.96); }
 .ru-go:disabled { cursor: default; }
-:root[data-theme="dark"] .ru-sign-in { background: #2C2C2E; color: #F3EEE6; }
-:root[data-theme="dark"] .ru-cap { color: #A1A1A6; }
+.ru-go:disabled::before { animation: ru-glow .3s steps(1) infinite; }
+@keyframes ru-glow { 50% { opacity: .45; } }
 :root[data-theme="dark"] .ru-spoke { stroke: #141414; }
 /* iPad: bigger everything, centred */
-.pad .ru-modes, .pad .ru-sign, .pad .ru-pair { max-width: 560px; margin-left: auto; margin-right: auto; }
+.pad .ru-modes, .pad .ru-pair, .pad .ru-bunting { max-width: 560px; margin-left: auto; margin-right: auto; }
+.pad .ru-sign { max-width: 440px; }
 .pad .ru-modes { margin-bottom: 20px; }
-.pad .ru-big { font-size: 54px; }
-.pad .ru-cap { font-size: 16px; }
-.pad .ru-body { width: 270px; }
-.pad .ru-floor { --ru-h: min(36dvh, 440px); --ru-d: min(125vw, 1100px); }
+.pad .ru-big { font-size: 42px; }
+.pad .ru-cap { font-size: 14px; }
+.pad .ru-body { width: 210px; }
+.pad .ru-floor { --ru-h: min(33dvh, 420px); --ru-d: min(125vw, 1100px); }
 .pad .ru-go { top: 60px; }
-.pad .ru-go span { font-size: 20px; padding: 14px 34px; }
+.pad .ru-go span { font-size: 21px; padding: 6px 22px; }
 .pad-wide .view-ruleta .hl { margin-bottom: 12px; }
 .pad-wide .ru-modes { margin-bottom: 12px; }
-.pad-wide .ru-big { font-size: 40px; }
-.pad-wide .ru-body { width: 140px; }
-.pad-wide .ru-floor { --ru-h: 30dvh; --ru-d: 1100px; }
+.pad-wide .ru-big { font-size: 28px; }
+.pad-wide .ru-sign { max-width: 300px; margin-left: auto; margin-right: auto; }
+.pad-wide .ru-body { width: 100px; }
+.pad-wide .ru-bunting { display: none; }
+.pad-wide .ru-pair figcaption { min-height: 24px; }
+.pad-wide .ru-floor { --ru-h: 27dvh; --ru-d: 1100px; }
 .pad-wide .ru-go { top: 40px; }
 /* La ruleta: the closet sheet */
 .ru-sheet-bg { z-index: 30; }
@@ -2444,42 +2455,3 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-cl { display: block; width: 40px; height: 40px; }
 .ru-cl path { stroke: rgba(0,0,0,.16); stroke-width: 1.5; stroke-linejoin: round; }
 :root[data-theme="dark"] .ru-cl path { stroke: rgba(255,255,255,.22); }
-/* ── Style trials for the sign, the spin button and the wheel ── */
-.ru-awning, .ru-rim2, .ru-pegs { display: none; }
-/* 2 · Circus tent: a striped awning over the sign, a ticket to spin, a candy-striped rim */
-.view-ruleta:has(.ru-look[data-look="2"]) .ru-sign { background: none; box-shadow: none; padding: 0; }
-.view-ruleta:has(.ru-look[data-look="2"]) .ru-sign::before, .view-ruleta:has(.ru-look[data-look="2"]) .ru-sign::after { display: none; }
-.view-ruleta:has(.ru-look[data-look="2"]) .ru-awning { display: block; width: calc(100% + 12px); height: 36px; margin: 0 -6px -6px; position: relative; z-index: 2; filter: drop-shadow(0 3px 0 rgba(0,0,0,.14)); }
-.view-ruleta:has(.ru-look[data-look="2"]) .ru-sign-in { border-radius: 0 0 20px 20px; padding-top: 16px; box-shadow: inset 0 0 0 3px var(--ru-red); }
-.view-ruleta:has(.ru-look[data-look="2"]) .ru-go { padding: 0; border-radius: 10px; background: #FBF6EC; color: var(--ru-red);
-  -webkit-mask: radial-gradient(circle at 0 50%, transparent 12px, #000 12.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 12px, #000 12.5px) right / 51% 100% no-repeat;
-  mask: radial-gradient(circle at 0 50%, transparent 12px, #000 12.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 12px, #000 12.5px) right / 51% 100% no-repeat; filter: drop-shadow(0 6px 8px rgba(0,0,0,.25)); }
-.view-ruleta:has(.ru-look[data-look="2"]) .ru-go span { border: 0; border-left: 2.5px dashed rgba(224,72,47,.5); border-right: 2.5px dashed rgba(224,72,47,.5); border-radius: 0; margin: 8px 20px; padding: 8px 18px; color: var(--ru-red); }
-.view-ruleta:has(.ru-look[data-look="2"]) .ru-bulbs { display: none; }
-.view-ruleta:has(.ru-look[data-look="2"]) .ru-rim2 { display: block; fill: none; stroke: #FBF6EC; stroke-width: 11; stroke-dasharray: 14 14; }
-/* 3 · Game show: a chunky yellow sign with an ink outline, a big round arcade button, pegs around the wheel */
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-sign { background: #1E1E1E; padding: 6px; border-radius: 24px; box-shadow: 0 6px 0 #1E1E1E; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-sign::before, .view-ruleta:has(.ru-look[data-look="3"]) .ru-sign::after { display: none; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-sign-in { background: #F2CF63; border-radius: 19px; color: #1E1E1E; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-cap { color: #6B5A23; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-go { top: 34px; width: 108px; height: 108px; padding: 0; border-radius: 50%; background: var(--pink); box-shadow: 0 0 0 6px #1E1E1E, 0 10px 0 6px #1E1E1E; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-go:active { transform: translateY(6px); box-shadow: 0 0 0 6px #1E1E1E, 0 4px 0 6px #1E1E1E; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-go span { border: 0; padding: 0 8px; color: #1E1E1E; font-size: 16px; line-height: 1.05; white-space: normal; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-bulbs { display: none; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-rim { stroke: #1E1E1E; stroke-width: 10; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-pegs { display: block; }
-.ru-peg { fill: #F2CF63; stroke: #1E1E1E; stroke-width: 2; }
-.view-ruleta:has(.ru-look[data-look="3"]) .ru-spoke { stroke: #1E1E1E; stroke-width: 2.2; }
-/* 4 · Neon: a dark sign with glowing tubes, a glowing button and a glowing ring */
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-sign { background: #1E1E1E; padding: 5px; border-radius: 24px; box-shadow: 0 0 0 3px #F98DCB, 0 0 18px 2px rgba(249,141,203,.75), inset 0 0 14px rgba(249,141,203,.5); }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-sign::before, .view-ruleta:has(.ru-look[data-look="4"]) .ru-sign::after { display: none; }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-sign-in { background: #1E1E1E; color: #FFF4FA; }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-big { text-shadow: 0 0 6px #F98DCB, 0 0 16px #F98DCB; }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-cap { color: #9FE7F2; text-shadow: 0 0 8px rgba(120,220,240,.8); }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-sign.is-spinning { animation: ru-flicker 1s steps(1) infinite; }
-@keyframes ru-flicker { 10%, 30% { box-shadow: 0 0 0 3px #F98DCB; } 20%, 40% { box-shadow: 0 0 0 3px #F98DCB, 0 0 18px 2px rgba(249,141,203,.75), inset 0 0 14px rgba(249,141,203,.5); } }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-go { background: #1E1E1E; padding: 4px; box-shadow: 0 0 0 3px #7FDCEB, 0 0 16px 2px rgba(127,220,235,.8); }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-go span { border: 0; color: #E9FBFF; text-shadow: 0 0 8px #7FDCEB, 0 0 14px #7FDCEB; }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-bulbs { display: none; }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-rim { stroke: #1E1E1E; stroke-width: 12; }
-.view-ruleta:has(.ru-look[data-look="4"]) .ru-rim2 { display: block; fill: none; stroke: #F98DCB; stroke-width: 3; filter: drop-shadow(0 0 3px #F98DCB) drop-shadow(0 0 6px #F98DCB); }
