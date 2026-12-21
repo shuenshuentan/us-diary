@@ -29,6 +29,8 @@ const ICON = {
   pin: '<path d="M12 21s-6.5-5.9-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.1 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  chevR: '<path d="M9 5l7 7-7 7"/>',
+  chevL: '<path d="M15 5l-7 7 7 7"/>',
   // Two glasses clinking: date night (the Dates tab holds countdowns, dates and the watch list).
   cheers: '<g transform="rotate(-16 7 13)"><path d="M4 5h5.6l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M6.8 11.9V19.5M4.6 19.5h4.4"/></g><g transform="rotate(16 17 13)"><path d="M14.4 5H20l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M17.2 11.9V19.5M15 19.5h4.4"/></g><path d="M12 2v2.2M9.7 3l.9 1.2M14.3 3l-.9 1.2"/>',
   menu: '<path d="M5 9h14M5 15h14"/>',
@@ -81,6 +83,7 @@ const state = {
   pizza: [],
   pzPick: 0,         // slices picked in the Pizza form
   pzOpen: null,      // the pizza box that's open (the best one if none)
+  pzDraft: null,     // what's typed in the Pizza form, shown in the box as you type
   watchPick: null,
   watchKind: 'movie',
   shelfOpen: null,   // the show on the TV shelf whose ⋯ menu is open
@@ -1000,6 +1003,14 @@ const syncDateChip = (el) => {
 // The edit box grows to fit the whole idea; Enter saves instead of adding a new line.
 function fitText(ta) { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }
 document.addEventListener('input', (ev) => { if (ev.target.matches?.('.idea-edit textarea, .entry-edit textarea')) fitText(ev.target); });
+// Pizza form: the open box redraws as you type, so the lid and toppings change with every letter (only the box, so typing isn't interrupted).
+document.addEventListener('input', (ev) => {
+  const f = ev.target.closest?.('form[data-form="pizza"]'); if (!f || ev.target.type === 'date') return;
+  state.pzDraft = { name: f.elements.title.value, ordered: f.elements.ordered.value };
+  const box = app.querySelector('.pz-open'); if (!box) return;
+  const ranked = pizzaRanked(), open = ranked.find((p) => p.id === state.pzOpen) || ranked[0], draft = pzDraftPizza();
+  box.outerHTML = draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0]);
+});
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && !ev.shiftKey && ev.target.matches?.('.idea-edit textarea')) { ev.preventDefault(); ev.target.form.requestSubmit(); }
 });
@@ -2697,9 +2708,75 @@ function pzSlice(on) {
     : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22 L3 5 Q12 .4 21 5Z" fill="none" stroke="rgba(150,110,60,.45)" stroke-width="1.6" stroke-dasharray="2.4 2.2" stroke-linejoin="round"/></svg>`;
 }
 const pzSlices = (n) => `<span class="pz-slices" role="img" aria-label="${n} out of ${PZ_MAX} slices">${Array.from({ length: PZ_MAX }, (_, i) => pzSlice(i < n)).join('')}</span>`;
+// Toppings follow what you typed in "What did you get?" (English, Spanish or Italian words). Nothing typed gives the
+// classic pepperoni and basil; words it doesn't know give a plain cheese pizza.
+const PZ_WORDS = [
+  ['pep', /pepperoni|salami|diavola|chorizo|calabres/],
+  ['mush', /mush|fung|champi|seta|hongo/],
+  ['basil', /basil|albahaca|margh?er|pesto/],
+  ['mozz', /margh?er|mozz|burrata|bufala|fior di latte/],
+  ['olive', /olive|olivo|aceitun|oliva/],
+  ['pine', /pine|hawai|piña|pina|ananas/],
+  ['ham', /\bham\b|jam[oó]n|prosciutto|cotto|hawai|york/],
+  ['pepper', /pepper(?!oni)|pimient|peperon(?!i\b)|capsicum/],
+  ['onion', /onion|cebolla|cipoll/],
+  ['saus', /sausage|salsicc|salchich|butifarra|meat|carne/],
+  ['chili', /chil[ie]|jalape|spicy|picante|diavola|nduja|piccant|guindilla/],
+  ['anch', /anchov|anchoa|acciug|alici/],
+  ['cheese', /cheese|formagg|queso|gorgonz|parmes|ricotta|feta|cheddar|4 q|quattro/],
+  ['bacon', /bacon|panceta|pancetta|tocino|guanciale/],
+  ['chick', /chicken|pollo/],
+  ['green', /spinach|espinac|spinac|rucola|rocket|arugula|r[uú]cula|kale/],
+  ['tom', /tomato|tomate|pomodor|cherry/],
+  ['egg', /\begg|huevo|uovo/],
+  ['corn', /corn|ma[ií]z|elote/],
+  ['truff', /truff|tartuf|trufa/],
+];
+function pzToppings(text) {
+  const t = String(text || '').toLowerCase();
+  if (!t.trim()) return { kinds: ['pep', 'basil'], sauce: '#E0663F' };
+  const kinds = PZ_WORDS.filter(([, re]) => re.test(t)).map(([k]) => k);
+  const sauce = /bianca|white|blanca|alfredo/.test(t) ? '#F3E6CC' : /pesto/.test(t) ? '#7E9A45' : /bbq|barbacoa/.test(t) ? '#9A4A2A' : '#E0663F';
+  return { kinds: kinds.length ? kinds : ['cheese'], sauce };
+}
+// Each topping in the cookie's style (flat shapes, a darker shadow, a light fleck), drawn at x, y in cookie units.
+const PZ_DRAW = {
+  pep: (x, y) => `<circle cx="${x + .4}" cy="${y + .4}" r="3.3" fill="#B53A31"/><circle cx="${x}" cy="${y}" r="3" fill="#E05A47"/><circle cx="${x - 1}" cy="${y - .8}" r=".55" fill="#F59A86"/><circle cx="${x + 1}" cy="${y + .6}" r=".45" fill="#F59A86"/>`,
+  mush: (x, y, a) => `<g transform="rotate(${a} ${x} ${y})"><rect x="${x - .9}" y="${y - .2}" width="1.8" height="2.6" rx=".8" fill="#EEDCC0"/><path d="M${x - 2.8} ${y + .3} a2.8 2.6 0 0 1 5.6 0z" fill="#B98C62"/><path d="M${x - 2.2} ${y} a2.2 1.9 0 0 1 4.4 0z" fill="#D2A77C"/></g>`,
+  basil: (x, y, a) => `<path d="M${x - 2.6} ${y} q2.6 -2.8 5.2 0 q-2.6 2.8 -5.2 0z" fill="#6F8436" transform="rotate(${a} ${x} ${y})"/><path d="M${x - 2} ${y} q2 -1.8 4 0" fill="none" stroke="#93A858" stroke-width=".35" transform="rotate(${a} ${x} ${y})"/>`,
+  mozz: (x, y, a) => `<path d="M${x - 3} ${y} q.6 -2.6 3 -2.4 q2.8 .2 2.8 2.4 q-.2 2.4 -2.8 2.4 q-2.6 0 -3 -2.4z" fill="#FFF8E8" transform="rotate(${a} ${x} ${y})"/>`,
+  olive: (x, y) => `<circle cx="${x}" cy="${y}" r="1.9" fill="#3B3330"/><circle cx="${x}" cy="${y}" r=".75" fill="#F6CF6B"/>`,
+  pine: (x, y, a) => `<rect x="${x - 1.6}" y="${y - 1.6}" width="3.2" height="3.2" rx=".9" fill="#E9C94E" transform="rotate(${a} ${x} ${y})"/><rect x="${x - 1.2}" y="${y - 1.3}" width="2.4" height="2.2" rx=".7" fill="#F9E58A" transform="rotate(${a} ${x} ${y})"/>`,
+  ham: (x, y, a) => `<path d="M${x - 3} ${y - 1} q1.5 -1.4 3 0 t3 0 l0 2 q-1.5 1.4 -3 0 t-3 0z" fill="#EF9AA2" transform="rotate(${a} ${x} ${y})"/>`,
+  pepper: (x, y, a) => `<path d="M${x - 2.6} ${y + 1} a2.8 2.8 0 0 1 5.2 0" fill="none" stroke="${a % 2 ? '#D94A3A' : '#5E9A3E'}" stroke-width="1.2" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`,
+  onion: (x, y, a) => `<path d="M${x - 2.4} ${y + .8} a2.5 2.5 0 0 1 4.8 0" fill="none" stroke="#B27BB5" stroke-width=".8" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`,
+  saus: (x, y, a) => `<path d="M${x - 1.8} ${y} q.2 -1.8 1.9 -1.7 q1.8 .2 1.6 1.8 q-.3 1.7 -1.9 1.6 q-1.7 -.1 -1.6 -1.7z" fill="#8E4A2C" transform="rotate(${a} ${x} ${y})"/><circle cx="${x - .5}" cy="${y - .5}" r=".4" fill="#B8714A"/>`,
+  chili: (x, y, a) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#4F8A35"/><circle cx="${x}" cy="${y}" r=".9" fill="#9CC46A"/><rect x="${x + 2}" y="${y + 1.4}" width="1.2" height=".6" rx=".3" fill="#C8341F" transform="rotate(${a} ${x} ${y})"/>`,
+  anch: (x, y, a) => `<path d="M${x - 3.2} ${y} q3.2 -1.4 6 0 l.8 -.8 l0 1.6 l-.8 -.8 q-2.8 1.4 -6 0z" fill="#8C8178" transform="rotate(${a} ${x} ${y})"/>`,
+  cheese: (x, y, a) => `<path d="M${x - 2.6} ${y} q.5 -2.2 2.6 -2 q2.4 .2 2.4 2 q-.2 2 -2.4 2 q-2.2 0 -2.6 -2z" fill="${['#FFFDF5', '#E3AE3E', '#FFFDF5', '#EADFC2'][Math.abs(a) % 4]}" transform="rotate(${a} ${x} ${y})"/>`,
+  bacon: (x, y, a) => `<rect x="${x - 2.8}" y="${y - .9}" width="5.6" height="1.8" rx=".7" fill="#B9584A" transform="rotate(${a} ${x} ${y})"/><rect x="${x - 2.6}" y="${y - .25}" width="5.2" height=".5" rx=".25" fill="#F2B7A6" transform="rotate(${a} ${x} ${y})"/>`,
+  chick: (x, y, a) => `<rect x="${x - 1.7}" y="${y - 1.3}" width="3.4" height="2.6" rx="1" fill="#E7C79A" transform="rotate(${a} ${x} ${y})"/><rect x="${x - 1.1}" y="${y - .9}" width="1.6" height=".5" rx=".25" fill="#C79A63" transform="rotate(${a} ${x} ${y})"/>`,
+  green: (x, y, a) => `<path d="M${x - 2.4} ${y} q2.4 -2.4 4.8 0 q-2.4 2.4 -4.8 0z" fill="#4E7A35" transform="rotate(${a} ${x} ${y})"/>`,
+  tom: (x, y) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#D8412F"/><circle cx="${x}" cy="${y}" r="1.4" fill="#F07A5E"/><circle cx="${x - .4}" cy="${y - .3}" r=".35" fill="#FCE2A6"/>`,
+  egg: (x, y, a) => `<path d="M${x - 3} ${y} q.4 -2.8 3 -2.6 q2.8 .3 2.8 2.6 q-.3 2.6 -2.8 2.6 q-2.8 0 -3 -2.6z" fill="#FFFDF6" transform="rotate(${a} ${x} ${y})"/><circle cx="${x + .2}" cy="${y}" r="1.25" fill="#F4B33A"/>`,
+  corn: (x, y) => `<circle cx="${x}" cy="${y}" r=".85" fill="#F2C531"/><circle cx="${x + 1.6}" cy="${y + .6}" r=".75" fill="#F2C531"/>`,
+  truff: (x, y) => `<circle cx="${x}" cy="${y}" r=".7" fill="#3E2C22"/><circle cx="${x + 1.2}" cy="${y - .8}" r=".5" fill="#3E2C22"/><circle cx="${x - .9}" cy="${y + .9}" r=".45" fill="#3E2C22"/>`,
+};
+// Spots on the cheese (cookie units, centre 26.3), spread so mixed toppings don't pile up.
+const PZ_SPOTS = [[20, 16], [35, 15], [40, 29], [32, 39], [17, 36], [13, 25], [26, 27], [27, 18.5], [33.5, 24], [22, 31], [29, 33], [19, 22.5], [36.5, 34], [24.5, 39.5], [40, 21], [14, 31]];
+function pzToppingArt(text, seed = '') {
+  const { kinds } = pzToppings(text);
+  const per = kinds.length === 1 ? 10 : kinds.length === 2 ? 7 : kinds.length <= 4 ? 4 : 3;
+  const spots = [...PZ_SPOTS];
+  // the same pizza always looks the same, a different one is scattered a little differently
+  for (let i = spots.length - 1; i > 0; i--) { const j = seeded(seed + i, i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+  let out = '', n = 0;
+  for (let r = 0; r < per; r++) for (const k of kinds) { if (n >= spots.length) break; const [x, y] = spots[n++]; out += PZ_DRAW[k](x, y, seeded(seed + k + n, 180) - 90); }
+  return out;
+}
 // The whole pizza from above, in the cookie's style, with `keep` of its five slices left.
 let pzMaskN = 0;
-function pzPie(cx, cy, r, keep) {
+function pzPie(cx, cy, r, keep, ordered = '', seed = '') {
   const id = `pzm${++pzMaskN}`;
   const P = (a, rr) => `${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`;
   const A = (i) => -Math.PI / 2 + (i / PZ_MAX) * 2 * Math.PI;
@@ -2720,10 +2797,9 @@ function pzPie(cx, cy, r, keep) {
   const pie = `<g transform="translate(${(cx - 27 * k).toFixed(1)} ${(cy - 27 * k).toFixed(1)}) scale(${k.toFixed(3)})">
     <circle cx="27.6" cy="27.6" r="24" fill="#C98E52"/><circle cx="26.6" cy="26.6" r="22" fill="#E8B26A"/>
     ${[[27, 4.6, 0], [47, 15, 60], [49, 37, 120], [27, 49.6, 0], [6, 38, 60], [5, 16, 120], [38, 6.6, 20], [14, 7.6, -30]].map(([x, y, a]) => dash(x, y, a, 4.4, 1.4, '#F3D3A0')).join('')}
-    <circle cx="26.6" cy="26.6" r="18.6" fill="#E0663F"/><circle cx="26.3" cy="26.3" r="17.4" fill="#F6CF6B"/>
+    <circle cx="26.6" cy="26.6" r="18.6" fill="${pzToppings(ordered).sauce}"/><circle cx="26.3" cy="26.3" r="17.4" fill="#F6CF6B"/>
     ${[[14, 22, -30], [24, 40, 20], [33, 29, 60], [41, 19, -10], [30, 21, 80], [16, 36, 40], [42, 39, -50]].map(([x, y, a]) => dash(x, y, a, 3.6, 1.2, '#FCE7A8')).join('')}
-    ${[[20, 16], [35, 15], [40, 29], [32, 39], [17, 36], [13, 25], [26, 27]].map(([x, y]) => `<circle cx="${x + .4}" cy="${y + .4}" r="3.3" fill="#B53A31"/><circle cx="${x}" cy="${y}" r="3" fill="#E05A47"/><circle cx="${x - 1}" cy="${y - .8}" r=".55" fill="#F59A86"/><circle cx="${x + 1}" cy="${y + .6}" r=".45" fill="#F59A86"/>`).join('')}
-    ${[[27, 17, 30], [36, 34, -40], [18, 30, 70], [31, 24, 0]].map(([x, y, a]) => `<path d="M${x - 2} ${y} q2 -2.2 4 0 q-2 2.2 -4 0z" fill="#7E8F3F" transform="rotate(${a} ${x} ${y})"/>`).join('')}
+    ${pzToppingArt(ordered, seed)}
   </g>`;
   return `<defs><mask id="${id}"><rect x="${cx - r * 1.3}" y="${cy - r * 1.3}" width="${r * 2.6}" height="${r * 2.6}" fill="#fff"/>${mask}</mask></defs>${crumbs}<g mask="url(#${id})">${pie}${cuts}</g>`;
 }
@@ -2740,11 +2816,12 @@ function pizzaBox(p, best) {
           <rect x="33" y="104" width="234" height="226" rx="3" fill="#EFD9B0"/>
           <line x1="28" y1="342" x2="272" y2="342" stroke="#C7A470" stroke-width="2" stroke-dasharray="3 4"/>
           <rect x="44" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/><rect x="230" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/>
-          ${p ? pzPie(150, 217, 100, p.slices) : '<circle cx="150" cy="217" r="70" fill="#E2C38E" opacity=".45"/>'}
+          ${p ? pzPie(150, 217, 100, p.slices, p.ordered, p.id) : '<circle cx="150" cy="217" r="70" fill="#E2C38E" opacity=".45"/>'}
         </svg>
-        ${p ? `<button class="x pz-x" data-action="delete-pizza" data-id="${p.id}" aria-label="Delete ${esc(p.name)}">${icon('close')}</button>` : ''}
+        ${p && !p.draft ? `<button class="x pz-x" data-action="delete-pizza" data-id="${p.id}" aria-label="Delete ${esc(p.name)}">${icon('close')}</button>` : ''}
       </div>
-      ${p ? `<div class="pz-crown">
+      ${p?.draft ? `<div class="pz-crown"><b>${p.slices} out of ${PZ_MAX} slices</b><small>${state.pzPick ? 'Tap Add to put it in the stack' : 'Tap the slices to give it a score'}</small></div>`
+      : p ? `<div class="pz-crown">
         <b>${p.slices} out of ${PZ_MAX} slices</b>
         <small>${best ? '👑 Our best so far' : esc(p.name)}${pzSub(p) ? ` · ${pzSub(p)}` : ''}</small>
         <span class="pz-rerate" role="group" aria-label="Change the score">${Array.from({ length: PZ_MAX }, (_, i) =>
@@ -2752,21 +2829,25 @@ function pizzaBox(p, best) {
       </div>` : '<p class="pz-empty">Add the first pizza place you try and it goes in the box.</p>'}
     </div>`;
 }
+// While you type a new place, the open box shows it: the name on the lid and the toppings you typed.
+const pzDraftPizza = () => { const d = state.pzDraft; if (!d || !(d.name.trim() || d.ordered.trim())) return null;
+  return { id: 'draft', name: d.name.trim() || 'Tu pizzería', ordered: d.ordered.trim(), slices: state.pzPick || PZ_MAX, draft: true }; };
 function pizzaSection(head = '') {
   const ranked = pizzaRanked();
   const open = ranked.find((p) => p.id === state.pzOpen) || ranked[0];
   const pick = state.pzPick || 0;
+  const draft = pzDraftPizza();
   return `
     <section class="part dock-page pz">${head}
     <form class="pz-add" data-form="pizza">
       <input name="title" data-keep="pz-name" placeholder="+ Which pizza place?" maxlength="60" autocomplete="off" required>
       <input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get? (optional)" maxlength="60" autocomplete="off">
-      <div class="pz-r"><span class="lab">How many slices?</span>
+      <div class="pz-r pz-r-pick">
         <span class="pz-pick" role="group" aria-label="How many slices">${Array.from({ length: PZ_MAX }, (_, i) =>
           `<button type="button" class="${i < pick ? 'on' : ''}" data-action="pz-pick" data-n="${i + 1}" aria-label="${i + 1} ${i ? 'slices' : 'slice'}" aria-pressed="${i + 1 === pick}">${pzSlice(i < pick)}</button>`).join('')}</span></div>
       <div class="pz-r">${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
     </form>
-    ${pizzaBox(open, open && open === ranked[0])}
+    ${draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0])}
     ${ranked.length > 1 ? `<p class="pz-hint">Tap a box to open it</p>
     <div class="pz-stack">${ranked.map((p, i) => [p, i]).filter(([p]) => p !== open).map(([p, i], j) => `
       <button class="pz-box" style="--x:${[0, 10, -8, 6, -4, 8][j % 6]}px" data-action="pz-open" data-id="${p.id}">
@@ -2795,6 +2876,15 @@ function setupDateTabs(prev) {
   if (on && prev.seg !== state.seg) {
     const left = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
     prev.strip == null ? (strip.scrollLeft = left) : strip.scrollTo({ left, behavior: 'smooth' });
+  }
+  // iPhone: little arrows at the ends say there's more either way (and step to the next section); the first
+  // few visits the page gives a small nudge sideways, so you know it swipes.
+  const wrap = strip.parentElement, i = PLAN_SEGS.indexOf(state.seg);
+  wrap.classList.toggle('has-l', i > 0); wrap.classList.toggle('has-r', i < PLAN_SEGS.length - 1);
+  const page = app.querySelector('.dt-page');
+  if (page && prev.seg == null) {
+    const seen = Number(localStorage.getItem('us-dt-nudge') || 0);
+    if (seen < 3) { localStorage.setItem('us-dt-nudge', String(seen + 1)); page.classList.add('dt-nudge'); }
   }
   if (!row) return;
   // iPad: the tab of the card at the left edge is the lit one.
@@ -2861,7 +2951,7 @@ function plansView() {
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <div class="dt-wrap"><div class="dtabs" role="tablist">${DATE_TABS.map(([k, l, e]) =>
+    <div class="dt-wrap">${isWide() ? '' : `<button class="dt-chev dt-l" data-action="dt-step" data-d="-1" aria-label="Previous">${icon('chevL')}</button><button class="dt-chev dt-r" data-action="dt-step" data-d="1" aria-label="Next">${icon('chevR')}</button>`}<div class="dtabs" role="tablist">${DATE_TABS.map(([k, l, e]) =>
       `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}"><span aria-hidden="true">${e}</span>${l}</button>`).join('')}</div></div>
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${show('coming') ? `
@@ -3787,6 +3877,11 @@ app.addEventListener('click', async (ev) => {
       case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
       case 'surprise-round': await newRound(randomPrompt(state.rounds[0]?.prompt), true); break;
       case 'view-doodle': await viewDoodle(id); break;
+      case 'dt-step': {
+        const j = PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.d);
+        if (j >= 0 && j < PLAN_SEGS.length) goSeg(PLAN_SEGS[j], el.dataset.d > 0 ? 'l' : 'r');
+        break;
+      }
       case 'dt-jump': {
         const k = el.dataset.go.split('/')[1], row = app.querySelector('.plans-cols'), card = row?.querySelector(`[data-seg="${k}"]`);
         if (!card) break;
@@ -4236,7 +4331,7 @@ app.addEventListener('submit', async (ev) => {
         if (!state.pzPick) { flash('Tap how many slices it gets 🍕'); return; }
         const { data: row, error } = await sb.from('pizza_places').insert({ name: data.title.trim(), ordered: (data.ordered || '').trim() || null, slices: state.pzPick, ate_on: data.date }).select().single();
         if (error) throw error;
-        form.reset(); state.pizza.unshift(row); state.pzPick = 0; state.pzOpen = row.id; render();
+        form.reset(); state.pizza.unshift(row); state.pzPick = 0; state.pzDraft = null; state.pzOpen = row.id; render();
         break;
       }
       case 'log-date': {
