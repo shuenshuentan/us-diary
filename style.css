@@ -2814,3 +2814,12 @@ body.typing .dt-dots { display: none; }
 .dt-dots { animation: dt-dots-out .5s 2.4s ease-in forwards; }
 @keyframes dt-dots-out { to { opacity: 0; visibility: hidden; } }
 .phone-wide .dtabs { display: inline-flex; max-width: 100%; } .phone-wide .dtabs button { flex: none; padding: 0 22px; }
+/* iPhone upright: the pill shows three sections at a time with the open one in the middle; the others slide in
+   from the sides as you swipe. The pill shape stays put and the words fade out at its ends. */
+body:not(.pad):not(.phone-wide) .dt-wrap { position: relative; border-radius: 999px; background: var(--box); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 22px -16px rgba(0,0,0,.35); }
+:root[data-theme="dark"] body:not(.pad):not(.phone-wide) .dt-wrap { box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 22px -16px rgba(0,0,0,.6); }
+body:not(.pad):not(.phone-wide) .dtabs { background: none; box-shadow: none; scroll-snap-type: x mandatory;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+body:not(.pad):not(.phone-wide) .dtabs::before, body:not(.pad):not(.phone-wide) .dtabs::after { content: ""; flex: 0 0 33.333%; }
+body:not(.pad):not(.phone-wide) .dtabs button { flex: 0 0 33.333%; padding: 0 6px; scroll-snap-align: center; font-size: 15px; }
+.pz-score-hint { margin: -4px 0 2px; text-align: center; font-size: 13px; color: var(--mid); font-weight: 600; }

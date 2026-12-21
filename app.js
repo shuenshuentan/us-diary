@@ -2845,6 +2845,7 @@ function pizzaSection(head = '') {
       <div class="pz-r pz-r-pick">
         <span class="pz-pick" role="group" aria-label="How many slices">${Array.from({ length: PZ_MAX }, (_, i) =>
           `<button type="button" class="${i < pick ? 'on' : ''}" data-action="pz-pick" data-n="${i + 1}" aria-label="${i + 1} ${i ? 'slices' : 'slice'}" aria-pressed="${i + 1 === pick}">${pzSlice(i < pick)}</button>`).join('')}</span></div>
+      <p class="pz-score-hint">${pick ? `${pick} out of ${PZ_MAX} slices` : 'Tap the slices to score it'}</p>
       <div class="pz-r">${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
     </form>
     ${draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0])}
