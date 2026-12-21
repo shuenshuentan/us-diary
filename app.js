@@ -2939,11 +2939,13 @@ function openDeepLink() {
 
 
 // Me / settings ───────────────────
+// The app's Home Screen icon, drawn on the spot (a white tile with the two of us), so it shows straight away
+const usIcon = () => `<span class="us-ic">${mark()}</span>`;
 // Settings: a little lock-screen style banner showing what a notification from Us looks like
 function pushBanner(p) {
   const on = state.push === 'on';
   return `<div class="push-demo ${on ? 'on' : ''}" aria-hidden="true">
-    <div class="pd-card"><img src="icons/icon-192.png" alt=""><span class="pd-t"><b>Us</b><small>now</small></span><span class="pd-m">${esc(p)} sent you a besito 💋</span></div>
+    <div class="pd-card">${usIcon()}<span class="pd-t"><b>Us</b><small>now</small></span><span class="pd-m">${esc(p)} sent you a besito 💋</span></div>
     <div class="pd-card pd-back"></div>
   </div>`;
 }
@@ -2951,13 +2953,13 @@ function pushBanner(p) {
 function homeSteps() {
   const share = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 17.5 10H16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const plus = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
-  if (standalone()) return `<div class="home-done"><img src="icons/icon-192.png" alt=""><p><b>It’s on your Home Screen</b><br>Us opens like a normal app from there.</p></div>`;
+  if (standalone()) return `<div class="home-done">${usIcon()}<p><b>It’s on your Home Screen</b><br>Us opens like a normal app from there.</p></div>`;
   const pad = deviceName() === 'iPad';
   const bar = `<span class="hs-bar ${pad ? 'top' : 'bottom'}"><i></i><i></i><b>${share}</b><i></i></span>`;
   return `<ol class="home-steps" aria-label="In Safari, tap Share, then Add to Home Screen, then open Us from your Home Screen">
     <li><span class="hs-pic hs-safari">${pad ? bar + '<span class="hs-page"></span>' : '<span class="hs-page"></span>' + bar}</span><span class="hs-cap"><em>1</em>Tap Share in Safari</span></li>
     <li><span class="hs-pic hs-menu"><span class="hs-row"></span><span class="hs-row"></span><span class="hs-row hs-add">Add to Home Screen ${plus}</span><span class="hs-row"></span></span><span class="hs-cap"><em>2</em>Add to Home Screen</span></li>
-    <li><span class="hs-pic hs-home">${'<i></i>'.repeat(5)}<span class="hs-us"><img src="icons/icon-192.png" alt=""><small>Us</small></span>${'<i></i>'.repeat(2)}</span><span class="hs-cap"><em>3</em>Open Us from there</span></li>
+    <li><span class="hs-pic hs-home">${'<i></i>'.repeat(5)}<span class="hs-us">${usIcon()}<small>Us</small></span>${'<i></i>'.repeat(2)}</span><span class="hs-cap"><em>3</em>Open Us from there</span></li>
   </ol>`;
 }
 // Settings, laid out like the iOS Settings app (Shuen's pick): your name on a card, then short grouped rows.
@@ -2984,7 +2986,7 @@ function meView() {
       <span class="set-ico" style="background:${color}">${ico}</span><span class="set-name ${key === 'secrets' ? 'secret-hold' : ''}">${label}</span>${val}${opens ? chev : ''}</div>`;
   const list = `
     <div class="set-card set-prof">
-      <span class="set-av" style="--c:${COLORS[kind]}">${character(kind, 'happy')}</span>
+      ${mini(me, 'happy')}
       ${state.editName ? `<form data-form="name" class="set-namef"><input name="name" data-keep="name" value="${esc(nameOf(me))}" maxlength="40" required autofocus><button class="btn small">Save</button></form>`
         : `<span class="set-who"><b>${esc(nameOf(me))}</b><small>Your name in the app</small></span><button class="set-edit" data-action="edit-name">Edit</button>`}
     </div>
@@ -3008,7 +3010,8 @@ function meView() {
         : `<li>${star}<b>???</b><small>Keep exploring</small></li>`).join('')}</ul>`,
   };
   const back = `<button class="set-back" data-action="set-page" data-page="">‹ Settings</button>`;
-  if (!pad && page) return `${topbar()}<div class="set-sub">${back}${pages[page]()}</div>`;
+  // iPhone: an open page swaps the logo for the way back, on the same line as the close button
+  if (!pad && page) return `${topbar().replace(/<button class="logo"[\s\S]*?<\/button>/, back)}<div class="set-sub">${pages[page]()}</div>`;
   return `
     ${topbar()}
     ${headline('Settings')}

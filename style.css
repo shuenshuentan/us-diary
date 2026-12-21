@@ -2528,7 +2528,7 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .push-demo { position: relative; padding-bottom: 8px; margin: 2px 0 4px; }
 .pd-card { position: relative; z-index: 1; display: grid; grid-template-columns: 38px 1fr; column-gap: 10px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 18px;
   background: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); text-align: left; }
-.pd-card img { grid-row: span 2; width: 38px; height: 38px; border-radius: 9px; }
+.pd-card .us-ic { grid-row: span 2; width: 38px; height: 38px; border-radius: 9px; }
 .pd-t { display: flex; justify-content: space-between; font-size: 14px; }
 .pd-t small { color: var(--mid); font-size: 12px; }
 .pd-m { font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -2555,10 +2555,10 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .hs-home { display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 10px 8px; padding: 14px 12px; background: linear-gradient(160deg, #F7C6DF, #BFD3E6); }
 .hs-home i { aspect-ratio: 1; border-radius: 26%; background: rgba(255,255,255,.55); }
 .hs-us { display: grid; justify-items: center; gap: 2px; }
-.hs-us img { width: 100%; aspect-ratio: 1; border-radius: 26%; box-shadow: 0 0 0 3px #fff, 0 4px 10px -4px rgba(0,0,0,.4); animation: hs-tap 2.4s ease-in-out .8s infinite; }
+.hs-us .us-ic { width: 100%; aspect-ratio: 1; border-radius: 26%; box-shadow: 0 0 0 3px #fff, 0 4px 10px -4px rgba(0,0,0,.4); animation: hs-tap 2.4s ease-in-out .8s infinite; }
 .hs-us small { font-size: 9px; font-weight: 700; color: #1E1E1E; }
 .home-done { display: flex; align-items: center; gap: 14px; }
-.home-done img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+.home-done .us-ic { width: 56px; height: 56px; border-radius: 14px; flex: none; }
 .home-done p { font-size: 15px; line-height: 1.35; }
 /* iPad Settings: a dashboard instead of one long stack. Upright: two columns with Secrets across the bottom.
    Landscape: three columns, Secrets down the right. */
@@ -2682,3 +2682,15 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .shelf-btns .hold-btn { min-height: 42px; }
 .shelf-btns .hold-btn small { font-size: 9px; }
 .pad-wide .plans-cols .shelf-btns .hold-btn small { display: none; }
+/* The app icon drawn in place: a white tile with the two characters peeking up from the bottom */
+.us-ic { display: grid; place-items: end center; aspect-ratio: 1; background: #fff; border-radius: 24%; overflow: hidden; }
+.us-ic .mark { width: 84%; height: auto; display: block; margin-bottom: 6%; }
+.hs-us .us-ic { display: grid; width: 100%; }
+/* Settings: your character fills its circle, like the little faces on Pages */
+.set-prof .mini { width: 58px; height: 58px; }
+:root[data-theme="dark"] .set-prof .mini { background: var(--box2); }
+/* iPhone Settings pages: the way back sits where the logo was, level with the close button */
+.view-me .top .set-back { margin: 0; }
+.us-ic { place-items: end end; } .us-ic .mark { width: 92%; margin: 0 -4% -3% 0; }
+.us-ic, .hs-us .us-ic { display: flex; align-items: flex-end; justify-content: flex-end; } .us-ic .mark { flex: none; width: 92%; }
+.hs-us { justify-items: stretch; } .us-ic .mark { width: 100%; margin: 0 -8% -6% 0; }
