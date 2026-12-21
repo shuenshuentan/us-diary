@@ -2381,8 +2381,11 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-sign::before, .ru-sign::after { content: ""; position: absolute; top: 12px; bottom: 12px; width: 3px; pointer-events: none;
   background: radial-gradient(circle, var(--box2) 0 1.5px, transparent 2px) 0 0 / 3px 9px repeat-y; }
 .ru-sign::before { left: 20px; } .ru-sign::after { right: 20px; }
-.ru-sign-in { position: relative; display: grid; justify-items: center; gap: 4px; padding: 18px 40px 20px; text-align: center; }
-.ru-sign-in::before { content: "Admit two"; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pink); }
+.ru-sign { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] .ru-sign { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* a thin printed frame inside the tear lines, with little stars beside "Admit two" */
+.ru-sign-in { position: relative; display: grid; justify-items: center; gap: 4px; margin: 13px 32px; padding: 10px 12px 12px; border: 1.5px solid var(--box2); border-radius: 8px; text-align: center; }
+.ru-sign-in::before { content: "★  Admit two  ★"; white-space: pre; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pink); }
 .ru-cap { color: var(--mid); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; font-weight: 800; min-height: 0; }
 .ru-big { font-size: clamp(28px, 8.4vw, 36px); font-weight: 900; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
 /* The two of you, standing on the wheel */
@@ -2407,9 +2410,9 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-bulb { fill: #FFF4D6; }
 .ru-floor.is-spinning .b2 { animation: ru-glow .3s steps(1) infinite; }
 :root[data-theme="dark"] .ru-band { stroke: #8A7260; }
-/* The pointer: a big soft red rounded triangle that flicks as the lights pass it */
+/* The pointer: a big deep red rounded triangle that flicks as the lights pass it */
 .ru-pin { position: absolute; z-index: 2; left: 50%; top: -30px; width: 48px; margin-left: -24px; transform-origin: 50% 12%; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); }
-.ru-pin path { fill: #EC7B6C; }
+.ru-pin path { fill: #C93A2E; }
 .pad .ru-pin { width: 60px; margin-left: -30px; top: -38px; }
 /* The spin button on the wheel: the app's ink pill, like "Pick one for us" */
 .ru-go { position: absolute; z-index: 2; left: 50%; top: 42px; translate: -50% 0; pointer-events: auto; min-height: 52px; padding: 0 30px; border-radius: 999px;
@@ -2424,7 +2427,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .pad .ru-modes { margin-bottom: 20px; }
 .pad .ru-big { font-size: 42px; }
 .pad .ru-cap { font-size: 16px; }
-.pad .ru-sign-in { padding: 26px 50px 28px; }
+.pad .ru-sign-in { margin: 14px 40px; padding: 14px 16px 16px; }
 .pad .ru-sign { --g: 12px; --gs: 38px; }
 .pad .ru-body { width: 210px; }
 .pad .ru-floor { --ru-h: min(33dvh, 420px); --ru-d: min(125vw, 1100px); }
@@ -2434,7 +2437,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .pad-wide .view-ruleta .hl { margin-bottom: 12px; }
 .pad-wide .ru-modes { margin-bottom: 12px; }
 .pad-wide .ru-big { font-size: 28px; }
-.pad-wide .ru-sign-in { padding: 12px 36px 14px; }
+.pad-wide .ru-sign-in { margin: 8px 32px; padding: 6px 10px 8px; }
 .pad-wide .ru-sign { max-width: 300px; margin-left: auto; margin-right: auto; }
 .pad-wide .ru-body { width: 100px; }
 .pad-wide .ru-pair figcaption { min-height: 24px; }
