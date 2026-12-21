@@ -67,8 +67,8 @@ const state = {
   loveItems: [],
   lovedFor: null,
   moodSheet: false,
-  moodLog: null, moodsRange: 'month', moodsWho: null,
-  ruleta: { mode: 'match', rot: 0, spinning: false, now: null },   // La ruleta: the mode, the wheel's turn, the spin in progress   // Our moods page: every mood pick, the week/month/year switch, whose pie
+  moodLog: null, moodsRange: 'month', moodsWho: null,   // Our moods page: every mood pick, the week/month/year switch, whose pie
+  ruleta: { mode: 'match', rot: -15, spinning: false, pick: null, spins: null, shared: false },   // La ruleta: mode, the wheel's turn, the spin in progress, today's spins
   draftMoodKey: null,
   editingAnswer: false,
   reactFor: null,      // { id, top }
@@ -1950,7 +1950,7 @@ function pagesView() {
 // (The swing game stays a secret: it only opens from the logo.)
 const GAMES = [
   { action: 'open-draw', title: 'Dibujitos', note: 'Draw together live, send a drawn notita, or play Dibújalo', bg: '#DCE6EE', icon: 'brush' },
-  { action: 'open-ruleta', title: 'La ruleta', note: 'Spin for the color you both wear today', bg: '#F9D5E5', icon: 'wheel' },
+  { action: 'open-ruleta', title: 'La ruleta', note: 'Spin a wheel for the colors you wear today, top and bottom', bg: '#F9D5E5', icon: 'wheel' },
 ];
 // Our moods: a baked pie of how you've felt. Every mood you pick counts (from the mood history, mood_log), so a
 // tired-then-happy day adds to both slices. The biggest slice is pulled out with its own crust, casting a shadow.
@@ -2066,86 +2066,89 @@ function gamesView() {
 }
 
 // La ruleta ───────────────────────
-// Spin a wheel of outfit colors. Matching: one color you both wear. One each: a color for you, then one for your
-// partner. Two-tone: two colors you both wear together. Your last spins are kept on this phone.
+// A giant wheel of colors rising from the bottom of the screen. Each spin turns it twice: a color for the top, then
+// one for the bottom. Matching: the outfit is for both of you. Just me: yours only, and your partner spins their own.
+// Spins are shared (outfit_spins), so you see each other's today and can tap Match to copy theirs. If the table isn't
+// there yet, spins stay on this phone.
 const RU_COLORS = [['Rosa', '#F98DCB'], ['Marino', '#3D5275'], ['Crema', '#F5E4C0'], ['Rojo', '#E0482F'], ['Celeste', '#A9C8E4'], ['Negro', '#2B2A28'],
   ['Mostaza', '#EDC255'], ['Lila', '#C3B0EE'], ['Oliva', '#8E9C4C'], ['Blanco', '#FFFFFF'], ['Café', '#A47452'], ['Gris', '#ABA7A0']];
-const RU_MODES = [['match', 'Matching'], ['each', 'One each'], ['two', 'Two-tone']];
-const RU_KEY = 'us-ruleta';
-const ruPast = () => { try { return JSON.parse(localStorage.getItem(RU_KEY)) || []; } catch { return []; } };
+const RU_MODES = [['match', 'Matching'], ['me', 'Just me']];
+const RU_KEY = 'us-ruleta-spins';
 const ruColor = (i) => RU_COLORS[i] || RU_COLORS[0];
-let ruClip = 0;
-// A character in a sweater: the bottom of the head in the color, with a soft neckline (and a band of the second color).
-function ruDressed(kind, top, band = null, mood = 'happy') {
-  const id = `ru${++ruClip}`, y = kind === 'arch' ? 152 : 164;
-  const wear = `<clipPath id="${id}"><path d="${headPath(kind)}"/></clipPath><g clip-path="url(#${id})">
-    <path d="M0 ${y} Q100 ${y - 16} 200 ${y} V210 H0Z" fill="${top}" stroke="rgba(0,0,0,.14)" stroke-width="2.5"/>
-    ${band ? `<path d="M0 184 H200 V210 H0Z" fill="${band}" stroke="rgba(0,0,0,.14)" stroke-width="2.5"/>` : ''}
-    <path d="M72 ${y - 1} Q100 ${y + 16} 128 ${y - 1}" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="3.5" stroke-linecap="round"/></g>`;
-  return character(kind, mood).replace('<g class="ch-eyes">', `${wear}<g class="ch-eyes">`);
+const ruLocal = () => { try { return JSON.parse(localStorage.getItem(RU_KEY)) || []; } catch { return []; } };
+const ruToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+let ruChannel = null;
+async function ruLoad() {
+  const r = state.ruleta;
+  const { data, error } = await sb.from('outfit_spins').select('*').gte('created_at', ruToday().toISOString()).order('created_at', { ascending: false });
+  r.shared = !error;
+  r.spins = error ? ruLocal().filter((x) => new Date(x.created_at) >= ruToday()) : data || [];
+  if (!error && !ruChannel) {
+    // Its own channel, so a missing table can never upset the app's main live feed.
+    ruChannel = sb.channel('ruleta').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'outfit_spins' }, (ev) => {
+      const row = ev?.new;
+      if (!row || r.spins.some((x) => x.id === row.id)) return;
+      r.spins.unshift(row);
+      if (state.tab === 'ruleta' && !r.spinning) render();
+    }).subscribe();
+  }
 }
+async function ruSave(mode, top, bottom) {
+  const r = state.ruleta, row = { mode, top, bottom };
+  if (r.shared) {
+    const { data, error } = await sb.from('outfit_spins').insert(row).select().single();
+    if (!error && data) { if (!r.spins.some((x) => x.id === data.id)) r.spins.unshift(data); return; }
+  }
+  const local = { id: `l${Date.now()}`, author: state.user.id, created_at: new Date().toISOString(), ...row };
+  r.spins.unshift(local);
+  try { localStorage.setItem(RU_KEY, JSON.stringify([local, ...ruLocal()].slice(0, 30))); } catch {}
+}
+// Today's outfit for one of you: their own latest spin, or a matching spin by the other, whichever came last.
+const ruOutfitOf = (id) => (state.ruleta.spins || []).find((x) => x.author === id || (x.mode === 'match' && x.author !== id && id));
+// Little clothes: a top and a pair of trousers in the colors.
+const ruTop = (c) => `<svg class="ru-cl" viewBox="0 0 40 40" aria-hidden="true"><path d="M14 5 L5 10 L2 19 L8 21 L10 16 V36 H30 V16 L32 21 L38 19 L35 10 L26 5 Q20 10 14 5Z" fill="${c}"/></svg>`;
+const ruBottom = (c) => `<svg class="ru-cl" viewBox="0 0 40 40" aria-hidden="true"><path d="M9 4 H31 L33 37 H23 L20 15 L17 37 H7Z" fill="${c}"/></svg>`;
+const ruClothes = (top, bottom) => `<span class="ru-clothes">${top == null ? '' : ruTop(ruColor(top)[1])}${bottom == null ? '' : ruBottom(ruColor(bottom)[1])}</span>`;
+const ruName = (top, bottom) => (bottom == null ? ruColor(top)[0] : `${ruColor(top)[0]} + ${ruColor(bottom)[0].toLowerCase()}`);
+// The wheel: flat wedges, one per color, with nothing between them. Only its top shows.
 function ruWheel(rot) {
-  const n = RU_COLORS.length, c = 200, R = 176, r = 60, gap = 'var(--ru-rim)';
-  const at = (rad, deg) => { const a = (deg - 90) * Math.PI / 180; return `${(c + rad * Math.cos(a)).toFixed(2)} ${(c + rad * Math.sin(a)).toFixed(2)}`; };
-  const wedges = RU_COLORS.map(([, col], i) => {
-    const a = i * 360 / n, b = (i + 1) * 360 / n;
-    return `<path d="M${at(r, a)} L${at(R, a)} A${R} ${R} 0 0 1 ${at(R, b)} L${at(r, b)} A${r} ${r} 0 0 0 ${at(r, a)}Z" fill="${col}" stroke="${gap}" stroke-width="8" stroke-linejoin="round"/>`;
-  }).join('');
-  let dots = '';
-  for (let i = 0; i < 24; i++) dots += `<circle cx="${at(189, i * 15 + 7.5).split(' ')[0]}" cy="${at(189, i * 15 + 7.5).split(' ')[1]}" r="3.2" class="ru-dot"/>`;
-  return `<svg class="ru-wheel" viewBox="0 0 400 400" aria-hidden="true">
-    <circle cx="200" cy="200" r="199" class="ru-rim"/>
-    <g class="ru-turn" style="transform:rotate(${rot}deg)">${dots}${wedges}</g></svg>`;
+  const n = RU_COLORS.length, c = 200, R = 200;
+  const at = (deg) => { const a = (deg - 90) * Math.PI / 180; return `${(c + R * Math.cos(a)).toFixed(2)} ${(c + R * Math.sin(a)).toFixed(2)}`; };
+  const wedges = RU_COLORS.map(([, col], i) => `<path d="M${c} ${c} L${at(i * 360 / n)} A${R} ${R} 0 0 1 ${at((i + 1) * 360 / n)}Z" fill="${col}" stroke="${col}" stroke-width=".6"/>`).join('');
+  return `<svg class="ru-wheel" viewBox="0 0 400 400" aria-hidden="true"><g class="ru-turn" style="transform:rotate(${rot}deg)">${wedges}</g><circle cx="200" cy="200" r="199" class="ru-edge"/></svg>`;
 }
-function ruResult(res, past = false) {
-  const me = state.user.id, p = partnerId();
-  const [an, ac] = ruColor(res.a), [bn, bc] = res.b == null ? [] : ruColor(res.b);
-  const mine = kindOf(me), theirs = p ? kindOf(p) : (mine === 'arch' ? 'cloud' : 'arch');
-  if (res.mode === 'each') {
-    const pending = res.b == null;
-    return { title: pending ? `${an} for you` : `${an} + ${bn}`, note: pending ? `Now spinning for ${esc(nameOf(p) || 'them')}…` : `${esc(nameOf(me))} in ${an.toLowerCase()} · ${esc(nameOf(p) || 'them')} in ${bn.toLowerCase()}`,
-      sw: [ac, bc].filter(Boolean), duo: ruDressed(mine, ac) + (pending ? character(theirs, 'excited') : ruDressed(theirs, bc)) };
-  }
-  if (res.mode === 'two') {
-    const pending = res.b == null;
-    return { title: pending ? `${an} and…` : `${an} + ${bn}`, note: pending ? 'One more spin for the second color' : 'You both wear these two together',
-      sw: [ac, bc].filter(Boolean), duo: ruDressed(mine, ac, bc || null) + ruDressed(theirs, ac, bc || null) };
-  }
-  return { title: an, note: 'You both wear', sw: [ac], duo: ruDressed(mine, ac) + ruDressed(theirs, ac) };
-}
-const ruDay = (ts) => {
-  const d = new Date(ts), days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
-  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : days < 7 ? d.toLocaleDateString([], { weekday: 'long' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
-};
 function ruletaView() {
-  const ru = state.ruleta, past = ruPast();
-  const now = ru.now || past[0];
-  const res = now ? ruResult(now) : null;
-  const modeName = Object.fromEntries(RU_MODES);
-  const start = now && past[0]?.at === now.at ? 1 : 0;   // the list under the card leaves out the spin the card shows
+  const ru = state.ruleta, me = state.user.id, p = partnerId(), pn = esc(nameOf(p) || 'them');
+  if (ru.spins === null && !ru.loading) { ru.loading = true; ruLoad().finally(() => { ru.loading = false; if (state.tab === 'ruleta') render(); }); }
+  const mine = ruOutfitOf(me), theirs = p ? ruOutfitOf(p) : null;
+  const same = mine && theirs && mine.top === theirs.top && mine.bottom === theirs.bottom;
+  const mood = ru.spinning ? 'excited' : 'happy';
+  let cap, big, clothes = '';
+  if (ru.spinning) {
+    const t = ru.pick?.top;
+    cap = t == null ? 'Spinning for the top…' : `Top: ${ruColor(t)[0].toLowerCase()}. Now the bottom…`;
+    big = t == null ? '¡Va!' : ruColor(t)[0];
+    clothes = ruClothes(t, null);
+  } else if (mine) {
+    cap = same ? 'You’re matching today 💞' : mine.mode === 'match' ? 'You both wear' : 'You wear';
+    big = ruName(mine.top, mine.bottom); clothes = ruClothes(mine.top, mine.bottom);
+  } else { cap = 'What are we wearing?'; big = 'Spin to see'; }
+  const partner = theirs && !ru.spinning && !(mine && mine.mode === 'match' && theirs === mine)
+    ? `<div class="ru-them"><span class="ru-who">${pn}</span>${ruClothes(theirs.top, theirs.bottom)}<span class="ru-tn">${ruName(theirs.top, theirs.bottom)}</span>
+        ${same ? '' : `<button class="ru-match" data-action="ruleta-match">Match</button>`}</div>`
+    : p && !ru.spinning && !theirs && ru.spins ? `<p class="ru-last">${pn} hasn’t spun today</p>` : '';
   return `${topbar()}
     ${headline('La ruleta.')}
-    <p class="sub">Spin for the colors you wear today.</p>
-    <div class="ru-main">
-      <div class="ru-stage ${ru.spinning ? 'is-spinning' : ''}">
-        <div class="ru-peek"><span class="ru-ch">${character(kindOf(state.user.id), ru.spinning ? 'excited' : 'happy')}</span><span class="ru-ch">${partnerId() ? charFor(partnerId(), ru.spinning ? 'excited' : 'happy') : character('cloud', 'happy')}</span></div>
-        ${ruWheel(ru.rot)}
-        <svg class="ru-pin" viewBox="0 0 30 30" aria-hidden="true"><path d="M15 27 C10 22 2.5 17 2.5 10 A6.5 6.5 0 0 1 15 7.2 A6.5 6.5 0 0 1 27.5 10 C27.5 17 20 22 15 27Z"/></svg>
-        <button class="ru-hub" data-action="ruleta-spin" ${ru.spinning ? 'disabled' : ''}>${ru.spinning ? '¡Va!' : 'Girar'}</button>
-      </div>
+    <div class="seg seg-wide ru-seg">${RU_MODES.map(([k, l]) => `<button class="${ru.mode === k ? 'on' : ''}" data-action="ruleta-mode" data-mode="${k}" ${ru.spinning ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+    <div class="ru-res">
+      <p class="ru-cap">${cap}</p><p class="ru-big">${big}</p>${clothes || '<span class="ru-clothes"></span>'}
+      <button class="btn ru-go" data-action="ruleta-spin" ${ru.spinning ? 'disabled' : ''}>${ru.mode === 'match' ? 'Spin for us' : 'Spin for me'}</button>
+      ${partner}
     </div>
-    <div class="ru-side">
-      <div class="seg seg-wide ru-seg">${RU_MODES.map(([k, l]) => `<button class="${ru.mode === k ? 'on' : ''}" data-action="ruleta-mode" data-mode="${k}" ${ru.spinning ? 'disabled' : ''}>${l}</button>`).join('')}</div>
-      <div class="ru-res">
-        <div class="ru-t">${res
-          ? `<small>${ru.now ? 'Today' : ruDay(now.at)} · ${res.note}</small><strong>${res.title}</strong><span class="ru-sw">${res.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`
-          : `<small>${modeName[ru.mode]}</small><strong>Tap Girar</strong><span class="ru-hint">and let the wheel pick what you wear.</span>`}</div>
-        <div class="ru-duo">${res ? res.duo : character(kindOf(state.user.id), 'happy') + (partnerId() ? charFor(partnerId(), 'happy') : '')}</div>
-      </div>
-      ${past.length > start ? `<div class="ru-past"><h3>Last spins</h3>${past.slice(start, start + 5).map((r) => {
-        const x = ruResult(r);
-        return `<div class="ru-row"><span class="ru-d">${ruDay(r.at)}</span><span class="ru-sw">${x.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span><span class="ru-n">${x.title}</span><span class="ru-m">${modeName[r.mode]}</span></div>`;
-      }).join('')}</div>` : ''}
+    <div class="ru-floor ${ru.spinning ? 'is-spinning' : ''}">
+      <div class="ru-peek"><span class="ru-ch">${character(kindOf(me), mood)}</span><span class="ru-ch">${p ? charFor(p, mood) : character('cloud', mood)}</span></div>
+      <div class="ru-disc" data-action="ruleta-spin">${ruWheel(ru.rot)}</div>
+      <svg class="ru-pin" viewBox="0 0 30 26" aria-hidden="true"><path d="M15 24 L3 3 H27Z"/></svg>
     </div>`;
 }
 // Turn the wheel to land on a random color (not `avoid`), a few full turns from where it is. Resolves with the color index.
@@ -2156,10 +2159,10 @@ function ruTurn(avoid = -1) {
     const jitter = (Math.random() - .5) * seg * .6;
     const want = ((360 - (k * seg + seg / 2 + jitter)) % 360 + 360) % 360;
     const cur = state.ruleta.rot, base = cur - ((cur % 360) + 360) % 360;
-    let rot = base + 360 * 5 + want; if (rot - cur < 360 * 4.5) rot += 360;
+    let rot = base + 360 * 4 + want; if (rot - cur < 360 * 3.5) rot += 360;
     state.ruleta.rot = rot;
     const g = app.querySelector('.ru-turn');
-    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 4200;
+    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 3400;
     if (g) { g.style.transition = `transform ${ms}ms cubic-bezier(.15,.7,.15,1)`; g.getBoundingClientRect(); g.style.transform = `rotate(${rot}deg)`; }
     setTimeout(() => done(k), ms + 80);
   });
@@ -2167,19 +2170,23 @@ function ruTurn(avoid = -1) {
 async function ruletaSpin() {
   const ru = state.ruleta;
   if (ru.spinning) return;
-  ru.spinning = true; ru.now = null;
+  ru.spinning = true; ru.pick = {};
   const mode = ru.mode;
   render();
-  const a = await ruTurn();
-  let res = { mode, a, b: null, at: new Date().toISOString() };
-  if (mode !== 'match') {
-    ru.now = res; if (state.tab === 'ruleta') render();
-    await new Promise((r) => setTimeout(r, 700));
-    res = { ...res, b: await ruTurn(a) };
-  }
-  ru.now = res; ru.spinning = false;
-  try { localStorage.setItem(RU_KEY, JSON.stringify([res, ...ruPast()].slice(0, 20))); } catch {}
+  const top = await ruTurn();
+  ru.pick = { top }; if (state.tab === 'ruleta') render();
+  await new Promise((r) => setTimeout(r, 600));
+  const bottom = await ruTurn(top);
+  await ruSave(mode, top, bottom);
+  ru.spinning = false; ru.pick = null;
   if (state.tab === 'ruleta') render();
+}
+// Match: wear what your partner got today.
+async function ruletaMatch() {
+  const theirs = ruOutfitOf(partnerId());
+  if (!theirs || state.ruleta.spinning) return;
+  await ruSave('me', theirs.top, theirs.bottom);
+  render();
 }
 
 // Question ────────────────────────
@@ -3572,6 +3579,7 @@ app.addEventListener('click', async (ev) => {
       case 'open-ruleta': state.tab = 'ruleta'; history.replaceState(null, '', '#ruleta'); render(); window.scrollTo(0, 0); break;
       case 'ruleta-mode': if (!state.ruleta.spinning) { state.ruleta.mode = el.dataset.mode; render(); } break;
       case 'ruleta-spin': ruletaSpin(); break;
+      case 'ruleta-match': await ruletaMatch(); break;
       case 'open-draw': state.tab = 'draw'; history.replaceState(null, '', '#draw'); render(); window.scrollTo(0, 0); break;
       case 'draw-note': drawNotePad(); break;
       case 'draw-live': drawLive(); break;

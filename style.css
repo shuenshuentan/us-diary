@@ -2362,56 +2362,51 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .plans-cols .tv-shelf { max-width: none; background: var(--bg); }
 .plans-cols > section.pop-page:has(.tv-shelf) { overflow-y: auto !important; }
 
-/* La ruleta: a wheel of outfit colors with the two of you peeking over the top */
-.view-ruleta { --ru-rim: var(--box); }
-.ru-stage { position: relative; width: min(100%, 310px); margin: 50px auto 0; }
-.ru-wheel { position: relative; z-index: 1; display: block; width: 100%; height: auto; }
-.ru-rim { fill: var(--ru-rim); }
-.ru-dot { fill: var(--bg); opacity: .8; }
-.ru-turn { transform-box: view-box; transform-origin: 200px 200px; will-change: transform; }
-.ru-peek { position: absolute; z-index: 0; left: 50%; top: -44px; translate: -50% 0; display: flex; align-items: flex-end; }
-.ru-ch { display: block; width: 76px; }
-.ru-ch .ch { display: block; width: 100%; height: auto; }
-.ru-ch + .ru-ch { margin-left: 0; }
-.ru-pin { position: absolute; z-index: 2; left: 50%; top: -8px; width: 30px; translate: -50% 0; filter: drop-shadow(0 3px 3px rgba(0,0,0,.18)); }
-.ru-pin path { fill: var(--ink); stroke: var(--ru-rim); stroke-width: 3; stroke-linejoin: round; }
-.is-spinning .ru-ch .ch-bob { animation: ru-bounce .5s ease-in-out infinite alternate; }
-.is-spinning .ru-ch + .ru-ch .ch-bob { animation-delay: .25s; }
-@keyframes ru-bounce { to { transform: translateY(-6px); } }
-.ru-hub { position: absolute; z-index: 2; left: 50%; top: 50%; translate: -50% -50%; width: 28%; aspect-ratio: 1; border-radius: 50%; background: var(--card); color: var(--ink); font-size: 18px; font-weight: 800; box-shadow: 0 0 0 7px var(--ru-rim), 0 8px 18px rgba(0,0,0,.16); transition: transform .15s; }
-.ru-hub:active { transform: scale(.94); }
-.ru-hub:disabled { cursor: default; }
-.ru-seg { margin: 30px 0 14px; }
+/* La ruleta: a giant wheel of outfit colors rising from the bottom of the screen, the two of you peeking over it */
+.view-ruleta { min-height: 100dvh; }
+.ru-seg { margin: 0 0 22px; }
 .ru-seg button:disabled { opacity: .5; }
-.ru-res { display: flex; align-items: flex-end; gap: 10px; min-height: 120px; padding: 16px 18px 0; border-radius: var(--r); background: var(--box); overflow: hidden; }
-.ru-t { flex: 1; padding-bottom: 16px; }
-.ru-t small { display: block; font-size: 13px; font-weight: 600; color: var(--mid); }
-.ru-t strong { display: block; margin-top: 2px; font-size: 24px; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
-.ru-hint { display: block; margin-top: 4px; font-size: 14px; color: var(--mid); }
-.ru-sw { display: inline-flex; gap: 6px; margin-top: 10px; }
-.ru-sw i { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(0,0,0,.14); }
-.ru-duo { display: flex; align-items: flex-end; flex: none; }
-.ru-duo .ch { display: block; width: 74px; height: 74px; }
-.ru-duo .ch + .ch { margin-left: -12px; }
-.ru-past { margin-top: 22px; }
-.ru-past h3 { margin: 0 2px 6px; font-size: 15px; font-weight: 800; }
-.ru-row { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-top: 1px solid var(--line); font-size: 14px; font-weight: 700; }
-.ru-row .ru-sw { margin: 0; gap: 4px; }
-.ru-row .ru-sw i { width: 16px; height: 16px; }
-.ru-d { width: 82px; flex: none; color: var(--mid); font-weight: 600; }
-.ru-n { flex: 1; }
-.ru-m { color: var(--mid); font-size: 12px; font-weight: 600; }
-:root[data-theme="dark"] .view-ruleta { --ru-rim: #48484A; }
-:root[data-theme="dark"] .ru-hub { background: #2C2C2E; }
-:root[data-theme="dark"] .ru-dot { fill: #2C2C2E; }
-:root[data-theme="dark"] .ru-sw i { box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.16); }
-/* iPad: a bigger wheel; side by side with the result in landscape */
-.pad .ru-stage { width: min(100%, 440px); margin-top: 72px; }
+.ru-res { position: relative; z-index: 2; display: grid; justify-items: center; text-align: center; }
+.ru-cap { font-size: 15px; font-weight: 600; color: var(--mid); min-height: 22px; }
+.ru-big { margin-top: 4px; font-size: clamp(36px, 11vw, 48px); font-weight: 800; line-height: 1.05; letter-spacing: -.035em; text-wrap: balance; }
+.ru-clothes { display: inline-flex; gap: 4px; vertical-align: middle; }
+.ru-res > .ru-clothes { margin-top: 8px; min-height: 40px; }
+.ru-cl { display: block; width: 40px; height: 40px; }
+.ru-cl path { stroke: rgba(0,0,0,.16); stroke-width: 1.5; stroke-linejoin: round; }
+:root[data-theme="dark"] .ru-cl path { stroke: rgba(255,255,255,.22); }
+.ru-them { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 6px 6px 6px 16px; border-radius: 999px; background: var(--box); font-size: 14px; font-weight: 700; }
+.ru-them .ru-cl { width: 24px; height: 24px; }
+.ru-them .ru-clothes { gap: 1px; }
+.ru-who { color: var(--mid); font-weight: 600; }
+.ru-tn { margin-right: 4px; }
+.ru-match { min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--pink); color: #1E1E1E; font-size: 13px; font-weight: 800; }
+.ru-go { margin-top: 14px; background: var(--ink); color: var(--on-ink); }
+.ru-go:disabled { opacity: .5; }
+.ru-last { margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--mid); }
+/* The wheel is much wider than the screen; only its top shows. */
+.ru-floor { --ru-h: min(37dvh, 360px); --ru-d: min(max(170vw, 660px), 1150px); position: fixed; z-index: 1; left: 0; right: 0; bottom: 0; height: var(--ru-h); pointer-events: none; }
+.ru-disc { position: absolute; left: 50%; top: 0; width: var(--ru-d); height: var(--ru-h); translate: -50% 0; overflow: hidden; pointer-events: auto; cursor: pointer; }
+.ru-wheel { display: block; width: var(--ru-d); height: var(--ru-d); }
+.ru-turn { transform-box: view-box; transform-origin: 200px 200px; will-change: transform; }
+.ru-edge { fill: none; stroke: var(--box2); stroke-width: 1.5; }
+:root[data-theme="dark"] .ru-edge { stroke: #3A3A3C; stroke-width: 2; }
+.ru-pin { position: absolute; z-index: 2; left: 50%; top: -10px; width: 30px; translate: -50% 0; }
+.ru-pin path { fill: var(--ink); stroke: var(--bg); stroke-width: 3.5; stroke-linejoin: round; }
+.ru-peek { position: absolute; z-index: -1; left: 50%; bottom: calc(100% - 34px); translate: -50% 0; display: flex; gap: 110px; align-items: flex-end; }
+.ru-ch { display: block; width: 78px; }
+.ru-ch .ch { display: block; width: 100%; height: auto; }
+.is-spinning .ru-ch .ch-bob { animation: ru-bounce .45s ease-in-out infinite alternate; }
+.is-spinning .ru-ch + .ru-ch .ch-bob { animation-delay: .22s; }
+@keyframes ru-bounce { to { transform: translateY(-7px); } }
+/* iPad: a bigger wheel and characters; landscape keeps the wheel a little lower so the words fit above it */
+.pad .view-ruleta .ru-res, .pad .ru-seg { max-width: 560px; margin-left: auto; margin-right: auto; }
+.pad .ru-floor { --ru-h: min(42dvh, 480px); --ru-d: min(125vw, 1100px); }
+.pad .ru-big { font-size: 60px; }
+.pad .ru-cap { font-size: 17px; }
+.pad .ru-res > .ru-clothes .ru-cl { width: 48px; height: 48px; }
 .pad .ru-ch { width: 100px; }
-.pad .ru-peek { top: -58px; }
-.pad:not(.pad-wide) .ru-side { max-width: 560px; margin: 0 auto; }
-.pad-wide .view-ruleta { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 56px; align-items: start; }
-.pad-wide .view-ruleta > :is(.top, .hl, .sub) { grid-column: 1 / -1; }
-.pad-wide .ru-stage { width: min(100%, 470px); margin-top: 60px; }
-.pad-wide .ru-side { padding-top: 40px; }
-.pad-wide .ru-seg { margin-top: 0; }
+.pad .ru-peek { gap: 160px; bottom: calc(100% - 30px); }
+.pad-wide .ru-floor { --ru-h: 34dvh; --ru-d: 1100px; }
+.pad-wide .ru-big { font-size: 48px; }
+.pad-wide .view-ruleta .hl { margin-bottom: 14px; }
+.pad-wide .ru-seg { margin-bottom: 14px; }

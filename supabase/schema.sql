@@ -316,3 +316,22 @@ grant all on public.mood_log to service_role;
 insert into public.mood_log (user_id, mood, at)
   select user_id, mood, updated_at from public.daily_moods
   where not exists (select 1 from public.mood_log);
+
+-- ── La ruleta: outfit color spins, shared so you can see each other's (and match) ──
+-- top / bottom are positions in RU_COLORS in app.js. mode: 'match' = the outfit is for both of you, 'me' = just yours.
+create table if not exists public.outfit_spins (
+  id uuid primary key default gen_random_uuid(),
+  author uuid not null default auth.uid() references auth.users on delete cascade,
+  mode text not null check (mode in ('match', 'me')),
+  top smallint not null check (top between 0 and 40),
+  bottom smallint not null check (bottom between 0 and 40),
+  created_at timestamptz not null default now()
+);
+create index if not exists outfit_spins_created on public.outfit_spins (created_at desc);
+alter table public.outfit_spins enable row level security;
+create policy "members read spins" on public.outfit_spins for select to authenticated using (public.is_member());
+create policy "add own spins"      on public.outfit_spins for insert to authenticated with check (public.is_member() and author = auth.uid());
+create policy "delete own spins"   on public.outfit_spins for delete to authenticated using (author = auth.uid());
+grant select, insert, delete on public.outfit_spins to authenticated;
+grant all on public.outfit_spins to service_role;
+alter publication supabase_realtime add table public.outfit_spins;

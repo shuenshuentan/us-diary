@@ -110,6 +110,7 @@ const db = {
     { id: 'w4', added_by: YOU, kind: 'show', status: 'watching', season: 2, episode: 5, title: 'The Bear', created_at: iso(now - 0.25*h) },
     { id: 'w5', added_by: YOU, kind: 'show', status: 'waiting', season: 3, episode: 1, title: 'Severance', created_at: iso(now - 0.26*h) },
     { id: 'w6', added_by: YOU, kind: 'show', status: 'todo', season: 1, episode: 1, title: 'Slow Horses', created_at: iso(now - 0.27*h) }],
+  outfit_spins: [{ id: 'o1', author: YOU, mode: 'me', top: 0, bottom: 9, created_at: iso(now - 2*h) }],
   nudges: [
     { id: 'n1', author: ME, message: null, created_at: iso(now - 0.6*h) }, { id: 'n2', author: ME, message: null, created_at: iso(now - 0.8*h) },
     { id: 'n3', author: YOU, message: null, created_at: iso(now - 1.1*h) }, { id: 'n4', author: ME, message: null, created_at: iso(now - 2.2*h) },
