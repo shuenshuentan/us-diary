@@ -2815,10 +2815,10 @@ html.moods-fit, html.moods-fit body { overflow: hidden; overscroll-behavior: non
 .dtabs button.on { color: var(--ink); }
 .dt-hi { position: absolute; z-index: 0; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 999px; background: var(--card); box-shadow: 0 4px 12px -6px rgba(0,0,0,.28);
   transition: transform .32s cubic-bezier(.3,1.2,.5,1), width .32s cubic-bezier(.3,1.2,.5,1); }
-.dt-page.slide-l > section { animation: dt-in-l .28s cubic-bezier(.2,.8,.3,1); }
-.dt-page.slide-r > section { animation: dt-in-r .28s cubic-bezier(.2,.8,.3,1); }
-@keyframes dt-in-l { from { transform: translateX(60px); opacity: 0; } }
-@keyframes dt-in-r { from { transform: translateX(-60px); opacity: 0; } }
+.dt-page.slide-l > section { animation: dt-in-l .42s cubic-bezier(.22,.9,.32,1); }
+.dt-page.slide-r > section { animation: dt-in-r .42s cubic-bezier(.22,.9,.32,1); }
+@keyframes dt-in-l { from { transform: translateX(40%); opacity: 0; } }
+@keyframes dt-in-r { from { transform: translateX(-40%); opacity: 0; } }
 /* iPad on its side: the sections are cards in a row; three fit and the next one peeks in at the edge. */
 .view-plans .plans-cols { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 36px) / 3.22);
   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -3000,3 +3000,30 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .ru-cl { display: block; width: 40px; height: 40px; }
 .ru-cl path { stroke: rgba(0,0,0,.16); stroke-width: 1.5; stroke-linejoin: round; }
 :root[data-theme="dark"] .ru-cl path { stroke: rgba(255,255,255,.22); }
+/* Watch list: Movie or TV show sits inside the add box, under what you type, so it's clearly about the thing you're adding. */
+.jar-add.watch-add { flex-wrap: wrap; border-radius: 24px; padding: 5px 5px 8px; }
+.watch-kind-row { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; padding: 6px 0 0 14px; border-top: 1px solid var(--line); margin: 2px 4px 0 0; }
+:root[data-theme="dark"] .watch-kind-row { border-top-color: rgba(255,255,255,.14); }
+.watch-kind-row > span { font-size: 13px; font-weight: 700; color: var(--mid); }
+.watch-kind-row .pop-kind { margin-top: 0; }
+/* Swipe hints: a small tab peeks in at the left and right edges, low down, wherever there's another section that way.
+   Tapping one goes there too. */
+.dt-edge { position: fixed; z-index: 13; bottom: calc(env(safe-area-inset-bottom) + 118px); width: 18px; height: 60px; display: grid; place-items: center;
+  background: var(--card); color: var(--ink);
+  box-shadow: 0 4px 14px -8px rgba(0,0,0,.4); animation: dt-edge-in .5s .2s cubic-bezier(.3,1.4,.5,1) both; }
+.dt-edge.l { left: 0; border-radius: 0 14px 14px 0; --from: -18px; }
+.dt-edge.r { right: 0; border-radius: 14px 0 0 14px; --from: 18px; }
+.dt-edge svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+.dt-edge:active { filter: brightness(.94); }
+@keyframes dt-edge-in { from { transform: translateX(var(--from)); } }
+:root[data-theme="dark"] .dt-edge { box-shadow: 0 4px 14px -8px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06); }
+body.typing .dt-edge { display: none; }
+/* The page scroll bar stops above the right-hand tab. */
+body:has(.dt-edge.r) .sbar.page-bar { bottom: calc(env(safe-area-inset-bottom) + 190px); }
+@media (prefers-reduced-motion: reduce) { .dt-edge { animation: none; } }
+.calm .dt-edge { animation: none; }
+/* The empty pizza box (before your first place) has the three steps printed inside it. */
+.pz-steps { position: absolute; left: 14%; right: 14%; top: 36%; bottom: 10%; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: center; gap: 3cqw;
+  color: #7A5A30; font-size: 4.6cqw; font-weight: 700; line-height: 1.2; pointer-events: none; }
+.pz-steps li { display: flex; align-items: center; gap: 2.6cqw; }
+.pz-steps b { flex: none; width: 7.4cqw; height: 7.4cqw; border-radius: 50%; border: .7cqw solid #B5473A; color: #B5473A; display: grid; place-items: center; font-size: 3.8cqw; font-weight: 900; }

@@ -149,6 +149,8 @@ window.__HER = YOU;
 // ?cd=0,12 adds countdowns that many days away (0 = today), to look at the Home countdown cards. Default: one 9 days out.
 { const u = new URLSearchParams(location.search), titles = ['En casita con Shuen', 'Trip to Lisbon', 'Her birthday', 'Christmas'];
   db.countdowns = (u.has('cd') ? u.get('cd').split(',').filter((x) => x !== '') : ['9']).map((n, i) => ({ id: `cd${i}`, title: titles[i % titles.length], date: key(now + Number(n) * d), created_at: iso(now - d) })); }
+// ?nopizza starts the Pizza stack empty (to see the empty box).
+if (new URLSearchParams(location.search).has('nopizza')) db.pizza_places = [];
 // ?moodlog=N gives each of you N mood picks spread over this month, across many moods (for the Our moods page).
 { const n = Number(new URLSearchParams(location.search).get('moodlog') || 0);
   if (n) { const ms = ['happy', 'tired', 'neutral', 'excited', 'stressed', 'sad', 'grumpy', 'horny', 'space', 'disconnected', 'missing', 'cuddly', 'hangry', 'busy', 'sick'];

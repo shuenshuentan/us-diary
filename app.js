@@ -2699,12 +2699,12 @@ function watchSection(head = '') {
           ${pick.kind === 'show' ? `<button class="link ep-done" data-action="show-start" data-id="${pick.id}">We're already partway in</button>` : ''}` : `
           <p class="jar-n"><b>${bucket.length}</b>${shelf.length ? 'in the bucket' : 'to watch'}</p>
           <button class="btn dark" data-action="watch-pick" ${bucket.length ? '' : 'disabled'}>Pick one for us</button>`}
-        <form class="jar-add" data-form="watch">
+        <form class="jar-add watch-add" data-form="watch">
           <input name="title" data-keep="watch-title" placeholder="+ Add a movie or show" maxlength="120" autocomplete="off" required>
           <button class="btn dark small">Add</button>
+          <div class="watch-kind-row"><span>It's a</span><div class="pop-kind" role="radiogroup" aria-label="What you're adding is a movie or a TV show">${[['movie', 'Movie'], ['show', 'TV show']].map(([k, l]) =>
+          `<button type="button" class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div></div>
         </form>
-        <div class="pop-kind" role="radiogroup" aria-label="Movie or show">${[['movie', 'Movie'], ['show', 'TV show']].map(([k, l]) =>
-          `<button class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div>
         <div class="pop-lists">
         ${bucket.length ? `<details class="idea-list jar-list" data-open="bucket" ${state.openLists.bucket ? 'open' : ''}>
           <summary>See all ${bucket.length} in the bucket</summary>
@@ -3105,9 +3105,10 @@ function pizzaBox(p, best) {
           <rect x="33" y="104" width="234" height="226" rx="3" fill="#EFD9B0"/>
           <line x1="28" y1="342" x2="272" y2="342" stroke="#C7A470" stroke-width="2" stroke-dasharray="3 4"/>
           <rect x="44" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/><rect x="230" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/>
-          ${p ? pzPie(150, 217, 100, p.draft ? p.slices : (pzMine(p) || Math.round(pzAvg(p))), p.ordered, p.id) : '<circle cx="150" cy="217" r="70" fill="#E2C38E" opacity=".45"/>'}
+          ${p ? pzPie(150, 217, 100, p.draft ? p.slices : (pzMine(p) || Math.round(pzAvg(p))), p.ordered, p.id) : '<circle cx="150" cy="217" r="96" fill="#E2C38E" opacity=".35"/>'}
           ${p ? pzTaps(p) : ''}
         </svg>
+        ${p ? '' : `<ol class="pz-steps"><li><b>1</b>Type the pizza place above</li><li><b>2</b>Tap a slice to give it your score</li><li><b>3</b>Tap Add and it goes in the box</li></ol>`}
         ${p && !p.draft ? `<button class="x pz-x" data-action="delete-pizza" data-id="${p.id}" aria-label="Delete ${esc(p.name)}">${icon('close')}</button>` : ''}
       </div>
       ${p?.draft ? `<div class="pz-crown">${state.pzPick ? `<b>${p.slices} out of ${PZ_MAX} slices</b><small>Tap Add to put it in the stack</small>` : '<b>Tap a slice to score it</b><small>Slices count clockwise from the top</small>'}</div>`
@@ -3117,7 +3118,7 @@ function pizzaBox(p, best) {
         <span class="pz-two">${[state.user?.id, partnerId()].filter(Boolean).map((u) => { const n = Number(pzScores(p)[u]) || 0;
           return `<span class="${u === state.user?.id ? 'me' : ''}"><em>${esc(nameOf(u))}</em>${n ? pzSlices(n) : '<i>no score yet</i>'}</span>`; }).join('')}</span>
         <small class="pz-tap-hint">${pzMine(p) ? 'Tap the pizza to change your score' : 'Tap the pizza to give your score'}</small>
-      </div>` : '<p class="pz-empty">Add the first pizza place you try and it goes in the box.</p>'}
+      </div>` : '<p class="pz-empty">Your first pizza place goes in this box.</p>'}
     </div>`;
 }
 // While you type a new place, the open box shows it: the name on the lid and the toppings you typed.
@@ -3221,7 +3222,12 @@ const endDateSwipe = () => {
   const { dx, on, page } = dsw; dsw = null;
   if (!on) return;
   const j = PLAN_SEGS.indexOf(state.seg) + (dx < 0 ? 1 : -1);
-  if (Math.abs(dx) > 60 && j >= 0 && j < PLAN_SEGS.length) { navigator.vibrate?.(8); goSeg(PLAN_SEGS[j], dx < 0 ? 'l' : 'r'); return; }
+  // A clear swipe (a good way across) carries the page off that side first, then the next one glides in.
+  if (Math.abs(dx) > 90 && j >= 0 && j < PLAN_SEGS.length) {
+    navigator.vibrate?.(8);
+    page.style.transition = 'transform .2s ease-in, opacity .2s ease-in'; page.style.transform = `translateX(${dx < 0 ? -45 : 45}%)`; page.style.opacity = '0';
+    setTimeout(() => goSeg(PLAN_SEGS[j], dx < 0 ? 'l' : 'r'), 190); return;
+  }
   page.style.transition = 'transform .25s ease-out, opacity .25s ease-out'; page.style.transform = ''; page.style.opacity = '';
 };
 app.addEventListener('touchend', endDateSwipe);
@@ -3244,6 +3250,9 @@ function plansView() {
     <div class="dt-wrap ${state.seg === PLAN_SEGS[0] ? 'first' : state.seg === PLAN_SEGS.at(-1) ? 'last' : ''}"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
       `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
       return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
+    ${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
+      // iPhone and upright iPad: a small tab peeks in at each side where there's another section to swipe to.
+      return `<div class="dt-edges" aria-hidden="true">${i > 0 ? `<button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${icon('chevL')}</button>` : ''}${i < PLAN_SEGS.length - 1 ? `<button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${icon('chevR')}</button>` : ''}</div>`; })()}
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${show('coming') ? `
     <section class="part dock-page">${pcHead('Countdowns')}
