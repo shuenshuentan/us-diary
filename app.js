@@ -2140,22 +2140,24 @@ const ruName = (top, bottom) => (bottom == null ? ruColor(top)[0] : `${ruColor(t
 // A character wearing the outfit: a T-shirt over its lower half with little sleeves and hands, and trousers
 // on two short legs below its flat bottom, with shoes. Nothing picked yet: just the character on its legs.
 let ruClip = 0;
+// A darker shade of a clothing color, for its edges (crisper than a see-through gray line).
+const ruShade = (hex, f = .78) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
 function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const id = `ru${++ruClip}`, col = COLORS[kind] || COLORS.arch, cloud = kind === 'cloud';
   const t = top == null ? null : ruColor(top)[1], b = bottom == null ? null : ruColor(bottom)[1];
   const y = cloud ? 184 : 160;                          // where the shirt starts: well under the eyes
   const L = cloud ? 14 : 38, R = cloud ? 190 : 162;      // the body's sides where the sleeves go
-  const sy = cloud ? 184 : 162, line = 'rgba(0,0,0,.18)', hem = t ? 214 : 200;
+  const sy = cloud ? 184 : 162, tl = t && ruShade(t), bl = b && ruShade(b), hem = t ? 214 : 200;
   // Legs are drawn like the arms: a trouser leg (like a sleeve) ending in a round foot (like a hand).
-  const leg = (x) => `${b ? `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 22} H${x - 13}Z" fill="${b}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>` : ''}
+  const leg = (x) => `${b ? `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 22} H${x - 13}Z" fill="${b}" stroke="${bl}" stroke-width="3" stroke-linejoin="round"/>` : ''}
     <circle cx="${x}" cy="${b ? hem + 28 : hem + 8}" r="10" fill="${col}"/>`;
   const legs = leg(76) + leg(124);
   const hx = t ? 22 : 6, hands = `<circle cx="${L - hx}" cy="${sy + 30}" r="9" fill="${col}"/><circle cx="${R + hx}" cy="${sy + 30}" r="9" fill="${col}"/>`;   // no shirt: hands at its sides
-  const sleeves = t ? `<path d="M${L + 4} ${sy - 6} L${L - 26} ${sy + 14} L${L - 16} ${sy + 30} L${L + 6} ${sy + 22}Z M${R - 4} ${sy - 6} L${R + 26} ${sy + 14} L${R + 16} ${sy + 30} L${R - 6} ${sy + 22}Z" fill="${t}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>` : '';
+  const sleeves = t ? `<path d="M${L + 4} ${sy - 6} L${L - 26} ${sy + 14} L${L - 16} ${sy + 30} L${L + 6} ${sy + 22}Z M${R - 4} ${sy - 6} L${R + 26} ${sy + 14} L${R + 16} ${sy + 30} L${R - 6} ${sy + 22}Z" fill="${t}" stroke="${tl}" stroke-width="3" stroke-linejoin="round"/>` : '';
   // The shirt: the lower part of the body plus a little that hangs below it, with a thin edge.
   const tail = cloud ? `M14 196 H190 V${hem} H14Z` : `M38 196 H162 V${hem} H38Z`;
   const shirt = t ? `<clipPath id="${id}"><path d="${headPath(kind)}"/><path d="${tail}"/></clipPath>
-    <g clip-path="url(#${id})"><path d="M-10 ${y} H210 V${hem} H-10Z" fill="${t}" stroke="${line}" stroke-width="3"/></g>` : '';
+    <g clip-path="url(#${id})"><path d="M-10 ${y} H210 V${hem} H-10Z" fill="${t}" stroke="${tl}" stroke-width="4"/></g>` : '';
   const face = character(kind, mood).match(/<g class="ch-eyes">([\s\S]*)<\/g><\/g><\/svg>\s*$/)?.[1] || '';
   return `<svg class="ch ch-${kind} ru-body" viewBox="-30 30 260 224" role="img" aria-label="${esc(label)}">
     ${legs}<g class="ch-bob">${hands}<path d="${headPath(kind)}" fill="${col}"/>${shirt}<g class="ch-eyes">${face}</g>${sleeves}</g></svg>`;
