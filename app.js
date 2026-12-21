@@ -2803,13 +2803,20 @@ function pzPie(cx, cy, r, keep, ordered = '', seed = '') {
   </g>`;
   return `<defs><mask id="${id}"><rect x="${cx - r * 1.3}" y="${cy - r * 1.3}" width="${r * 2.6}" height="${r * 2.6}" fill="#fff"/>${mask}</mask></defs>${crumbs}<g mask="url(#${id})">${pie}${cuts}</g>`;
 }
+// Each slice of the pizza in the open box is a button: tap the 3rd one and it gets 3 out of 5.
+function pzTaps(p) {
+  const cx = 150, cy = 217, r = 104, A = (i) => -Math.PI / 2 + (i / PZ_MAX) * 2 * Math.PI;
+  const P = (a) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+  return Array.from({ length: PZ_MAX }, (_, i) => `<path class="pz-tap" role="button" tabindex="0" d="M${cx} ${cy} L${P(A(i))} A${r} ${r} 0 0 1 ${P(A(i + 1))}Z"
+    ${p.draft ? 'data-action="pz-pick"' : `data-action="pz-rate" data-id="${p.id}"`} data-n="${i + 1}" aria-label="${i + 1} out of ${PZ_MAX} slices"/>`).join('');
+}
 // The open box: a square kraft box, its lid leaning back with the place's name printed on the inside.
 function pizzaBox(p, best) {
   return `
     <div class="pz-open">
       <div class="pz-hw">
         <div class="pz-lid"><b>${esc((p ? p.name : 'Tu pizzería').toUpperCase())}</b><i>★ PIZZA ★</i></div>
-        <svg class="pz-box-art" viewBox="0 0 300 350" aria-hidden="true">
+        <svg class="pz-box-art" viewBox="0 0 300 350" role="group" aria-label="Tap the pizza to score it">
           <path d="M6 4 H294 L280 90 H20Z" fill="#E7CB9C"/><path d="M18 13 H282 L271 83 H29Z" fill="#F2DDB6"/>
           <circle cx="50" cy="70" r="6" fill="#E9CD9B"/><circle cx="58" cy="76" r="3.5" fill="#E9CD9B"/>
           <rect x="20" y="90" width="260" height="260" rx="8" fill="#D9B98A"/><rect x="20" y="88" width="260" height="6" rx="3" fill="#C7A470"/>
@@ -2817,15 +2824,15 @@ function pizzaBox(p, best) {
           <line x1="28" y1="342" x2="272" y2="342" stroke="#C7A470" stroke-width="2" stroke-dasharray="3 4"/>
           <rect x="44" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/><rect x="230" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/>
           ${p ? pzPie(150, 217, 100, p.slices, p.ordered, p.id) : '<circle cx="150" cy="217" r="70" fill="#E2C38E" opacity=".45"/>'}
+          ${p ? pzTaps(p) : ''}
         </svg>
         ${p && !p.draft ? `<button class="x pz-x" data-action="delete-pizza" data-id="${p.id}" aria-label="Delete ${esc(p.name)}">${icon('close')}</button>` : ''}
       </div>
-      ${p?.draft ? `<div class="pz-crown"><b>${p.slices} out of ${PZ_MAX} slices</b><small>${state.pzPick ? 'Tap Add to put it in the stack' : 'Tap the slices to give it a score'}</small></div>`
+      ${p?.draft ? `<div class="pz-crown">${state.pzPick ? `<b>${p.slices} out of ${PZ_MAX} slices</b><small>Tap Add to put it in the stack</small>` : '<b>Tap a slice to score it</b><small>Slices count clockwise from the top</small>'}</div>`
       : p ? `<div class="pz-crown">
         <b>${p.slices} out of ${PZ_MAX} slices</b>
         <small>${best ? '👑 Our best so far' : esc(p.name)}${pzSub(p) ? ` · ${pzSub(p)}` : ''}</small>
-        <span class="pz-rerate" role="group" aria-label="Change the score">${Array.from({ length: PZ_MAX }, (_, i) =>
-          `<button data-action="pz-rate" data-id="${p.id}" data-n="${i + 1}" aria-label="${i + 1} ${i ? 'slices' : 'slice'}">${pzSlice(i < p.slices)}</button>`).join('')}</span>
+        <small class="pz-tap-hint">Tap the pizza to change the score</small>
       </div>` : '<p class="pz-empty">Add the first pizza place you try and it goes in the box.</p>'}
     </div>`;
 }
@@ -2835,17 +2842,12 @@ const pzDraftPizza = () => { const d = state.pzDraft; if (!d || !(d.name.trim() 
 function pizzaSection(head = '') {
   const ranked = pizzaRanked();
   const open = ranked.find((p) => p.id === state.pzOpen) || ranked[0];
-  const pick = state.pzPick || 0;
   const draft = pzDraftPizza();
   return `
     <section class="part dock-page pz">${head}
     <form class="pz-add" data-form="pizza">
       <input name="title" data-keep="pz-name" placeholder="+ Which pizza place?" maxlength="60" autocomplete="off" required>
       <input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get? (optional)" maxlength="60" autocomplete="off">
-      <div class="pz-r pz-r-pick">
-        <span class="pz-pick" role="group" aria-label="How many slices">${Array.from({ length: PZ_MAX }, (_, i) =>
-          `<button type="button" class="${i < pick ? 'on' : ''}" data-action="pz-pick" data-n="${i + 1}" aria-label="${i + 1} ${i ? 'slices' : 'slice'}" aria-pressed="${i + 1 === pick}">${pzSlice(i < pick)}</button>`).join('')}</span></div>
-      <p class="pz-score-hint">${pick ? `${pick} out of ${PZ_MAX} slices` : 'Tap the slices to score it'}</p>
       <div class="pz-r">${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
     </form>
     ${draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0])}
@@ -2959,7 +2961,8 @@ function plansView() {
     ${topbar()}
     ${headline('Our dates.')}
     <div class="dt-wrap"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
-      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div></div>
+      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
+      return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
     ${isWide() ? '' : `<div class="dt-dots" aria-hidden="true">${PLAN_SEGS.map((k) => `<i class="${state.seg === k ? 'on' : ''}"></i>`).join('')}</div>`}
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${show('coming') ? `
@@ -3885,6 +3888,7 @@ app.addEventListener('click', async (ev) => {
       case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
       case 'surprise-round': await newRound(randomPrompt(state.rounds[0]?.prompt), true); break;
       case 'view-doodle': await viewDoodle(id); break;
+      case 'dt-step': { const j = PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n); if (j >= 0 && j < PLAN_SEGS.length) goSeg(PLAN_SEGS[j], Number(el.dataset.n) > 0 ? 'l' : 'r'); break; }
       case 'dt-jump': {
         const k = el.dataset.go.split('/')[1], row = app.querySelector('.plans-cols'), card = row?.querySelector(`[data-seg="${k}"]`);
         if (!card) break;
@@ -4331,7 +4335,7 @@ app.addEventListener('submit', async (ev) => {
         break;
       }
       case 'pizza': {
-        if (!state.pzPick) { flash('Tap how many slices it gets 🍕'); return; }
+        if (!state.pzPick) { flash('Tap a slice on the pizza to score it 🍕'); app.querySelector('.pz-open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
         const { data: row, error } = await sb.from('pizza_places').insert({ name: data.title.trim(), ordered: (data.ordered || '').trim() || null, slices: state.pzPick, ate_on: data.date }).select().single();
         if (error) throw error;
         form.reset(); state.pizza.unshift(row); state.pzPick = 0; state.pzDraft = null; state.pzOpen = row.id; render();

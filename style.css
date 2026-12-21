@@ -2818,8 +2818,18 @@ body.typing .dt-dots { display: none; }
    from the sides as you swipe. The pill shape stays put and the words fade out at its ends. */
 body:not(.pad):not(.phone-wide) .dt-wrap { position: relative; border-radius: 999px; background: var(--box); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 22px -16px rgba(0,0,0,.35); }
 :root[data-theme="dark"] body:not(.pad):not(.phone-wide) .dt-wrap { box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 22px -16px rgba(0,0,0,.6); }
-body:not(.pad):not(.phone-wide) .dtabs { background: none; box-shadow: none; scroll-snap-type: x mandatory;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
-body:not(.pad):not(.phone-wide) .dtabs::before, body:not(.pad):not(.phone-wide) .dtabs::after { content: ""; flex: 0 0 33.333%; }
-body:not(.pad):not(.phone-wide) .dtabs button { flex: 0 0 33.333%; padding: 0 6px; scroll-snap-align: center; font-size: 15px; }
-.pz-score-hint { margin: -4px 0 2px; text-align: center; font-size: 13px; color: var(--mid); font-weight: 600; }
+body:not(.pad):not(.phone-wide) .dtabs { background: none; box-shadow: none; scroll-snap-type: x mandatory; margin: 0 34px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+body:not(.pad):not(.phone-wide) .dtabs::before, body:not(.pad):not(.phone-wide) .dtabs::after { content: ""; flex: 0 0 28%; }
+body:not(.pad):not(.phone-wide) .dtabs button { flex: 0 0 44%; padding: 0 6px; scroll-snap-align: center; font-size: 15px; }
+/* Arrows at the pill's ends: the words next door are cut off under them, so it reads as "there's more this way". */
+.dt-arrow { display: none; }
+body:not(.pad):not(.phone-wide) .dt-arrow { display: grid; place-items: center; position: absolute; top: 0; bottom: 0; width: 38px; z-index: 2; color: var(--ink); }
+body:not(.pad):not(.phone-wide) .dt-arrow[hidden] { display: none; }
+.dt-arrow.l { left: 0; padding-left: 4px; } .dt-arrow.r { right: 0; padding-right: 4px; }
+.dt-arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+.dt-arrow:active svg { opacity: 1; transform: scale(.88); }
+.pz-tap { fill: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; outline: none; }
+.pz-tap:focus-visible { stroke: var(--pink); stroke-width: 3; }
+.pz-box-art .pz-tap:active { fill: rgba(255,255,255,.18); }
+.pz-tap-hint { font-size: 12px !important; opacity: .8; margin-top: 2px; }
