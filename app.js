@@ -473,34 +473,59 @@ async function boot() {
   window.addEventListener('scroll', () => { duckCorners(); clearTimeout(duckSettle); duckSettle = setTimeout(() => duckCorners(true), 220); }, { passive: true });
   // iPhone only shows :active (press) styles when the page listens for touches.
   document.addEventListener('touchstart', () => {}, { passive: true });
-  // Apple Pencil works like a finger everywhere. iPadOS's Scribble turns a Pencil tap on a text box into handwriting
-  // mode instead of opening the keyboard, so a Pencil tap on a box is caught and focuses it the way a finger would.
-  // (The drawing pad keeps the Pencil as a pen; it never reaches here because it cancels its own touches.)
-  let penBox = null, penX = 0, penY = 0;
-  const TEXT_BOX = 'textarea, [contenteditable="true"], input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=color])';
+  // Apple Pencil taps like a finger everywhere. iPadOS can swallow a Pencil tap (Scribble waits to see whether you're
+  // writing, and a Pencil hovering over a button can eat the first tap), so a quick Pencil tap is caught here and
+  // played back as one ordinary tap on whatever is under the tip. A Pencil tap on a text box focuses it the way a
+  // finger would, instead of starting Scribble handwriting. Drags, scrolls and press-and-holds are left alone, and so
+  // are pickers (dates, dropdowns) that only the system can open. The drawing pad and the swing game keep the Pencil
+  // as a pen: they cancel their own touches, so they never reach here.
+  let pen = null;
+  const TEXT_BOX = 'textarea, [contenteditable="true"], input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=color]):not([type=date]):not([type=datetime-local]):not([type=time]):not([type=month]):not([type=week]):not([type=image])';
+  const SYSTEM_PICKER = 'select, option, input[type=date], input[type=datetime-local], input[type=time], input[type=month], input[type=week], input[type=file], input[type=color], input[type=range], video, audio, iframe';
+  const PEN_TAP_MS = 600;
   document.addEventListener('touchstart', (e) => {
+    pen = null;
     const t = e.touches[0];
-    penBox = null;
     if (e.touches.length !== 1 || t.touchType !== 'stylus' || e.defaultPrevented) return;
-    const box = e.target.closest?.(TEXT_BOX);
-    if (!box || box.disabled || box.readOnly) return;
-    e.preventDefault();
-    penBox = box; penX = t.clientX; penY = t.clientY;
+    const el = e.target;
+    if (!el?.closest || el.closest(SYSTEM_PICKER)) return;
+    const box = el.closest(TEXT_BOX);
+    if (box && (box.disabled || box.readOnly)) return;
+    if (box) e.preventDefault();
+    pen = { box, x: t.clientX, y: t.clientY, at: e.timeStamp };
   }, { passive: false });
   document.addEventListener('touchmove', (e) => {
     const t = e.touches[0];
-    if (penBox && t && Math.hypot(t.clientX - penX, t.clientY - penY) > 10) penBox = null;   // a drag, not a tap
+    if (pen && t && Math.hypot(t.clientX - pen.x, t.clientY - pen.y) > 10) pen = null;   // a drag, not a tap
   }, { passive: true });
+  document.addEventListener('touchcancel', () => { pen = null; }, { passive: true });
   document.addEventListener('touchend', (e) => {
-    const box = penBox; penBox = null;
-    if (!box || e.changedTouches[0]?.touchType !== 'stylus') return;
-    e.preventDefault();
-    if (document.activeElement === box) return;
-    box.focus();
-    // a finger tap on a fresh box lands the cursor at the end of what's there
-    if (typeof box.setSelectionRange === 'function' && /^(text|search|url|tel|password|email|)$/i.test(box.type || '') || box.tagName === 'TEXTAREA') {
-      const n = box.value.length; try { box.setSelectionRange(n, n); } catch {}
+    const p = pen; pen = null;
+    const t = e.changedTouches[0];
+    if (!p || !t || t.touchType !== 'stylus' || e.touches.length || !e.cancelable) return;
+    if (p.box) {
+      e.preventDefault();
+      const box = p.box;
+      if (document.activeElement === box) return;
+      box.focus();
+      // a finger tap on a fresh box lands the cursor at the end of what's there
+      if (typeof box.setSelectionRange === 'function' && /^(text|search|url|tel|password|email|)$/i.test(box.type || '') || box.tagName === 'TEXTAREA') {
+        const n = box.value.length; try { box.setSelectionRange(n, n); } catch {}
+      }
+      return;
     }
+    // Something on the page already handled this touch itself, or it was a press-and-hold: leave it be.
+    if (e.defaultPrevented || e.timeStamp - p.at > PEN_TAP_MS) return;
+    e.preventDefault();   // no tap from the system too, so it never counts twice
+    const x = t.clientX, y = t.clientY;
+    const el = document.elementFromPoint(x, y);
+    if (!el || el.closest(SYSTEM_PICKER)) return;
+    // Tapping away from a text box puts the keyboard away, like a finger does.
+    const act = document.activeElement;
+    if (act && act !== document.body && act.matches?.(TEXT_BOX) && !act.contains(el) && !el.closest('label')?.contains(act)) act.blur();
+    const init = { bubbles: true, cancelable: true, composed: true, view: window, detail: 1, clientX: x, clientY: y, screenX: t.screenX, screenY: t.screenY };
+    const ev = typeof PointerEvent === 'function' ? new PointerEvent('click', { ...init, pointerType: 'pen', isPrimary: true }) : new MouseEvent('click', init);
+    el.dispatchEvent(ev);
   }, { passive: false });
   // Keep the writing page sized to the part of the screen above the keyboard.
   const vv = window.visualViewport;
@@ -715,7 +740,7 @@ function render() {
   const kept = captureInputs();
   const clock = animClock();
   // A redraw of the page you're already on (a tap, new data) doesn't replay the sections' rise-in, so nothing blinks.
-  const viewKey = `${state.tab}/${state.tab === 'plans' && !isWide() ? state.seg : ''}`, calm = viewKey === lastViewKey; lastViewKey = viewKey;
+  const viewKey = `${state.tab}/${state.tab === 'plans' && !isWide() ? state.seg : ''}`, calm = viewKey === lastViewKey || state.dtGlided; lastViewKey = viewKey; state.dtGlided = false;   // after a swipe the section is already on screen, so it doesn't fade in again
   const listTops = [...app.querySelectorAll('.moods-list')].map((l) => l.scrollTop);   // the open mood list keeps its place
   const scrollY = window.scrollY;
   const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
@@ -2711,12 +2736,12 @@ function watchSection(head = '') {
           ${pick.kind === 'show' ? `<button class="link ep-done" data-action="show-start" data-id="${pick.id}">We're already partway in</button>` : ''}` : `
           <p class="jar-n"><b>${bucket.length}</b>${shelf.length ? 'in the bucket' : 'to watch'}</p>
           <button class="btn dark" data-action="watch-pick" ${bucket.length ? '' : 'disabled'}>Pick one for us</button>`}
-        <form class="jar-add" data-form="watch">
+        <form class="jar-add watch-add" data-form="watch">
           <input name="title" data-keep="watch-title" placeholder="+ Add a movie or show" maxlength="120" autocomplete="off" required>
           <button class="btn dark small">Add</button>
+          <div class="watch-kind-row"><span>It's a</span><div class="pop-kind" role="radiogroup" aria-label="What you're adding is a movie or a TV show">${[['movie', 'Movie'], ['show', 'TV show']].map(([k, l]) =>
+          `<button type="button" class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div></div>
         </form>
-        <div class="pop-kind" role="radiogroup" aria-label="Movie or show">${[['movie', 'Movie'], ['show', 'TV show']].map(([k, l]) =>
-          `<button class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div>
         <div class="pop-lists">
         ${bucket.length ? `<details class="idea-list jar-list" data-open="bucket" ${state.openLists.bucket ? 'open' : ''}>
           <summary>See all ${bucket.length} in the bucket</summary>
@@ -2903,7 +2928,7 @@ function tearStack(cds) {
       <button class="cd-pill" data-action="cd-show" data-i="${i}"><b>${esc(x.title)}</b><span>${cdDays(x) || '¡Hoy!'}${cdDays(x) ? 'd' : ''}</span></button>`).join('')}</div>` : ''}
     <div class="cal-wrap">
       <div class="cal" data-action="cd-flip" role="button" aria-label="Tear off this page">
-        <div class="cal-page" style="--thick:${under}">${n === 0 ? confetti(c.id + 'cal', 22) : ''}
+        <div class="cal-page" style="--thick:${under}">
           <span class="cal-t">${esc(c.title)}</span>
           <span class="cal-s">${n === 0 ? '¡Hoy! es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
           <b class="cal-n scrawl scrawl-${String(n).length}">${scrawl(n)}</b>
@@ -3117,9 +3142,10 @@ function pizzaBox(p, best) {
           <rect x="33" y="104" width="234" height="226" rx="3" fill="#EFD9B0"/>
           <line x1="28" y1="342" x2="272" y2="342" stroke="#C7A470" stroke-width="2" stroke-dasharray="3 4"/>
           <rect x="44" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/><rect x="230" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/>
-          ${p ? pzPie(150, 217, 100, p.draft ? p.slices : (pzMine(p) || Math.round(pzAvg(p))), p.ordered, p.id) : '<circle cx="150" cy="217" r="70" fill="#E2C38E" opacity=".45"/>'}
+          ${p ? pzPie(150, 217, 100, p.draft ? p.slices : (pzMine(p) || Math.round(pzAvg(p))), p.ordered, p.id) : '<circle cx="150" cy="217" r="96" fill="#E2C38E" opacity=".35"/>'}
           ${p ? pzTaps(p) : ''}
         </svg>
+        ${p ? '' : `<ol class="pz-steps"><li><b>1</b>Type the pizza place above</li><li><b>2</b>Tap a slice to give it your score</li><li><b>3</b>Tap Add and it goes in the box</li></ol>`}
         ${p && !p.draft ? `<button class="x pz-x" data-action="delete-pizza" data-id="${p.id}" aria-label="Delete ${esc(p.name)}">${icon('close')}</button>` : ''}
       </div>
       ${p?.draft ? `<div class="pz-crown">${state.pzPick ? `<b>${p.slices} out of ${PZ_MAX} slices</b><small>Tap Add to put it in the stack</small>` : '<b>Tap a slice to score it</b><small>Slices count clockwise from the top</small>'}</div>`
@@ -3129,7 +3155,7 @@ function pizzaBox(p, best) {
         <span class="pz-two">${[state.user?.id, partnerId()].filter(Boolean).map((u) => { const n = Number(pzScores(p)[u]) || 0;
           return `<span class="${u === state.user?.id ? 'me' : ''}"><em>${esc(nameOf(u))}</em>${n ? pzSlices(n) : '<i>no score yet</i>'}</span>`; }).join('')}</span>
         <small class="pz-tap-hint">${pzMine(p) ? 'Tap the pizza to change your score' : 'Tap the pizza to give your score'}</small>
-      </div>` : '<p class="pz-empty">Add the first pizza place you try and it goes in the box.</p>'}
+      </div>` : '<p class="pz-empty">Your first pizza place goes in this box.</p>'}
     </div>`;
 }
 // While you type a new place, the open box shows it: the name on the lid and the toppings you typed.
@@ -3205,39 +3231,136 @@ function setupDateTabs(prev) {
   row.addEventListener('scroll', () => { clearTimeout(row._t); row._t = setTimeout(lit, 120); }, { passive: true });
   row._mark = mark;
 }
-// iPhone: swipe the page sideways to the next or previous section. It follows your finger, and only takes over
-// once the move is clearly sideways, so scrolling up and down works as before.
+// iPhone (and iPad upright): the sections sit side by side like a carousel. Swipe and the page follows your finger
+// with the next section already there beside it; let go past a third of the way, or with a flick, and it carries
+// on across; otherwise it springs back. Tapping a tab or an edge arrow glides across the same way.
+// It only takes over once the move is clearly sideways, so scrolling up and down works as before.
+const DT_GAP = 24;
 let dsw = null;
+// Draw section j beside the page (side -1 = left, 1 = right), moving with it.
+function dtGhost(page, j, side) {
+  const g = document.createElement('div');
+  g.className = 'dt-ghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  g.style.left = `calc(${side * 100}% + ${side * DT_GAP}px)`;
+  g.innerHTML = planSection(PLAN_SEGS[j]);
+  page.appendChild(g);
+  return g;
+}
+// The popcorn bucket is pinned to the bottom of the screen, which a moving page would break, so while the page
+// moves it waits just outside it and is slid along by hand.
+function dtLiftArt(page, side) {
+  return [...page.querySelectorAll('.pop-art')].map((el) => {
+    const home = [el.parentNode, el.nextSibling], off = el.closest('.dt-ghost') ? side * (page.offsetWidth + DT_GAP) : 0;
+    app.appendChild(el);
+    return { el, home, off };
+  });
+}
+// The lighter bubble in the tab bar slides between the two tabs as far as the page has moved.
+function dtHi(d, x, ease) {
+  const strip = app.querySelector('.dtabs'), hi = strip?.querySelector('.dt-hi'); if (!hi) return;
+  const i = PLAN_SEGS.indexOf(state.seg), a = strip.querySelector(`[data-go="plans/${PLAN_SEGS[i]}"]`);
+  const b = d.side && strip.querySelector(`[data-go="plans/${PLAN_SEGS[d.to ?? i + d.side]}"]`) || a; if (!a) return;
+  const f = Math.min(1, Math.abs(x) / (d.page.offsetWidth + DT_GAP));
+  hi.style.transition = ease ? `transform ${ease}, width ${ease}` : 'none';
+  hi.style.width = `${a.offsetWidth + (b.offsetWidth - a.offsetWidth) * f}px`;
+  hi.style.transform = `translateX(${a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f}px)`;
+  strip.querySelectorAll('button').forEach((el) => el.classList.toggle('on', el === (f > .5 ? b : a)));
+}
+function dtMove(d, x, ease = '') {
+  dtHi(d, x, ease);
+  d.page.style.transition = ease ? `transform ${ease}` : 'none';
+  d.page.style.transform = `translateX(${x}px)`;
+  d.arts.forEach((a) => { a.el.style.transition = ease ? `transform ${ease}` : 'none'; a.el.style.transform = `translateX(calc(-50% + ${a.off + x}px))`; });
+}
+// Glide across to section j (the page and the one beside it move together), then show it for real.
+function dtGlide(d, j, ms = 340) {
+  const w = d.page.offsetWidth + DT_GAP;
+  navigator.vibrate?.(8);
+  dtMove(d, -d.side * w, `${ms}ms cubic-bezier(.2,.75,.25,1)`);
+  setTimeout(() => { d.arts.forEach((a) => a.el.remove()); state.dtGlided = true; lastDateHi = `plans/${PLAN_SEGS[j]}`; goSeg(PLAN_SEGS[j], null); }, ms);
+}
+function dtGo(j) {
+  const page = app.querySelector('.dt-page'), i = PLAN_SEGS.indexOf(state.seg);
+  if (!page || j === i || j < 0 || j >= PLAN_SEGS.length) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { goSeg(PLAN_SEGS[j], null); return; }
+  const side = j > i ? 1 : -1;
+  page.querySelector('.dt-ghost')?.remove();
+  dtGhost(page, j, side);
+  const d = { page, side, to: j, arts: dtLiftArt(page, side) };
+  dtMove(d, 0);
+  requestAnimationFrame(() => dtGlide(d, j, 380));
+}
 app.addEventListener('touchstart', (ev) => {
   dsw = null;
   if (state.tab !== 'plans' || isWide() || ev.touches.length > 1) return;
   if (ev.target.closest('.dtabs, .cd-pills, input, textarea, select, [data-hold], .x.armed')) return;
   const page = app.querySelector('.dt-page'); if (!page) return;
-  const t = ev.touches[0]; dsw = { x: t.clientX, y: t.clientY, dx: 0, on: false, page };
+  const t = ev.touches[0]; dsw = { x: t.clientX, y: t.clientY, dx: 0, on: false, page, side: 0, ghost: null, arts: [], v: 0, lx: t.clientX, lt: ev.timeStamp };
 }, { passive: true });
 app.addEventListener('touchmove', (ev) => {
   if (!dsw) return;
   const t = ev.touches[0], dx = t.clientX - dsw.x, dy = t.clientY - dsw.y;
   if (!dsw.on) {
     if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dsw = null; return; }
-    if (Math.abs(dx) < 16) return;
-    dsw.on = true; dsw.page.style.transition = 'none';
+    if (Math.abs(dx) < 10) return;
+    dsw.on = true; dsw.x += Math.sign(dx) * 10;   // start from here, so the page doesn't jump when the swipe is recognised
+    dsw.page.classList.remove('dt-nudge', 'slide-l', 'slide-r');
   }
-  const i = PLAN_SEGS.indexOf(state.seg), edge = (dx > 0 && i === 0) || (dx < 0 && i === PLAN_SEGS.length - 1);
-  dsw.dx = dx;
-  dsw.page.style.transform = `translateX(${edge ? dx / 4 : dx}px)`;
-  dsw.page.style.opacity = String(1 - Math.min(Math.abs(dx) / 700, .35));
+  const x = t.clientX - dsw.x, side = x < 0 ? 1 : -1, j = PLAN_SEGS.indexOf(state.seg) + side;
+  const has = j >= 0 && j < PLAN_SEGS.length;
+  // Changing direction mid-swipe swaps which neighbour waits beside the page.
+  if (has && side !== dsw.side) {
+    dsw.arts.forEach((a) => { if (a.el.closest('.dt-ghost') || a.off) a.el.remove(); else a.home[0].insertBefore(a.el, a.home[1]); });
+    dsw.ghost?.remove(); dsw.side = side; dsw.ghost = dtGhost(dsw.page, j, side); dsw.arts = dtLiftArt(dsw.page, side);
+  }
+  // Past the first or last section it only gives a little, like a rubber band.
+  dsw.dx = has ? x : x / 4;
+  const dt = ev.timeStamp - dsw.lt; if (dt > 0) { dsw.v = (t.clientX - dsw.lx) / dt; dsw.lx = t.clientX; dsw.lt = ev.timeStamp; }
+  dtMove(dsw, dsw.dx);
 }, { passive: true });
 const endDateSwipe = () => {
   if (!dsw) return;
-  const { dx, on, page } = dsw; dsw = null;
-  if (!on) return;
-  const j = PLAN_SEGS.indexOf(state.seg) + (dx < 0 ? 1 : -1);
-  if (Math.abs(dx) > 60 && j >= 0 && j < PLAN_SEGS.length) { navigator.vibrate?.(8); goSeg(PLAN_SEGS[j], dx < 0 ? 'l' : 'r'); return; }
-  page.style.transition = 'transform .25s ease-out, opacity .25s ease-out'; page.style.transform = ''; page.style.opacity = '';
+  const d = dsw; dsw = null;
+  if (!d.on) return;
+  const side = d.dx < 0 ? 1 : -1, j = PLAN_SEGS.indexOf(state.seg) + side, w = d.page.offsetWidth + DT_GAP;
+  const flick = Math.abs(d.v) > .35 && Math.sign(d.v) === -side;
+  if (j >= 0 && j < PLAN_SEGS.length && d.ghost && d.side === side && (Math.abs(d.dx) > w / 3 || flick)) {
+    // The faster the flick, the quicker it finishes, so it keeps the speed of your finger.
+    const left = w - Math.abs(d.dx), ms = Math.round(Math.max(170, Math.min(380, left / Math.max(Math.abs(d.v), .9))));
+    dtGlide(d, j, ms); return;
+  }
+  dtMove(d, 0, '.32s cubic-bezier(.2,.9,.3,1.15)');
+  setTimeout(() => { if (dsw) return; d.ghost?.remove(); d.arts.forEach((a) => { if (a.off) a.el.remove(); else { a.el.style.transform = ''; a.el.style.transition = ''; a.home[0].insertBefore(a.el, a.home[1]); } }); d.page.style.transform = ''; d.page.style.transition = ''; }, 340);
 };
 app.addEventListener('touchend', endDateSwipe);
 app.addEventListener('touchcancel', endDateSwipe);
+
+// One section of Our dates. Also used to draw the next section beside the page while you swipe.
+function planSection(k, pcHead = () => '') {
+  const cds = upcomingCountdowns();
+  const been = state.ideas.filter((i) => i.done_at).sort((a, b) => new Date(b.done_at) - new Date(a.done_at));
+  if (k === 'coming') return `
+    <section class="part dock-page">${pcHead('Countdowns')}
+    <form class="jar-add dated-add" data-form="countdown">
+      <input name="title" data-keep="cd-title" placeholder="+ Add a countdown" maxlength="60" autocomplete="off" required>
+      ${dateChip('cd-date', `min="${dateKey()}"`, dateKey())}
+      <button class="btn dark small">Add</button>
+    </form>
+    <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in ${isPad() ? '' : 'iPhone '}Calendar</button>
+    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><span class="cal-s">Add something to look forward to</span><b class="cal-n cal-n-empty">?</b></div><div class="cal-bind"><i></i><i></i><i></i></div></div></div>`}
+    </section>`;
+  if (k === 'been') return `
+    <section class="part dock-page">${pcHead('Been on')}
+    <form class="jar-add dated-add" data-form="log-date">
+      <input name="title" data-keep="log-title" placeholder="+ Where did you go?" maxlength="400" autocomplete="off" required>
+      ${dateChip('log-date', `max="${dateKey()}"`, dateKey())}
+      <button class="btn dark small">Add</button>
+    </form>
+    ${polaroidCamera(been)}
+    </section>`;
+  if (k === 'pizza') return pizzaSection(pcHead('Pizza'));
+  return watchSection(isWide() ? pcHead('Watch list') : '');
+}
 
 // Dates: what's coming, the jar, and every date you've been on ─
 function plansView() {
@@ -3256,28 +3379,11 @@ function plansView() {
     <div class="dt-wrap ${state.seg === PLAN_SEGS[0] ? 'first' : state.seg === PLAN_SEGS.at(-1) ? 'last' : ''}"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
       `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
       return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
+    ${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
+      // iPhone and upright iPad: a small tab peeks in at each side where there's another section to swipe to.
+      return `<div class="dt-edges" aria-hidden="true">${i > 0 ? `<button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${icon('chevL')}</button>` : ''}${i < PLAN_SEGS.length - 1 ? `<button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${icon('chevR')}</button>` : ''}</div>`; })()}
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
-    ${show('coming') ? `
-    <section class="part dock-page">${pcHead('Countdowns')}
-    <form class="jar-add dated-add" data-form="countdown">
-      <input name="title" data-keep="cd-title" placeholder="+ Add a countdown" maxlength="60" autocomplete="off" required>
-      ${dateChip('cd-date', `min="${dateKey()}"`, dateKey())}
-      <button class="btn dark small">Add</button>
-    </form>
-    <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in ${isPad() ? '' : 'iPhone '}Calendar</button>
-    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><span class="cal-s">Add something to look forward to</span><b class="cal-n cal-n-empty">?</b></div><div class="cal-bind"><i></i><i></i><i></i></div></div></div>`}
-    </section>` : ''}
-    ${show('been') ? `
-    <section class="part dock-page">${pcHead('Been on')}
-    <form class="jar-add dated-add" data-form="log-date">
-      <input name="title" data-keep="log-title" placeholder="+ Where did you go?" maxlength="400" autocomplete="off" required>
-      ${dateChip('log-date', `max="${dateKey()}"`, dateKey())}
-      <button class="btn dark small">Add</button>
-    </form>
-    ${polaroidCamera(been)}
-    </section>` : ''}
-    ${show('pizza') ? pizzaSection(pcHead('Pizza')) : ''}
-    ${show('watch') ? watchSection(isWide() ? pcHead('Watch list') : '') : ''}
+    ${PLAN_SEGS.filter(show).map((k) => planSection(k, pcHead)).join('')}
     </div>
 `;
 }
@@ -3387,6 +3493,7 @@ function gameSection() {
           ${mine
             ? `<div class="round-card is-in">Yours is in ✓<small>Waiting for ${p}</small></div>`
             : `<button class="round-card is-go" data-action="draw-round" data-id="${cur.id}">${icon('pen')}<span>Draw it</span></button>`}
+          ${mine || theirs ? '' : `<button class="link round-reroll" data-action="reroll-round" data-id="${cur.id}">🎲 Different idea</button>`}
         </div>
         <div class="round-slot">
           <span class="reveal-who">${mini(partnerId())}<b>${p}</b></span>
@@ -3450,9 +3557,9 @@ function drawRoundPad(r) {
   if (!r) return;
   if (roundMine(r)) { flash('You’ve already drawn this one'); return; }
   const p = esc(nameOf(partnerId()));
-  openPad({
+  const ctl = openPad({
     title: r.prompt,
-    sub: roundTheirs(r) ? `${p} has drawn hers. Finish yours to see it` : `${p} won’t see it until she’s drawn hers too`,
+    sub: roundTheirs(r) ? `${p} has drawn hers. Finish yours to see it` : `${p} won’t see it until she’s drawn hers too · <button class="dpad-invite dpad-reroll">🎲 Different idea</button>`,
     action: 'Done', draftKey: `round-${r.id}`,
     onDone: async (strokes, ctl) => {
       const { data: row, error } = await sb.from('doodles').insert({ kind: 'game', round_id: r.id, strokes }).select().single();
@@ -3464,6 +3571,17 @@ function drawRoundPad(r) {
       notify('drawn', row.id);
     },
   });
+  ctl.root.addEventListener('click', (e) => { if (e.target.closest('.dpad-reroll')) { ctl.clearDraft(); ctl.close(); rerollRound(r); } });
+}
+// A different idea: drop the untouched round (if it's ours) and start a fresh one, never an idea we've had before
+async function rerollRound(r) {
+  try {
+    if (r && !roundTheirs(r) && !roundMine(r) && r.created_by === state.user.id) {
+      await sb.from('doodle_rounds').delete().eq('id', r.id);
+      state.rounds = state.rounds.filter((x) => x.id !== r.id);
+    }
+    await newRound(randomPrompt([...(r ? [r.prompt] : []), ...state.rounds.map((x) => x.prompt)]), true);
+  } catch (err) { fail(err); }
 }
 async function newRound(prompt, surprise = false) {
   const { data: row, error } = await sb.from('doodle_rounds').insert({ prompt, surprise }).select().single();
@@ -4220,10 +4338,11 @@ app.addEventListener('click', async (ev) => {
       case 'open-draw': state.tab = 'draw'; history.replaceState(null, '', '#draw'); render(); window.scrollTo(0, 0); break;
       case 'draw-note': drawNotePad(); break;
       case 'draw-live': drawLive(); break;
+      case 'reroll-round': await rerollRound(state.rounds.find((r) => r.id === id)); break;
       case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
-      case 'surprise-round': await newRound(randomPrompt(state.rounds[0]?.prompt), true); break;
+      case 'surprise-round': await newRound(randomPrompt(state.rounds.map((r) => r.prompt)), true); break;
       case 'view-doodle': await viewDoodle(id); break;
-      case 'dt-step': { const j = PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n); if (j >= 0 && j < PLAN_SEGS.length) goSeg(PLAN_SEGS[j], Number(el.dataset.n) > 0 ? 'l' : 'r'); break; }
+      case 'dt-step': dtGo(PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n)); break;
       case 'dt-jump': {
         const k = el.dataset.go.split('/')[1], row = app.querySelector('.plans-cols'), card = row?.querySelector(`[data-seg="${k}"]`);
         if (!card) break;
@@ -4234,6 +4353,8 @@ app.addEventListener('click', async (ev) => {
       }
       case 'go': {
         const [t, seg] = el.dataset.go.split('/');
+        // A tab on Our dates glides across to its section, like a swipe.
+        if (t === 'plans' && seg && state.tab === 'plans' && !isWide() && el.closest('.dtabs') && seg !== state.seg) { dtGo(PLAN_SEGS.indexOf(seg)); break; }
         state.tab = t; if (seg) state.seg = seg; state.message = ''; state.reactFor = null;
         history.replaceState(null, '', `#${el.dataset.go}`);
         render(); window.scrollTo(0, 0);

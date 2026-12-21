@@ -2815,10 +2815,17 @@ html.moods-fit, html.moods-fit body { overflow: hidden; overscroll-behavior: non
 .dtabs button.on { color: var(--ink); }
 .dt-hi { position: absolute; z-index: 0; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 999px; background: var(--card); box-shadow: 0 4px 12px -6px rgba(0,0,0,.28);
   transition: transform .32s cubic-bezier(.3,1.2,.5,1), width .32s cubic-bezier(.3,1.2,.5,1); }
-.dt-page.slide-l > section { animation: dt-in-l .28s cubic-bezier(.2,.8,.3,1); }
-.dt-page.slide-r > section { animation: dt-in-r .28s cubic-bezier(.2,.8,.3,1); }
-@keyframes dt-in-l { from { transform: translateX(60px); opacity: 0; } }
-@keyframes dt-in-r { from { transform: translateX(-60px); opacity: 0; } }
+.dt-page { position: relative; }
+.view-plans { overflow-x: clip; }
+.dt-ghost { position: absolute; top: 0; width: 100%; pointer-events: none; }
+.dt-ghost .part, .dt-ghost .part * { animation-delay: 0s !important; }
+.dt-ghost .part { animation: none !important; }
+/* A section that just glided in is already drawn: its heart doesn't draw itself again */
+.calm .scrawl-heart path, .calm .dt-edge { animation: none; }
+.dt-page.slide-l > section { animation: dt-in-l .42s cubic-bezier(.22,.9,.32,1); }
+.dt-page.slide-r > section { animation: dt-in-r .42s cubic-bezier(.22,.9,.32,1); }
+@keyframes dt-in-l { from { transform: translateX(40%); opacity: 0; } }
+@keyframes dt-in-r { from { transform: translateX(-40%); opacity: 0; } }
 /* iPad on its side: the sections are cards in a row; three fit and the next one peeks in at the edge. */
 .view-plans .plans-cols { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 36px) / 3.22);
   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -2879,6 +2886,13 @@ body:not(.pad):not(.phone-wide) .pz-box .n { width: 24px; height: 24px; font-siz
 .sbar.page-bar { display: block; position: fixed; z-index: 12; right: calc(env(safe-area-inset-right) + 1px); width: 16px; touch-action: none;
   top: calc(env(safe-area-inset-top) + 72px); bottom: calc(env(safe-area-inset-bottom) + 100px); }
 .sbar.page-bar.none { display: none; }
+/* It shows only while you scroll (or drag it), as a slim pill with no track, and the round edge arrows step
+   out of its way for that moment, so the two never sit on top of each other. */
+.sbar.page-bar::before { display: none; }
+.sbar.page-bar b { opacity: 0; transition: opacity .3s, width .15s, right .15s; }
+.sbar.page-bar:is(.on, .drag) b { opacity: 1; transition-duration: .12s; }
+.dt-edge { transition: translate .25s ease, opacity .25s ease; }
+body:has(.page-bar:is(.on, .drag)) .dt-edge.r { translate: 24px 0; opacity: 0; pointer-events: none; }
 body.typing .sbar.page-bar { display: none; }
 
 /* Date jar (iPhone): while typing, the jar carries on down behind the keyboard instead of ending above it */
@@ -3000,3 +3014,53 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .ru-cl { display: block; width: 40px; height: 40px; }
 .ru-cl path { stroke: rgba(0,0,0,.16); stroke-width: 1.5; stroke-linejoin: round; }
 :root[data-theme="dark"] .ru-cl path { stroke: rgba(255,255,255,.22); }
+/* Watch list: Movie or TV show sits inside the add box, under what you type, so it's clearly about the thing you're adding. */
+.jar-add.watch-add { flex-wrap: wrap; border-radius: 24px; padding: 5px 5px 8px; }
+.watch-kind-row { flex: 0 0 100%; display: flex; align-items: center; gap: 8px; padding: 6px 0 0 14px; border-top: 1px solid var(--line); margin: 2px 4px 0 0; }
+:root[data-theme="dark"] .watch-kind-row { border-top-color: rgba(255,255,255,.14); }
+.watch-kind-row > span { font-size: 13px; font-weight: 700; color: var(--mid); }
+.watch-kind-row .pop-kind { margin-top: 0; }
+/* Swipe hints: a small round button tucked half off each edge, halfway down, wherever there's another section that way.
+   Tapping one goes there too. */
+.dt-edge { position: fixed; z-index: 13; top: calc(50% - 20px); width: 40px; height: 40px; border-radius: 50%; display: grid; align-items: center;
+  background: var(--card); color: var(--ink); box-shadow: 0 6px 16px -6px rgba(0,0,0,.35); animation: dt-edge-in .5s .2s cubic-bezier(.3,1.4,.5,1) both; }
+.dt-edge.l { left: -14px; justify-items: end; padding-right: 7px; --from: -26px; }
+.dt-edge.r { right: -14px; justify-items: start; padding-left: 7px; --from: 26px; }
+.dt-edge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
+.dt-edge:active { filter: brightness(.94); }
+@keyframes dt-edge-in { from { transform: translateX(var(--from)); } }
+:root[data-theme="dark"] .dt-edge { box-shadow: 0 6px 16px -6px rgba(0,0,0,.8), inset 0 0 0 1px rgba(255,255,255,.06); }
+body.typing .dt-edge { display: none; }
+@media (prefers-reduced-motion: reduce) { .dt-edge { animation: none; } }
+.calm .dt-edge { animation: none; }
+/* The empty pizza box (before your first place) has the three steps printed inside it. */
+.pz-steps { position: absolute; left: 14%; right: 14%; top: 36%; bottom: 10%; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: center; gap: 3cqw;
+  color: #7A5A30; font-size: 4.6cqw; font-weight: 700; line-height: 1.2; pointer-events: none; }
+.pz-steps li { display: flex; align-items: center; gap: 2.6cqw; }
+.pz-steps b { flex: none; width: 7.4cqw; height: 7.4cqw; border-radius: 50%; border: .7cqw solid #B5473A; color: #B5473A; display: grid; place-items: center; font-size: 3.8cqw; font-weight: 900; }
+/* Drawing page: redo sits beside undo, and greys out when there's nothing to bring back */
+.dpad-tool:disabled { opacity: .35; }
+/* The drawing page always fits the screen: nothing spills past the bottom (which let the page shift and show the
+   app behind it at the top), and the square is the biggest that fits */
+.dpad { overflow: hidden; height: 100dvh; }
+.dpad-in { min-height: 0; }
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  /* iPad sideways: the tools are a compact panel beside the square, two to a row, so the column is never taller than the screen */
+  .dpad-in { grid-template-rows: auto auto minmax(0, 1fr); row-gap: 0; }
+  .dpad-head { grid-row: 1; margin-bottom: 14px; }
+  .dpad-banner { grid-column: 1 / -1; grid-row: 2; margin-bottom: 14px; }
+  .dpad-paper { grid-column: 1; grid-row: 3; }
+  .dpad-tools { grid-column: 2; grid-row: 3; align-self: center; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; width: 112px; gap: 14px; padding: 4px 0; }
+  .dpad-inks { display: grid; grid-template-columns: repeat(2, 36px); gap: 12px 14px; justify-content: center; }
+  .dpad-row { display: grid; grid-template-columns: repeat(2, 46px); gap: 10px; justify-content: center; }
+  .dpad-sizes { grid-column: 1 / -1; flex-direction: row; justify-self: center; }
+  .dpad-size { width: 34px; height: 36px; }
+  .dpad-row .dpad-tool { width: 46px; padding: 0; }
+  .dpad-row .dpad-clear, .dpad-row .dpad-chal { grid-column: 1 / -1; width: auto; padding: 0 12px; font-size: 14px; }
+}
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  .dpad-view .dpad-in { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .dpad-view .dpad-paper { grid-row: 2; }
+  .dpad-view .dpad-acts { grid-row: 3; margin-top: 14px; }
+}
+.round-reroll { justify-self: center; font-size: 13px; padding: 2px 6px; }
