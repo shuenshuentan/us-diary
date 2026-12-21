@@ -2501,7 +2501,7 @@ function jarView() {
             <p>${esc(pick.title)}</p>
           </div>
           <div class="jar-btns">
-            <button class="btn dark" data-action="jar-done" data-id="${pick.id}">We did it</button>
+            <button class="btn dark hold-btn" data-hold="jar-done" data-id="${pick.id}" aria-label="Hold to mark it done"><span>We did it</span><small>hold</small></button>
             <button class="btn white" data-action="jar-pick">Another</button>
           </div>` : `
           <p class="jar-n"><b>${ideas.length}</b>${ideas.length === 1 ? 'idea' : 'ideas'} inside</p>
@@ -3396,17 +3396,32 @@ async function toggleSuggest(id) {
   const { error } = await sb.from('suggestions').update({ done_at: sg.done_at }).eq('id', id);
   if (error) throw error;
 }
+// "We did it" in the date jar is a hold too: the button fills up while you hold, and only a full hold takes the idea out.
+async function jarDone(id) {
+  const idea = state.ideas.find((i) => i.id === id);
+  if (!idea) return;
+  idea.done_at = new Date().toISOString(); state.jarPick = null; render();
+  flash('Done ✓ · it’s in Our dates');
+  const { error } = await sb.from('date_ideas').update({ done_at: idea.done_at }).eq('id', id);
+  if (error) throw error;
+}
 let hold = null;
-const HOLD_MS = 650;
+const HOLD_MS = 650, JAR_HOLD_MS = 900;
 app.addEventListener('pointerdown', (ev) => {
   const el = ev.target.closest('[data-hold]');
   if (!el) return;
+  const kind = el.dataset.hold, ms = kind === 'jar-done' ? JAR_HOLD_MS : HOLD_MS;
   const row = el.closest('.idea') || el;
   row.classList.add('holding');
-  hold = { row, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { row.classList.remove('holding'); hold = null; toggleSuggest(el.dataset.id).catch(fail); }, HOLD_MS) };
+  hold = { row, kind, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
+    row.classList.remove('holding'); hold = null;
+    navigator.vibrate?.(15);
+    (kind === 'jar-done' ? jarDone(el.dataset.id) : toggleSuggest(el.dataset.id)).catch(fail);
+  }, ms) };
 });
 const dropHold = () => { if (!hold) return; clearTimeout(hold.t); hold.row.classList.remove('holding'); hold = null; };
-app.addEventListener('pointerup', dropHold);
+// Letting go too early on "We did it" says how it works instead of doing nothing.
+app.addEventListener('pointerup', () => { if (hold?.kind === 'jar-done') flash('Hold “We did it” to mark it done'); dropHold(); });
 app.addEventListener('pointercancel', dropHold);
 app.addEventListener('pointermove', (ev) => { if (hold && Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > 10) dropHold(); });
 app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('[data-entry], [data-hold]')) ev.preventDefault(); });
@@ -3670,13 +3685,6 @@ app.addEventListener('click', async (ev) => {
         state.watch = state.watch.filter((x) => x.id !== id); render();
         { const { error } = await sb.from('watch_items').delete().eq('id', id); if (error) throw error; }
         break;
-      case 'jar-done': {
-        const idea = state.ideas.find((i) => i.id === id);
-        idea.done_at = new Date().toISOString(); state.jarPick = null; render();
-        const { error } = await sb.from('date_ideas').update({ done_at: idea.done_at }).eq('id', id);
-        if (error) throw error;
-        break;
-      }
       case 'to-top': {
         // The star rockets up and the page follows it.
         const star = el.querySelector('svg');

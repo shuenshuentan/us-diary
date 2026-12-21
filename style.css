@@ -1088,6 +1088,12 @@ article.card.swiping { transform: translateX(var(--pull, 0px)); transition: none
 .suggest-list .idea::after { content: ''; position: absolute; left: 0; bottom: -1px; height: 3px; width: 0; border-radius: 2px; background: var(--ink); opacity: .6; }
 .suggest-list .idea.holding::after { width: 100%; transition: width .65s linear; }
 .suggest-list .idea.holding .idea-t { opacity: .7; }
+/* "We did it" in the date jar: hold it and a lighter fill sweeps across the button; let go early and it drains back */
+.hold-btn { position: relative; overflow: hidden; isolation: isolate; flex-direction: column; gap: 0; line-height: 1.1; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+.hold-btn small { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+.hold-btn::before { content: ''; position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--on-ink) 32%, transparent); transform: scaleX(0); transform-origin: left; transition: transform .2s ease-out; }
+.hold-btn.holding::before { transform: scaleX(1); transition: transform .9s linear; }
+.hold-btn.holding { transform: scale(.97); }
 /* Crossed-off suggestions stay easy to read */
 .suggest-list .is-done .idea-t { color: color-mix(in srgb, var(--ink) 72%, transparent); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent); text-decoration-thickness: 1.5px; }
 /* iPad: the character fills its box like on the phone, with the speech bubble resting on its head */
