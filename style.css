@@ -2816,11 +2816,6 @@ html.moods-fit, html.moods-fit body { overflow: hidden; overscroll-behavior: non
 .dtabs button.on { color: var(--ink); }
 .dt-hi { position: absolute; z-index: 0; left: 0; top: 5px; bottom: 5px; width: 0; border-radius: 999px; background: var(--card); box-shadow: 0 4px 12px -6px rgba(0,0,0,.28);
   transition: transform .32s cubic-bezier(.3,1.2,.5,1), width .32s cubic-bezier(.3,1.2,.5,1); }
-.dt-dots { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom) + 90px); z-index: 14; display: flex; gap: 8px; padding: 8px 12px; border-radius: 999px;
-  background: color-mix(in srgb, var(--box) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 6px 16px -10px rgba(0,0,0,.35); pointer-events: none; }
-.dt-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); opacity: .25; transition: opacity .2s; }
-.dt-dots i.on { opacity: 1; }
-body.typing .dt-dots { display: none; }
 .dt-page.slide-l > section { animation: dt-in-l .28s cubic-bezier(.2,.8,.3,1); }
 .dt-page.slide-r > section { animation: dt-in-r .28s cubic-bezier(.2,.8,.3,1); }
 @keyframes dt-in-l { from { transform: translateX(60px); opacity: 0; } }
@@ -2846,18 +2841,17 @@ body.typing .dt-dots { display: none; }
 /* iPad: the pill is only as wide as its words. */
 .pad .dtabs { display: inline-flex; max-width: 100%; }
 .pad .dtabs button { flex: none; padding: 0 22px; font-size: 15px; }
-/* The dots show which page you're on while you move between them, then fade away so they never sit on anything. */
-.dt-dots { animation: dt-dots-out .5s 2.4s ease-in forwards; }
-@keyframes dt-dots-out { to { opacity: 0; visibility: hidden; } }
 .phone-wide .dtabs { display: inline-flex; max-width: 100%; } .phone-wide .dtabs button { flex: none; padding: 0 22px; }
 /* iPhone upright: the pill shows three sections at a time with the open one in the middle; the others slide in
    from the sides as you swipe. The pill shape stays put and the words fade out at its ends. */
 body:not(.pad):not(.phone-wide) .dt-wrap { position: relative; border-radius: 999px; background: var(--box); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 22px -16px rgba(0,0,0,.35); }
 :root[data-theme="dark"] body:not(.pad):not(.phone-wide) .dt-wrap { box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 22px -16px rgba(0,0,0,.6); }
-body:not(.pad):not(.phone-wide) .dtabs { background: none; box-shadow: none; scroll-snap-type: x mandatory; margin: 0 34px;
+body:not(.pad):not(.phone-wide) .dtabs { background: none; box-shadow: none; margin: 0 34px;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-body:not(.pad):not(.phone-wide) .dtabs::before, body:not(.pad):not(.phone-wide) .dtabs::after { content: ""; flex: 0 0 28%; }
-body:not(.pad):not(.phone-wide) .dtabs button { flex: 0 0 44%; padding: 0 6px; scroll-snap-align: center; font-size: 15px; }
+body:not(.pad):not(.phone-wide) .dtabs button { flex: none; padding: 0 18px; font-size: 15px; }
+/* At the first or last section there's nothing past that end, so the words start right at the edge, with no fade. */
+body:not(.pad):not(.phone-wide) .dt-wrap.first .dtabs { margin-left: 0; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+body:not(.pad):not(.phone-wide) .dt-wrap.last .dtabs { margin-right: 0; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%); mask-image: linear-gradient(90deg, transparent, #000 12%); }
 /* Arrows at the pill's ends: the words next door are cut off under them, so it reads as "there's more this way". */
 .dt-arrow { display: none; }
 body:not(.pad):not(.phone-wide) .dt-arrow { display: grid; place-items: center; position: absolute; top: 0; bottom: 0; width: 38px; z-index: 2; color: var(--ink); }
@@ -2869,3 +2863,22 @@ body:not(.pad):not(.phone-wide) .dt-arrow[hidden] { display: none; }
 .pz-tap:focus-visible { stroke: var(--pink); stroke-width: 3; }
 .pz-box-art .pz-tap:active { fill: rgba(255,255,255,.18); }
 .pz-tap-hint { font-size: 12px !important; opacity: .8; margin-top: 2px; }
+/* Pizza on iPhone upright fits on one screen: what you got, the date and Add share a row, the open box sits beside
+   its score, and the stack of boxes is a little thinner. */
+.pz-r .pz-ordered { flex: 1; min-width: 0; padding: 0 !important; }
+body:not(.pad):not(.phone-wide) .pz-open { display: grid; width: 100%; max-width: 360px; grid-template-columns: 46% 1fr; gap: 16px; align-items: center; gap: 12px; margin-top: 14px; }
+body:not(.pad):not(.phone-wide) .pz-hw { width: 100%; }
+body:not(.pad):not(.phone-wide) .pz-crown { text-align: left; justify-items: start; margin-top: 0; gap: 2px; }
+body:not(.pad):not(.phone-wide) .pz-crown b { font-size: 21px; line-height: 1.1; }
+body:not(.pad):not(.phone-wide) .pz-crown small { font-size: 13px; line-height: 1.25; }
+body:not(.pad):not(.phone-wide) .pz-crown .pz-tap-hint { margin-top: 6px; }
+body:not(.pad):not(.phone-wide) .pz-empty { text-align: left; margin-top: 0; }
+body:not(.pad):not(.phone-wide) .pz-hint { margin-top: 10px; font-size: 13px; }
+body:not(.pad):not(.phone-wide) .pz-stack { margin-top: 6px; }
+body:not(.pad):not(.phone-wide) .pz-box { padding: 9px 14px 7px; }
+body:not(.pad):not(.phone-wide) .pz-box .t { font-size: 15px; }
+body:not(.pad):not(.phone-wide) .pz-box .n { width: 24px; height: 24px; font-size: 12px; }
+/* iPad landscape cards are narrow: what you got keeps its own line there. */
+.plans-cols .pz-r:has(.pz-ordered) { flex-wrap: wrap; row-gap: 4px; padding-left: 0; }
+.plans-cols .pz-r .pz-ordered { flex: 0 0 100%; padding: 0 8px !important; }
+.plans-cols .pz-r .pz-ordered ~ .btn { margin-left: auto; }

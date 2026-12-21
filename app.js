@@ -2866,7 +2866,7 @@ function pizzaBox(p, best) {
       ${p?.draft ? `<div class="pz-crown">${state.pzPick ? `<b>${p.slices} out of ${PZ_MAX} slices</b><small>Tap Add to put it in the stack</small>` : '<b>Tap a slice to score it</b><small>Slices count clockwise from the top</small>'}</div>`
       : p ? `<div class="pz-crown">
         <b>${p.slices} out of ${PZ_MAX} slices</b>
-        <small>${best ? '👑 Our best so far' : esc(p.name)}${pzSub(p) ? ` · ${pzSub(p)}` : ''}</small>
+        <small>${best ? '👑 Our best so far' : esc(p.name)}</small>${pzSub(p) ? `<small>${pzSub(p)}</small>` : ''}
         <small class="pz-tap-hint">Tap the pizza to change the score</small>
       </div>` : '<p class="pz-empty">Add the first pizza place you try and it goes in the box.</p>'}
     </div>`;
@@ -2882,8 +2882,7 @@ function pizzaSection(head = '') {
     <section class="part dock-page pz">${head}
     <form class="pz-add" data-form="pizza">
       <input name="title" data-keep="pz-name" placeholder="+ Which pizza place?" maxlength="60" autocomplete="off" required>
-      <input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get? (optional)" maxlength="60" autocomplete="off">
-      <div class="pz-r">${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
+      <div class="pz-r"><input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get?" maxlength="60" autocomplete="off">${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
     </form>
     ${draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0])}
     ${ranked.length > 1 ? `<p class="pz-hint">Tap a box to open it</p>
@@ -2922,8 +2921,6 @@ function setupDateTabs(prev) {
     const left = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
     prev.strip == null ? (strip.scrollLeft = left) : strip.scrollTo({ left, behavior: 'smooth' });
   }
-  // The page dots only show when you arrive on a section, not on every redraw while you're using it.
-  if (prev.seg === state.seg) app.querySelector('.dt-dots')?.remove();
   // iPhone: the first few visits the page gives a small nudge sideways, so you know it swipes.
   const page = app.querySelector('.dt-page');
   if (page && prev.seg == null) {
@@ -2995,10 +2992,9 @@ function plansView() {
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <div class="dt-wrap"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
+    <div class="dt-wrap ${state.seg === PLAN_SEGS[0] ? 'first' : state.seg === PLAN_SEGS.at(-1) ? 'last' : ''}"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
       `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
       return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
-    ${isWide() ? '' : `<div class="dt-dots" aria-hidden="true">${PLAN_SEGS.map((k) => `<i class="${state.seg === k ? 'on' : ''}"></i>`).join('')}</div>`}
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${show('coming') ? `
     <section class="part dock-page">${pcHead('Countdowns')}
