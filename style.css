@@ -2813,3 +2813,4 @@ body.typing .dt-dots { display: none; }
 /* The dots show which page you're on while you move between them, then fade away so they never sit on anything. */
 .dt-dots { animation: dt-dots-out .5s 2.4s ease-in forwards; }
 @keyframes dt-dots-out { to { opacity: 0; visibility: hidden; } }
+.phone-wide .dtabs { display: inline-flex; max-width: 100%; } .phone-wide .dtabs button { flex: none; padding: 0 22px; }
