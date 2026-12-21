@@ -2848,12 +2848,23 @@ function pzTaps(p) {
   return Array.from({ length: PZ_MAX }, (_, i) => `<path class="pz-tap" role="button" tabindex="0" d="M${cx} ${cy} L${P(A(i))} A${r} ${r} 0 0 1 ${P(A(i + 1))}Z"
     ${p.draft ? 'data-action="pz-pick"' : `data-action="pz-rate" data-id="${p.id}"`} data-n="${i + 1}" aria-label="${i + 1} out of ${PZ_MAX} slices"/>`).join('');
 }
+// A long name goes onto two rows on the lid, a little smaller, so it always fits inside it.
+const pzLidSize = (name) => (name.length > 24 ? 'two tiny' : name.length > 11 ? 'two' : '');
+// Two rows break at the space nearest the middle of the name.
+function pzLidName(name) {
+  const up = name.toUpperCase();
+  if (!pzLidSize(name)) return esc(up);
+  const mid = up.length / 2, spaces = [...up.matchAll(/ /g)].map((m) => m.index);
+  if (!spaces.length) return esc(up);
+  const at = spaces.reduce((a, b) => (Math.abs(b - mid) < Math.abs(a - mid) ? b : a));
+  return `${esc(up.slice(0, at))}<br>${esc(up.slice(at + 1))}`;
+}
 // The open box: a square kraft box, its lid leaning back with the place's name printed on the inside.
 function pizzaBox(p, best) {
   return `
     <div class="pz-open">
       <div class="pz-hw">
-        <div class="pz-lid"><b>${esc((p ? p.name : 'Tu pizzería').toUpperCase())}</b><i>★ PIZZA ★</i></div>
+        <div class="pz-lid"><b class="${pzLidSize(p ? p.name : '')}">${pzLidName(p ? p.name : 'Tu pizzería')}</b><i>★ PIZZA ★</i></div>
         <svg class="pz-box-art" viewBox="0 0 300 350" role="group" aria-label="Tap the pizza to score it">
           <path d="M6 4 H294 L280 90 H20Z" fill="#E7CB9C"/><path d="M18 13 H282 L271 83 H29Z" fill="#F2DDB6"/>
           <circle cx="50" cy="70" r="6" fill="#E9CD9B"/><circle cx="58" cy="76" r="3.5" fill="#E9CD9B"/>

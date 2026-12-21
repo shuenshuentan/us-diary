@@ -2883,3 +2883,8 @@ body.typing .sbar.page-bar { display: none; }
 
 /* Date jar (iPhone): while typing, the jar carries on down behind the keyboard instead of ending above it */
 body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: block; top: calc(100% - 1px); bottom: auto; height: 50vh; }
+/* Long pizza place names: two rows on the lid, a little smaller (the lid leans back, so the rows stay well inside it). */
+.pz-lid b.two { max-width: 80%; font-size: 6cqw; line-height: 1.02; white-space: normal; text-wrap: balance; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pz-lid b.tiny { font-size: 4.8cqw; }
+.pz-lid:has(b.two) { gap: .6cqw; }
