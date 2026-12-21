@@ -590,12 +590,15 @@ const isPad = () => padMQ.matches;
 const isWide = () => padMQ.matches && wideMQ.matches;
 // iPhone on its side: too short for iPad's layouts, so it gets its own (dock on the left, wider pages).
 const phoneWideMQ = matchMedia('(orientation: landscape) and (max-height: 500px)');
-const isPhoneWide = () => phoneWideMQ.matches;
+// iPhone on its side shows the turn-back-up screen instead (Shuen's call), so the landscape layout is off.
+// Flip PHONE_WIDE back on to bring it back: its CSS (.phone-wide) and layouts are still in place.
+const PHONE_WIDE = false;
+const isPhoneWide = () => PHONE_WIDE && phoneWideMQ.matches;
 // Side-by-side layouts that suit any screen on its side (the jar beside its list, the character beside its list).
 const sideways = () => isWide() || isPhoneWide();
 const padClasses = () => {
   document.body.classList.toggle('pad', isPad()); document.body.classList.toggle('pad-wide', isWide());
-  document.body.classList.toggle('phone-wide', phoneWideMQ.matches);
+  document.body.classList.toggle('phone-wide', isPhoneWide());
   // iPads come in different sizes: Home on its side is laid out for a 1180 × 820 screen and scaled
   // up or down to fit whichever iPad it's on, so it always fills the screen without scrolling.
   const fit = Math.min(Math.max(Math.min(innerHeight / 830, innerWidth / 1140), .72), 1.3);
