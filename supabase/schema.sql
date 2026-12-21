@@ -335,3 +335,5 @@ create policy "delete own spins"   on public.outfit_spins for delete to authenti
 grant select, insert, delete on public.outfit_spins to authenticated;
 grant all on public.outfit_spins to service_role;
 alter publication supabase_realtime add table public.outfit_spins;
+-- Each of you picks the colors in your closet (tops and bottoms) for the wheel: { "top": [0, 4, …], "bottom": [5, 12, …] }
+alter table public.profiles add column if not exists closet jsonb;
