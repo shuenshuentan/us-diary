@@ -2373,7 +2373,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-closet-b:disabled { opacity: .5; }
 /* The result sign: a flat beige ticket, its sides cut with little round grooves, ink words, no outlines */
 .view-ruleta .hl { margin-bottom: 16px; }
-.ru-sign { --g: 7px; --gs: 18px; position: relative; z-index: 2; max-width: 330px; margin: 0 auto; background: var(--box); color: var(--ink); border-radius: 14px;
+.ru-sign { --g: 10px; --gs: 32px; position: relative; z-index: 2; max-width: 330px; margin: 0 auto; background: var(--box); color: var(--ink); border-radius: 14px;
   -webkit-mask: radial-gradient(circle at 0 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) left / 51% var(--gs) repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) right / 51% var(--gs) repeat-y;
   mask: radial-gradient(circle at 0 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) left / 51% var(--gs) repeat-y, radial-gradient(circle at 100% 50%, #0000 var(--g), #000 calc(var(--g) + .5px)) right / 51% var(--gs) repeat-y;
   -webkit-mask-position: 0 center, 100% center; mask-position: 0 center, 100% center; }
@@ -2402,11 +2402,11 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-turn { transform-box: view-box; transform-origin: 200px 200px; will-change: transform; }
 /* Wide gaps between the colors, like slices, and a dark border of little glowing lights round the edge */
 .ru-spoke { stroke: var(--bg); stroke-width: 6; }
-.ru-band { fill: none; stroke: #2A2724; stroke-width: 19.5; }
+.ru-band { fill: none; stroke: #A08670; stroke-width: 19.5; }
 .ru-glow { fill: url(#ruGlow); }
 .ru-bulb { fill: #FFF4D6; }
 .ru-floor.is-spinning .b2 { animation: ru-glow .3s steps(1) infinite; }
-:root[data-theme="dark"] .ru-band { stroke: #3A3A3C; }
+:root[data-theme="dark"] .ru-band { stroke: #8A7260; }
 /* The pointer: a soft rounded triangle in pink */
 .ru-pin { position: absolute; z-index: 2; left: 50%; top: -18px; width: 30px; translate: -50% 0; }
 .ru-pin path { fill: var(--pink); }
@@ -2424,7 +2424,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .pad .ru-big { font-size: 42px; }
 .pad .ru-cap { font-size: 16px; }
 .pad .ru-sign-in { padding: 26px 50px 28px; }
-.pad .ru-sign { --g: 9px; --gs: 22px; }
+.pad .ru-sign { --g: 12px; --gs: 38px; }
 .pad .ru-body { width: 210px; }
 .pad .ru-floor { --ru-h: min(33dvh, 420px); --ru-d: min(125vw, 1100px); }
 .pad .ru-go { top: 60px; }
