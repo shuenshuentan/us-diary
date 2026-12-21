@@ -2163,8 +2163,8 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
     <g clip-path="url(#${id})"><path d="M-10 ${y} H210 V${hem} H-10Z" fill="${t}" stroke="${tl}" stroke-width="4"/></g>` : '';
   // Their name across the shirt (or the body, before there is one), in ink or white, whichever shows better.
   const on = t || col, lum = [1, 3, 5].reduce((a, i, j) => a + parseInt(on.slice(i, i + 2), 16) * [.3, .59, .11][j], 0);
-  const fs = Math.min(24, 120 / Math.max(1, label.length * .8)), ny = t ? (cloud ? 205 : 194) : (cloud ? 200 : 186);
-  const name = label ? `<text x="100" y="${ny}" text-anchor="middle" class="ru-name" transform="rotate(-4 100 ${ny})" font-size="${fs.toFixed(1)}" fill="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}">${esc(label)}</text>` : '';
+  const fs = Math.min(27, 120 / Math.max(1, label.length * .62)), ny = t ? (cloud ? 205 : 194) : (cloud ? 200 : 186);
+  const name = label ? `<text x="100" y="${ny}" text-anchor="middle" class="ru-name" transform="rotate(-4 100 ${ny})" font-size="${fs.toFixed(1)}" fill="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}" stroke="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}">${esc(label)}</text>` : '';
   const face = character(kind, mood).match(/<g class="ch-eyes">([\s\S]*)<\/g><\/g><\/svg>\s*$/)?.[1] || '';
   return `<svg class="ch ch-${kind} ru-body" viewBox="-30 30 260 224" role="img" aria-label="${esc(label)}">
     ${legs}<g class="ch-bob">${hands}<path d="${headPath(kind)}" fill="${col}"/>${shirt}${name}<g class="ch-eyes">${face}</g>${sleeves}</g></svg>`;
