@@ -462,6 +462,35 @@ async function boot() {
   window.addEventListener('scroll', () => { duckCorners(); clearTimeout(duckSettle); duckSettle = setTimeout(() => duckCorners(true), 220); }, { passive: true });
   // iPhone only shows :active (press) styles when the page listens for touches.
   document.addEventListener('touchstart', () => {}, { passive: true });
+  // Apple Pencil works like a finger everywhere. iPadOS's Scribble turns a Pencil tap on a text box into handwriting
+  // mode instead of opening the keyboard, so a Pencil tap on a box is caught and focuses it the way a finger would.
+  // (The drawing pad keeps the Pencil as a pen; it never reaches here because it cancels its own touches.)
+  let penBox = null, penX = 0, penY = 0;
+  const TEXT_BOX = 'textarea, [contenteditable="true"], input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=color])';
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    penBox = null;
+    if (e.touches.length !== 1 || t.touchType !== 'stylus' || e.defaultPrevented) return;
+    const box = e.target.closest?.(TEXT_BOX);
+    if (!box || box.disabled || box.readOnly) return;
+    e.preventDefault();
+    penBox = box; penX = t.clientX; penY = t.clientY;
+  }, { passive: false });
+  document.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (penBox && t && Math.hypot(t.clientX - penX, t.clientY - penY) > 10) penBox = null;   // a drag, not a tap
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const box = penBox; penBox = null;
+    if (!box || e.changedTouches[0]?.touchType !== 'stylus') return;
+    e.preventDefault();
+    if (document.activeElement === box) return;
+    box.focus();
+    // a finger tap on a fresh box lands the cursor at the end of what's there
+    if (typeof box.setSelectionRange === 'function' && /^(text|search|url|tel|password|email|)$/i.test(box.type || '') || box.tagName === 'TEXTAREA') {
+      const n = box.value.length; try { box.setSelectionRange(n, n); } catch {}
+    }
+  }, { passive: false });
   // Keep the writing page sized to the part of the screen above the keyboard.
   const vv = window.visualViewport;
   if (vv) {
