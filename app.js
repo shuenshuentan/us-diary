@@ -3259,10 +3259,10 @@ function setupDateTabs(prev) {
 // on across; otherwise it springs back. Tapping a tab or an edge arrow glides across the same way.
 // It only takes over once the move is clearly sideways, so scrolling up and down works as before.
 const DT_GAP = 24;
-// The edge arrows' bubble: the arrow's round end, flaring out into the screen edge above and below along the same
-// bend as the scroll bar, so the bar keeps one even gap all the way round it (see pageBarPath). Drawn for the right
+// The edge arrows' bubble: the arrow's round end, flaring out above and below along the same bend as the scroll bar,
+// then running in a straight slope off the screen edge (so no ends show), so the bar keeps one even gap all the way round it (see pageBarPath). Drawn for the right
 // edge; the left one is mirrored.
-const DT_BUMP = '<svg class="dt-bump" viewBox="0 0 32 100" aria-hidden="true"><path d="M31 12.92A20 20 0 0 1 18.5 31.46A20 20 0 0 0 18.5 68.54A20 20 0 0 1 31 87.08H32V12.92Z"/></svg>';
+const DT_BUMP = '<svg class="dt-bump" viewBox="0 0 32 100" aria-hidden="true"><path d="M44 .66L27.38 24.39A20 20 0 0 1 18.5 31.46A20 20 0 0 0 18.5 68.54A20 20 0 0 1 27.38 75.61L44 99.34Z"/></svg>';
 let dsw = null;
 // Draw section j beside the page (side -1 = left, 1 = right), moving with it.
 function dtGhost(page, j, side) {
