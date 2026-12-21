@@ -3278,6 +3278,18 @@ function dtHi(d, x, ease) {
   hi.style.width = `${a.offsetWidth + (b.offsetWidth - a.offsetWidth) * f}px`;
   hi.style.transform = `translateX(${a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f}px)`;
   strip.querySelectorAll('button').forEach((el) => el.classList.toggle('on', el === (f > .5 ? b : a)));
+  // The strip itself scrolls along with the page too, so it's already where the new tab wants it when you land
+  // (instead of shifting over after the page has stopped).
+  const max = strip.scrollWidth - strip.clientWidth;
+  const aim = (el) => Math.min(max, Math.max(0, el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2));
+  const to = aim(a) + (aim(b) - aim(a)) * f;
+  cancelAnimationFrame(strip._glide);
+  const ms = ease ? parseFloat(ease) * (/^[\d.]+ms/.test(ease) ? 1 : 1000) : 0;
+  if (!ms) { strip.scrollLeft = to; return; }
+  const from = strip.scrollLeft, t0 = performance.now();
+  const step = (now) => { const k = Math.min(1, (now - t0) / ms), e = 1 - (1 - k) ** 3;
+    strip.scrollLeft = from + (to - from) * e; if (k < 1) strip._glide = requestAnimationFrame(step); };
+  strip._glide = requestAnimationFrame(step);
 }
 function dtMove(d, x, ease = '') {
   dtHi(d, x, ease);
@@ -4127,12 +4139,12 @@ function feedBars() {
 // below and can be dragged to get there quickly. Where the round "next section" arrow sits on the right edge, the bar
 // bends around it, keeping the same gap all the way round, and carries on down; on the last section (no arrow) it's
 // straight. It's one path in an SVG: a faint track, and the pill is a dash that slides along it.
-const PB_GAP = 8, PB_TURN = 12;   // gap kept around the arrow; how tight the bar turns onto and off the curve
+const PB_GAP = 8, PB_TURN = 34;   // gap kept around the arrow; a wide, gentle bend onto and off the curve at both ends
 function pageBarPath(w, hgt, arrow) {
   const L = w - 9;   // the line runs where the old bar's pill did
   if (!arrow) return `M${L} 0V${hgt}`;
   const ax = arrow.x, ay = arrow.y, R = arrow.r + PB_GAP, r = PB_TURN, fx = L - r, dx = fx - ax;
-  if (Math.abs(dx) >= R + r || ay - R - 2 * r < 0 || ay + R + 2 * r > hgt) return `M${L} 0V${hgt}`;
+  if (Math.abs(dx) >= R + r || ay - (R + r) < 0 || ay + (R + r) > hgt) return `M${L} 0V${hgt}`;
   const dy = Math.sqrt((R + r) ** 2 - dx * dx), k = R / (R + r);
   const f1 = ay - dy, f2 = ay + dy, n = (v) => v.toFixed(2);
   const p1 = [ax + dx * k, ay - dy * k], p2 = [ax + dx * k, ay + dy * k];
