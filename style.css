@@ -117,6 +117,10 @@ h1, h2, h3, p { margin: 0; }
 .num small { font-size: 14px; font-weight: 600; margin-top: 1px; color: color-mix(in srgb, var(--ink) 55%, transparent); }
 .num b { font-size: 96px; line-height: .9; margin-top: auto; padding: 10px 0 0 2px; rotate: -4deg; transform-origin: 0 100%; }
 .num b.scrawl-3 { font-size: 76px; }
+/* Softer ink for the handwritten number: a deeper shade of the card's own colour, never stark black */
+.num.hot b { color: #3E5870; }
+.num:not(.hot) b { color: #A08767; }
+:root[data-theme="dark"] .num:not(.hot) b { color: #D9CDB8; }
 /* The handwritten number (Home and the Dates calendar): marker digits, each at its own tilt; a marker heart on the day */
 .scrawl { font-family: "Permanent Marker", "Figtree", sans-serif; font-weight: 400; letter-spacing: -.02em; white-space: nowrap; }
 .scrawl i { display: inline-block; font-style: normal; }
@@ -705,7 +709,7 @@ body.typing .view { padding-bottom: 50vh; }
 .plans-cols > section { --behind: var(--box); }
 .cal-page.tearing { transform: translate(60px, 70px) rotate(16deg); opacity: 0; }
 .cal-t { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
-.cal-n { font-size: 128px; line-height: 1; color: #3A3A3A; rotate: -4deg; margin: 10px 0 0; }
+.cal-n { font-size: 128px; line-height: 1; color: #C94F59; rotate: -4deg; margin: 10px 0 0; }
 .cal-n.scrawl-3 { font-size: 100px; margin-top: 22px; }
 .cal-n .scrawl-heart { margin: 8px 0 4px; }
 .cal-n-empty { font-family: "Permanent Marker", "Figtree", sans-serif; font-weight: 400; }
