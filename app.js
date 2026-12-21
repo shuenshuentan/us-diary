@@ -530,7 +530,12 @@ async function boot() {
     const el = ev.target;
     if (!el.matches('input:not([type=date]):not([type=radio]), textarea') || el.closest('.compose')) return;
     document.body.classList.add('typing');
-    setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+    setTimeout(() => {
+      // Only scroll if the keyboard actually covers the box; otherwise leave the page where it is.
+      const r = el.getBoundingClientRect(), vh = window.visualViewport?.height ?? innerHeight;
+      if (r.top >= 0 && r.bottom <= vh - 16) return;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 350);
   });
   document.addEventListener('focusout', () => setTimeout(() => {
     if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');

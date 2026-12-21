@@ -2880,3 +2880,6 @@ body:not(.pad):not(.phone-wide) .pz-box .n { width: 24px; height: 24px; font-siz
   top: calc(env(safe-area-inset-top) + 72px); bottom: calc(env(safe-area-inset-bottom) + 100px); }
 .sbar.page-bar.none { display: none; }
 body.typing .sbar.page-bar { display: none; }
+
+/* Date jar (iPhone): while typing, the jar carries on down behind the keyboard instead of ending above it */
+body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: block; top: calc(100% - 1px); bottom: auto; height: 50vh; }
