@@ -2152,11 +2152,10 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const legs = leg(76) + leg(124);
   const hx = t ? 22 : 6, hands = `<circle cx="${L - hx}" cy="${sy + 30}" r="9" fill="${col}"/><circle cx="${R + hx}" cy="${sy + 30}" r="9" fill="${col}"/>`;   // no shirt: hands at its sides
   const sleeves = t ? `<path d="M${L + 4} ${sy - 6} L${L - 26} ${sy + 14} L${L - 16} ${sy + 30} L${L + 6} ${sy + 22}Z M${R - 4} ${sy - 6} L${R + 26} ${sy + 14} L${R + 16} ${sy + 30} L${R - 6} ${sy + 22}Z" fill="${t}" stroke="${line}" stroke-width="3" stroke-linejoin="round"/>` : '';
-  // The shirt: the lower part of the body plus a little that hangs below it, with a collar band along the top.
+  // The shirt: the lower part of the body plus a little that hangs below it, with a thin edge.
   const tail = cloud ? `M14 196 H190 V${hem} H14Z` : `M38 196 H162 V${hem} H38Z`;
   const shirt = t ? `<clipPath id="${id}"><path d="${headPath(kind)}"/><path d="${tail}"/></clipPath>
-    <g clip-path="url(#${id})"><path d="M-10 ${y} H210 V${hem} H-10Z" fill="${t}" stroke="${line}" stroke-width="6"/>
-      <path d="M-10 ${y + 4} H210" stroke="rgba(0,0,0,.12)" stroke-width="5"/></g>` : '';
+    <g clip-path="url(#${id})"><path d="M-10 ${y} H210 V${hem} H-10Z" fill="${t}" stroke="${line}" stroke-width="3"/></g>` : '';
   const face = character(kind, mood).match(/<g class="ch-eyes">([\s\S]*)<\/g><\/g><\/svg>\s*$/)?.[1] || '';
   return `<svg class="ch ch-${kind} ru-body" viewBox="-30 30 260 224" role="img" aria-label="${esc(label)}">
     ${legs}<g class="ch-bob">${hands}<path d="${headPath(kind)}" fill="${col}"/>${shirt}<g class="ch-eyes">${face}</g>${sleeves}</g></svg>`;
