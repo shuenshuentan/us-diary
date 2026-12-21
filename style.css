@@ -2589,3 +2589,6 @@ body.phone-wide .nav { left: auto; right: calc(max(env(safe-area-inset-right), 8
 /* Mood picker: your character bigger, standing on the right */
 body.phone-wide .mood-sheet .chips { max-width: 400px; }
 body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms-cloud .ms-char { width: min(34vw, 284px); bottom: 6px; }
+/* iPad drawing page: everything sits a little lower, clear of the status bar */
+.pad .dpad-in { padding-top: calc(env(safe-area-inset-top) + 32px); }
+.dpad.filling .dpad-sheet canvas { cursor: copy; }
