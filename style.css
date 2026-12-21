@@ -2451,7 +2451,6 @@ body.phone-wide .ms-cloud .ms-char { bottom: -30px; }
 /* iPad portrait watch list: with two or more shows, Watching now sits in two columns instead of one tall stack */
 .pad:not(.pad-wide) .tv-shelf:has(.shelf-item + .shelf-item) { max-width: 700px; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start; }
 .pad:not(.pad-wide) .tv-shelf .shelf-h { grid-column: 1 / -1; }
-<<<<<<< Updated upstream
 
 /* iPhone landscape, laid out from Shuen's board: the dock sits a little lower, below the page title, and
    titles move up into the top-left corner above it. Home: the greeting and logo in the corner, her panel
@@ -2527,7 +2526,6 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .phone-wide .sets > .set { padding-top: 12px; padding-bottom: 12px; }
 .phone-wide .jar-top:has(.pick-card) { padding-top: 22px; }
 .phone-wide .jar-page:has(.pick-card) .jar-add { display: none; }
-=======
 /* Settings: what a notification looks like, as a little stack of lock-screen banners */
 .push-demo { position: relative; padding-bottom: 8px; margin: 2px 0 4px; }
 .pd-card { position: relative; z-index: 1; display: grid; grid-template-columns: 38px 1fr; column-gap: 10px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 18px;
@@ -2581,4 +2579,3 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .pad-wide .view-me > .hl, .pad-wide .view-me > h1 { max-width: 1180px; }
 .pad .view-me .seg-theme button { white-space: nowrap; }
 .pad-wide .view-me .hs-pic { max-width: 118px; }
->>>>>>> Stashed changes
