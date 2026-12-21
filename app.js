@@ -1664,11 +1664,14 @@ function diaryView() {
       </div>`;
   }
   if (isPhoneWide()) {
-    // iPhone on its side: you two and the shortcuts on the left, the day's pages on the right.
+    // iPhone on its side (Shuen's layout): the greeting up in the corner, you two across the first screen
+    // with the besito and mood tiles beside her, then the shortcuts and the day's pages side by side below.
     const c = coverParts();
     return `${topbar()}
       <div class="pw-home">
-        <div class="pw-col pw-a">${c.hl}${piropo()}${c.panel}${lovedTile()}${c.nums}${places()}${suggestionBox()}</div>
+        <div class="pw-head">${c.hl}</div>
+        <div class="pw-top">${piropo()}${c.panel}</div>
+        <div class="pw-col pw-a">${lovedTile()}${c.nums}${places()}${suggestionBox()}</div>
         <div class="pw-col pw-b">${sec('Pages')}<div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
   }
@@ -2435,7 +2438,7 @@ function jarArt(ideas) {
   // iPad landscape keeps the jar to the left half, with the list of ideas beside it.
   let W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - (isWide() ? 200 : 168)))) : 390;
   // iPhone on its side: the jar fills the left half of what's under the title.
-  if (isPhoneWide()) W = Math.max(390, Math.round(574 * (innerWidth - 110) * .48 / Math.max(200, innerHeight - 96)));
+  if (isPhoneWide()) W = Math.max(390, Math.round(574 * (innerWidth - 110) * .5 / Math.max(200, innerHeight - 134)));
   // Beside the list, the whole jar shows with a little room around it; elsewhere its sides run off the screen.
   const inset = sideways() ? 28 : -20;
   const L = inset, R = W - inset, cx = W / 2;
