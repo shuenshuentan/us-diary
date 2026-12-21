@@ -3027,3 +3027,29 @@ body.typing .dt-edge { display: none; }
   color: #7A5A30; font-size: 4.6cqw; font-weight: 700; line-height: 1.2; pointer-events: none; }
 .pz-steps li { display: flex; align-items: center; gap: 2.6cqw; }
 .pz-steps b { flex: none; width: 7.4cqw; height: 7.4cqw; border-radius: 50%; border: .7cqw solid #B5473A; color: #B5473A; display: grid; place-items: center; font-size: 3.8cqw; font-weight: 900; }
+/* Drawing page: redo sits beside undo, and greys out when there's nothing to bring back */
+.dpad-tool:disabled { opacity: .35; }
+/* The drawing page always fits the screen: nothing spills past the bottom (which let the page shift and show the
+   app behind it at the top), and the square is the biggest that fits */
+.dpad { overflow: hidden; height: 100dvh; }
+.dpad-in { min-height: 0; }
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  /* iPad sideways: the tools are a compact panel beside the square, two to a row, so the column is never taller than the screen */
+  .dpad-in { grid-template-rows: auto auto minmax(0, 1fr); row-gap: 0; }
+  .dpad-head { grid-row: 1; margin-bottom: 14px; }
+  .dpad-banner { grid-column: 1 / -1; grid-row: 2; margin-bottom: 14px; }
+  .dpad-paper { grid-column: 1; grid-row: 3; }
+  .dpad-tools { grid-column: 2; grid-row: 3; align-self: center; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; width: 112px; gap: 14px; padding: 4px 0; }
+  .dpad-inks { display: grid; grid-template-columns: repeat(2, 36px); gap: 12px 14px; justify-content: center; }
+  .dpad-row { display: grid; grid-template-columns: repeat(2, 46px); gap: 10px; justify-content: center; }
+  .dpad-sizes { grid-column: 1 / -1; flex-direction: row; justify-self: center; }
+  .dpad-size { width: 34px; height: 36px; }
+  .dpad-row .dpad-tool { width: 46px; padding: 0; }
+  .dpad-row .dpad-clear, .dpad-row .dpad-chal { grid-column: 1 / -1; width: auto; padding: 0 12px; font-size: 14px; }
+}
+@media (min-aspect-ratio: 5/4) and (min-width: 700px) {
+  .dpad-view .dpad-in { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .dpad-view .dpad-paper { grid-row: 2; }
+  .dpad-view .dpad-acts { grid-row: 3; margin-top: 14px; }
+}
+.round-reroll { justify-self: center; font-size: 13px; padding: 2px 6px; }

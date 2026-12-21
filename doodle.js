@@ -19,7 +19,7 @@ export const PROMPTS = [
   'a ghost who is shy', 'a picnic', 'the best kiss', 'a sloth at the gym', 'our dream dog', 'the beach at sunset',
   'a cupcake hugging a coffee', 'what I look like when I’m hungry', 'a penguin wedding', 'a hot air balloon',
   'the sound of rain', 'the first thing you notice about me', 'a cactus that wants a hug', 'a superhero for couples',
-  'a fancy dinner', 'a lazy Sunday', 'something that makes you laugh', 'a pizza with a face', 'a cloud with a crush',
+  'a fancy dinner', 'a lazy Sunday', 'a pizza with a face', 'a cloud with a crush',
   'your favourite memory of us', 'a tiny house in the woods', 'a robot falling in love', 'a sleepy moon',
   'what we’ll do this weekend', 'a dog driving a car', 'a mermaid at the supermarket', 'my hair in the morning',
 ];
@@ -30,8 +30,11 @@ export const SIMPLE_PROMPTS = [
   'an ice cream', 'a butterfly', 'a bunny', 'a duck', 'a mushroom', 'a frog', 'a banana', 'a balloon', 'a turtle', 'a dumpling',
   'a bike', 'a cactus', 'a penguin', 'a strawberry', 'a ghost', 'a pig', 'a bee', 'a snail', 'a whale', 'a robot',
 ];
-export const randomPrompt = (not = '', list = PROMPTS) => {
-  const pool = list.filter((p) => p !== not);
+// A random idea, never one in `used` (a single idea or a list) while fresh ones are left.
+export const randomPrompt = (used = '', list = PROMPTS) => {
+  const seen = new Set((Array.isArray(used) ? used : [used]).map((x) => String(x || '').toLowerCase()));
+  let pool = list.filter((p) => !seen.has(p.toLowerCase()));
+  if (!pool.length) pool = list.filter((p) => p.toLowerCase() !== String(Array.isArray(used) ? used[0] : used).toLowerCase());
   return pool[Math.floor(Math.random() * pool.length)];
 };
 
@@ -58,7 +61,7 @@ export const cleanStroke = (s) => {
 export const cleanStrokes = (list) => (Array.isArray(list) ? list.map(cleanStroke).filter((s) => s.p.length >= 2) : []);
 
 // How thick the line is at a point: pressing harder with the Pencil makes it fuller, like Procreate's ink.
-const widthAt = (s, i) => (s.q ? s.w * (0.3 + 0.95 * Math.pow(s.q[Math.min(i, s.q.length - 1)] / 100, 0.75)) : s.w);
+const widthAt = (s, i) => (s.q ? s.w * (0.72 + 0.4 * Math.min(1, s.q[Math.min(i, s.q.length - 1)] / 100)) : s.w);
 
 // A line is drawn as small pieces: a straight start, a curve through each point (from midpoint to midpoint,
 // like a pen), and a straight end. Each piece can have its own thickness, so the Pencil's pressure shows.
@@ -301,8 +304,11 @@ class Pad {
     if (m.type !== 'pen') return null;
     const raw = ev.pressure > 0 ? ev.pressure : null;
     if (raw == null) return m.lastQ ?? null;
-    m.lastQ = m.lastQ == null ? raw : m.lastQ * 0.6 + raw * 0.4;
-    return m.lastQ;
+    // Pressure is kept as 0–100 from the first sample, so the line looks the same while drawing and after the lift.
+    // Smoothed strongly, so the thickness eases rather than blotting.
+    const v = raw * 100;
+    m.lastQ = m.lastQ == null ? v : m.lastQ * 0.8 + v * 0.2;
+    return Math.round(m.lastQ);
   }
   // End whatever line is open, keeping it (a lifted Pencil) or dropping it (a palm).
   finish(keep) {
@@ -312,7 +318,6 @@ class Pad {
     if (!keep) { this.frame(); return; }
     const s = m.stroke;
     if (s.q && s.q.some((v) => v == null)) { const first = s.q.find((v) => v != null) ?? 50; s.q = s.q.map((v) => v ?? first); }
-    if (s.q) s.q = s.q.map((v) => Math.round(v * 100));
     this.strokes.push(s);
     drawStroke(this.cctx, s);
     this.frame();
@@ -430,6 +435,7 @@ class Pad {
 
 // ── The full-screen drawing page ────────────────────────────────
 const X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+const REDO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>';
 const UNDO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
 const FILL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(40 10 11.5)"><path d="M3.8 8.5h12.4l-1.4 10.2a2 2 0 0 1-2 1.7H7.2a2 2 0 0 1-2-1.7z" fill="currentColor" fill-opacity=".18"/><path d="M6.2 8.5a3.8 3.8 0 0 1 7.6 0"/></g><path d="M20.4 14c0 1.7 1.7 3.1 1.7 4.6a1.7 1.7 0 0 1-3.4 0c0-1.5 1.7-2.9 1.7-4.6z" fill="currentColor" stroke="none"/></svg>';
 const ERASER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h12"/><path d="M4.5 15.5 14 6a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L10.5 19H8z"/><path d="m9 11 5 5"/></svg>';
@@ -464,6 +470,7 @@ export function openPad(opts) {
           <button class="dpad-tool dpad-fill" aria-label="Fill" aria-pressed="false">${FILL_ICON}</button>
           <button class="dpad-tool dpad-eraser" aria-label="Eraser" aria-pressed="false">${ERASER_ICON}</button>
           <button class="dpad-tool dpad-undo" aria-label="Undo">${UNDO_ICON}</button>
+          <button class="dpad-tool dpad-redo" aria-label="Redo" disabled>${REDO_ICON}</button>
           ${opts.extraTools || ''}
         </div>
       </div>
@@ -482,8 +489,12 @@ export function openPad(opts) {
   // The hint goes away the moment a finger or the Pencil touches the page.
   let touched = false;
   $('canvas').addEventListener('pointerdown', () => { touched = true; hint.hidden = true; });
+  // Redo: what undo took away, newest last. Drawing something new clears it, like any drawing app.
+  const undone = [];
+  const redoBtn = () => $('.dpad-redo');
   const pad = new Pad($('canvas'), {
     ...opts.hooks,
+    onEnd: (st) => { undone.length = 0; redoBtn().disabled = true; opts.hooks?.onEnd?.(st); },
     onChange: () => {
       sync();
       if (draftKey) { try { localStorage.setItem(draftKey, JSON.stringify(pad.strokes)); } catch {} }
@@ -512,7 +523,15 @@ export function openPad(opts) {
   };
   eraser.addEventListener('click', () => setTool(pad.tool === 'eraser' ? 'pen' : 'eraser'));
   filler.addEventListener('click', () => setTool(pad.tool === 'fill' ? 'pen' : 'fill'));
-  $('.dpad-undo').addEventListener('click', () => { const s = opts.onUndo ? opts.onUndo(pad) : pad.undo(); if (s && !opts.onUndo) sync(); });
+  $('.dpad-undo').addEventListener('click', () => {
+    const s = opts.onUndo ? opts.onUndo(pad) : pad.undo();
+    if (s) { undone.push(s); redoBtn().disabled = false; }
+  });
+  $('.dpad-redo').addEventListener('click', () => {
+    const s = undone.pop();
+    if (s) { pad.set([...pad.strokes, s]); opts.onRedo?.(s); }
+    redoBtn().disabled = !undone.length;
+  });
 
   const ctl = {
     root, pad,
@@ -531,7 +550,7 @@ export function openPad(opts) {
   go.addEventListener('click', async () => {
     if (go.disabled) return;
     ctl.busy(true);
-    try { await opts.onDone?.(pad.strokes.map(({ id, c, w, p, f }) => ({ id, c, w, p, ...(f ? { f } : {}) })), ctl); }
+    try { await opts.onDone?.(pad.strokes.map(({ id, c, w, p, q, f }) => ({ id, c, w, p, ...(q ? { q } : {}), ...(f ? { f } : {}) })), ctl); }
     finally { if (openOne === ctl) ctl.busy(false); }
   });
   openOne = ctl;
@@ -610,7 +629,7 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
     if (!pending) return;
     send('pt', pending); pending = null;
   };
-  const q100 = (v) => (v == null ? 50 : Math.round(v * 100));
+  const q100 = (v) => (v == null ? 50 : Math.round(v));
   const queue = (s, pts, first, qs) => {
     if (!pending || pending.id !== s.id) { flush(); pending = { id: s.id, c: s.c, w: s.w, p: [], ...(s.q ? { q: [] } : {}), first }; }
     pending.p.push(...pts);
@@ -641,6 +660,7 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
       if (s) { send('del', { ids: [s.id] }); sb.from('live_strokes').delete().eq('id', s.id).then(() => {}); }
       return s;
     },
+    onRedo: (s) => { send('end', s); sb.from('live_strokes').insert({ id: s.id, stroke: s }).then(() => {}); },
     onDone: async (strokes, c) => { if (strokes.length) await onSave(strokes, c); },
     onClose: () => { live.handlers = null; clearInterval(tick); ch.untrack().catch(() => {}); },
   });

@@ -3469,6 +3469,7 @@ function gameSection() {
           ${mine
             ? `<div class="round-card is-in">Yours is in ✓<small>Waiting for ${p}</small></div>`
             : `<button class="round-card is-go" data-action="draw-round" data-id="${cur.id}">${icon('pen')}<span>Draw it</span></button>`}
+          ${mine || theirs ? '' : `<button class="link round-reroll" data-action="reroll-round" data-id="${cur.id}">🎲 Different idea</button>`}
         </div>
         <div class="round-slot">
           <span class="reveal-who">${mini(partnerId())}<b>${p}</b></span>
@@ -3532,9 +3533,9 @@ function drawRoundPad(r) {
   if (!r) return;
   if (roundMine(r)) { flash('You’ve already drawn this one'); return; }
   const p = esc(nameOf(partnerId()));
-  openPad({
+  const ctl = openPad({
     title: r.prompt,
-    sub: roundTheirs(r) ? `${p} has drawn hers. Finish yours to see it` : `${p} won’t see it until she’s drawn hers too`,
+    sub: roundTheirs(r) ? `${p} has drawn hers. Finish yours to see it` : `${p} won’t see it until she’s drawn hers too · <button class="dpad-invite dpad-reroll">🎲 Different idea</button>`,
     action: 'Done', draftKey: `round-${r.id}`,
     onDone: async (strokes, ctl) => {
       const { data: row, error } = await sb.from('doodles').insert({ kind: 'game', round_id: r.id, strokes }).select().single();
@@ -3546,6 +3547,17 @@ function drawRoundPad(r) {
       notify('drawn', row.id);
     },
   });
+  ctl.root.addEventListener('click', (e) => { if (e.target.closest('.dpad-reroll')) { ctl.clearDraft(); ctl.close(); rerollRound(r); } });
+}
+// A different idea: drop the untouched round (if it's ours) and start a fresh one, never an idea we've had before
+async function rerollRound(r) {
+  try {
+    if (r && !roundTheirs(r) && !roundMine(r) && r.created_by === state.user.id) {
+      await sb.from('doodle_rounds').delete().eq('id', r.id);
+      state.rounds = state.rounds.filter((x) => x.id !== r.id);
+    }
+    await newRound(randomPrompt([...(r ? [r.prompt] : []), ...state.rounds.map((x) => x.prompt)]), true);
+  } catch (err) { fail(err); }
 }
 async function newRound(prompt, surprise = false) {
   const { data: row, error } = await sb.from('doodle_rounds').insert({ prompt, surprise }).select().single();
@@ -4302,8 +4314,9 @@ app.addEventListener('click', async (ev) => {
       case 'open-draw': state.tab = 'draw'; history.replaceState(null, '', '#draw'); render(); window.scrollTo(0, 0); break;
       case 'draw-note': drawNotePad(); break;
       case 'draw-live': drawLive(); break;
+      case 'reroll-round': await rerollRound(state.rounds.find((r) => r.id === id)); break;
       case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
-      case 'surprise-round': await newRound(randomPrompt(state.rounds[0]?.prompt), true); break;
+      case 'surprise-round': await newRound(randomPrompt(state.rounds.map((r) => r.prompt)), true); break;
       case 'view-doodle': await viewDoodle(id); break;
       case 'dt-step': dtGo(PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n)); break;
       case 'dt-jump': {
