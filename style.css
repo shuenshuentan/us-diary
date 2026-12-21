@@ -2281,7 +2281,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .mz-ask { position: absolute; z-index: 4; right: 150px; top: 70px; padding: 10px 15px 11px; background: var(--card); border-radius: 24px 20px 22px 18px; font-size: 16px; font-weight: 800; color: var(--ink); transform: rotate(-4deg); animation: mz-askbob 2.4s ease-in-out infinite; }
 .mz-ask::after { content: ""; position: absolute; right: 14px; bottom: -15px; width: 18px; height: 18px; background: var(--card); clip-path: path("M0 0 H18 C15 7 14 13 12 18 C9 12 5 6 0 0 Z"); transform: scaleX(-1); }
 .mz-ask:active { scale: .95; }
-@keyframes mz-askbob { 0%,100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes mz-askbob { 0%,100% { translate: 0 0; rotate: 0deg; } 30% { rotate: 2deg; } 50% { translate: 0 -5px; } 75% { rotate: -1.5deg; } }
 .mz-k-arch .mz-ask { right: 140px; }
 .hcol-a .mz-ask { right: 150px; top: 96px; }
 /* on a matching day the bubble comes from her side of the pair */
@@ -2458,6 +2458,7 @@ body.phone-wide .ms-cloud .ms-char { bottom: -30px; }
 .pad:not(.pad-wide) .tv-shelf:has(.shelf-item + .shelf-item) { max-width: 700px; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start; }
 .pad:not(.pad-wide) .tv-shelf .shelf-h { grid-column: 1 / -1; }
 
+<<<<<<< Updated upstream
 /* iPhone landscape, laid out from Shuen's board: the dock sits a little lower, below the page title, and
    titles move up into the top-left corner above it. Home: the greeting and logo in the corner, her panel
    across the first screen with the besito and mood tiles stacked beside it, the notita under her, then
@@ -2585,3 +2586,9 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .pad-wide .view-me > .hl, .pad-wide .view-me > h1 { max-width: 1180px; }
 .pad .view-me .seg-theme button { white-space: nowrap; }
 .pad-wide .view-me .hs-pic { max-width: 118px; }
+=======
+/* Her speech bubble sways gently along with her, pivoting near its tail */
+.piropo span { animation: bubble-sway 4.6s ease-in-out infinite; }
+@keyframes bubble-sway { 0%,100% { rotate: 0deg; translate: 0 0; } 30% { rotate: 2.2deg; translate: 0 -3px; } 65% { rotate: -1.6deg; translate: 0 -1px; } }
+@media (prefers-reduced-motion: reduce) { .piropo span, .mz-ask { animation: none; } }
+>>>>>>> Stashed changes

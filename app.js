@@ -622,11 +622,13 @@ function staggerBlinks(root) {
     e.style.animationDelay = `${-(((i * .618) % 1) * pace).toFixed(2)}s`;   // golden-ratio steps spread the starts evenly
   });
 }
+// The Home panel and her speech bubble above it.
+const homeAnims = () => state.tab === 'diary' ? [...app.querySelectorAll('.panel, .piropo')].flatMap((el) => el.getAnimations?.({ subtree: true }) || []) : [];
 function animClock() {
-  const box = state.tab === 'diary' && app.querySelector('.panel');
-  if (!box?.getAnimations) return null;
+  const anims = homeAnims();
+  if (!anims.length) return null;
   const seen = {}, out = {};
-  for (const a of box.getAnimations({ subtree: true })) {
+  for (const a of anims) {
     const n = a.animationName, t = a.effect?.getTiming?.();
     if (!n || !t || t.iterations !== Infinity) continue;
     seen[n] = (seen[n] || 0) + 1; out[`${n}#${seen[n]}`] = a.currentTime;
@@ -635,10 +637,8 @@ function animClock() {
 }
 function animResume(clock) {
   if (!clock) return;
-  const box = state.tab === 'diary' && app.querySelector('.panel');
-  if (!box?.getAnimations) return;
   const seen = {};
-  for (const a of box.getAnimations({ subtree: true })) {
+  for (const a of homeAnims()) {
     const n = a.animationName;
     if (!n || a.effect?.getTiming?.().iterations !== Infinity) continue;
     seen[n] = (seen[n] || 0) + 1;
