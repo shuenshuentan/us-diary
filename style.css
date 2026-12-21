@@ -2394,7 +2394,7 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-body { display: block; width: 168px; height: auto; }
 @font-face { font-family: "Schoolbell"; src: url("fonts/schoolbell.woff2") format("woff2"); font-display: block; }
 /* Schoolbell comes in one thin weight, so an outline in the same color thickens it like a marker */
-.ru-name { font-family: "Schoolbell", "Figtree", sans-serif; font-weight: 400; stroke-width: 1.4px; paint-order: stroke; stroke-linejoin: round; }
+.ru-name { font-family: "Schoolbell", "Figtree", sans-serif; font-weight: 400; stroke-width: .8px; paint-order: stroke; stroke-linejoin: round; }
 .ru-pair figcaption { display: flex; align-items: center; gap: 6px; margin-top: 8px; min-height: 30px; }
 .ru-match { pointer-events: auto; min-height: 28px; padding: 0 12px; border-radius: 999px; background: var(--blue); color: #1E1E1E; font-size: 12px; font-weight: 800; box-shadow: 0 4px 10px -4px rgba(0,0,0,.3); white-space: nowrap; }
 .ru-pair.is-spinning .ch-bob { animation: ru-bounce .45s ease-in-out infinite alternate; }
