@@ -2893,6 +2893,27 @@ function openDeepLink() {
 
 
 // Me / settings ───────────────────
+// Settings: a little lock-screen style banner showing what a notification from Us looks like
+function pushBanner(p) {
+  const on = state.push === 'on';
+  return `<div class="push-demo ${on ? 'on' : ''}" aria-hidden="true">
+    <div class="pd-card"><img src="icons/icon-192.png" alt=""><span class="pd-t"><b>Us</b><small>now</small></span><span class="pd-m">${esc(p)} sent you a besito 💋</span></div>
+    <div class="pd-card pd-back"></div>
+  </div>`;
+}
+// Settings: Add to Home Screen as three little pictures (Share, Add to Home Screen, then open Us from the Home Screen)
+function homeSteps() {
+  const share = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 17.5 10H16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const plus = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  if (standalone()) return `<div class="home-done"><img src="icons/icon-192.png" alt=""><p><b>It’s on your Home Screen</b><br>Us opens like a normal app from there.</p></div>`;
+  const pad = deviceName() === 'iPad';
+  const bar = `<span class="hs-bar ${pad ? 'top' : 'bottom'}"><i></i><i></i><b>${share}</b><i></i></span>`;
+  return `<ol class="home-steps" aria-label="In Safari, tap Share, then Add to Home Screen, then open Us from your Home Screen">
+    <li><span class="hs-pic hs-safari">${pad ? bar + '<span class="hs-page"></span>' : '<span class="hs-page"></span>' + bar}</span><span class="hs-cap"><em>1</em>Tap Share in Safari</span></li>
+    <li><span class="hs-pic hs-menu"><span class="hs-row"></span><span class="hs-row"></span><span class="hs-row hs-add">Add to Home Screen ${plus}</span><span class="hs-row"></span></span><span class="hs-cap"><em>2</em>Add to Home Screen</span></li>
+    <li><span class="hs-pic hs-home">${'<i></i>'.repeat(5)}<span class="hs-us"><img src="icons/icon-192.png" alt=""><small>Us</small></span>${'<i></i>'.repeat(2)}</span><span class="hs-cap"><em>3</em>Open Us from there</span></li>
+  </ol>`;
+}
 function meView() {
   const found = secretsFound();
   const p = nameOf(partnerId());
@@ -2911,27 +2932,28 @@ function meView() {
     ${topbar()}
     ${headline('Settings')}
     <div class="sets">
-      <form data-form="name" class="set">
+      <form data-form="name" class="set set-name">
         <span class="set-label">Your name</span>
         <div class="set-line"><input name="name" data-keep="name" value="${esc(nameOf(state.user.id))}" maxlength="40" required><button class="btn small">Save</button></div>
       </form>
-      <div class="set">
+      <div class="set set-push push-${state.push || 'checking'}">
         <span class="set-label">Notifications</span>
+        ${pushBanner(p)}
         <div class="set-line"><p>${pushNote}</p>${pushCtl}</div>
       </div>
-      <div class="set">
+      <div class="set set-look">
         <span class="set-label">Appearance</span>
         <div class="seg seg-theme">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</div>
       </div>
-      <div class="set">
+      <div class="set set-secrets">
         <span class="set-label secret-hold">Secrets <span class="secret-count">${found.size} of ${SECRETS.length} found</span></span>
         <ul class="secrets">${SECRETS.map((x) => found.has(x.key)
           ? `<li class="got"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>${esc(x.name)}</b><small>${esc(x.how)}</small></span></li>`
           : `<li><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>???</b><small>Keep exploring the app.</small></span></li>`).join('')}</ul>
       </div>
-      <div class="set">
+      <div class="set set-home">
         <span class="set-label">Add to Home Screen</span>
-        <div class="set-line"><p>In Safari, tap Share, then Add to Home Screen. It opens like a normal app.</p></div>
+        ${homeSteps()}
       </div>
       <button class="set set-out" data-action="signout">Sign out</button>
     </div>`;

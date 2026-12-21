@@ -2451,6 +2451,7 @@ body.phone-wide .ms-cloud .ms-char { bottom: -30px; }
 /* iPad portrait watch list: with two or more shows, Watching now sits in two columns instead of one tall stack */
 .pad:not(.pad-wide) .tv-shelf:has(.shelf-item + .shelf-item) { max-width: 700px; grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start; }
 .pad:not(.pad-wide) .tv-shelf .shelf-h { grid-column: 1 / -1; }
+<<<<<<< Updated upstream
 
 /* iPhone landscape, laid out from Shuen's board: the dock sits a little lower, below the page title, and
    titles move up into the top-left corner above it. Home: the greeting and logo in the corner, her panel
@@ -2526,3 +2527,58 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .phone-wide .sets > .set { padding-top: 12px; padding-bottom: 12px; }
 .phone-wide .jar-top:has(.pick-card) { padding-top: 22px; }
 .phone-wide .jar-page:has(.pick-card) .jar-add { display: none; }
+=======
+/* Settings: what a notification looks like, as a little stack of lock-screen banners */
+.push-demo { position: relative; padding-bottom: 8px; margin: 2px 0 4px; }
+.pd-card { position: relative; z-index: 1; display: grid; grid-template-columns: 38px 1fr; column-gap: 10px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 18px;
+  background: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 6px 18px -10px rgba(0,0,0,.35); text-align: left; }
+.pd-card img { grid-row: span 2; width: 38px; height: 38px; border-radius: 9px; }
+.pd-t { display: flex; justify-content: space-between; font-size: 14px; }
+.pd-t small { color: var(--mid); font-size: 12px; }
+.pd-m { font-size: 14px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pd-back { position: absolute; z-index: 0; left: 12px; right: 12px; bottom: 0; height: 24px; padding: 0; box-shadow: none; background: color-mix(in srgb, var(--card) 55%, transparent); }
+.push-demo:not(.on) .pd-card:not(.pd-back) { opacity: .55; filter: grayscale(.6); }
+.push-demo.on .pd-card:not(.pd-back) { animation: pd-in .6s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes pd-in { from { translate: 0 -10px; opacity: 0; } }
+/* Settings: Add to Home Screen in three little pictures */
+.home-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.home-steps li { display: grid; gap: 8px; justify-items: center; text-align: center; min-width: 0; }
+.hs-pic { position: relative; width: 100%; max-width: 150px; aspect-ratio: 3 / 4; border-radius: 16px; background: var(--card); overflow: hidden; display: flex; flex-direction: column; box-shadow: inset 0 0 0 1px var(--line); }
+.hs-cap { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--ink); text-align: left; }
+.hs-cap em { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--blue); color: #1E1E1E; font-style: normal; font-size: 11px; font-weight: 800; }
+.hs-page { flex: 1; margin: 10px; border-radius: 8px; background: repeating-linear-gradient(var(--box) 0 7px, transparent 7px 14px); opacity: .9; }
+.hs-bar { flex: none; display: flex; justify-content: space-around; align-items: center; height: 34px; background: var(--box); }
+.hs-bar i { width: 12px; height: 12px; border-radius: 4px; background: var(--box2); }
+.hs-bar b { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--blue); color: #1E1E1E; animation: hs-tap 2.4s ease-in-out infinite; }
+.hs-bar b svg { width: 18px; height: 18px; }
+@keyframes hs-tap { 0%, 60%, 100% { scale: 1; } 70% { scale: .85; } 80% { scale: 1.08; } }
+.hs-menu { justify-content: flex-end; gap: 5px; padding: 8px; background: color-mix(in srgb, var(--card) 70%, var(--box)); }
+.hs-row { height: 22px; border-radius: 7px; background: var(--card); }
+.hs-row.hs-add { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: auto; min-height: 30px; padding: 4px 6px 4px 8px; background: var(--blue); color: #1E1E1E; font-size: 9.5px; font-weight: 800; line-height: 1.15; text-align: left; }
+.hs-row.hs-add svg { width: 16px; height: 16px; flex: none; }
+.hs-home { display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; gap: 10px 8px; padding: 14px 12px; background: linear-gradient(160deg, #F7C6DF, #BFD3E6); }
+.hs-home i { aspect-ratio: 1; border-radius: 26%; background: rgba(255,255,255,.55); }
+.hs-us { display: grid; justify-items: center; gap: 2px; }
+.hs-us img { width: 100%; aspect-ratio: 1; border-radius: 26%; box-shadow: 0 0 0 3px #fff, 0 4px 10px -4px rgba(0,0,0,.4); animation: hs-tap 2.4s ease-in-out .8s infinite; }
+.hs-us small { font-size: 9px; font-weight: 700; color: #1E1E1E; }
+.home-done { display: flex; align-items: center; gap: 14px; }
+.home-done img { width: 56px; height: 56px; border-radius: 14px; flex: none; }
+.home-done p { font-size: 15px; line-height: 1.35; }
+/* iPad Settings: a dashboard instead of one long stack. Upright: two columns with Secrets across the bottom.
+   Landscape: three columns, Secrets down the right. */
+.pad .view-me .sets { max-width: 900px; grid-template-columns: 1fr 1fr; grid-template-areas: "name look" "push home" "secrets secrets" "out out"; gap: 14px; align-items: stretch; }
+.pad .view-me .set-name { grid-area: name; } .pad .view-me .set-look { grid-area: look; } .pad .view-me .set-push { grid-area: push; }
+.pad .view-me .set-home { grid-area: home; } .pad .view-me .set-secrets { grid-area: secrets; } .pad .view-me .set-out { grid-area: out; }
+.pad .view-me .set { align-content: start; padding: 20px 22px; }
+.pad .view-me .set-secrets .secrets { grid-template-columns: 1fr 1fr; column-gap: 20px; }
+.pad .view-me .set-push .set-line { flex-wrap: wrap; }
+.pad-wide .view-me .sets { max-width: 1180px; grid-template-columns: 1fr 1fr 1fr; grid-template-areas: "name push secrets" "look push secrets" "home home secrets" "out out secrets"; grid-template-rows: auto 1fr auto auto; }
+.pad-wide .view-me .set-home .home-steps { max-width: 520px; width: 100%; justify-self: center; }
+.pad-wide .view-me .set-secrets .secrets { grid-template-columns: 1fr; }
+.pad .view-me .seg-theme { width: 100%; display: flex; } .pad .view-me .seg-theme button { flex: 1; }
+/* iPad Settings: the title lines up with the boxes, and the theme switch keeps each choice on one line */
+.pad .view-me > .hl, .pad .view-me > h1 { max-width: 900px; }
+.pad-wide .view-me > .hl, .pad-wide .view-me > h1 { max-width: 1180px; }
+.pad .view-me .seg-theme button { white-space: nowrap; }
+.pad-wide .view-me .hs-pic { max-width: 118px; }
+>>>>>>> Stashed changes
