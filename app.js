@@ -1544,14 +1544,19 @@ function scrawl(n) {
 // you are; on the day itself you meet in the middle, blushing, with a heart and confetti.
 function homeCountdown(c, i) {
   const n = cdDays(c), me = state.user.id, p = partnerId();
-  const near = 1 - Math.sqrt(Math.min(n, 60) / 60);   // 0 = far apart (60+ days), 1 = together (today)
+  // How far along the countdown is: the day it was added they stand at opposite ends, and each day they come a
+  // step closer, until on the day itself they meet in the middle.
+  const start = new Date(c.created_at || Date.now()); start.setHours(0, 0, 0, 0);
+  const total = Math.max(n, Math.round((cdDate(c) - start) / 86400000));
+  const near = total > 0 ? Math.min(1, Math.max(0, 1 - n / total)) : 1;
   const face = n === 0 ? 'loved' : n <= 3 ? 'excited' : 'happy';
   const who = (id, side) => `<span class="nr-ch nr-${side}">${charFor(id, face)}</span>`;
   return `
-      <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">${n === 0 ? confetti(c.id) : ''}
+      <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">
         <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
         <span class="num-road" aria-hidden="true">
           <i class="nr-path"></i><i class="nr-heart">${icon('heart')}</i>
+          ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 20 }, (_, k) => `<i style="--k:${k};--dx:${(k % 2 ? 1 : -1) * (14 + seeded(c.id + 'hx' + k, 70))}px;--s:${10 + seeded(c.id + 'hs' + k, 12)}px;--d:${(2.6 + seeded(c.id + 'hd' + k, 14) / 10).toFixed(1)}s">${icon('heart')}</i>`).join('')}</i>` : ''}
           ${who(me, 'a')}${who(p, 'b')}
         </span>
       </button>`;
