@@ -656,13 +656,9 @@ let lastCustomReact = false;
 // Dark mode: follow the phone by default, or stick to light or dark if chosen in Settings.
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 const themePick = () => { try { return localStorage.getItem('us-theme') || 'auto'; } catch { return 'auto'; } };
-// How the Our dates scroll bar looks (Settings): a heart on a dotted line, five dots, a round bead, or a slim line.
-const DBARS = [['heart', 'Heart'], ['dots', 'Dots'], ['bead', 'Bead'], ['line', 'Line']];
-const dbarPick = () => { try { const v = localStorage.getItem('us-dbar'); return DBARS.some(([k]) => k === v) ? v : 'heart'; } catch { return 'heart'; } };
 const isDark = () => themePick() === 'dark' || (themePick() === 'auto' && darkQuery.matches);
 function applyTheme() {
   document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
-  document.documentElement.dataset.dbar = dbarPick();
 }
 applyTheme();
 darkQuery.addEventListener?.('change', () => { applyTheme(); render(); });
@@ -3692,8 +3688,6 @@ function meView() {
       ${row('push', icon('bell'), '#E8574B', 'Notifications', pushVal)}
       <div class="set-row"><span class="set-ico" style="background:#5B6B8C"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="set-name">Appearance</span>
         <span class="seg seg-theme">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</span></div>
-      <div class="set-row set-dbar"><span class="set-ico" style="background:#F98DCB"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v16M8 8l4-4 4 4M8 16l4 4 4-4"/></svg></span><span class="set-name">Dates scroll bar</span>
-        <span class="seg seg-dbar">${DBARS.map(([k, l]) => `<button type="button" class="${dbarPick() === k ? 'on' : ''}" data-action="dbar" data-dbar="${k}" aria-label="${l} scroll bar"><i class="dbar-mini" data-k="${k}"><b></b></i>${l}</button>`).join('')}</span></div>
       ${row('home', icon('home'), '#8E9C4C', 'Add to Home Screen', `<span class="set-v">${standalone() ? 'Done ✓' : 'How'}</span>`)}
     </div>
     <p class="set-gl">Fun</p>
@@ -4109,20 +4103,37 @@ function feedBars() {
     bar.firstChild.style.transform = `translateY(${h > c ? (track - th) * t / (h - c) : 0}px)`;
   });  pageBar();
 }
-// Our dates on iPhone and upright iPad scrolls as a whole page: a short scroll bar sits just above the right edge
-// arrow (always there when there's more to see, brighter while you scroll) and can be dragged to get there quickly.
+// Our dates on iPhone and upright iPad scrolls as a whole page: a slim bar down the right side shows there's more
+// below and can be dragged to get there quickly. Where the round "next section" arrow sits on the right edge, the bar
+// bends around it, keeping the same gap all the way round, and carries on down; on the last section (no arrow) it's
+// straight. It's one path in an SVG: a faint track, and the pill is a dash that slides along it.
+const PB_GAP = 8, PB_TURN = 12;   // gap kept around the arrow; how tight the bar turns onto and off the curve
+function pageBarPath(w, hgt, arrow) {
+  const L = w - 9;   // the line runs where the old bar's pill did
+  if (!arrow) return `M${L} 0V${hgt}`;
+  const ax = arrow.x, ay = arrow.y, R = arrow.r + PB_GAP, r = PB_TURN, fx = L - r, dx = fx - ax;
+  if (Math.abs(dx) >= R + r || ay - R - 2 * r < 0 || ay + R + 2 * r > hgt) return `M${L} 0V${hgt}`;
+  const dy = Math.sqrt((R + r) ** 2 - dx * dx), k = R / (R + r);
+  const f1 = ay - dy, f2 = ay + dy, n = (v) => v.toFixed(2);
+  const p1 = [ax + dx * k, ay - dy * k], p2 = [ax + dx * k, ay + dy * k];
+  return `M${n(L)} 0V${n(f1)}A${r} ${r} 0 0 1 ${n(p1[0])} ${n(p1[1])}A${R} ${R} 0 0 0 ${n(p2[0])} ${n(p2[1])}A${r} ${r} 0 0 1 ${n(L)} ${n(f2)}V${hgt}`;
+}
 function pageBar() {
   let bar = document.querySelector('.page-bar');
   const want = state.user && state.tab === 'plans' && !isWide();
   if (!want) { bar?.remove(); return; }
   if (!bar) {
-    bar = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'sbar page-bar', innerHTML: '<b></b>' }));
+    bar = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'page-bar',
+      innerHTML: '<svg aria-hidden="true"><path class="pb-track"/><path class="pb-thumb"/><path class="pb-hit"/></svg>' }));
     bar.addEventListener('pointerdown', (ev) => {
+      if (!ev.target.closest('.pb-hit')) return;
       ev.preventDefault();
-      const thumb = bar.firstChild.getBoundingClientRect(), off = ev.target === bar.firstChild ? ev.clientY - thumb.top : thumb.height / 2;
+      // Where you touch along the bar (by height, which follows the curve too) is where the pill's middle goes.
+      const at = (y) => { const tb = bar._ys; if (!tb) return 0; const top = bar.getBoundingClientRect().top; let i = 0;
+        while (i < tb.length - 1 && tb[i + 1][1] < y - top) i++; return tb[i][0]; };
       bar.classList.add('drag');
-      const move = (e) => { const r = bar.getBoundingClientRect(), th = bar.firstChild.offsetHeight;
-        const f = Math.min(1, Math.max(0, (e.clientY - off - r.top) / Math.max(1, r.height - th)));
+      const move = (e) => { const g = bar._g; if (!g) return;
+        const f = Math.min(1, Math.max(0, (at(e.clientY) - g.th / 2) / Math.max(1, g.len - g.th)));
         scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)); };
       move(ev);
       const up = () => { bar.classList.remove('drag'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
@@ -4131,14 +4142,28 @@ function pageBar() {
   }
   const h = document.documentElement.scrollHeight, c = innerHeight, t = scrollY;
   bar.classList.toggle('none', h <= c + 2);
-  // The slim line grows with how much there is to see; the heart, dots and bead are a fixed knob that slides along.
-  const kind = document.documentElement.dataset.dbar || 'heart', track = bar.clientHeight;
-  const th = kind === 'line' ? Math.max(28, track * c / Math.max(h, 1)) : bar.firstChild.offsetHeight;
-  if (kind === 'line') bar.firstChild.style.height = `${th}px`; else bar.firstChild.style.height = '';
-  let f = h > c ? Math.min(1, Math.max(0, t / (h - c))) : 0;
-  if (kind === 'dots') f = Math.round(f * 4) / 4;   // hops from dot to dot
-  bar.firstChild.style.transform = `translateY(${(track - th) * f}px)`;
+  const box = bar.getBoundingClientRect(), w = Math.round(box.width), hgt = Math.round(box.height);
+  if (!w || !hgt) return;
+  // The arrow's resting place (offsets ignore its slide-in), relative to the bar.
+  const ar = document.querySelector('.dt-edge.r');
+  const arrow = ar && ar.offsetWidth ? { x: ar.offsetLeft + ar.offsetWidth / 2 - box.left, y: ar.offsetTop + ar.offsetHeight / 2 - box.top, r: ar.offsetWidth / 2 } : null;
+  const d = pageBarPath(w, hgt, arrow);
+  const svg = bar.firstChild, [track, thumb, hit] = svg.children;
+  if (bar._d !== d) {
+    bar._d = d; svg.setAttribute('viewBox', `0 0 ${w} ${hgt}`);
+    [track, thumb, hit].forEach((el) => el.setAttribute('d', d));
+    const len = track.getTotalLength(), ys = [];
+    for (let s = 0; s <= len; s += 4) ys.push([s, track.getPointAtLength(s).y]);
+    ys.push([len, hgt]);
+    bar._ys = ys; bar._g = { len };
+  }
+  const len = bar._g.len, th = Math.max(44, len * c / Math.max(h, 1));
+  bar._g.th = th;
+  const f = h > c ? Math.min(1, Math.max(0, t / (h - c))) : 0;
+  thumb.style.strokeDasharray = `${th.toFixed(1)} ${(len + th).toFixed(1)}`;
+  thumb.style.strokeDashoffset = `${(-(len - th) * f).toFixed(1)}`;
 }
+addEventListener('resize', () => { if (document.querySelector('.page-bar')) pageBar(); });
 window.addEventListener('scroll', () => {
   const bar = document.querySelector('.page-bar'); if (!bar) return;
   pageBar(); bar.classList.add('on'); clearTimeout(bar._fade); bar._fade = setTimeout(() => bar.classList.remove('on'), 1200);
@@ -4303,10 +4328,6 @@ app.addEventListener('click', async (ev) => {
         break;
       case 'set-page': state.setPage = el.dataset.page || ''; state.editName = false; render(); if (!isPad()) window.scrollTo(0, 0); break;
       case 'edit-name': state.editName = true; render(); break;
-      case 'dbar': {
-        try { localStorage.setItem('us-dbar', el.dataset.dbar); } catch {}
-        applyTheme(); render(); break;
-      }
       case 'theme': {
         try { localStorage.setItem('us-theme', el.dataset.theme); } catch {}
         applyTheme(); render(); break;
