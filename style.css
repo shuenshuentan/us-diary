@@ -453,6 +453,7 @@ body.typing .view { padding-bottom: 50vh; }
 .seg-wide { display: flex; width: 100%; margin: 0 0 6px; }
 .seg-wide button { flex: 1; padding: 0 6px; font-size: 14px; white-space: nowrap; }
 .part { animation: rise .3s ease-out; }
+.calm .part { animation: none; }
 .part > .sec:first-child { margin-top: 22px; }
 
 /* keep the top icons clear of the phone's status bar */

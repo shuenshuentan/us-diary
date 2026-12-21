@@ -687,6 +687,7 @@ function animResume(clock) {
   }
 }
 let lastDateSeg = null, lastDateHi = null;
+let lastViewKey = '';
 function render() {
   if (leaving) return;
   if (state.tab !== 'question') state.askPreview = null;   // Shuen's preview ends when he leaves the page
@@ -700,14 +701,19 @@ function render() {
   // Leaving the jar or the watch list closes any open list and puts the pick back.
   if (state.tab !== 'jar') { state.jarPick = null; state.editIdea = null; state.openLists.jar = false; }
   if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.shelfOpen = null; state.openLists.bucket = false; state.openLists.watched = false; }
+  // Leaving Pizza clears what you'd started typing, and the box goes back to your best place.
+  if (!(state.tab === 'plans' && (state.seg === 'pizza' || isWide()))) { state.pzDraft = null; state.pzPick = 0; }
+  if (state.tab !== 'plans') app.querySelectorAll('[data-keep^="pz-"]').forEach((el) => { el.value = ''; });
   const kept = captureInputs();
   const clock = animClock();
+  // A redraw of the page you're already on (a tap, new data) doesn't replay the sections' rise-in, so nothing blinks.
+  const viewKey = `${state.tab}/${state.tab === 'plans' && !isWide() ? state.seg : ''}`, calm = viewKey === lastViewKey; lastViewKey = viewKey;
   const listTops = [...app.querySelectorAll('.moods-list')].map((l) => l.scrollTop);   // the open mood list keeps its place
   const scrollY = window.scrollY;
   const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView };
   app.innerHTML = `
-    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''}">
+    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
       ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
@@ -4016,7 +4022,10 @@ app.addEventListener('click', async (ev) => {
         state.pizza = state.pizza.filter((p) => p.id !== id); if (state.pzOpen === id) state.pzOpen = null; render();
         { const { error } = await sb.from('pizza_places').delete().eq('id', id); if (error) throw error; }
         break;
-      case 'pz-pick': { const n = Number(el.dataset.n); state.pzPick = state.pzPick === n ? n - 1 : n; render(); break; }
+      case 'pz-pick': { const n = Number(el.dataset.n); state.pzPick = n;
+        const box = app.querySelector('.pz-open'), d = pzDraftPizza();
+        if (box && d) box.outerHTML = pizzaBox(d); else render();
+        break; }
       case 'pz-open': state.pzOpen = id; render(); app.querySelector('.pz-open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); break;
       case 'pz-rate': {
         const pz = state.pizza.find((p) => p.id === id), n = Number(el.dataset.n);
