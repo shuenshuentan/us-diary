@@ -2883,17 +2883,47 @@ body:not(.pad):not(.phone-wide) .pz-box .n { width: 24px; height: 24px; font-siz
 .plans-cols .pz-r:has(.pz-ordered) { flex-wrap: wrap; row-gap: 4px; padding-left: 0; }
 .plans-cols .pz-r .pz-ordered { flex: 0 0 100%; padding: 0 8px !important; }
 .plans-cols .pz-r .pz-ordered ~ .btn { margin-left: auto; }
-/* Our dates page bar (iPhone and upright iPad): fixed down the right side, between the top and the dock. */
-.sbar.page-bar { display: block; position: fixed; z-index: 12; right: calc(env(safe-area-inset-right) + 1px); width: 16px; touch-action: none;
-  top: calc(env(safe-area-inset-top) + 72px); bottom: calc(env(safe-area-inset-bottom) + 100px); }
+/* Our dates page bar (iPhone and upright iPad): a short bar parked just above the right edge arrow. It stays put
+   (quiet) whenever there's more to see and brightens while you scroll or drag it, so it never pops in and out, and
+   the arrow stays where it is. Four looks, picked in Settings: heart (default), dots, bead, line. */
+.sbar.page-bar { display: block; position: fixed; z-index: 12; right: calc(env(safe-area-inset-right) + 2px); width: 24px; touch-action: none;
+  --len: 92px; top: calc(50% - 30px - var(--len)); height: var(--len); bottom: auto; opacity: .75; transition: opacity .3s; }
+.pad .sbar.page-bar { --len: 128px; }
 .sbar.page-bar.none { display: none; }
-/* It shows only while you scroll (or drag it), as a slim pill with no track, and the round edge arrows step
-   out of its way for that moment, so the two never sit on top of each other. */
-.sbar.page-bar::before { display: none; }
-.sbar.page-bar b { opacity: 0; transition: opacity .3s, width .15s, right .15s; }
-.sbar.page-bar:is(.on, .drag) b { opacity: 1; transition-duration: .12s; }
-.dt-edge { transition: translate .25s ease, opacity .25s ease; }
-body:has(.page-bar:is(.on, .drag)) .dt-edge.r { translate: 24px 0; opacity: 0; pointer-events: none; }
+.sbar.page-bar:is(.on, .drag) { opacity: 1; transition-duration: .12s; }
+.sbar.page-bar::before, .sbar.page-bar b { right: 50%; translate: 50% 0; }
+.sbar.page-bar b { transition: width .15s, background-color .15s; }
+/* line: the slim pill, now on its own short track */
+:root[data-dbar="line"] .sbar.page-bar::before { width: 4px; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+:root[data-dbar="line"] .sbar.page-bar b { width: 5px; background: color-mix(in srgb, var(--ink) 55%, transparent); }
+/* heart: a little pink heart sliding down a dotted line */
+:root[data-dbar="heart"] .sbar.page-bar::before { width: 3px; border-radius: 0; background: radial-gradient(circle, color-mix(in srgb, var(--ink) 35%, transparent) 1.4px, transparent 1.6px) center top / 3px 8px repeat-y; }
+:root[data-dbar="heart"] .sbar.page-bar b { width: 16px; height: 15px; border-radius: 0; background: var(--pink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E%3Cpath d='M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E%3Cpath d='M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* dots: five dots; the bigger one hops between them */
+:root[data-dbar="dots"] .sbar.page-bar::before { width: 6px; top: 2px; bottom: 2px; border-radius: 0; background: radial-gradient(circle, color-mix(in srgb, var(--ink) 28%, transparent) 2.6px, transparent 3px) center 0% / 6px 6px no-repeat, radial-gradient(circle, color-mix(in srgb, var(--ink) 28%, transparent) 2.6px, transparent 3px) center 25% / 6px 6px no-repeat, radial-gradient(circle, color-mix(in srgb, var(--ink) 28%, transparent) 2.6px, transparent 3px) center 50% / 6px 6px no-repeat, radial-gradient(circle, color-mix(in srgb, var(--ink) 28%, transparent) 2.6px, transparent 3px) center 75% / 6px 6px no-repeat, radial-gradient(circle, color-mix(in srgb, var(--ink) 28%, transparent) 2.6px, transparent 3px) center 100% / 6px 6px no-repeat; }
+:root[data-dbar="dots"] .sbar.page-bar b { width: 10px; height: 10px; background: var(--ink); transition: transform .22s cubic-bezier(.3,1.5,.5,1); }
+/* bead: a soft groove with a round bead like the edge arrows */
+:root[data-dbar="bead"] .sbar.page-bar::before { width: 6px; background: color-mix(in srgb, var(--ink) 12%, transparent); box-shadow: inset 0 1px 2px rgba(0,0,0,.12); }
+:root[data-dbar="bead"] .sbar.page-bar b { width: 18px; height: 18px; background: var(--card); box-shadow: 0 3px 8px -2px rgba(0,0,0,.35), inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }
+.sbar.page-bar.drag b { scale: 1.15; }
+:root[data-dbar="line"] .sbar.page-bar.drag b { scale: none; width: 7px; }
+/* Settings: pick how it looks, each choice with a tiny preview */
+.set-dbar { flex-wrap: wrap; row-gap: 10px; }
+.set-dbar .seg-dbar { flex: 1 0 100%; display: flex; margin: 0; background: var(--box2); }
+.set-dbar .seg-dbar button { flex: 1; min-height: 38px; padding: 0 6px; font-size: 13px; gap: 6px; display: inline-flex; align-items: center; justify-content: center; }
+.dbar-mini { position: relative; width: 10px; height: 22px; flex: none; }
+.dbar-mini::before { content: ""; position: absolute; left: 50%; translate: -50% 0; top: 0; bottom: 0; }
+.dbar-mini b { position: absolute; left: 50%; translate: -50% 0; top: 4px; }
+.dbar-mini[data-k="line"]::before { width: 3px; border-radius: 9px; background: color-mix(in srgb, currentColor 18%, transparent); }
+.dbar-mini[data-k="line"] b { width: 3px; height: 9px; border-radius: 9px; background: currentColor; }
+.dbar-mini[data-k="heart"]::before { width: 2px; background: radial-gradient(circle, color-mix(in srgb, currentColor 45%, transparent) 1px, transparent 1.2px) center top / 2px 5px repeat-y; }
+.dbar-mini[data-k="heart"] b { width: 10px; height: 9px; top: 5px; background: var(--pink); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E%3Cpath d='M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 92'%3E%3Cpath d='M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.dbar-mini[data-k="dots"]::before { width: 4px; background: radial-gradient(circle, color-mix(in srgb, currentColor 35%, transparent) 1.6px, transparent 1.9px) center top / 4px 5.5px repeat-y; }
+.dbar-mini[data-k="dots"] b { width: 6px; height: 6px; top: 5px; border-radius: 50%; background: currentColor; }
+.dbar-mini[data-k="bead"]::before { width: 4px; border-radius: 9px; background: color-mix(in srgb, currentColor 16%, transparent); }
+.dbar-mini[data-k="bead"] b { width: 10px; height: 10px; top: 4px; border-radius: 50%; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
 body.typing .sbar.page-bar { display: none; }
 
 /* Date jar (iPhone): while typing, the jar carries on down behind the keyboard instead of ending above it */
