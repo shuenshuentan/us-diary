@@ -1454,6 +1454,23 @@ function careAsk(p) {
   if (!type) return '';
   return `<button class="mz-ask" data-action="care" data-care="${type}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
 }
+// Home countdowns: the two of you walk toward each other along a dotted path. The closer the day, the closer
+// you are; on the day itself you meet in the middle, blushing, with a heart and confetti.
+function homeCountdown(c, i) {
+  const n = cdDays(c), me = state.user.id, p = partnerId();
+  const near = 1 - Math.sqrt(Math.min(n, 60) / 60);   // 0 = far apart (60+ days), 1 = together (today)
+  const face = n === 0 ? 'loved' : n <= 3 ? 'excited' : 'happy';
+  const who = (id, side) => `<span class="nr-ch nr-${side}">${charFor(id, face)}</span>`;
+  return `
+      <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">
+        <span>${esc(c.title)}</span><b>${n === 0 ? '¡Hoy!' : n}</b><small>${n === 0 ? 'Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small>
+        <span class="num-road" aria-hidden="true">
+          <i class="nr-path"></i><i class="nr-heart">${icon('heart')}</i>
+          ${n === 0 ? `<i class="nr-confetti">${Array.from({ length: 12 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</i>` : ''}
+          ${who(me, 'a')}${who(p, 'b')}
+        </span>
+      </button>`;
+}
 function coverParts() {
   const me = state.user.id, p = partnerId();
   const myMood = moodOf(todayMood(me)), herMood = p ? moodOf(todayMood(p)) : null;
@@ -1484,8 +1501,7 @@ function coverParts() {
         <button class="btn" aria-label="Send to ${esc(nameOf(p))}'s phone">${icon('send')}</button>
       </form></div>` : ''}
     </section>`,
-    nums: cds.length ? `${sec('Countdowns')}<div class="nums">${cds.map((c, i) => `
-      <button class="num ${i === 0 ? 'hot' : ''}" data-action="go" data-go="plans/coming"><span>${esc(c.title)}</span><b>${cdDays(c) === 0 ? 'Today' : cdDays(c)}</b><small>${cdDays(c) === 0 ? '' : cdDays(c) === 1 ? 'day to go' : 'days to go'}</small></button>`).join('')}</div>` : '',
+    nums: cds.length ? `${sec('Countdowns')}<div class="nums ${cds.length === 1 ? 'nums-1' : ''}">${cds.map((c, i) => homeCountdown(c, i)).join('')}</div>` : '',
   };
 }
 function cover() {
@@ -2580,7 +2596,7 @@ function tearStack(cds) {
       <div class="cal" data-action="cd-flip" role="button" aria-label="Tear off this page">
         <div class="cal-page" style="--thick:${under}">
           <span class="cal-t">${esc(c.title)}</span>
-          <b class="cal-n">${n === 0 ? '¡Hoy!' : n}</b>
+          <b class="cal-n ${n === 0 ? 'cal-hoy' : ''}">${n === 0 ? '¡Hoy!' : n}</b>
           <span class="cal-s">${n === 0 ? 'es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
           <button class="x cal-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
         </div>

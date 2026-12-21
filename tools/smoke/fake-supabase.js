@@ -141,6 +141,9 @@ window.__HER = YOU;
     db.answers.unshift({ id: 'ask1', question_date: day, author: ME, body: '\u2063ask:' + JSON.stringify({ q: 'Claudia, will you be my girlfriend?', note: u.get('note') || '' }), created_at: iso(now - d) });
     if (u.has('yes')) db.answers.unshift({ id: 'ask2', question_date: day, author: YOU, body: 'YES 💗', created_at: iso(now - h) });
   } }
+// ?cd=0,12 adds countdowns that many days away (0 = today), to look at the Home countdown cards. Default: one 9 days out.
+{ const u = new URLSearchParams(location.search), titles = ['En casita con Shuen', 'Trip to Lisbon', 'Her birthday', 'Christmas'];
+  db.countdowns = (u.has('cd') ? u.get('cd').split(',').filter((x) => x !== '') : ['9']).map((n, i) => ({ id: `cd${i}`, title: titles[i % titles.length], date: key(now + Number(n) * d), created_at: iso(now - d) })); }
 // window.__fakeIn('nudges', { message: null }) plays a row arriving from the other person, as the realtime feed would.
 const ON = [];
 window.__fakeIn = (table, row) => { const r = { id: `in-${Date.now()}`, author: YOU, created_at: iso(Date.now()), ...row }; ON.filter(([t]) => t === table).forEach(([, cb]) => cb({ new: r })); };

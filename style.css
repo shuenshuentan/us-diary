@@ -111,11 +111,43 @@ h1, h2, h3, p { margin: 0; }
 .tiles .ic { width: 22px; height: 22px; }
 .tile-mini { width: 34px; height: 34px; background: var(--card); }
 .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.num { display: grid; justify-items: start; align-content: start; min-height: 150px; padding: 16px 18px; background: var(--box); border-radius: var(--r); text-align: left; }
+.num { position: relative; overflow: hidden; display: grid; justify-items: start; align-content: start; min-height: 196px; padding: 16px 18px 70px; background: var(--box); border-radius: var(--r); text-align: left; }
 .num.hot { background: var(--blue); }
-.num span { font-size: 15px; font-weight: 600; }
-.num b { font-size: 54px; line-height: 1; font-weight: 800; letter-spacing: -.04em; margin-top: auto; padding-top: 30px; }
+.num > span:first-child { font-size: 15px; font-weight: 600; }
+.num b { font-family: "Permanent Marker", "Figtree", sans-serif; font-size: 56px; line-height: 1.1; font-weight: 400; letter-spacing: 0; margin-top: auto; padding-top: 14px; rotate: -3deg; transform-origin: 0 100%; }
 .num small { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+/* Just one countdown: it runs the full width (lined up with How to love), and the two of you walk along its right side */
+.nums-1 { grid-template-columns: 1fr; }
+.nums-1 .num { min-height: 160px; padding-bottom: 16px; }
+.nums-1 .num-road, .hcol-a .num-road, .hcol-b .num-road { left: 40%; height: 100%; }
+.nums-1 .num-road { --cw: 66px; }
+
+/* The walk: two characters on a dotted path, --near 0 (far) to 1 (together) */
+.num-road { --cw: 54px; position: absolute; left: 0; right: 0; bottom: 0; height: 64px; pointer-events: none; }
+.nr-path { position: absolute; left: 14px; right: 14px; bottom: 9px; border-top: 3px dotted color-mix(in srgb, var(--ink) 22%, transparent); }
+.nr-ch { position: absolute; bottom: -3px; width: var(--cw); height: var(--cw); --x: calc(var(--near) * (50% - var(--cw) * .97) + 8px); }
+.nr-a { left: var(--x); animation: nr-walk .9s ease-in-out infinite alternate; }
+.nr-b { right: var(--x); animation: nr-walk .9s ease-in-out -.45s infinite alternate; }
+.nr-a .ch { transform: rotate(4deg); } .nr-b .ch { transform: rotate(-4deg); }
+@keyframes nr-walk { from { translate: 0 0; } to { translate: 0 -4px; } }
+.nr-heart { position: absolute; left: 50%; bottom: calc(var(--cw) * .55 + 6px * (1 - var(--near))); width: calc(14px + var(--near) * 10px); margin-left: calc((14px + var(--near) * 10px) / -2); color: #E46A72; opacity: calc(.45 + var(--near) * .55); animation: nr-beat 1.4s ease-in-out infinite; }
+.nr-heart svg { display: block; width: 100%; height: auto; fill: currentColor; stroke: currentColor; }
+@keyframes nr-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.22); } 30% { transform: scale(.96); } 45% { transform: scale(1.1); } }
+/* On the day: no more path, they lean in together, the heart floats up and confetti falls */
+.num-today .nr-path { display: none; }
+.num-today .nr-ch { animation: nr-hop 1.6s cubic-bezier(.3,.7,.4,1) infinite; }
+.num-today .nr-b { animation-delay: .12s; }
+.num-today .nr-a .ch { transform: rotate(9deg); } .num-today .nr-b .ch { transform: rotate(-9deg); }
+@keyframes nr-hop { 0%, 55%, 100% { translate: 0 0; } 25% { translate: 0 -9px; } }
+.num-today .nr-heart { bottom: calc(var(--cw) + 2px); width: 26px; margin-left: -13px; animation: nr-float 2.4s ease-out infinite; }
+@keyframes nr-float { 0% { transform: translateY(8px) scale(.4); opacity: 0; } 20% { transform: translateY(0) scale(1.15); opacity: 1; } 35% { transform: scale(1); } 80% { opacity: 1; } 100% { transform: translateY(-34px) scale(.9); opacity: 0; } }
+.nr-confetti { position: absolute; inset: auto 0 0 0; height: 220px; }
+.nr-confetti i { --c: #F98DCB; position: absolute; top: -10px; left: calc(6% + var(--k) * 8%); width: 7px; height: 11px; border-radius: 2px; background: var(--c); animation: nr-fall calc(2.4s + var(--k) * .17s) linear calc(var(--k) * -.53s) infinite; }
+.nr-confetti i:nth-child(4n+1) { --c: #F2CF63; width: 8px; height: 8px; border-radius: 50%; }
+.nr-confetti i:nth-child(4n+2) { --c: #E46A72; }
+.nr-confetti i:nth-child(4n+3) { --c: #FFFBF5; }
+@keyframes nr-fall { from { transform: translateY(0) rotate(0); } to { transform: translateY(240px) rotate(540deg); } }
+@media (prefers-reduced-motion: reduce) { .nr-ch, .nr-heart, .nr-confetti i { animation: none !important; } .nr-confetti { display: none; } }
 
 /* pages */
 .feed { margin-top: 4px; }
@@ -636,7 +668,8 @@ body.typing .view { padding-bottom: 50vh; }
 .plans-cols > section { --behind: var(--box); }
 .cal-page.tearing { transform: translate(60px, 70px) rotate(16deg); opacity: 0; }
 .cal-t { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
-.cal-n { font-size: 104px; line-height: .95; font-weight: 900; letter-spacing: -.05em; color: #3A3A3A; }
+.cal-n { font-family: "Permanent Marker", "Figtree", sans-serif; font-size: 96px; line-height: 1.15; font-weight: 400; letter-spacing: 0; color: #3A3A3A; rotate: -4deg; margin: 2px 0 6px; white-space: nowrap; }
+.cal-n.cal-hoy { font-size: 76px; margin: 14px 0 18px; color: #E46A72; }
 .cal-n-empty { color: #E9DCCB; }
 .cal-s { font-size: 14px; font-weight: 700; color: var(--mid); }
 .cal-x { position: absolute; top: 10px; right: 10px; }
