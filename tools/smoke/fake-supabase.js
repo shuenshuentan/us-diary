@@ -110,10 +110,6 @@ const db = {
     { id: 'w4', added_by: YOU, kind: 'show', status: 'watching', season: 2, episode: 5, title: 'The Bear', created_at: iso(now - 0.25*h) },
     { id: 'w5', added_by: YOU, kind: 'show', status: 'waiting', season: 3, episode: 1, title: 'Severance', created_at: iso(now - 0.26*h) },
     { id: 'w6', added_by: YOU, kind: 'show', status: 'todo', season: 1, episode: 1, title: 'Slow Horses', created_at: iso(now - 0.27*h) }],
-  pizza_places: [{ id: 'z1', added_by: YOU, name: 'Forno Rosso', ordered: 'Margherita', slices: 5, ate_on: key(now - 9*d), created_at: iso(now - 9*d) },
-    { id: 'z2', added_by: ME, name: 'Pizzería Napoli', ordered: 'Diavola', slices: 4, ate_on: key(now - 22*d), created_at: iso(now - 22*d) },
-    { id: 'z3', added_by: YOU, name: 'Slice Club', slices: 4, ate_on: key(now - 43*d), created_at: iso(now - 43*d) },
-    { id: 'z4', added_by: ME, name: 'Luigi’s', ordered: 'Hawaiian', slices: 2, ate_on: key(now - 62*d), created_at: iso(now - 62*d) }],
   nudges: [
     { id: 'n1', author: ME, message: null, created_at: iso(now - 0.6*h) }, { id: 'n2', author: ME, message: null, created_at: iso(now - 0.8*h) },
     { id: 'n3', author: YOU, message: null, created_at: iso(now - 1.1*h) }, { id: 'n4', author: ME, message: null, created_at: iso(now - 2.2*h) },

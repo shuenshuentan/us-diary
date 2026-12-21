@@ -233,25 +233,6 @@ grant select, insert, update, delete on public.watch_items to authenticated;
 grant all on public.watch_items to service_role;
 alter publication supabase_realtime add table public.watch_items;
 
--- ── Pizza: pizza places you try on dates, rated in slices out of 5 (Our dates → Pizza) ──
-create table if not exists public.pizza_places (
-  id uuid primary key default gen_random_uuid(),
-  name text not null check (char_length(name) between 1 and 60),
-  ordered text check (char_length(ordered) <= 60),
-  slices int not null check (slices between 1 and 5),
-  ate_on date,
-  added_by uuid not null default auth.uid() references auth.users on delete cascade,
-  created_at timestamptz not null default now()
-);
-alter table public.pizza_places enable row level security;
-create policy "members read pizza"   on public.pizza_places for select to authenticated using (public.is_member());
-create policy "members add pizza"    on public.pizza_places for insert to authenticated with check (public.is_member() and added_by = auth.uid());
-create policy "members update pizza" on public.pizza_places for update to authenticated using (public.is_member()) with check (public.is_member());
-create policy "members delete pizza" on public.pizza_places for delete to authenticated using (public.is_member());
-grant select, insert, update, delete on public.pizza_places to authenticated;
-grant all on public.pizza_places to service_role;
-alter publication supabase_realtime add table public.pizza_places;
-
 -- ── Suggestion box (bottom of home) ──
 create table if not exists public.suggestions (
   id uuid primary key default gen_random_uuid(),

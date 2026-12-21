@@ -29,8 +29,6 @@ const ICON = {
   pin: '<path d="M12 21s-6.5-5.9-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.1 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-  chevR: '<path d="M9 5l7 7-7 7"/>',
-  chevL: '<path d="M15 5l-7 7 7 7"/>',
   // Two glasses clinking: date night (the Dates tab holds countdowns, dates and the watch list).
   cheers: '<g transform="rotate(-16 7 13)"><path d="M4 5h5.6l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M6.8 11.9V19.5M4.6 19.5h4.4"/></g><g transform="rotate(16 17 13)"><path d="M14.4 5H20l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M17.2 11.9V19.5M15 19.5h4.4"/></g><path d="M12 2v2.2M9.7 3l.9 1.2M14.3 3l-.9 1.2"/>',
   menu: '<path d="M5 9h14M5 15h14"/>',
@@ -51,7 +49,7 @@ const sb = configured
   : null;
 
 const [initialTab, initialSeg] = location.hash.slice(1).split('/');
-const PLAN_SEGS = ['coming', 'been', 'pizza', 'watch'];
+const PLAN_SEGS = ['coming', 'been', 'watch'];
 const state = {
   user: null,
   tab: TABS.includes(initialTab) ? initialTab : 'diary',
@@ -80,10 +78,6 @@ const state = {
   countdowns: [],
   ideas: [],
   watch: [],
-  pizza: [],
-  pzPick: 0,         // slices picked in the Pizza form
-  pzOpen: null,      // the pizza box that's open (the best one if none)
-  pzDraft: null,     // what's typed in the Pizza form, shown in the box as you type
   watchPick: null,
   watchKind: 'movie',
   shelfOpen: null,   // the show on the TV shelf whose ⋯ menu is open
@@ -153,7 +147,7 @@ function notify(kind, id) {
 
 // ── data ────────────────────────────────────────────────────────
 async function loadAll() {
-  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr, pz] = await Promise.all([
+  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr] = await Promise.all([
     sb.from('profiles').select('*'),
     sb.from('entries').select('*').order('created_at', { ascending: false }).limit(300),
     sb.from('replies').select('*').order('created_at', { ascending: true }),
@@ -169,11 +163,9 @@ async function loadAll() {
     sb.from('suggestions').select('*').order('created_at', { ascending: false }),
     sb.from('doodles').select('*').order('created_at', { ascending: false }).limit(200),
     sb.from('doodle_rounds').select('*').order('created_at', { ascending: false }).limit(100),
-    sb.from('pizza_places').select('*').order('created_at', { ascending: false }),
   ]);
   for (const res of [p, e, r, x, a, m, n, c, j, dm, li]) if (res.error) throw res.error;
   state.watch = wl.error ? [] : wl.data;
-  state.pizza = pz.error ? [] : pz.data;
   state.suggestions = sg.error ? [] : sg.data;
   state.doodles = dd.error ? [] : dd.data;
   state.rounds = dr.error ? [] : dr.data;
@@ -274,7 +266,7 @@ let channel;
 function subscribe() {
   if (channel) return;
   channel = sb.channel('diary');
-  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'pizza_places', 'suggestions', 'doodles', 'doodle_rounds']) {
+  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'suggestions', 'doodles', 'doodle_rounds']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
   }
   // A besito from her shows the moment it lands, without waiting for the reload or the push.
@@ -654,7 +646,6 @@ function animResume(clock) {
     if (t != null) a.currentTime = t;
   }
 }
-let lastDateSeg = null;
 function render() {
   if (leaving) return;
   if (state.tab !== 'question') state.askPreview = null;   // Shuen's preview ends when he leaves the page
@@ -671,7 +662,6 @@ function render() {
   const kept = captureInputs();
   const clock = animClock();
   const scrollY = window.scrollY;
-  const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView };
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''}">
@@ -698,7 +688,6 @@ function render() {
   animResume(clock);
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  if (state.tab === 'plans') { setupDateTabs(dtPrev); lastDateSeg = state.seg; } else lastDateSeg = null;
   feedMason(); feedBars(); alignTop(); layoutLove(); noBounce();
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
   // move her to this page's spot, so she never pops in on a page she isn't on.
@@ -970,14 +959,6 @@ const syncDateChip = (el) => {
 // The edit box grows to fit the whole idea; Enter saves instead of adding a new line.
 function fitText(ta) { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }
 document.addEventListener('input', (ev) => { if (ev.target.matches?.('.idea-edit textarea, .entry-edit textarea')) fitText(ev.target); });
-// Pizza form: the open box redraws as you type, so the lid and toppings change with every letter (only the box, so typing isn't interrupted).
-document.addEventListener('input', (ev) => {
-  const f = ev.target.closest?.('form[data-form="pizza"]'); if (!f || ev.target.type === 'date') return;
-  state.pzDraft = { name: f.elements.title.value, ordered: f.elements.ordered.value };
-  const box = app.querySelector('.pz-open'); if (!box) return;
-  const ranked = pizzaRanked(), open = ranked.find((p) => p.id === state.pzOpen) || ranked[0], draft = pzDraftPizza();
-  box.outerHTML = draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0]);
-});
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && !ev.shiftKey && ev.target.matches?.('.idea-edit textarea')) { ev.preventDefault(); ev.target.form.requestSubmit(); }
 });
@@ -1575,7 +1556,6 @@ function activityItems() {
       ? act(i.added_by, i.created_at, 'added a date you’ve been on', 'plans/been', i.title, '📸', 'been', (n) => `added ${n} dates you’ve been on`)
       : act(i.added_by, i.created_at, 'dropped a date idea in the jar', 'jar', i.title, '🫙', 'jar', (n) => `dropped ${n} date ideas in the jar`))),
     ...(state.watch || []).flatMap((w) => act(w.added_by, w.created_at, 'added to the watch list', 'plans/watch', w.title, '🍿', 'watch', (n) => `added ${n} things to the watch list`)),
-    ...(state.pizza || []).flatMap((z) => act(z.added_by, z.created_at, `gave a pizza place ${z.slices} ${z.slices === 1 ? 'slice' : 'slices'}`, 'plans/pizza', z.name, '🍕', 'pizza', (n) => `rated ${n} pizza places`)),
     ...(state.suggestions || []).flatMap((g) => act(g.added_by, g.created_at, 'dropped a suggestion in the box', 'diary', g.body, '📬', 'sug', (n) => `dropped ${n} suggestions in the box`)),
     ...(state.reminders || []).flatMap((r) => act(r.created_by, r.created_at, 'added a reminder', 'diary', r.title, '⏰', 'rem', (n) => `added ${n} reminders`)),
   ];
@@ -2634,251 +2614,6 @@ function polaroidCamera(been) {
     </div>`;
 }
 
-// Pizza: every pizza place you try on a date, rated in slices out of 5 ─
-// The open box holds the score: one slice for each point, with crumbs and grease where the missing ones were.
-// The rest stack up underneath as closed boxes, best first; tapping one opens it.
-const PZ_MAX = 5;
-const pizzaRanked = () => [...(state.pizza || [])].sort((a, b) => b.slices - a.slices
-  || String(b.ate_on || '').localeCompare(String(a.ate_on || '')) || new Date(b.created_at) - new Date(a.created_at));
-const pzWhen = (p) => { if (!p.ate_on) return ''; const [y, m, d] = p.ate_on.split('-').map(Number); const t = new Date(y, m - 1, d);
-  return t.toLocaleDateString([], { day: 'numeric', month: 'short', year: y === new Date().getFullYear() ? undefined : 'numeric' }); };
-const pzSub = (p) => [p.ordered, pzWhen(p)].filter(Boolean).map(esc).join(' · ');
-// A slice drawn like the cookie: flat, a darker rim, light flecks and blobby pepperoni. An empty slot is a dashed outline.
-function pzSlice(on) {
-  return on
-    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 23 L3.6 5.4 Q12.6 .8 21.6 5.4Z" fill="#C98E52"/><path d="M12 22 L3 5 Q12 .4 21 5Z" fill="#E8B26A"/><path d="M12 21 L5.2 7.6 Q12 4.4 18.8 7.6Z" fill="#E0663F"/><path d="M12 20.4 L5.9 8.4 Q12 5.4 18.1 8.4Z" fill="#F6CF6B"/><circle cx="10.6" cy="11" r="2.2" fill="#C8443A"/><circle cx="10.3" cy="10.7" r="1.8" fill="#E05A47"/><circle cx="13.6" cy="15" r="1.7" fill="#C8443A"/><circle cx="13.4" cy="14.8" r="1.35" fill="#E05A47"/><rect x="4.5" y="3.6" width="3" height="1.1" rx=".55" fill="#F3D3A0" transform="rotate(-20 6 4.2)"/><rect x="14" y="2.4" width="3" height="1.1" rx=".55" fill="#F3D3A0" transform="rotate(10 15.5 3)"/></svg>`
-    : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22 L3 5 Q12 .4 21 5Z" fill="none" stroke="rgba(150,110,60,.45)" stroke-width="1.6" stroke-dasharray="2.4 2.2" stroke-linejoin="round"/></svg>`;
-}
-const pzSlices = (n) => `<span class="pz-slices" role="img" aria-label="${n} out of ${PZ_MAX} slices">${Array.from({ length: PZ_MAX }, (_, i) => pzSlice(i < n)).join('')}</span>`;
-// Toppings follow what you typed in "What did you get?" (English, Spanish or Italian words). Nothing typed gives the
-// classic pepperoni and basil; words it doesn't know give a plain cheese pizza.
-const PZ_WORDS = [
-  ['pep', /pepperoni|salami|diavola|chorizo|calabres/],
-  ['mush', /mush|fung|champi|seta|hongo/],
-  ['basil', /basil|albahaca|margh?er|pesto/],
-  ['mozz', /margh?er|mozz|burrata|bufala|fior di latte/],
-  ['olive', /olive|olivo|aceitun|oliva/],
-  ['pine', /pine|hawai|piña|pina|ananas/],
-  ['ham', /\bham\b|jam[oó]n|prosciutto|cotto|hawai|york/],
-  ['pepper', /pepper(?!oni)|pimient|peperon(?!i\b)|capsicum/],
-  ['onion', /onion|cebolla|cipoll/],
-  ['saus', /sausage|salsicc|salchich|butifarra|meat|carne/],
-  ['chili', /chil[ie]|jalape|spicy|picante|diavola|nduja|piccant|guindilla/],
-  ['anch', /anchov|anchoa|acciug|alici/],
-  ['cheese', /cheese|formagg|queso|gorgonz|parmes|ricotta|feta|cheddar|4 q|quattro/],
-  ['bacon', /bacon|panceta|pancetta|tocino|guanciale/],
-  ['chick', /chicken|pollo/],
-  ['green', /spinach|espinac|spinac|rucola|rocket|arugula|r[uú]cula|kale/],
-  ['tom', /tomato|tomate|pomodor|cherry/],
-  ['egg', /\begg|huevo|uovo/],
-  ['corn', /corn|ma[ií]z|elote/],
-  ['truff', /truff|tartuf|trufa/],
-];
-function pzToppings(text) {
-  const t = String(text || '').toLowerCase();
-  if (!t.trim()) return { kinds: ['pep', 'basil'], sauce: '#E0663F' };
-  const kinds = PZ_WORDS.filter(([, re]) => re.test(t)).map(([k]) => k);
-  const sauce = /bianca|white|blanca|alfredo/.test(t) ? '#F3E6CC' : /pesto/.test(t) ? '#7E9A45' : /bbq|barbacoa/.test(t) ? '#9A4A2A' : '#E0663F';
-  return { kinds: kinds.length ? kinds : ['cheese'], sauce };
-}
-// Each topping in the cookie's style (flat shapes, a darker shadow, a light fleck), drawn at x, y in cookie units.
-const PZ_DRAW = {
-  pep: (x, y) => `<circle cx="${x + .4}" cy="${y + .4}" r="3.3" fill="#B53A31"/><circle cx="${x}" cy="${y}" r="3" fill="#E05A47"/><circle cx="${x - 1}" cy="${y - .8}" r=".55" fill="#F59A86"/><circle cx="${x + 1}" cy="${y + .6}" r=".45" fill="#F59A86"/>`,
-  mush: (x, y, a) => `<g transform="rotate(${a} ${x} ${y})"><rect x="${x - .9}" y="${y - .2}" width="1.8" height="2.6" rx=".8" fill="#EEDCC0"/><path d="M${x - 2.8} ${y + .3} a2.8 2.6 0 0 1 5.6 0z" fill="#B98C62"/><path d="M${x - 2.2} ${y} a2.2 1.9 0 0 1 4.4 0z" fill="#D2A77C"/></g>`,
-  basil: (x, y, a) => `<path d="M${x - 2.6} ${y} q2.6 -2.8 5.2 0 q-2.6 2.8 -5.2 0z" fill="#6F8436" transform="rotate(${a} ${x} ${y})"/><path d="M${x - 2} ${y} q2 -1.8 4 0" fill="none" stroke="#93A858" stroke-width=".35" transform="rotate(${a} ${x} ${y})"/>`,
-  mozz: (x, y, a) => `<path d="M${x - 3} ${y} q.6 -2.6 3 -2.4 q2.8 .2 2.8 2.4 q-.2 2.4 -2.8 2.4 q-2.6 0 -3 -2.4z" fill="#FFF8E8" transform="rotate(${a} ${x} ${y})"/>`,
-  olive: (x, y) => `<circle cx="${x}" cy="${y}" r="1.9" fill="#3B3330"/><circle cx="${x}" cy="${y}" r=".75" fill="#F6CF6B"/>`,
-  pine: (x, y, a) => `<rect x="${x - 1.6}" y="${y - 1.6}" width="3.2" height="3.2" rx=".9" fill="#E9C94E" transform="rotate(${a} ${x} ${y})"/><rect x="${x - 1.2}" y="${y - 1.3}" width="2.4" height="2.2" rx=".7" fill="#F9E58A" transform="rotate(${a} ${x} ${y})"/>`,
-  ham: (x, y, a) => `<path d="M${x - 3} ${y - 1} q1.5 -1.4 3 0 t3 0 l0 2 q-1.5 1.4 -3 0 t-3 0z" fill="#EF9AA2" transform="rotate(${a} ${x} ${y})"/>`,
-  pepper: (x, y, a) => `<path d="M${x - 2.6} ${y + 1} a2.8 2.8 0 0 1 5.2 0" fill="none" stroke="${a % 2 ? '#D94A3A' : '#5E9A3E'}" stroke-width="1.2" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`,
-  onion: (x, y, a) => `<path d="M${x - 2.4} ${y + .8} a2.5 2.5 0 0 1 4.8 0" fill="none" stroke="#B27BB5" stroke-width=".8" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`,
-  saus: (x, y, a) => `<path d="M${x - 1.8} ${y} q.2 -1.8 1.9 -1.7 q1.8 .2 1.6 1.8 q-.3 1.7 -1.9 1.6 q-1.7 -.1 -1.6 -1.7z" fill="#8E4A2C" transform="rotate(${a} ${x} ${y})"/><circle cx="${x - .5}" cy="${y - .5}" r=".4" fill="#B8714A"/>`,
-  chili: (x, y, a) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#4F8A35"/><circle cx="${x}" cy="${y}" r=".9" fill="#9CC46A"/><rect x="${x + 2}" y="${y + 1.4}" width="1.2" height=".6" rx=".3" fill="#C8341F" transform="rotate(${a} ${x} ${y})"/>`,
-  anch: (x, y, a) => `<path d="M${x - 3.2} ${y} q3.2 -1.4 6 0 l.8 -.8 l0 1.6 l-.8 -.8 q-2.8 1.4 -6 0z" fill="#8C8178" transform="rotate(${a} ${x} ${y})"/>`,
-  cheese: (x, y, a) => `<path d="M${x - 2.6} ${y} q.5 -2.2 2.6 -2 q2.4 .2 2.4 2 q-.2 2 -2.4 2 q-2.2 0 -2.6 -2z" fill="${['#FFFDF5', '#E3AE3E', '#FFFDF5', '#EADFC2'][Math.abs(a) % 4]}" transform="rotate(${a} ${x} ${y})"/>`,
-  bacon: (x, y, a) => `<rect x="${x - 2.8}" y="${y - .9}" width="5.6" height="1.8" rx=".7" fill="#B9584A" transform="rotate(${a} ${x} ${y})"/><rect x="${x - 2.6}" y="${y - .25}" width="5.2" height=".5" rx=".25" fill="#F2B7A6" transform="rotate(${a} ${x} ${y})"/>`,
-  chick: (x, y, a) => `<rect x="${x - 1.7}" y="${y - 1.3}" width="3.4" height="2.6" rx="1" fill="#E7C79A" transform="rotate(${a} ${x} ${y})"/><rect x="${x - 1.1}" y="${y - .9}" width="1.6" height=".5" rx=".25" fill="#C79A63" transform="rotate(${a} ${x} ${y})"/>`,
-  green: (x, y, a) => `<path d="M${x - 2.4} ${y} q2.4 -2.4 4.8 0 q-2.4 2.4 -4.8 0z" fill="#4E7A35" transform="rotate(${a} ${x} ${y})"/>`,
-  tom: (x, y) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#D8412F"/><circle cx="${x}" cy="${y}" r="1.4" fill="#F07A5E"/><circle cx="${x - .4}" cy="${y - .3}" r=".35" fill="#FCE2A6"/>`,
-  egg: (x, y, a) => `<path d="M${x - 3} ${y} q.4 -2.8 3 -2.6 q2.8 .3 2.8 2.6 q-.3 2.6 -2.8 2.6 q-2.8 0 -3 -2.6z" fill="#FFFDF6" transform="rotate(${a} ${x} ${y})"/><circle cx="${x + .2}" cy="${y}" r="1.25" fill="#F4B33A"/>`,
-  corn: (x, y) => `<circle cx="${x}" cy="${y}" r=".85" fill="#F2C531"/><circle cx="${x + 1.6}" cy="${y + .6}" r=".75" fill="#F2C531"/>`,
-  truff: (x, y) => `<circle cx="${x}" cy="${y}" r=".7" fill="#3E2C22"/><circle cx="${x + 1.2}" cy="${y - .8}" r=".5" fill="#3E2C22"/><circle cx="${x - .9}" cy="${y + .9}" r=".45" fill="#3E2C22"/>`,
-};
-// Spots on the cheese (cookie units, centre 26.3), spread so mixed toppings don't pile up.
-const PZ_SPOTS = [[20, 16], [35, 15], [40, 29], [32, 39], [17, 36], [13, 25], [26, 27], [27, 18.5], [33.5, 24], [22, 31], [29, 33], [19, 22.5], [36.5, 34], [24.5, 39.5], [40, 21], [14, 31]];
-function pzToppingArt(text, seed = '') {
-  const { kinds } = pzToppings(text);
-  const per = kinds.length === 1 ? 10 : kinds.length === 2 ? 7 : kinds.length <= 4 ? 4 : 3;
-  const spots = [...PZ_SPOTS];
-  // the same pizza always looks the same, a different one is scattered a little differently
-  for (let i = spots.length - 1; i > 0; i--) { const j = seeded(seed + i, i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
-  let out = '', n = 0;
-  for (let r = 0; r < per; r++) for (const k of kinds) { if (n >= spots.length) break; const [x, y] = spots[n++]; out += PZ_DRAW[k](x, y, seeded(seed + k + n, 180) - 90); }
-  return out;
-}
-// The whole pizza from above, in the cookie's style, with `keep` of its five slices left.
-let pzMaskN = 0;
-function pzPie(cx, cy, r, keep, ordered = '', seed = '') {
-  const id = `pzm${++pzMaskN}`;
-  const P = (a, rr) => `${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`;
-  const A = (i) => -Math.PI / 2 + (i / PZ_MAX) * 2 * Math.PI;
-  let mask = '', cuts = '', crumbs = '';
-  for (let i = 0; i < PZ_MAX; i++) {
-    if (i >= keep) {
-      mask += `<path d="M${cx} ${cy} L${P(A(i) - .02, r * 1.2)} A${r * 1.2} ${r * 1.2} 0 0 1 ${P(A(i + 1) + .02, r * 1.2)}Z" fill="#000"/>`;
-      const m = (A(i) + A(i + 1)) / 2, at = (d, o = 0) => [(cx + r * d * Math.cos(m + o)).toFixed(1), (cy + r * d * Math.sin(m + o)).toFixed(1)];
-      const [gx, gy] = at(.5);
-      crumbs += `<ellipse cx="${gx}" cy="${gy}" rx="${(r * .26).toFixed(1)}" ry="${(r * .18).toFixed(1)}" fill="#E2C38E" opacity=".6"/>`;
-      for (const [d, o] of [[.3, .15], [.72, -.2], [.62, .3]]) { const [x, y] = at(d, o); crumbs += `<circle cx="${x}" cy="${y}" r="${(r * .035).toFixed(1)}" fill="#D9A15C"/>`; }
-    }
-    const [x2, y2] = P(A(i), r * .99).split(' ');
-    cuts += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#B9783E" stroke-width="${(r * .025).toFixed(1)}" stroke-linecap="round" opacity=".55"/>`;
-  }
-  const k = r / 24;
-  const dash = (x, y, a, w, h, c) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`;
-  const pie = `<g transform="translate(${(cx - 27 * k).toFixed(1)} ${(cy - 27 * k).toFixed(1)}) scale(${k.toFixed(3)})">
-    <circle cx="27.6" cy="27.6" r="24" fill="#C98E52"/><circle cx="26.6" cy="26.6" r="22" fill="#E8B26A"/>
-    ${[[27, 4.6, 0], [47, 15, 60], [49, 37, 120], [27, 49.6, 0], [6, 38, 60], [5, 16, 120], [38, 6.6, 20], [14, 7.6, -30]].map(([x, y, a]) => dash(x, y, a, 4.4, 1.4, '#F3D3A0')).join('')}
-    <circle cx="26.6" cy="26.6" r="18.6" fill="${pzToppings(ordered).sauce}"/><circle cx="26.3" cy="26.3" r="17.4" fill="#F6CF6B"/>
-    ${[[14, 22, -30], [24, 40, 20], [33, 29, 60], [41, 19, -10], [30, 21, 80], [16, 36, 40], [42, 39, -50]].map(([x, y, a]) => dash(x, y, a, 3.6, 1.2, '#FCE7A8')).join('')}
-    ${pzToppingArt(ordered, seed)}
-  </g>`;
-  return `<defs><mask id="${id}"><rect x="${cx - r * 1.3}" y="${cy - r * 1.3}" width="${r * 2.6}" height="${r * 2.6}" fill="#fff"/>${mask}</mask></defs>${crumbs}<g mask="url(#${id})">${pie}${cuts}</g>`;
-}
-// The open box: a square kraft box, its lid leaning back with the place's name printed on the inside.
-function pizzaBox(p, best) {
-  return `
-    <div class="pz-open">
-      <div class="pz-hw">
-        <div class="pz-lid"><b>${esc((p ? p.name : 'Tu pizzería').toUpperCase())}</b><i>★ PIZZA ★</i></div>
-        <svg class="pz-box-art" viewBox="0 0 300 350" aria-hidden="true">
-          <path d="M6 4 H294 L280 90 H20Z" fill="#E7CB9C"/><path d="M18 13 H282 L271 83 H29Z" fill="#F2DDB6"/>
-          <circle cx="50" cy="70" r="6" fill="#E9CD9B"/><circle cx="58" cy="76" r="3.5" fill="#E9CD9B"/>
-          <rect x="20" y="90" width="260" height="260" rx="8" fill="#D9B98A"/><rect x="20" y="88" width="260" height="6" rx="3" fill="#C7A470"/>
-          <rect x="33" y="104" width="234" height="226" rx="3" fill="#EFD9B0"/>
-          <line x1="28" y1="342" x2="272" y2="342" stroke="#C7A470" stroke-width="2" stroke-dasharray="3 4"/>
-          <rect x="44" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/><rect x="230" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/>
-          ${p ? pzPie(150, 217, 100, p.slices, p.ordered, p.id) : '<circle cx="150" cy="217" r="70" fill="#E2C38E" opacity=".45"/>'}
-        </svg>
-        ${p && !p.draft ? `<button class="x pz-x" data-action="delete-pizza" data-id="${p.id}" aria-label="Delete ${esc(p.name)}">${icon('close')}</button>` : ''}
-      </div>
-      ${p?.draft ? `<div class="pz-crown"><b>${p.slices} out of ${PZ_MAX} slices</b><small>${state.pzPick ? 'Tap Add to put it in the stack' : 'Tap the slices to give it a score'}</small></div>`
-      : p ? `<div class="pz-crown">
-        <b>${p.slices} out of ${PZ_MAX} slices</b>
-        <small>${best ? '👑 Our best so far' : esc(p.name)}${pzSub(p) ? ` · ${pzSub(p)}` : ''}</small>
-        <span class="pz-rerate" role="group" aria-label="Change the score">${Array.from({ length: PZ_MAX }, (_, i) =>
-          `<button data-action="pz-rate" data-id="${p.id}" data-n="${i + 1}" aria-label="${i + 1} ${i ? 'slices' : 'slice'}">${pzSlice(i < p.slices)}</button>`).join('')}</span>
-      </div>` : '<p class="pz-empty">Add the first pizza place you try and it goes in the box.</p>'}
-    </div>`;
-}
-// While you type a new place, the open box shows it: the name on the lid and the toppings you typed.
-const pzDraftPizza = () => { const d = state.pzDraft; if (!d || !(d.name.trim() || d.ordered.trim())) return null;
-  return { id: 'draft', name: d.name.trim() || 'Tu pizzería', ordered: d.ordered.trim(), slices: state.pzPick || PZ_MAX, draft: true }; };
-function pizzaSection(head = '') {
-  const ranked = pizzaRanked();
-  const open = ranked.find((p) => p.id === state.pzOpen) || ranked[0];
-  const pick = state.pzPick || 0;
-  const draft = pzDraftPizza();
-  return `
-    <section class="part dock-page pz">${head}
-    <form class="pz-add" data-form="pizza">
-      <input name="title" data-keep="pz-name" placeholder="+ Which pizza place?" maxlength="60" autocomplete="off" required>
-      <input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get? (optional)" maxlength="60" autocomplete="off">
-      <div class="pz-r pz-r-pick">
-        <span class="pz-pick" role="group" aria-label="How many slices">${Array.from({ length: PZ_MAX }, (_, i) =>
-          `<button type="button" class="${i < pick ? 'on' : ''}" data-action="pz-pick" data-n="${i + 1}" aria-label="${i + 1} ${i ? 'slices' : 'slice'}" aria-pressed="${i + 1 === pick}">${pzSlice(i < pick)}</button>`).join('')}</span></div>
-      <div class="pz-r">${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
-    </form>
-    ${draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0])}
-    ${ranked.length > 1 ? `<p class="pz-hint">Tap a box to open it</p>
-    <div class="pz-stack">${ranked.map((p, i) => [p, i]).filter(([p]) => p !== open).map(([p, i], j) => `
-      <button class="pz-box" style="--x:${[0, 10, -8, 6, -4, 8][j % 6]}px" data-action="pz-open" data-id="${p.id}">
-        <span class="n">${i + 1}</span><span class="t">${esc(p.name)}${pzSub(p) ? `<small>${pzSub(p)}</small>` : ''}</span>${pzSlices(p.slices)}
-      </button>`).join('')}</div>` : ''}
-    </section>`;
-}
-
-// Our dates has a row of tabs that scrolls sideways, so more sections can join later. On iPhone (and iPad upright)
-// you tap a tab or swipe the page left and right; on iPad on its side the sections sit side by side as cards,
-// three on screen with the next peeking in, and you swipe the row along (a tab scrolls to its card).
-const DATE_TABS = [['coming', 'Countdowns', '🗓️'], ['been', 'Been on', '📸'], ['pizza', 'Pizza', '🍕'], ['watch', 'Watch list', '🍿']];
-function goSeg(seg, dir) {
-  state.seg = seg; state.slideDir = dir; state.message = '';
-  history.replaceState(null, '', `#plans/${seg}`);
-  render(); window.scrollTo(0, 0);
-}
-// After each redraw: keep the tabs and the iPad row where they were, and bring the open tab into view.
-function setupDateTabs(prev) {
-  const strip = app.querySelector('.dtabs'); if (!strip) return;
-  const row = app.querySelector('.plans-cols');
-  if (row && prev.row != null) row.scrollLeft = prev.row;
-  const mark = (k) => strip.querySelectorAll('button').forEach((b) => { const on = b.dataset.go === `plans/${k}`; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  if (prev.strip != null) strip.scrollLeft = prev.strip;
-  const on = strip.querySelector('.on');
-  if (on && prev.seg !== state.seg) {
-    const left = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
-    prev.strip == null ? (strip.scrollLeft = left) : strip.scrollTo({ left, behavior: 'smooth' });
-  }
-  // iPhone: little arrows at the ends say there's more either way (and step to the next section); the first
-  // few visits the page gives a small nudge sideways, so you know it swipes.
-  const wrap = strip.parentElement, i = PLAN_SEGS.indexOf(state.seg);
-  wrap.classList.toggle('has-l', i > 0); wrap.classList.toggle('has-r', i < PLAN_SEGS.length - 1);
-  const page = app.querySelector('.dt-page');
-  if (page && prev.seg == null) {
-    const seen = Number(localStorage.getItem('us-dt-nudge') || 0);
-    if (seen < 3) { localStorage.setItem('us-dt-nudge', String(seen + 1)); page.classList.add('dt-nudge'); }
-  }
-  if (!row) return;
-  // iPad: the tab of the card at the left edge is the lit one.
-  const cards = [...row.children];
-  cards.forEach((c, i) => { c.dataset.seg = PLAN_SEGS[i]; });
-  // At the end of the row the last cards can't reach the left edge, so a fully visible open tab stays lit.
-  const lit = () => {
-    if (Date.now() < (row._jumpUntil || 0)) return;
-    const x = row.scrollLeft, base = cards[0].offsetLeft;
-    const seen = (c) => c.offsetLeft - base >= x - 4 && c.offsetLeft - base + c.offsetWidth <= x + row.clientWidth + 4;
-    const cur = cards.find((c) => c.dataset.seg === state.seg);
-    const atEnd = x >= row.scrollWidth - row.clientWidth - 4;
-    const c = atEnd && cur && seen(cur) ? cur : cards.reduce((a, el) => (Math.abs(el.offsetLeft - base - x) < Math.abs(a.offsetLeft - base - x) ? el : a), cards[0]);
-    const k = c.dataset.seg; if (k && k !== state.seg) { state.seg = k; history.replaceState(null, '', `#plans/${k}`); } mark(state.seg);
-  };
-  row.addEventListener('scroll', () => { clearTimeout(row._t); row._t = setTimeout(lit, 120); }, { passive: true });
-  row._mark = mark;
-}
-// iPhone: swipe the page sideways to the next or previous section. It follows your finger, and only takes over
-// once the move is clearly sideways, so scrolling up and down works as before.
-let dsw = null;
-app.addEventListener('touchstart', (ev) => {
-  dsw = null;
-  if (state.tab !== 'plans' || isWide() || ev.touches.length > 1) return;
-  if (ev.target.closest('.dtabs, .cd-pills, input, textarea, select, [data-hold], .x.armed')) return;
-  const page = app.querySelector('.dt-page'); if (!page) return;
-  const t = ev.touches[0]; dsw = { x: t.clientX, y: t.clientY, dx: 0, on: false, page };
-}, { passive: true });
-app.addEventListener('touchmove', (ev) => {
-  if (!dsw) return;
-  const t = ev.touches[0], dx = t.clientX - dsw.x, dy = t.clientY - dsw.y;
-  if (!dsw.on) {
-    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dsw = null; return; }
-    if (Math.abs(dx) < 16) return;
-    dsw.on = true; dsw.page.style.transition = 'none';
-  }
-  const i = PLAN_SEGS.indexOf(state.seg), edge = (dx > 0 && i === 0) || (dx < 0 && i === PLAN_SEGS.length - 1);
-  dsw.dx = dx;
-  dsw.page.style.transform = `translateX(${edge ? dx / 4 : dx}px)`;
-  dsw.page.style.opacity = String(1 - Math.min(Math.abs(dx) / 700, .35));
-}, { passive: true });
-const endDateSwipe = () => {
-  if (!dsw) return;
-  const { dx, on, page } = dsw; dsw = null;
-  if (!on) return;
-  const j = PLAN_SEGS.indexOf(state.seg) + (dx < 0 ? 1 : -1);
-  if (Math.abs(dx) > 60 && j >= 0 && j < PLAN_SEGS.length) { navigator.vibrate?.(8); goSeg(PLAN_SEGS[j], dx < 0 ? 'l' : 'r'); return; }
-  page.style.transition = 'transform .25s ease-out, opacity .25s ease-out'; page.style.transform = ''; page.style.opacity = '';
-};
-app.addEventListener('touchend', endDateSwipe);
-app.addEventListener('touchcancel', endDateSwipe);
-
 // Dates: what's coming, the jar, and every date you've been on ─
 function plansView() {
   const cds = upcomingCountdowns();
@@ -2889,13 +2624,12 @@ function plansView() {
   // iPad landscape: all three side by side instead of switching between them.
   const show = (k) => isWide() || state.seg === k;
   const pcHead = (t) => (isWide() ? `<h3 class="pc-h">${t}</h3>` : '');
-  const slide = state.slideDir; state.slideDir = null;   // a swipe slides the next section in from that side, once
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    <div class="dt-wrap">${isWide() ? '' : `<button class="dt-chev dt-l" data-action="dt-step" data-d="-1" aria-label="Previous">${icon('chevL')}</button><button class="dt-chev dt-r" data-action="dt-step" data-d="1" aria-label="Next">${icon('chevR')}</button>`}<div class="dtabs" role="tablist">${DATE_TABS.map(([k, l, e]) =>
-      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}"><span aria-hidden="true">${e}</span>${l}</button>`).join('')}</div></div>
-    ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
+    ${isWide() ? '' : `<div class="seg seg-wide">${[['coming', 'Countdowns'], ['been', 'Been on'], ['watch', 'Watch list']].map(([k, l]) =>
+      `<button class="${state.seg === k ? 'on' : ''}" data-action="go" data-go="plans/${k}">${l}</button>`).join('')}</div>`}
+    ${isWide() ? '<div class="plans-cols">' : ''}
     ${show('coming') ? `
     <section class="part dock-page">${pcHead('Countdowns')}
     <form class="jar-add dated-add" data-form="countdown">
@@ -2915,9 +2649,8 @@ function plansView() {
     </form>
     ${polaroidCamera(been)}
     </section>` : ''}
-    ${show('pizza') ? pizzaSection(pcHead('Pizza')) : ''}
     ${show('watch') ? watchSection(isWide() ? pcHead('Watch list') : '') : ''}
-    </div>
+    ${isWide() ? '</div>' : ''}
 `;
 }
 
@@ -3719,7 +3452,7 @@ app.addEventListener('click', async (ev) => {
   const { action, id } = el.dataset;
   // The little x on dates, countdowns, films and jar ideas needs two taps: the first turns it into a red
   // "Delete?" pill, the second (within a few seconds) really deletes. A stray tap can't lose anything.
-  if (['delete-cd', 'delete-idea', 'delete-watch', 'delete-pizza'].includes(action) && !el.classList.contains('armed')) {
+  if (['delete-cd', 'delete-idea', 'delete-watch'].includes(action) && !el.classList.contains('armed')) {
     app.querySelectorAll('.x.armed').forEach((b) => b.classList.remove('armed'));
     el.classList.add('armed');
     clearTimeout(el._disarm); el._disarm = setTimeout(() => el.classList.remove('armed'), 3500);
@@ -3791,19 +3524,6 @@ app.addEventListener('click', async (ev) => {
       case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
       case 'surprise-round': await newRound(randomPrompt(state.rounds[0]?.prompt), true); break;
       case 'view-doodle': await viewDoodle(id); break;
-      case 'dt-step': {
-        const j = PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.d);
-        if (j >= 0 && j < PLAN_SEGS.length) goSeg(PLAN_SEGS[j], el.dataset.d > 0 ? 'l' : 'r');
-        break;
-      }
-      case 'dt-jump': {
-        const k = el.dataset.go.split('/')[1], row = app.querySelector('.plans-cols'), card = row?.querySelector(`[data-seg="${k}"]`);
-        if (!card) break;
-        state.seg = k; history.replaceState(null, '', `#plans/${k}`); row._mark?.(k);
-        row._jumpUntil = Date.now() + 700;
-        row.scrollTo({ left: card.offsetLeft - row.firstElementChild.offsetLeft, behavior: 'smooth' });
-        break;
-      }
       case 'go': {
         const [t, seg] = el.dataset.go.split('/');
         state.tab = t; if (seg) state.seg = seg; state.message = ''; state.reactFor = null;
@@ -3864,19 +3584,6 @@ app.addEventListener('click', async (ev) => {
         { const { error } = await sb.from('love_items').delete().eq('id', id); if (error) throw error; }
         break;
       case 'dismiss': state.message = ''; render(); break;
-      case 'delete-pizza':
-        state.pizza = state.pizza.filter((p) => p.id !== id); if (state.pzOpen === id) state.pzOpen = null; render();
-        { const { error } = await sb.from('pizza_places').delete().eq('id', id); if (error) throw error; }
-        break;
-      case 'pz-pick': { const n = Number(el.dataset.n); state.pzPick = state.pzPick === n ? n - 1 : n; render(); break; }
-      case 'pz-open': state.pzOpen = id; render(); app.querySelector('.pz-open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); break;
-      case 'pz-rate': {
-        const pz = state.pizza.find((p) => p.id === id), n = Number(el.dataset.n);
-        if (!pz || pz.slices === n) break;
-        pz.slices = n; state.pzOpen = id; render();
-        { const { error } = await sb.from('pizza_places').update({ slices: n }).eq('id', id); if (error) throw error; }
-        break;
-      }
       case 'delete-cd':
         state.countdowns = state.countdowns.filter((c) => c.id !== id); render();
         { const { error } = await sb.from('countdowns').delete().eq('id', id); if (error) throw error; }
@@ -4247,13 +3954,6 @@ app.addEventListener('submit', async (ev) => {
         if (error) throw error;
         form.reset(); state.watch.unshift(row); render();
         notify('watch', row.id);
-        break;
-      }
-      case 'pizza': {
-        if (!state.pzPick) { flash('Tap how many slices it gets 🍕'); return; }
-        const { data: row, error } = await sb.from('pizza_places').insert({ name: data.title.trim(), ordered: (data.ordered || '').trim() || null, slices: state.pzPick, ate_on: data.date }).select().single();
-        if (error) throw error;
-        form.reset(); state.pizza.unshift(row); state.pzPick = 0; state.pzDraft = null; state.pzOpen = row.id; render();
         break;
       }
       case 'log-date': {
