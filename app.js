@@ -3262,7 +3262,7 @@ const DT_GAP = 24;
 // The edge arrows' bubble: the arrow's round end, flaring out into the screen edge above and below along the same
 // bend as the scroll bar, so the bar keeps one even gap all the way round it (see pageBarPath). Drawn for the right
 // edge; the left one is mirrored.
-const DT_BUMP = '<svg class="dt-bump" viewBox="0 0 32 100" aria-hidden="true"><path d="M31 .25A42 42 0 0 1 14.06 33.95A20 20 0 0 0 14.06 66.05A42 42 0 0 1 31 99.75H32V.25Z"/></svg>';
+const DT_BUMP = '<svg class="dt-bump" viewBox="0 0 32 100" aria-hidden="true"><path d="M31 12.92A20 20 0 0 1 18.5 31.46A20 20 0 0 0 18.5 68.54A20 20 0 0 1 31 87.08H32V12.92Z"/></svg>';
 let dsw = null;
 // Draw section j beside the page (side -1 = left, 1 = right), moving with it.
 function dtGhost(page, j, side) {
@@ -4153,7 +4153,7 @@ function feedBars() {
 // below and can be dragged to get there quickly. Where the round "next section" arrow sits on the right edge, the bar
 // bends around it, keeping the same gap all the way round, and carries on down; on the last section (no arrow) it's
 // straight. It's one path in an SVG: a faint track, and the pill is a dash that slides along it.
-const PB_GAP = 8, PB_TURN = 34;   // gap kept around the arrow; a wide, gentle bend onto and off the curve at both ends
+const PB_GAP = 8, PB_TURN = 12;   // gap kept around the arrow; how tight the bar turns onto and off the curve
 function pageBarPath(w, hgt, arrow) {
   const L = w - 9;   // the line runs where the old bar's pill did
   if (!arrow) return `M${L} 0V${hgt}`;
@@ -4192,17 +4192,53 @@ function pageBar() {
   if (!w || !hgt) return;
   // The arrow's resting place (offsets ignore its slide-in), relative to the bar.
   const ar = document.querySelector('.dt-edge.r');
-  // (Its round end is a 20px circle 6px in from the screen edge, halfway down the bubble.)
-  const arrow = ar && ar.offsetWidth ? { x: ar.offsetLeft + ar.offsetWidth - 6 - box.left, y: ar.offsetTop + ar.offsetHeight / 2 - box.top, r: 20 } : null;
-  const d = pageBarPath(w, hgt, arrow);
+  // Its round end is a 20px circle 6px in from the screen edge, halfway down the screen. Worked out from the screen
+  // rather than read off the arrow, which is thrown off while the page gives its little sideways nudge.
+  const arrow = ar ? { x: document.documentElement.clientWidth - 6 - box.left, y: innerHeight / 2 - box.top, r: 20 } : null;
   const svg = bar.firstChild, [track, thumb, hit] = svg.children;
+  // The bend is kept as how far the bar steps left of its straight line at each height, so it can be eased in and out:
+  // going onto the last section (no arrow) it snaps back to a tight straight line with a little twang, and coming
+  // back it springs out round the arrow again.
+  const L = w - 9, key = arrow ? `${w}|${hgt}|${arrow.x.toFixed(1)}|${arrow.y.toFixed(1)}` : bar._shapeKey;
+  if (arrow && key !== bar._shapeKey) {
+    const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    tmp.setAttribute('d', pageBarPath(w, hgt, arrow)); svg.appendChild(tmp);
+    const n = tmp.getTotalLength(), pts = [];
+    for (let s = 0; s <= n; s += 2) { const q = tmp.getPointAtLength(s); pts.push([q.y, q.x - L]); }
+    pts.push([hgt, 0]); tmp.remove();
+    bar._shape = pts.filter((q, i) => i === 0 || i === pts.length - 1 || Math.abs(q[1]) > .01 || Math.abs(pts[i - 1][1]) > .01 || Math.abs(pts[i + 1]?.[1] ?? 0) > .01);
+    bar._shapeKey = key;
+  }
+  if (!bar._shape) bar._shape = [[0, 0], [hgt, 0]];
+  const want = arrow ? 1 : 0;
+  if (bar._bend == null || !bar._shown) { bar._bend = want; bar._want = want; }
+  bar._shown = true;
+  if (want !== bar._want) {
+    bar._want = want;
+    const from = bar._bend, t0 = performance.now();
+    cancelAnimationFrame(bar._spring);
+    const step = (now) => {
+      const k = (now - t0) / 1000;
+      // a damped spring: overshoots a touch past the line, wobbles once, settles
+      bar._bend = want + (from - want) * Math.exp(-k / .11) * Math.cos(k * 2 * Math.PI / .3);
+      if (k > .7) bar._bend = want;
+      drawBar(bar);
+      if (k <= .7) bar._spring = requestAnimationFrame(step);
+    };
+    bar._spring = requestAnimationFrame(step);
+  }
+  bar._geo = { L, hgt, h, c, t };
+  drawBar(bar);
+}
+function drawBar(bar) {
+  const { L, hgt, h, c, t } = bar._geo, a = bar._bend, [track, thumb, hit] = bar.firstChild.children;
+  const d = a === 0 ? `M${L} 0V${hgt}` : 'M' + bar._shape.map(([y, dx]) => `${(L + dx * a).toFixed(2)} ${y.toFixed(1)}`).join('L');
   if (bar._d !== d) {
-    bar._d = d; svg.setAttribute('viewBox', `0 0 ${w} ${hgt}`);
+    bar._d = d; bar.firstChild.setAttribute('viewBox', `0 0 ${L + 9} ${hgt}`);
     [track, thumb, hit].forEach((el) => el.setAttribute('d', d));
-    const len = track.getTotalLength(), ys = [];
-    for (let s = 0; s <= len; s += 4) ys.push([s, track.getPointAtLength(s).y]);
-    ys.push([len, hgt]);
-    bar._ys = ys; bar._g = { len };
+    const len = track.getTotalLength();
+    bar._g = { len };
+    if (a === 0 || a === 1) { const ys = []; for (let s = 0; s <= len; s += 4) ys.push([s, track.getPointAtLength(s).y]); ys.push([len, hgt]); bar._ys = ys; }
   }
   const len = bar._g.len, th = Math.max(44, len * c / Math.max(h, 1));
   bar._g.th = th;

@@ -3065,7 +3065,7 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .dt-edge.l .dt-bump { transform: scaleX(-1); }
 .dt-edge .dt-bump path { fill: var(--card); }
 .dt-edge svg.ic { position: absolute; top: 43px; width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
-.dt-edge.r svg.ic { left: 5px; } .dt-edge.l svg.ic { right: 5px; }
+.dt-edge.r svg.ic { left: 12px; } .dt-edge.l svg.ic { right: 12px; }   /* centred in the bubble's widest part */
 .dt-edge:active { filter: brightness(.94); }
 @keyframes dt-edge-in { from { transform: translateX(var(--from)); } }
 :root[data-theme="dark"] .dt-edge .dt-bump { filter: drop-shadow(0 5px 8px rgba(0,0,0,.6)); }
