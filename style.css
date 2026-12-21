@@ -2405,11 +2405,11 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 .ru-turn { transform-box: view-box; transform-origin: 200px 200px; will-change: transform; }
 /* Wide gaps between the colors, like slices, and a dark border of little glowing lights round the edge */
 .ru-spoke { stroke: var(--bg); stroke-width: 6; }
-.ru-band { fill: none; stroke: #A08670; stroke-width: 19.5; }
+.ru-band { fill: none; stroke: #C9A882; stroke-width: 19.5; }
 .ru-glow { fill: url(#ruGlow); }
 .ru-bulb { fill: #FFF4D6; }
 .ru-floor.is-spinning .b2 { animation: ru-glow .3s steps(1) infinite; }
-:root[data-theme="dark"] .ru-band { stroke: #8A7260; }
+:root[data-theme="dark"] .ru-band { stroke: #B08F6C; }
 /* The pointer: a big deep red rounded triangle that flicks as the lights pass it */
 .ru-pin { position: absolute; z-index: 2; left: 50%; top: -30px; width: 48px; margin-left: -24px; transform-origin: 50% 12%; filter: drop-shadow(0 3px 4px rgba(0,0,0,.18)); }
 .ru-pin path { fill: #C93A2E; }
