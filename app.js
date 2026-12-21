@@ -688,7 +688,10 @@ function render() {
   animResume(clock);
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  feedMason(); feedBars(); alignTop(); layoutLove(); noBounce(); placeHere(); hereMoved();
+  feedMason(); feedBars(); alignTop(); layoutLove(); noBounce();
+  // Page changed: first work out whether she's on this page too (and send her off if not), and only then
+  // move her to this page's spot, so she never pops in on a page she isn't on.
+  hereMoved(); placeHere();
   setupFog(app); keepFace(app);
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // The status bar takes the same dimmed colour as the screen while the react menu is open.

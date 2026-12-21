@@ -127,6 +127,8 @@ const db = {
   ],
 };
 window.__SKETCHES = { mugs, plant, night, sea };
+window.__presSync = () => (window.__presSyncs || []).forEach((f) => f());
+window.__HER = YOU;
 // ?her=sad&mine=sad sets today's moods, to look at the mood scenes on Home.
 { const u = new URLSearchParams(location.search), today = key(now);
   db.daily_moods = [u.get('her') && { user_id: YOU, day: today, mood: u.get('her') }, u.get('mine') && { user_id: ME, day: today, mood: u.get('mine') }].filter(Boolean); }
@@ -165,7 +167,9 @@ export function createClient() {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signOut: async () => ({}), getUser: async () => ({ data: { user: signedIn ? user : null } }), signInWithOtp: async () => ({}),
     },
-    channel: () => { const c = { on: (ev, f, cb) => { if (ev === 'postgres_changes') ON.push([f?.table, cb]); return c; }, subscribe: () => c, send: async () => ({}), track: async () => ({}), presenceState: () => ({}), unsubscribe: async () => ({}) }; return c; },
+    // Presence for tests: set window.__presence = { [id]: [{ tab }] } and call window.__presSync().
+    channel: () => { const c = { on: (ev, f, cb) => { if (ev === 'postgres_changes') ON.push([f?.table, cb]); if (ev === 'presence') (window.__presSyncs ||= []).push(cb); return c; },
+      subscribe: (cb) => { cb?.('SUBSCRIBED'); return c; }, send: async () => ({}), track: async () => ({}), untrack: async () => ({}), presenceState: () => window.__presence || {}, unsubscribe: async () => ({}) }; return c; },
     removeChannel: async () => ({}), storage: { from: () => ({ upload: async () => ({}), getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: {} }) }) },
   };
 }
