@@ -431,7 +431,7 @@ class Pad {
 // ── The full-screen drawing page ────────────────────────────────
 const X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const UNDO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
-const FILL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4 4.5 10.5a1.8 1.8 0 0 0 0 2.5l5 5a1.8 1.8 0 0 0 2.5 0L18.5 11.5z"/><path d="M4.5 11.5h14"/><path d="M20 15.5c0 1.2.9 2.4.9 3.3a.9.9 0 0 1-1.8 0c0-.9.9-2.1.9-3.3z" fill="currentColor"/></svg>';
+const FILL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(40 10 11.5)"><path d="M3.8 8.5h12.4l-1.4 10.2a2 2 0 0 1-2 1.7H7.2a2 2 0 0 1-2-1.7z" fill="currentColor" fill-opacity=".18"/><path d="M6.2 8.5a3.8 3.8 0 0 1 7.6 0"/></g><path d="M20.4 14c0 1.7 1.7 3.1 1.7 4.6a1.7 1.7 0 0 1-3.4 0c0-1.5 1.7-2.9 1.7-4.6z" fill="currentColor" stroke="none"/></svg>';
 const ERASER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h12"/><path d="M4.5 15.5 14 6a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L10.5 19H8z"/><path d="m9 11 5 5"/></svg>';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 

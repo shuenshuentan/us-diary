@@ -2944,49 +2944,59 @@ function homeSteps() {
     <li><span class="hs-pic hs-home">${'<i></i>'.repeat(5)}<span class="hs-us"><img src="icons/icon-192.png" alt=""><small>Us</small></span>${'<i></i>'.repeat(2)}</span><span class="hs-cap"><em>3</em>Open Us from there</span></li>
   </ol>`;
 }
+// Settings, laid out like the iOS Settings app (Shuen's pick): your name on a card, then short grouped rows.
+// Notifications, Add to Home Screen and Secrets open their own page (on iPad, beside the list).
 function meView() {
   const found = secretsFound();
   const p = nameOf(partnerId());
-  const pushCtl = {
-    'on': `<span class="push-btns"><button class="btn small" data-action="push-test">Test</button><button class="btn ghost small" data-action="push-off">Turn off</button></span>`,
-    'off': `<button class="btn small" data-action="push-on">Turn on</button>`,
-  }[state.push] || '';
+  const dev = deviceName() === 'device' ? 'device' : deviceName();
+  const pad = isPad();
+  const page = state.setPage || (pad ? 'secrets' : '');
+  const me = state.user.id, kind = kindOf(me);
+  const chev = '<svg class="ic set-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const star = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg>';
+  const tog = (on, action) => `<button class="set-tog ${on ? 'on' : ''}" data-action="${action}" role="switch" aria-checked="${on}" aria-label="Notifications"></button>`;
+  const pushVal = { on: tog(true, 'push-off'), off: tog(false, 'push-on'), denied: '<span class="set-v">Blocked</span>', 'install-first': '<span class="set-v">Set up</span>', 'off-config': '<span class="set-v">Not available</span>' }[state.push] || '<span class="set-v">…</span>';
   const pushNote = {
-    'on': `On for this ${deviceName()}. You’ll get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
-    'off': `Off on this ${deviceName()}. Each device needs its own switch. Get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
-    'denied': `They’re blocked for this app. Turn them on in ${deviceName()} Settings → Notifications → Us.`,
-    'install-first': `Your ${deviceName()} only allows notifications once the app is on your Home Screen. Add it (below), open it from there, then come back here.`,
+    'on': `On for this ${dev}. You’ll get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
+    'off': `Off on this ${dev}. Each device needs its own switch. Get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
+    'denied': `They’re blocked for this app. Turn them on in ${dev} Settings → Notifications → Us.`,
+    'install-first': `Your ${dev} only allows notifications once the app is on your Home Screen. Add it first, open it from there, then come back here.`,
     'off-config': 'Not available here.',
   }[state.push] || 'Checking…';
+  const row = (key, ico, color, label, val, opens = true) => `<div class="set-row ${page === key ? 'sel' : ''}" ${opens ? `data-action="set-page" data-page="${key}" role="button"` : ''}>
+      <span class="set-ico" style="background:${color}">${ico}</span><span class="set-name ${key === 'secrets' ? 'secret-hold' : ''}">${label}</span>${val}${opens ? chev : ''}</div>`;
+  const list = `
+    <div class="set-card set-prof">
+      <span class="set-av" style="--c:${COLORS[kind]}">${character(kind, 'happy')}</span>
+      ${state.editName ? `<form data-form="name" class="set-namef"><input name="name" data-keep="name" value="${esc(nameOf(me))}" maxlength="40" required autofocus><button class="btn small">Save</button></form>`
+        : `<span class="set-who"><b>${esc(nameOf(me))}</b><small>Your name in the app</small></span><button class="set-edit" data-action="edit-name">Edit</button>`}
+    </div>
+    <p class="set-gl">This ${dev}</p>
+    <div class="set-card">
+      ${row('push', icon('bell'), '#E8574B', 'Notifications', pushVal)}
+      <div class="set-row"><span class="set-ico" style="background:#5B6B8C"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="set-name">Appearance</span>
+        <span class="seg seg-theme">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</span></div>
+      ${row('home', icon('home'), '#8E9C4C', 'Add to Home Screen', `<span class="set-v">${standalone() ? 'Done ✓' : 'How'}</span>`)}
+    </div>
+    <p class="set-gl">Fun</p>
+    <div class="set-card">${row('secrets', '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>', '#F2B84B', 'Secrets', `<span class="set-v">${found.size} of ${SECRETS.length}</span>`)}</div>
+    <div class="set-card"><button class="set-row set-out" data-action="signout">Sign out</button></div>`;
+  const pages = {
+    push: () => `<h2>Notifications</h2>${pushBanner(p)}<p class="set-p">${pushNote}</p>
+      <div class="set-acts">${state.push === 'on' ? `<button class="btn small" data-action="push-test">Send a test</button><button class="btn ghost small" data-action="push-off">Turn off</button>` : state.push === 'off' ? `<button class="btn small" data-action="push-on">Turn on</button>` : state.push === 'install-first' ? `<button class="btn small" data-action="set-page" data-page="home">How to add it</button>` : ''}</div>`,
+    home: () => `<h2>Add to Home Screen</h2><p class="set-p">${standalone() ? '' : 'In Safari, three taps and Us opens like a normal app, with notifications.'}</p>${homeSteps()}`,
+    secrets: () => `<h2 class="secret-hold">Secrets</h2><p class="set-p">${found.size} of ${SECRETS.length} found. ${found.size < SECRETS.length ? 'Keep exploring the app.' : 'You found them all!'}</p>
+      <ul class="set-stars">${SECRETS.map((x) => found.has(x.key)
+        ? `<li class="got">${star}<b>${esc(x.name)}</b><small>${esc(x.how)}</small></li>`
+        : `<li>${star}<b>???</b><small>Keep exploring</small></li>`).join('')}</ul>`,
+  };
+  const back = `<button class="set-back" data-action="set-page" data-page="">‹ Settings</button>`;
+  if (!pad && page) return `${topbar()}<div class="set-sub">${back}${pages[page]()}</div>`;
   return `
     ${topbar()}
     ${headline('Settings')}
-    <div class="sets">
-      <form data-form="name" class="set set-name">
-        <span class="set-label">Your name</span>
-        <div class="set-line"><input name="name" data-keep="name" value="${esc(nameOf(state.user.id))}" maxlength="40" required><button class="btn small">Save</button></div>
-      </form>
-      <div class="set set-push push-${state.push || 'checking'}">
-        <span class="set-label">Notifications</span>
-        ${pushBanner(p)}
-        <div class="set-line"><p>${pushNote}</p>${pushCtl}</div>
-      </div>
-      <div class="set set-look">
-        <span class="set-label">Appearance</span>
-        <div class="seg seg-theme">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</div>
-      </div>
-      <div class="set set-secrets">
-        <span class="set-label secret-hold">Secrets <span class="secret-count">${found.size} of ${SECRETS.length} found</span></span>
-        <ul class="secrets">${SECRETS.map((x) => found.has(x.key)
-          ? `<li class="got"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>${esc(x.name)}</b><small>${esc(x.how)}</small></span></li>`
-          : `<li><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>???</b><small>Keep exploring the app.</small></span></li>`).join('')}</ul>
-      </div>
-      <div class="set set-home">
-        <span class="set-label">Add to Home Screen</span>
-        ${homeSteps()}
-      </div>
-      <button class="set set-out" data-action="signout">Sign out</button>
-    </div>`;
+    ${pad ? `<div class="set-split"><div class="set-list">${list}</div><div class="set-card set-pane">${pages[page]()}</div></div>` : `<div class="set-list">${list}</div>`}`;
 }
 
 // Auth screens ────────────────────
@@ -3526,6 +3536,8 @@ app.addEventListener('click', async (ev) => {
         history.replaceState(null, '', `#${state.tab}`);
         render(); window.scrollTo(0, 0);
         break;
+      case 'set-page': state.setPage = el.dataset.page || ''; state.editName = false; render(); if (!isPad()) window.scrollTo(0, 0); break;
+      case 'edit-name': state.editName = true; render(); break;
       case 'theme': {
         try { localStorage.setItem('us-theme', el.dataset.theme); } catch {}
         applyTheme(); render(); break;
@@ -3859,6 +3871,7 @@ app.addEventListener('submit', async (ev) => {
         if (error) throw error;
         state.profiles[state.user.id] = { ...state.profiles[state.user.id], id: state.user.id, name };
         if (state.tab === 'me') state.message = 'Saved';
+        state.editName = false;
         await loadAll(); subscribe(); render();
         break;
       }
