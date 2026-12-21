@@ -2144,7 +2144,10 @@ let ruClip = 0;
 const ruShade = (hex, f = .78) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
 function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const id = `ru${++ruClip}`, col = COLORS[kind] || COLORS.arch, cloud = kind === 'cloud';
-  const t = top == null ? null : ruColor(top)[1], b = bottom == null ? null : ruColor(bottom)[1];
+  let t = top == null ? null : ruColor(top)[1]; const b = bottom == null ? null : ruColor(bottom)[1];
+  // A shirt the same color as the body only shows by its edges and looks smudged, so make it a touch deeper.
+  const near = (x, y) => [1, 3, 5].reduce((d, i) => d + Math.abs(parseInt(x.slice(i, i + 2), 16) - parseInt(y.slice(i, i + 2), 16)), 0) < 70;
+  if (t && near(t, col)) t = ruShade(t, .88);
   const y = cloud ? 184 : 160;                          // where the shirt starts: well under the eyes
   const L = cloud ? 14 : 38, R = cloud ? 190 : 162;      // the body's sides where the sleeves go
   const sy = cloud ? 184 : 162, tl = t && ruShade(t), bl = b && ruShade(b), hem = t ? 214 : 200;
