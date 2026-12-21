@@ -1477,6 +1477,13 @@ function careAsk(p) {
   if (!type) return '';
   return `<button class="mz-ask" data-action="care" data-care="${type}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
 }
+// The big countdown number, written by hand: each digit sits at its own little tilt and height, like it was
+// scribbled on. On the day itself there's no number, just a heart drawn in marker.
+const SCRAWL = [[-7, 2], [5, -5], [-3, 4], [6, -2]];
+function scrawl(n) {
+  if (n === 0) return `<svg class="scrawl-heart" viewBox="0 0 120 110" aria-label="Today"><path pathLength="1" d="M61 100 C44 86 14 66 11 41 C8 20 24 8 39 10 C51 12 58 22 60 33 C63 19 74 8 89 9 C106 11 114 27 109 46 C104 68 82 86 60 101"/></svg>`;
+  return String(n).split('').map((d, k) => `<i style="rotate:${SCRAWL[k % 4][0]}deg;translate:0 ${SCRAWL[k % 4][1]}px">${d}</i>`).join('');
+}
 // Home countdowns: the two of you walk toward each other along a dotted path. The closer the day, the closer
 // you are; on the day itself you meet in the middle, blushing, with a heart and confetti.
 function homeCountdown(c, i) {
@@ -1486,7 +1493,7 @@ function homeCountdown(c, i) {
   const who = (id, side) => `<span class="nr-ch nr-${side}">${charFor(id, face)}</span>`;
   return `
       <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">
-        <span>${esc(c.title)}</span><b>${n === 0 ? '¡Hoy!' : n}</b><small>${n === 0 ? 'Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small>
+        <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
         <span class="num-road" aria-hidden="true">
           <i class="nr-path"></i><i class="nr-heart">${icon('heart')}</i>
           ${n === 0 ? `<i class="nr-confetti">${Array.from({ length: 12 }, (_, k) => `<i style="--k:${k}"></i>`).join('')}</i>` : ''}
@@ -2628,8 +2635,8 @@ function tearStack(cds) {
       <div class="cal" data-action="cd-flip" role="button" aria-label="Tear off this page">
         <div class="cal-page" style="--thick:${under}">
           <span class="cal-t">${esc(c.title)}</span>
-          <b class="cal-n ${n === 0 ? 'cal-hoy' : ''}">${n === 0 ? '¡Hoy!' : n}</b>
-          <span class="cal-s">${n === 0 ? 'es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          <span class="cal-s">${n === 0 ? '¡Hoy! es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          <b class="cal-n scrawl scrawl-${String(n).length}">${scrawl(n)}</b>
           <button class="x cal-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
         </div>
         <div class="cal-bind"><i></i><i></i><i></i></div>
@@ -2973,7 +2980,7 @@ function plansView() {
       <button class="btn dark small">Add</button>
     </form>
     <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in ${isPad() ? '' : 'iPhone '}Calendar</button>
-    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><b class="cal-n cal-n-empty">?</b><span class="cal-s">Add something to look forward to</span></div><div class="cal-bind"><i></i><i></i><i></i></div></div></div>`}
+    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><span class="cal-s">Add something to look forward to</span><b class="cal-n cal-n-empty">?</b></div><div class="cal-bind"><i></i><i></i><i></i></div></div></div>`}
     </section>` : ''}
     ${show('been') ? `
     <section class="part dock-page">${pcHead('Been on')}

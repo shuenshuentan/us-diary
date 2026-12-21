@@ -111,15 +111,32 @@ h1, h2, h3, p { margin: 0; }
 .tiles .ic { width: 22px; height: 22px; }
 .tile-mini { width: 34px; height: 34px; background: var(--card); }
 .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.num { position: relative; overflow: hidden; display: grid; justify-items: start; align-content: start; min-height: 196px; padding: 16px 18px 70px; background: var(--box); border-radius: var(--r); text-align: left; }
+.num { position: relative; overflow: hidden; display: grid; justify-items: start; align-content: start; min-height: 236px; padding: 16px 18px 66px; background: var(--box); border-radius: var(--r); text-align: left; }
 .num.hot { background: var(--blue); }
 .num > span:first-child { font-size: 15px; font-weight: 600; }
-.num b { font-family: "Permanent Marker", "Figtree", sans-serif; font-size: 56px; line-height: 1.1; font-weight: 400; letter-spacing: 0; margin-top: auto; padding-top: 14px; rotate: -3deg; transform-origin: 0 100%; }
-.num small { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.num small { font-size: 14px; font-weight: 600; margin-top: 1px; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.num b { font-size: 96px; line-height: .9; margin-top: auto; padding: 10px 0 0 2px; rotate: -4deg; transform-origin: 0 100%; }
+.num b.scrawl-3 { font-size: 76px; }
+/* The handwritten number (Home and the Dates calendar): marker digits, each at its own tilt; a marker heart on the day */
+.scrawl { font-family: "Permanent Marker", "Figtree", sans-serif; font-weight: 400; letter-spacing: -.02em; white-space: nowrap; }
+.scrawl i { display: inline-block; font-style: normal; }
+.scrawl-heart { display: block; width: 1.05em; height: .95em; overflow: visible; }
+.scrawl-heart path { fill: none; stroke: #E46A72; stroke-width: 10; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: scrawl-draw 1.3s ease-out .3s both; }
+@keyframes scrawl-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .scrawl-heart path { animation: none; } }
 /* Just one countdown: it runs the full width (lined up with How to love), and the two of you walk along its right side */
 .nums-1 { grid-template-columns: 1fr; }
-.nums-1 .num { min-height: 160px; padding-bottom: 16px; }
-.nums-1 .num-road, .hcol-a .num-road, .hcol-b .num-road { left: 40%; height: 100%; }
+.nums-1 .num { min-height: 176px; padding-bottom: 14px; }
+.nums-1 .num b { font-size: 104px; }
+.nums-1 .num b.scrawl-3 { font-size: 80px; }
+.nums-1 .num-road, .hcol-a .num-road, .hcol-b .num-road { left: 46%; height: 100%; }
+/* iPad: the countdown is a short, wide card, so the handwritten number stands at the left, full height,
+   with the typed title and "days to go" stacked beside it, and the walk on the right */
+:is(.hcol-a, .hcol-b) .num { grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; column-gap: 16px; align-items: start; }
+:is(.hcol-a, .hcol-b) .num b { grid-column: 1; grid-row: 1 / -1; align-self: center; margin: 0; padding: 0 0 0 2px; line-height: .95; }
+:is(.hcol-a, .hcol-b) .num b.scrawl-3 { font-size: 64px; }
+:is(.hcol-a, .hcol-b) .num > span:first-child, :is(.hcol-a, .hcol-b) .num small { grid-column: 2; max-width: 150px; }
+.hcol-b .num-road { left: 60%; --cw: 50px; } .hcol-a .num-road { left: 58%; }
 .nums-1 .num-road { --cw: 66px; }
 
 /* The walk: two characters on a dotted path, --near 0 (far) to 1 (together) */
@@ -668,10 +685,12 @@ body.typing .view { padding-bottom: 50vh; }
 .plans-cols > section { --behind: var(--box); }
 .cal-page.tearing { transform: translate(60px, 70px) rotate(16deg); opacity: 0; }
 .cal-t { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
-.cal-n { font-family: "Permanent Marker", "Figtree", sans-serif; font-size: 96px; line-height: 1.15; font-weight: 400; letter-spacing: 0; color: #3A3A3A; rotate: -4deg; margin: 2px 0 6px; white-space: nowrap; }
-.cal-n.cal-hoy { font-size: 76px; margin: 14px 0 18px; color: #E46A72; }
+.cal-n { font-size: 128px; line-height: 1; color: #3A3A3A; rotate: -4deg; margin: 10px 0 0; }
+.cal-n.scrawl-3 { font-size: 100px; margin-top: 22px; }
+.cal-n .scrawl-heart { margin: 8px 0 4px; }
+.cal-n-empty { font-family: "Permanent Marker", "Figtree", sans-serif; font-weight: 400; }
 .cal-n-empty { color: #E9DCCB; }
-.cal-s { font-size: 14px; font-weight: 700; color: var(--mid); }
+.cal-s { margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--mid); }
 .cal-x { position: absolute; top: 10px; right: 10px; }
 
 /* Been on: a vintage instant camera; the newest date slides out of the slot */
@@ -997,7 +1016,7 @@ body:not(.pad) .nav { bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dv
 .hcol-b .gos .go-ic .ic { width: 16px; height: 16px; }
 .hcol-b .nums { grid-template-columns: 1fr; }
 .hcol-b .num { min-height: 0; height: 110px; padding: 12px 18px; }
-.hcol-b .num b { font-size: 40px; padding-top: 0; }
+.hcol-b .num b { font-size: 84px; }
 .hcol-b .suggest { flex: 1 1 auto; display: flex; flex-direction: column; margin: 16px 6px 0 !important; }
 .hcol-b .sbox-body { flex: 1; padding: 12px 16px; }
 .hcol-b .suggest-head { margin: 0 auto 10px; padding: 6px 12px; }
@@ -1087,7 +1106,7 @@ body:not(.pad) .nav { bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dv
 .hcol-d .gos .go-t { font-size: 15px; }
 .hcol-a .nums { grid-template-columns: 1fr; flex: 1; }
 .hcol-a .num { min-height: 0; padding: 12px 18px; }
-.hcol-a .num b { font-size: 40px; padding-top: 0; }
+.hcol-a .num b { font-size: 96px; }
 .pad:not(.pad-wide) .hcol-b .go-love { flex: none; height: 150px; min-height: 0; }
 /* iPad: the suggestion box keeps its shape; the list scrolls inside it */
 .pad .hcol-b .suggest, .pad .hcol-b .sbox-body { display: flex; flex-direction: column; min-height: 0; }
