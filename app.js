@@ -2,7 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
 import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
-import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, HUG, SNACK, SCENE_MOODS } from './moods.js';
+import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, placeAsk, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta'];
@@ -29,6 +29,8 @@ const ICON = {
   pin: '<path d="M12 21s-6.5-5.9-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 15.1 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.4"/>',
   calendar: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  chevR: '<path d="M9 5l7 7-7 7"/>',
+  chevL: '<path d="M15 5l-7 7 7 7"/>',
   // Two glasses clinking: date night (the Dates tab holds countdowns, dates and the watch list).
   cheers: '<g transform="rotate(-16 7 13)"><path d="M4 5h5.6l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M6.8 11.9V19.5M4.6 19.5h4.4"/></g><g transform="rotate(16 17 13)"><path d="M14.4 5H20l-.5 4.6a2.3 2.3 0 0 1-4.6 0z"/><path d="M17.2 11.9V19.5M15 19.5h4.4"/></g><path d="M12 2v2.2M9.7 3l.9 1.2M14.3 3l-.9 1.2"/>',
   menu: '<path d="M5 9h14M5 15h14"/>',
@@ -51,7 +53,7 @@ const sb = configured
   : null;
 
 const [initialTab, initialSeg] = location.hash.slice(1).split('/');
-const PLAN_SEGS = ['coming', 'been', 'watch'];
+const PLAN_SEGS = ['coming', 'been', 'pizza', 'watch'];
 const state = {
   user: null,
   tab: TABS.includes(initialTab) ? initialTab : 'diary',
@@ -68,7 +70,7 @@ const state = {
   loveItems: [],
   lovedFor: null,
   moodSheet: false,
-  moodLog: null, moodsRange: 'month', moodsWho: null,   // Our moods page: every mood pick, the week/month/year switch, whose pie
+  moodLog: null, moodsRange: 'month', moodsWho: null, moodsAll: false,   // Our moods page: every mood pick, the week/month/year switch, whose pie
   ruleta: { mode: 'match', rot: -15, spinning: false, pick: null, spins: null, shared: false, closetOpen: false, closetPart: 'top' },   // La ruleta: mode, the wheel's turn, the spin in progress, today's spins
   draftMoodKey: null,
   editingAnswer: false,
@@ -81,6 +83,10 @@ const state = {
   countdowns: [],
   ideas: [],
   watch: [],
+  pizza: [],
+  pzPick: 0,         // slices picked in the Pizza form
+  pzOpen: null,      // the pizza box that's open (the best one if none)
+  pzDraft: null,     // what's typed in the Pizza form, shown in the box as you type
   watchPick: null,
   watchKind: 'movie',
   shelfOpen: null,   // the show on the TV shelf whose ⋯ menu is open
@@ -150,7 +156,7 @@ function notify(kind, id) {
 
 // ── data ────────────────────────────────────────────────────────
 async function loadAll() {
-  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr] = await Promise.all([
+  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr, pz] = await Promise.all([
     sb.from('profiles').select('*'),
     sb.from('entries').select('*').order('created_at', { ascending: false }).limit(300),
     sb.from('replies').select('*').order('created_at', { ascending: true }),
@@ -166,9 +172,11 @@ async function loadAll() {
     sb.from('suggestions').select('*').order('created_at', { ascending: false }),
     sb.from('doodles').select('*').order('created_at', { ascending: false }).limit(200),
     sb.from('doodle_rounds').select('*').order('created_at', { ascending: false }).limit(100),
+    sb.from('pizza_places').select('*').order('created_at', { ascending: false }),
   ]);
   for (const res of [p, e, r, x, a, m, n, c, j, dm, li]) if (res.error) throw res.error;
   state.watch = wl.error ? [] : wl.data;
+  state.pizza = pz.error ? [] : pz.data;
   state.suggestions = sg.error ? [] : sg.data;
   state.doodles = dd.error ? [] : dd.data;
   state.rounds = dr.error ? [] : dr.data;
@@ -269,7 +277,7 @@ let channel;
 function subscribe() {
   if (channel) return;
   channel = sb.channel('diary');
-  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'suggestions', 'doodles', 'doodle_rounds']) {
+  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'pizza_places', 'suggestions', 'doodles', 'doodle_rounds']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
   }
   // A besito from her shows the moment it lands, without waiting for the reload or the push.
@@ -465,6 +473,35 @@ async function boot() {
   window.addEventListener('scroll', () => { duckCorners(); clearTimeout(duckSettle); duckSettle = setTimeout(() => duckCorners(true), 220); }, { passive: true });
   // iPhone only shows :active (press) styles when the page listens for touches.
   document.addEventListener('touchstart', () => {}, { passive: true });
+  // Apple Pencil works like a finger everywhere. iPadOS's Scribble turns a Pencil tap on a text box into handwriting
+  // mode instead of opening the keyboard, so a Pencil tap on a box is caught and focuses it the way a finger would.
+  // (The drawing pad keeps the Pencil as a pen; it never reaches here because it cancels its own touches.)
+  let penBox = null, penX = 0, penY = 0;
+  const TEXT_BOX = 'textarea, [contenteditable="true"], input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=button]):not([type=submit]):not([type=color])';
+  document.addEventListener('touchstart', (e) => {
+    const t = e.touches[0];
+    penBox = null;
+    if (e.touches.length !== 1 || t.touchType !== 'stylus' || e.defaultPrevented) return;
+    const box = e.target.closest?.(TEXT_BOX);
+    if (!box || box.disabled || box.readOnly) return;
+    e.preventDefault();
+    penBox = box; penX = t.clientX; penY = t.clientY;
+  }, { passive: false });
+  document.addEventListener('touchmove', (e) => {
+    const t = e.touches[0];
+    if (penBox && t && Math.hypot(t.clientX - penX, t.clientY - penY) > 10) penBox = null;   // a drag, not a tap
+  }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const box = penBox; penBox = null;
+    if (!box || e.changedTouches[0]?.touchType !== 'stylus') return;
+    e.preventDefault();
+    if (document.activeElement === box) return;
+    box.focus();
+    // a finger tap on a fresh box lands the cursor at the end of what's there
+    if (typeof box.setSelectionRange === 'function' && /^(text|search|url|tel|password|email|)$/i.test(box.type || '') || box.tagName === 'TEXTAREA') {
+      const n = box.value.length; try { box.setSelectionRange(n, n); } catch {}
+    }
+  }, { passive: false });
   // Keep the writing page sized to the part of the screen above the keyboard.
   const vv = window.visualViewport;
   if (vv) {
@@ -496,7 +533,12 @@ async function boot() {
     const el = ev.target;
     if (!el.matches('input:not([type=date]):not([type=radio]), textarea') || el.closest('.compose')) return;
     document.body.classList.add('typing');
-    setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+    setTimeout(() => {
+      // Only scroll if the keyboard actually covers the box; otherwise leave the page where it is.
+      const r = el.getBoundingClientRect(), vh = window.visualViewport?.height ?? innerHeight;
+      if (r.top >= 0 && r.bottom <= vh - 16) return;
+      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 350);
   });
   document.addEventListener('focusout', () => setTimeout(() => {
     if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
@@ -562,8 +604,17 @@ const padMQ = matchMedia('(min-width: 700px) and (min-height: 600px)');
 const wideMQ = matchMedia('(orientation: landscape)');
 const isPad = () => padMQ.matches;
 const isWide = () => padMQ.matches && wideMQ.matches;
+// iPhone on its side: too short for iPad's layouts, so it gets its own (dock on the left, wider pages).
+const phoneWideMQ = matchMedia('(orientation: landscape) and (max-height: 500px)');
+// iPhone on its side shows the turn-back-up screen instead (Shuen's call), so the landscape layout is off.
+// Flip PHONE_WIDE back on to bring it back: its CSS (.phone-wide) and layouts are still in place.
+const PHONE_WIDE = false;
+const isPhoneWide = () => PHONE_WIDE && phoneWideMQ.matches;
+// Side-by-side layouts that suit any screen on its side (the jar beside its list, the character beside its list).
+const sideways = () => isWide() || isPhoneWide();
 const padClasses = () => {
   document.body.classList.toggle('pad', isPad()); document.body.classList.toggle('pad-wide', isWide());
+  document.body.classList.toggle('phone-wide', isPhoneWide());
   // iPads come in different sizes: Home on its side is laid out for a 1180 × 820 screen and scaled
   // up or down to fit whichever iPad it's on, so it always fills the screen without scrolling.
   const fit = Math.min(Math.max(Math.min(innerHeight / 830, innerWidth / 1140), .72), 1.3);
@@ -571,7 +622,7 @@ const padClasses = () => {
 };
 window.addEventListener('resize', padClasses);
 padClasses();
-for (const mq of [padMQ, wideMQ]) mq.addEventListener('change', () => { padClasses(); state.reactFor = null; if (state.user) render(); });
+for (const mq of [padMQ, wideMQ, phoneWideMQ]) mq.addEventListener('change', () => { padClasses(); state.reactFor = null; if (state.user) render(); });
 // Split View on iPad changes the width without turning it: redraw so the wide jar fits again.
 let padResize = 0;
 window.addEventListener('resize', () => { if (!isPad() || state.tab !== 'jar') return; clearTimeout(padResize); padResize = setTimeout(() => state.user && render(), 200); });
@@ -619,11 +670,13 @@ function staggerBlinks(root) {
     e.style.animationDelay = `${-(((i * .618) % 1) * pace).toFixed(2)}s`;   // golden-ratio steps spread the starts evenly
   });
 }
+// The Home panel and her speech bubble above it.
+const homeAnims = () => state.tab === 'diary' ? [...app.querySelectorAll('.panel, .piropo')].flatMap((el) => el.getAnimations?.({ subtree: true }) || []) : [];
 function animClock() {
-  const box = state.tab === 'diary' && app.querySelector('.panel');
-  if (!box?.getAnimations) return null;
+  const anims = homeAnims();
+  if (!anims.length) return null;
   const seen = {}, out = {};
-  for (const a of box.getAnimations({ subtree: true })) {
+  for (const a of anims) {
     const n = a.animationName, t = a.effect?.getTiming?.();
     if (!n || !t || t.iterations !== Infinity) continue;
     seen[n] = (seen[n] || 0) + 1; out[`${n}#${seen[n]}`] = a.currentTime;
@@ -632,10 +685,8 @@ function animClock() {
 }
 function animResume(clock) {
   if (!clock) return;
-  const box = state.tab === 'diary' && app.querySelector('.panel');
-  if (!box?.getAnimations) return;
   const seen = {};
-  for (const a of box.getAnimations({ subtree: true })) {
+  for (const a of homeAnims()) {
     const n = a.animationName;
     if (!n || a.effect?.getTiming?.().iterations !== Infinity) continue;
     seen[n] = (seen[n] || 0) + 1;
@@ -643,6 +694,8 @@ function animResume(clock) {
     if (t != null) a.currentTime = t;
   }
 }
+let lastDateSeg = null, lastDateHi = null;
+let lastViewKey = '';
 function render() {
   if (leaving) return;
   if (state.tab !== 'question') state.askPreview = null;   // Shuen's preview ends when he leaves the page
@@ -656,12 +709,19 @@ function render() {
   // Leaving the jar or the watch list closes any open list and puts the pick back.
   if (state.tab !== 'jar') { state.jarPick = null; state.editIdea = null; state.openLists.jar = false; }
   if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.shelfOpen = null; state.openLists.bucket = false; state.openLists.watched = false; }
+  // Leaving Pizza clears what you'd started typing, and the box goes back to your best place.
+  if (!(state.tab === 'plans' && (state.seg === 'pizza' || isWide()))) { state.pzDraft = null; state.pzPick = 0; }
+  if (state.tab !== 'plans') app.querySelectorAll('[data-keep^="pz-"]').forEach((el) => { el.value = ''; });
   const kept = captureInputs();
   const clock = animClock();
+  // A redraw of the page you're already on (a tap, new data) doesn't replay the sections' rise-in, so nothing blinks.
+  const viewKey = `${state.tab}/${state.tab === 'plans' && !isWide() ? state.seg : ''}`, calm = viewKey === lastViewKey; lastViewKey = viewKey;
+  const listTops = [...app.querySelectorAll('.moods-list')].map((l) => l.scrollTop);   // the open mood list keeps its place
   const scrollY = window.scrollY;
+  const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView, ruleta: ruletaView };
   app.innerHTML = `
-    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''}">
+    <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
       ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
@@ -670,6 +730,7 @@ function render() {
     ${state.moodSheet ? moodSheet() : ''}
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
+  document.documentElement.classList.toggle('moods-fit', state.tab === 'moods');   // Our moods fits the screen: no scrolling
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
   hereShown = partnerHere && !!app.querySelector('.here-now');   // redraws (a besito, a toast) don't pop it in again
   // a redraw puts them straight where they belong, without replaying the glide
@@ -683,10 +744,15 @@ function render() {
   restoreInputs(kept);
   staggerBlinks(app);
   animResume(clock);
+  app.querySelectorAll('.moods-list').forEach((l, i) => { if (listTops[i]) l.scrollTop = listTops[i]; });
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  feedMason(); feedBars(); alignTop(); layoutLove(); noBounce(); placeHere(); hereMoved();
-  setupFog(app); keepFace(app);
+  if (state.tab === 'plans') { setupDateTabs(dtPrev); lastDateSeg = state.seg; } else lastDateSeg = null;
+  feedMason(); feedBars(); alignTop(); layoutLove(); noBounce();
+  // Page changed: first work out whether she's on this page too (and send her off if not), and only then
+  // move her to this page's spot, so she never pops in on a page she isn't on.
+  hereMoved(); placeHere();
+  setupFog(app); keepFace(app); placeAsk(app);
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
@@ -725,11 +791,11 @@ function layoutCards(pad, box, field, F, add, cards) {
       else ch.style.right = `${(parseFloat(cs.right) || 0) - shift}px`;
     }
   }
-  const W = F.width - (isWide() ? 0 : 20), H = F.height, GAP = 9;   // upright: room on the right for the scroll bar
+  const W = F.width - (sideways() ? 0 : 20), H = F.height, GAP = 9;   // upright: room on the right for the scroll bar
   // Upright iPad: one column down the side, like the pages on Home; sideways: as many as fit (3 on most iPads)
-  const n = isWide() ? Math.max(1, Math.floor((W + GAP) / (210 + GAP))) : 1, colW = (W - GAP * (n - 1)) / n;
+  const n = sideways() ? Math.max(1, Math.floor((W + GAP) / (210 + GAP))) : 1, colW = (W - GAP * (n - 1)) / n;
   // upright: the scroll bar runs down the side away from the character (left of the cards when she's on the right)
-  const X0 = !isWide() && pad.classList.contains('love-arch') ? 20 : 0;
+  const X0 = !sideways() && pad.classList.contains('love-arch') ? 20 : 0;
   if (add) { add.style.left = `${X0}px`; add.style.top = '0px'; add.style.width = `${W}px`; }   // same ends as the columns
   const top0 = add ? add.offsetHeight + 20 : 0, bottom = Infinity;   // one long list you scroll
   const pages = [];
@@ -764,13 +830,13 @@ function layoutLove() {
   const pad = document.querySelector('.love-pad');
   if (!pad) return;
   const top = pad.getBoundingClientRect().top + scrollY;
-  pad.style.height = `${Math.max(innerHeight - top, 420)}px`;
+  pad.style.height = `${Math.max(innerHeight - top, isPhoneWide() ? 220 : 420)}px`;
   const box = pad.getBoundingClientRect(), head = pad.querySelector('.love-char path')?.getBoundingClientRect();
   const field = pad.querySelector('.love-thought');
   if (!head || !field) return;
   const left = pad.classList.contains('love-cloud');   // the cloud stands left and thinks to the right
   // Upright iPad: the thoughts float above the head; sideways: beside it.
-  field.style.bottom = isWide() ? '' : `${Math.round(box.bottom - head.top + 40)}px`;
+  field.style.bottom = sideways() ? '' : `${Math.round(box.bottom - head.top + 40)}px`;
   const F = field.getBoundingClientRect(), W = F.width, H = F.height;
   // Keep clear of the character's head (in field coordinates), with a little room
   const headBox = { x: head.left - F.left - 20, y: head.top - F.top - 30, w: head.width + 40, h: 9999 };
@@ -953,6 +1019,14 @@ const syncDateChip = (el) => {
 // The edit box grows to fit the whole idea; Enter saves instead of adding a new line.
 function fitText(ta) { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }
 document.addEventListener('input', (ev) => { if (ev.target.matches?.('.idea-edit textarea, .entry-edit textarea')) fitText(ev.target); });
+// Pizza form: the open box redraws as you type, so the lid and toppings change with every letter (only the box, so typing isn't interrupted).
+document.addEventListener('input', (ev) => {
+  const f = ev.target.closest?.('form[data-form="pizza"]'); if (!f || ev.target.type === 'date') return;
+  state.pzDraft = { name: f.elements.title.value, ordered: f.elements.ordered.value };
+  const box = app.querySelector('.pz-open'); if (!box) return;
+  const ranked = pizzaRanked(), open = ranked.find((p) => p.id === state.pzOpen) || ranked[0], draft = pzDraftPizza();
+  box.outerHTML = draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0]);
+});
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && !ev.shiftKey && ev.target.matches?.('.idea-edit textarea')) { ev.preventDefault(); ev.target.form.requestSubmit(); }
 });
@@ -1417,7 +1491,45 @@ function moodChars(p) {
 function careAsk(p) {
   const her = p && todayMood(p), type = her === 'sad' ? 'hug' : her === 'grumpy' ? 'snack' : '';
   if (!type) return '';
-  return `<button class="mz-ask" data-action="care" data-care="${type}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
+  return `<button class="mz-ask" data-action="care" data-care="${type}" data-kind="${kindOf(p)}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
+}
+// The heart for the big day, in the same chunky marker as the numbers: one thick stroke (gone over twice at a
+// slight offset, like a chisel tip), blobby edges, and the end running a little past where it started.
+const MH_D = 'M57 100 C42 88 19 72 16 49 C13 30 23 18 37 19 C49 20 56 30 58 41 C62 28 71 18 84 18 C99 19 107 32 104 49 C100 70 78 87 62 99 C59 101 56 103 53 106';
+function markerHeart(cls, label = '') {
+  return `<svg class="${cls}" viewBox="0 0 120 112" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
+    <defs><filter id="mh-ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".13" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter></defs>
+    <g filter="url(#mh-ink)" transform="rotate(-6 60 56)"><path pathLength="1" d="${MH_D}"/><path class="mh-2" pathLength="1" transform="translate(3 -3)" d="${MH_D}"/></g></svg>`;
+}
+// Confetti that flutters down at scattered spots, speeds and sways (seeded, so it doesn't jump on every redraw).
+function confetti(seed, count = 18) {
+  return `<i class="confetti" aria-hidden="true">${Array.from({ length: count }, (_, k) => {
+    const r = (m, salt) => seeded(`${seed}${k}${salt}`, m);
+    return `<i style="--x:${r(96, 'x') + 2}%;--d:${(2.6 + r(22, 'd') / 10).toFixed(1)}s;--dl:-${(r(50, 'l') / 10).toFixed(1)}s;--sx:${r(28, 's') - 14}px;--rot:${r(2, 'r') ? '' : '-'}${360 + r(360, 'a')}deg"></i>`;
+  }).join('')}</i>`;
+}
+// The big countdown number, written by hand: each digit sits at its own little tilt and height, like it was
+// scribbled on. On the day itself there's no number, just a heart drawn in marker.
+const SCRAWL = [[-7, 2], [5, -5], [-3, 4], [6, -2]];
+function scrawl(n) {
+  if (n === 0) return markerHeart('scrawl-heart', 'Today');
+  return String(n).split('').map((d, k) => `<i style="rotate:${SCRAWL[k % 4][0]}deg;translate:0 ${SCRAWL[k % 4][1]}px">${d}</i>`).join('');
+}
+// Home countdowns: the two of you walk toward each other along a dotted path. The closer the day, the closer
+// you are; on the day itself you meet in the middle, blushing, with a heart and confetti.
+function homeCountdown(c, i) {
+  const n = cdDays(c), me = state.user.id, p = partnerId();
+  const near = 1 - Math.sqrt(Math.min(n, 60) / 60);   // 0 = far apart (60+ days), 1 = together (today)
+  const face = n === 0 ? 'loved' : n <= 3 ? 'excited' : 'happy';
+  const who = (id, side) => `<span class="nr-ch nr-${side}">${charFor(id, face)}</span>`;
+  return `
+      <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">${n === 0 ? confetti(c.id) : ''}
+        <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
+        <span class="num-road" aria-hidden="true">
+          <i class="nr-path"></i><i class="nr-heart">${icon('heart')}</i>
+          ${who(me, 'a')}${who(p, 'b')}
+        </span>
+      </button>`;
 }
 function coverParts() {
   const me = state.user.id, p = partnerId();
@@ -1425,7 +1537,7 @@ function coverParts() {
   const mz = moodBox(p);
   const cds = upcomingCountdowns().slice(0, isPad() ? 1 : 2);
   return {
-    hl: headline(`${greeting()}${isPad() ? ' ' : '<br>'}${esc(nameOf(me))}`),
+    hl: headline(`${greeting()}${isPad() || isPhoneWide() ? ' ' : '<br>'}${esc(nameOf(me))}`),
     panel: `
     <section class="panel">
       <div class="panel-top ${mz.cls}">
@@ -1449,8 +1561,7 @@ function coverParts() {
         <button class="btn" aria-label="Send to ${esc(nameOf(p))}'s phone">${icon('send')}</button>
       </form></div>` : ''}
     </section>`,
-    nums: cds.length ? `${sec('Countdowns')}<div class="nums">${cds.map((c, i) => `
-      <button class="num ${i === 0 ? 'hot' : ''}" data-action="go" data-go="plans/coming"><span>${esc(c.title)}</span><b>${cdDays(c) === 0 ? 'Today' : cdDays(c)}</b><small>${cdDays(c) === 0 ? '' : cdDays(c) === 1 ? 'day to go' : 'days to go'}</small></button>`).join('')}</div>` : '',
+    nums: cds.length ? `${sec('Countdowns')}<div class="nums ${cds.length === 1 ? 'nums-1' : ''}">${cds.map((c, i) => homeCountdown(c, i)).join('')}</div>` : '',
   };
 }
 function cover() {
@@ -1550,6 +1661,7 @@ function activityItems() {
       ? act(i.added_by, i.created_at, 'added a date you’ve been on', 'plans/been', i.title, '📸', 'been', (n) => `added ${n} dates you’ve been on`)
       : act(i.added_by, i.created_at, 'dropped a date idea in the jar', 'jar', i.title, '🫙', 'jar', (n) => `dropped ${n} date ideas in the jar`))),
     ...(state.watch || []).flatMap((w) => act(w.added_by, w.created_at, 'added to the watch list', 'plans/watch', w.title, '🍿', 'watch', (n) => `added ${n} things to the watch list`)),
+    ...(state.pizza || []).flatMap((z) => act(z.added_by, z.created_at, `gave a pizza place ${z.slices} ${z.slices === 1 ? 'slice' : 'slices'}`, 'plans/pizza', z.name, '🍕', 'pizza', (n) => `rated ${n} pizza places`)),
     ...(state.suggestions || []).flatMap((g) => act(g.added_by, g.created_at, 'dropped a suggestion in the box', 'diary', g.body, '📬', 'sug', (n) => `dropped ${n} suggestions in the box`)),
     ...(state.reminders || []).flatMap((r) => act(r.created_by, r.created_at, 'added a reminder', 'diary', r.title, '⏰', 'rem', (n) => `added ${n} reminders`)),
   ];
@@ -1655,6 +1767,19 @@ function diaryView() {
         <div class="hcol hcol-a">${piropo()}${c.panel}${lovedTile()}</div>
         <div class="hcol hcol-b">${places()}${c.nums}${suggestionBox()}</div>
         <div class="hcol hcol-c"><div class="feed feed-box">${feed || empty}</div></div>
+      </div>`;
+  }
+  if (isPhoneWide()) {
+    // iPhone on its side (Shuen's layout): the greeting, then you two across the first screen with the besito
+    // and mood tiles beside her; below, Jump to in one row, then How to love and the suggestion box beside the pages.
+    const c = coverParts();
+    return `${topbar()}
+      <div class="pw-home">
+        <div class="pw-head">${c.hl}</div>
+        <div class="pw-top">${piropo()}${c.panel}</div>
+        <div class="pw-jump">${places()}</div>
+        <div class="pw-col pw-a">${lovedTile()}${c.nums}${suggestionBox()}</div>
+        <div class="pw-col pw-b">${sec('Pages')}<div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
   }
   return cover() + `<div class="feed feed-box">${feed || empty}</div>` + suggestionBox();
@@ -1858,7 +1983,7 @@ function lovedView() {
     </div>` : ''}`;
   // iPad: the character stands big on one side, thinking everything on the list in a bubble beside it
   // (Claudia's cloud on the left, Shuen's arch on the right).
-  if (isPad()) return `${head}
+  if (isPad() || isPhoneWide()) return `${head}
     <section class="love-pad love-cards love-${kind}" style="--c:${COLORS[kind]}">
       <div class="love-thought">
         <div class="lv-add">${addForm}</div>
@@ -2001,6 +2126,16 @@ function moodPie(counts) {
     <g transform="translate(${(dx + 4).toFixed(1)} ${(dy + 10).toFixed(1)})" opacity=".22"><path d="${sector(cx, cy, r + 12, big.a, big.b)}" fill="#000"/></g>
     <g transform="translate(${dx.toFixed(1)} ${dy.toFixed(1)})">${whole(`${id}b`)}</g></svg>`;
 }
+// The page fits on one screen with no scrolling, so the list shows the top few moods and folds the rest into one line.
+// Tapping that line opens the whole list in its own little scroller the same height, so the pie stays put.
+const moodsK = () => isWide() ? 5 : isPad() ? 7 : innerHeight < 720 ? 3 : 4;   // fewer on a small iPhone
+function fitRows(counts) {
+  const k = moodsK();
+  if (counts.length <= k) return counts;
+  if (state.moodsAll) return [...counts, ['-']];
+  const rest = counts.slice(k - 1);
+  return [...counts.slice(0, k - 1), ['+', { moods: rest.length, times: rest.reduce((a, [, n]) => a + n, 0) }]];
+}
 function moodsView() {
   if ((state.moodLog === null || state.moodLogStale) && !state.moodLogLoading) {
     state.moodLogStale = false; state.moodLogLoading = true;
@@ -2029,7 +2164,9 @@ function moodsView() {
         ${counts.length ? moodPie(counts) : `<div class="moods-empty">${charFor(who, 'neutral')}</div>`}
         <p class="moods-line"><span class="soft">${named ? `${esc(nameOf(who))} · ` : ''}${esc(when)}</span>${esc(line)}</p>
       </div>
-      <div class="moods-list">${counts.length ? counts.map(([k, n]) => `
+      <div class="moods-list ${state.moodsAll && counts.length > moodsK() ? 'open' : ''}" style="--k:${moodsK()}">${counts.length ? fitRows(counts).map(([k, n]) => k === '+' ? `
+        <button class="moods-row moods-more" data-action="moods-more"><span class="mr-e">➕</span><span class="mr-l">${n.moods} more</span><span class="mr-n">${times(n.times)}</span></button>` : k === '-' ? `
+        <button class="moods-row moods-more" data-action="moods-less"><span class="mr-e">➖</span><span class="mr-l">Show less</span></button>` : `
         <div class="moods-row"><span class="mr-e">${MOOD_EMO[k] || '🙂'}</span><span class="mr-l">${esc(moodOf(k)?.label || k)}</span>
           <span class="mr-bar"><i style="width:${(n / max * 100).toFixed(1)}%;background:${MOOD_PIE[k] || '#C9BFAE'}"></i></span><span class="mr-n">${times(n)}</span></div>`).join('')
         : `<p class="soft moods-hint">${isMe(who) ? 'Pick a mood from Home and it shows up here.' : `When ${esc(nameOf(who))} picks a mood, it shows up here.`}</p>`}</div>`;
@@ -2511,11 +2648,11 @@ function shelfItem(w) {
       ${tvArt(w)}
       <div class="shelf-main">
         <span class="watch-t">${esc(w.title)}</span>
-        <span class="watch-m">${wait ? `Waiting for season ${s}` : `Next up: season ${s}, episode ${e}`}</span>
+        <span class="watch-m"><span class="m-long">${wait ? `Waiting for season ${s}` : `Next up: season ${s}, episode ${e}`}</span><span class="m-short">${wait ? `Waiting for S${s}` : `Next: S${s} E${e}`}</span></span>
         <div class="shelf-btns">
           ${wait
             ? `<button class="btn dark small" data-action="show-out" data-id="${w.id}">It's out!</button>`
-            : `<button class="btn dark small" data-action="show-plus" data-id="${w.id}">+1 episode</button>`}
+            : `<button class="btn dark small hold-btn" data-hold="show-plus" data-id="${w.id}" aria-label="Hold to count one more episode of ${esc(w.title)}"><span>+1<span class="ep-word"> episode</span></span></button>`}
           <button class="btn white small shelf-more ${open ? 'on' : ''}" data-action="shelf-more" data-id="${w.id}" aria-expanded="${open}" aria-label="More for ${esc(w.title)}">•••</button>
         </div>
       </div>
@@ -2642,7 +2779,9 @@ const glass = () => isDark() ? { body: '#3C4B59', neck: '#4E5E6D' } : { body: '#
 function jarArt(ideas) {
   // On iPad the jar is the same picture, just stretched wider to fill the screen.
   // iPad landscape keeps the jar to the left half, with the list of ideas beside it.
-  const W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - (isWide() ? 200 : 168)))) : 390;
+  let W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - (isWide() ? 200 : 168)))) : 390;
+  // iPhone on its side: the same jar as upright, just wider (a short, wide jar under the title).
+  if (isPhoneWide()) W = Math.max(390, Math.round(574 * (innerWidth - 100) / 310));
   // Beside the list, the whole jar shows with a little room around it; elsewhere its sides run off the screen.
   const inset = isWide() ? 28 : -20;
   const L = inset, R = W - inset, cx = W / 2;
@@ -2700,12 +2839,12 @@ function jarView() {
       <div class="jar-over">
         <div class="jar-top">
         ${pick ? `
-          <div class="pick-card ${pick.id === lastPicked ? 'still' : ''} ${pick.title.length > 90 ? 'pc-long' : pick.title.length > 40 ? 'pc-mid' : ''}">
+          <div class="pick-card ${pick.id === lastPicked ? 'still' : ''}">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${ideaShape(sh.kind, 0, 0, 52, 0, sh.color === '#FFFFFF' ? '#F2CF63' : sh.color)}</svg>
             <p>${esc(pick.title)}</p>
           </div>
           <div class="jar-btns">
-            <button class="btn dark" data-action="jar-done" data-id="${pick.id}">We did it</button>
+            <button class="btn dark hold-btn" data-hold="jar-done" data-id="${pick.id}" aria-label="Hold to mark it done"><span>We did it</span><small>hold</small></button>
             <button class="btn white" data-action="jar-pick">Another</button>
           </div>` : `
           <p class="jar-n"><b>${ideas.length}</b>${ideas.length === 1 ? 'idea' : 'ideas'} inside</p>
@@ -2752,10 +2891,10 @@ function tearStack(cds) {
       <button class="cd-pill" data-action="cd-show" data-i="${i}"><b>${esc(x.title)}</b><span>${cdDays(x) || '¡Hoy!'}${cdDays(x) ? 'd' : ''}</span></button>`).join('')}</div>` : ''}
     <div class="cal-wrap">
       <div class="cal" data-action="cd-flip" role="button" aria-label="Tear off this page">
-        <div class="cal-page" style="--thick:${under}">
+        <div class="cal-page" style="--thick:${under}">${n === 0 ? confetti(c.id + 'cal', 22) : ''}
           <span class="cal-t">${esc(c.title)}</span>
-          <b class="cal-n">${n === 0 ? '¡Hoy!' : n}</b>
-          <span class="cal-s">${n === 0 ? 'es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          <span class="cal-s">${n === 0 ? '¡Hoy! es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          <b class="cal-n scrawl scrawl-${String(n).length}">${scrawl(n)}</b>
           <button class="x cal-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
         </div>
         <div class="cal-bind"><i></i><i></i><i></i></div>
@@ -2818,6 +2957,276 @@ function polaroidCamera(been) {
     </div>`;
 }
 
+// Pizza: every pizza place you try on a date, rated in slices out of 5 ─
+// The open box holds the score: one slice for each point, with crumbs and grease where the missing ones were.
+// The rest stack up underneath as closed boxes, best first; tapping one opens it.
+const PZ_MAX = 5;
+// Each of you gives a place your own score; the place's score is the two together (the average).
+// Places from before both scores existed count the one score as whoever added it.
+const pzScores = (p) => (p.scores && Object.keys(p.scores).length ? p.scores : p.added_by ? { [p.added_by]: p.slices } : {});
+const pzAvg = (p) => { const v = Object.values(pzScores(p)).map(Number); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : p.slices; };
+const pzMine = (p) => Number(pzScores(p)[state.user?.id]) || 0;
+const pzFmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+const pizzaRanked = () => [...(state.pizza || [])].sort((a, b) => pzAvg(b) - pzAvg(a)
+  || String(b.ate_on || '').localeCompare(String(a.ate_on || '')) || new Date(b.created_at) - new Date(a.created_at));
+const pzWhen = (p) => { if (!p.ate_on) return ''; const [y, m, d] = p.ate_on.split('-').map(Number); const t = new Date(y, m - 1, d);
+  return t.toLocaleDateString([], { day: 'numeric', month: 'short', year: y === new Date().getFullYear() ? undefined : 'numeric' }); };
+const pzSub = (p) => [p.ordered, pzWhen(p)].filter(Boolean).map(esc).join(' · ');
+// A slice drawn like the cookie: flat, a darker rim, light flecks and blobby pepperoni. An empty slot is a dashed outline.
+function pzSlice(on) {
+  return on
+    ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 23 L3.6 5.4 Q12.6 .8 21.6 5.4Z" fill="#C98E52"/><path d="M12 22 L3 5 Q12 .4 21 5Z" fill="#E8B26A"/><path d="M12 21 L5.2 7.6 Q12 4.4 18.8 7.6Z" fill="#E0663F"/><path d="M12 20.4 L5.9 8.4 Q12 5.4 18.1 8.4Z" fill="#F6CF6B"/><circle cx="10.6" cy="11" r="2.2" fill="#C8443A"/><circle cx="10.3" cy="10.7" r="1.8" fill="#E05A47"/><circle cx="13.6" cy="15" r="1.7" fill="#C8443A"/><circle cx="13.4" cy="14.8" r="1.35" fill="#E05A47"/><rect x="4.5" y="3.6" width="3" height="1.1" rx=".55" fill="#F3D3A0" transform="rotate(-20 6 4.2)"/><rect x="14" y="2.4" width="3" height="1.1" rx=".55" fill="#F3D3A0" transform="rotate(10 15.5 3)"/></svg>`
+    : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22 L3 5 Q12 .4 21 5Z" fill="none" stroke="rgba(150,110,60,.45)" stroke-width="1.6" stroke-dasharray="2.4 2.2" stroke-linejoin="round"/></svg>`;
+}
+const pzSlices = (n) => `<span class="pz-slices" role="img" aria-label="${n} out of ${PZ_MAX} slices">${Array.from({ length: PZ_MAX }, (_, i) => pzSlice(i < n)).join('')}</span>`;
+// Toppings follow what you typed in "What did you get?" (English, Spanish or Italian words). Nothing typed gives the
+// classic pepperoni and basil; words it doesn't know give a plain cheese pizza.
+const PZ_WORDS = [
+  ['pep', /pepperoni|salami|diavola|chorizo|calabres/],
+  ['mush', /mush|fung|champi|seta|hongo/],
+  ['basil', /basil|albahaca|margh?er|pesto/],
+  ['mozz', /margh?er|mozz|burrata|bufala|fior di latte/],
+  ['olive', /olive|olivo|aceitun|oliva/],
+  ['pine', /pine|hawai|piña|pina|ananas/],
+  ['ham', /\bham\b|jam[oó]n|prosciutto|cotto|hawai|york/],
+  ['pepper', /pepper(?!oni)|pimient|peperon(?!i\b)|capsicum/],
+  ['onion', /onion|cebolla|cipoll/],
+  ['saus', /sausage|salsicc|salchich|butifarra|meat|carne/],
+  ['chili', /chil[ie]|jalape|spicy|picante|diavola|nduja|piccant|guindilla/],
+  ['anch', /anchov|anchoa|acciug|alici/],
+  ['cheese', /cheese|formagg|queso|gorgonz|parmes|ricotta|feta|cheddar|4 q|quattro/],
+  ['bacon', /bacon|panceta|pancetta|tocino|guanciale/],
+  ['chick', /chicken|pollo/],
+  ['green', /spinach|espinac|spinac|rucola|rocket|arugula|r[uú]cula|kale/],
+  ['tom', /tomato|tomate|pomodor|cherry/],
+  ['egg', /\begg|huevo|uovo/],
+  ['corn', /corn|ma[ií]z|elote/],
+  ['truff', /truff|tartuf|trufa/],
+];
+function pzToppings(text) {
+  const t = String(text || '').toLowerCase();
+  if (!t.trim()) return { kinds: ['pep', 'basil'], sauce: '#E0663F' };
+  const kinds = PZ_WORDS.filter(([, re]) => re.test(t)).map(([k]) => k);
+  const sauce = /bianca|white|blanca|alfredo/.test(t) ? '#F3E6CC' : /pesto/.test(t) ? '#7E9A45' : /bbq|barbacoa/.test(t) ? '#9A4A2A' : '#E0663F';
+  return { kinds: kinds.length ? kinds : ['cheese'], sauce };
+}
+// Each topping in the cookie's style (flat shapes, a darker shadow, a light fleck), drawn at x, y in cookie units.
+const PZ_DRAW = {
+  pep: (x, y) => `<circle cx="${x + .4}" cy="${y + .4}" r="3.3" fill="#B53A31"/><circle cx="${x}" cy="${y}" r="3" fill="#E05A47"/><circle cx="${x - 1}" cy="${y - .8}" r=".55" fill="#F59A86"/><circle cx="${x + 1}" cy="${y + .6}" r=".45" fill="#F59A86"/>`,
+  mush: (x, y, a) => `<g transform="rotate(${a} ${x} ${y})"><rect x="${x - .9}" y="${y - .2}" width="1.8" height="2.6" rx=".8" fill="#EEDCC0"/><path d="M${x - 2.8} ${y + .3} a2.8 2.6 0 0 1 5.6 0z" fill="#B98C62"/><path d="M${x - 2.2} ${y} a2.2 1.9 0 0 1 4.4 0z" fill="#D2A77C"/></g>`,
+  basil: (x, y, a) => `<path d="M${x - 2.6} ${y} q2.6 -2.8 5.2 0 q-2.6 2.8 -5.2 0z" fill="#6F8436" transform="rotate(${a} ${x} ${y})"/><path d="M${x - 2} ${y} q2 -1.8 4 0" fill="none" stroke="#93A858" stroke-width=".35" transform="rotate(${a} ${x} ${y})"/>`,
+  mozz: (x, y, a) => `<path d="M${x - 3} ${y} q.6 -2.6 3 -2.4 q2.8 .2 2.8 2.4 q-.2 2.4 -2.8 2.4 q-2.6 0 -3 -2.4z" fill="#FFF8E8" transform="rotate(${a} ${x} ${y})"/>`,
+  olive: (x, y) => `<circle cx="${x}" cy="${y}" r="1.9" fill="#3B3330"/><circle cx="${x}" cy="${y}" r=".75" fill="#F6CF6B"/>`,
+  pine: (x, y, a) => `<rect x="${x - 1.6}" y="${y - 1.6}" width="3.2" height="3.2" rx=".9" fill="#E9C94E" transform="rotate(${a} ${x} ${y})"/><rect x="${x - 1.2}" y="${y - 1.3}" width="2.4" height="2.2" rx=".7" fill="#F9E58A" transform="rotate(${a} ${x} ${y})"/>`,
+  ham: (x, y, a) => `<path d="M${x - 3} ${y - 1} q1.5 -1.4 3 0 t3 0 l0 2 q-1.5 1.4 -3 0 t-3 0z" fill="#EF9AA2" transform="rotate(${a} ${x} ${y})"/>`,
+  pepper: (x, y, a) => `<path d="M${x - 2.6} ${y + 1} a2.8 2.8 0 0 1 5.2 0" fill="none" stroke="${a % 2 ? '#D94A3A' : '#5E9A3E'}" stroke-width="1.2" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`,
+  onion: (x, y, a) => `<path d="M${x - 2.4} ${y + .8} a2.5 2.5 0 0 1 4.8 0" fill="none" stroke="#B27BB5" stroke-width=".8" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`,
+  saus: (x, y, a) => `<path d="M${x - 1.8} ${y} q.2 -1.8 1.9 -1.7 q1.8 .2 1.6 1.8 q-.3 1.7 -1.9 1.6 q-1.7 -.1 -1.6 -1.7z" fill="#8E4A2C" transform="rotate(${a} ${x} ${y})"/><circle cx="${x - .5}" cy="${y - .5}" r=".4" fill="#B8714A"/>`,
+  chili: (x, y, a) => `<circle cx="${x}" cy="${y}" r="1.7" fill="#4F8A35"/><circle cx="${x}" cy="${y}" r=".9" fill="#9CC46A"/><rect x="${x + 2}" y="${y + 1.4}" width="1.2" height=".6" rx=".3" fill="#C8341F" transform="rotate(${a} ${x} ${y})"/>`,
+  anch: (x, y, a) => `<path d="M${x - 3.2} ${y} q3.2 -1.4 6 0 l.8 -.8 l0 1.6 l-.8 -.8 q-2.8 1.4 -6 0z" fill="#8C8178" transform="rotate(${a} ${x} ${y})"/>`,
+  cheese: (x, y, a) => `<path d="M${x - 2.6} ${y} q.5 -2.2 2.6 -2 q2.4 .2 2.4 2 q-.2 2 -2.4 2 q-2.2 0 -2.6 -2z" fill="${['#FFFDF5', '#E3AE3E', '#FFFDF5', '#EADFC2'][Math.abs(a) % 4]}" transform="rotate(${a} ${x} ${y})"/>`,
+  bacon: (x, y, a) => `<rect x="${x - 2.8}" y="${y - .9}" width="5.6" height="1.8" rx=".7" fill="#B9584A" transform="rotate(${a} ${x} ${y})"/><rect x="${x - 2.6}" y="${y - .25}" width="5.2" height=".5" rx=".25" fill="#F2B7A6" transform="rotate(${a} ${x} ${y})"/>`,
+  chick: (x, y, a) => `<rect x="${x - 1.7}" y="${y - 1.3}" width="3.4" height="2.6" rx="1" fill="#E7C79A" transform="rotate(${a} ${x} ${y})"/><rect x="${x - 1.1}" y="${y - .9}" width="1.6" height=".5" rx=".25" fill="#C79A63" transform="rotate(${a} ${x} ${y})"/>`,
+  green: (x, y, a) => `<path d="M${x - 2.4} ${y} q2.4 -2.4 4.8 0 q-2.4 2.4 -4.8 0z" fill="#4E7A35" transform="rotate(${a} ${x} ${y})"/>`,
+  tom: (x, y) => `<circle cx="${x}" cy="${y}" r="2.3" fill="#D8412F"/><circle cx="${x}" cy="${y}" r="1.4" fill="#F07A5E"/><circle cx="${x - .4}" cy="${y - .3}" r=".35" fill="#FCE2A6"/>`,
+  egg: (x, y, a) => `<path d="M${x - 3} ${y} q.4 -2.8 3 -2.6 q2.8 .3 2.8 2.6 q-.3 2.6 -2.8 2.6 q-2.8 0 -3 -2.6z" fill="#FFFDF6" transform="rotate(${a} ${x} ${y})"/><circle cx="${x + .2}" cy="${y}" r="1.25" fill="#F4B33A"/>`,
+  corn: (x, y) => `<circle cx="${x}" cy="${y}" r=".85" fill="#F2C531"/><circle cx="${x + 1.6}" cy="${y + .6}" r=".75" fill="#F2C531"/>`,
+  truff: (x, y) => `<circle cx="${x}" cy="${y}" r=".7" fill="#3E2C22"/><circle cx="${x + 1.2}" cy="${y - .8}" r=".5" fill="#3E2C22"/><circle cx="${x - .9}" cy="${y + .9}" r=".45" fill="#3E2C22"/>`,
+};
+// Spots on the cheese (cookie units, centre 26.3), spread so mixed toppings don't pile up.
+const PZ_SPOTS = [[20, 16], [35, 15], [40, 29], [32, 39], [17, 36], [13, 25], [26, 27], [27, 18.5], [33.5, 24], [22, 31], [29, 33], [19, 22.5], [36.5, 34], [24.5, 39.5], [40, 21], [14, 31]];
+function pzToppingArt(text, seed = '') {
+  const { kinds } = pzToppings(text);
+  const per = kinds.length === 1 ? 10 : kinds.length === 2 ? 7 : kinds.length <= 4 ? 4 : 3;
+  const spots = [...PZ_SPOTS];
+  // the same pizza always looks the same, a different one is scattered a little differently
+  for (let i = spots.length - 1; i > 0; i--) { const j = seeded(seed + i, i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+  let out = '', n = 0;
+  for (let r = 0; r < per; r++) for (const k of kinds) { if (n >= spots.length) break; const [x, y] = spots[n++]; out += PZ_DRAW[k](x, y, seeded(seed + k + n, 180) - 90); }
+  return out;
+}
+// The whole pizza from above, in the cookie's style, with `keep` of its five slices left.
+let pzMaskN = 0;
+function pzPie(cx, cy, r, keep, ordered = '', seed = '') {
+  const id = `pzm${++pzMaskN}`;
+  const P = (a, rr) => `${(cx + rr * Math.cos(a)).toFixed(1)} ${(cy + rr * Math.sin(a)).toFixed(1)}`;
+  const A = (i) => -Math.PI / 2 + (i / PZ_MAX) * 2 * Math.PI;
+  let mask = '', cuts = '', crumbs = '';
+  for (let i = 0; i < PZ_MAX; i++) {
+    if (i >= keep) {
+      mask += `<path d="M${cx} ${cy} L${P(A(i) - .02, r * 1.2)} A${r * 1.2} ${r * 1.2} 0 0 1 ${P(A(i + 1) + .02, r * 1.2)}Z" fill="#000"/>`;
+      const m = (A(i) + A(i + 1)) / 2, at = (d, o = 0) => [(cx + r * d * Math.cos(m + o)).toFixed(1), (cy + r * d * Math.sin(m + o)).toFixed(1)];
+      const [gx, gy] = at(.5);
+      crumbs += `<ellipse cx="${gx}" cy="${gy}" rx="${(r * .26).toFixed(1)}" ry="${(r * .18).toFixed(1)}" fill="#E2C38E" opacity=".6"/>`;
+      for (const [d, o] of [[.3, .15], [.72, -.2], [.62, .3]]) { const [x, y] = at(d, o); crumbs += `<circle cx="${x}" cy="${y}" r="${(r * .035).toFixed(1)}" fill="#D9A15C"/>`; }
+    }
+    const [x2, y2] = P(A(i), r * .99).split(' ');
+    cuts += `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#B9783E" stroke-width="${(r * .025).toFixed(1)}" stroke-linecap="round" opacity=".55"/>`;
+  }
+  const k = r / 24;
+  const dash = (x, y, a, w, h, c) => `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`;
+  const pie = `<g transform="translate(${(cx - 27 * k).toFixed(1)} ${(cy - 27 * k).toFixed(1)}) scale(${k.toFixed(3)})">
+    <circle cx="27.6" cy="27.6" r="24" fill="#C98E52"/><circle cx="26.6" cy="26.6" r="22" fill="#E8B26A"/>
+    ${[[27, 4.6, 0], [47, 15, 60], [49, 37, 120], [27, 49.6, 0], [6, 38, 60], [5, 16, 120], [38, 6.6, 20], [14, 7.6, -30]].map(([x, y, a]) => dash(x, y, a, 4.4, 1.4, '#F3D3A0')).join('')}
+    <circle cx="26.6" cy="26.6" r="18.6" fill="${pzToppings(ordered).sauce}"/><circle cx="26.3" cy="26.3" r="17.4" fill="#F6CF6B"/>
+    ${[[14, 22, -30], [24, 40, 20], [33, 29, 60], [41, 19, -10], [30, 21, 80], [16, 36, 40], [42, 39, -50]].map(([x, y, a]) => dash(x, y, a, 3.6, 1.2, '#FCE7A8')).join('')}
+    ${pzToppingArt(ordered, seed)}
+  </g>`;
+  return `<defs><mask id="${id}"><rect x="${cx - r * 1.3}" y="${cy - r * 1.3}" width="${r * 2.6}" height="${r * 2.6}" fill="#fff"/>${mask}</mask></defs>${crumbs}<g mask="url(#${id})">${pie}${cuts}</g>`;
+}
+// Each slice of the pizza in the open box is a button: tap the 3rd one and it gets 3 out of 5.
+function pzTaps(p) {
+  const cx = 150, cy = 217, r = 104, A = (i) => -Math.PI / 2 + (i / PZ_MAX) * 2 * Math.PI;
+  const P = (a) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
+  return Array.from({ length: PZ_MAX }, (_, i) => `<path class="pz-tap" role="button" tabindex="0" d="M${cx} ${cy} L${P(A(i))} A${r} ${r} 0 0 1 ${P(A(i + 1))}Z"
+    ${p.draft ? 'data-action="pz-pick"' : `data-action="pz-rate" data-id="${p.id}"`} data-n="${i + 1}" aria-label="${i + 1} out of ${PZ_MAX} slices"/>`).join('');
+}
+// A long name goes onto two rows on the lid, a little smaller, so it always fits inside it.
+const pzLidSize = (name) => (name.length > 24 ? 'two tiny' : name.length > 11 ? 'two' : '');
+// Two rows break at the space nearest the middle of the name.
+function pzLidName(name) {
+  const up = name.toUpperCase();
+  if (!pzLidSize(name)) return esc(up);
+  const mid = up.length / 2, spaces = [...up.matchAll(/ /g)].map((m) => m.index);
+  if (!spaces.length) return esc(up);
+  const at = spaces.reduce((a, b) => (Math.abs(b - mid) < Math.abs(a - mid) ? b : a));
+  return `${esc(up.slice(0, at))}<br>${esc(up.slice(at + 1))}`;
+}
+// The open box: a square kraft box, its lid leaning back with the place's name printed on the inside.
+function pizzaBox(p, best) {
+  return `
+    <div class="pz-open">
+      <div class="pz-hw">
+        <div class="pz-lid"><b class="${pzLidSize(p ? p.name : '')}">${pzLidName(p ? p.name : 'Tu pizzería')}</b><i>★ PIZZA ★</i></div>
+        <svg class="pz-box-art" viewBox="0 0 300 350" role="group" aria-label="Tap the pizza to score it">
+          <path d="M6 4 H294 L280 90 H20Z" fill="#E7CB9C"/><path d="M18 13 H282 L271 83 H29Z" fill="#F2DDB6"/>
+          <circle cx="50" cy="70" r="6" fill="#E9CD9B"/><circle cx="58" cy="76" r="3.5" fill="#E9CD9B"/>
+          <rect x="20" y="90" width="260" height="260" rx="8" fill="#D9B98A"/><rect x="20" y="88" width="260" height="6" rx="3" fill="#C7A470"/>
+          <rect x="33" y="104" width="234" height="226" rx="3" fill="#EFD9B0"/>
+          <line x1="28" y1="342" x2="272" y2="342" stroke="#C7A470" stroke-width="2" stroke-dasharray="3 4"/>
+          <rect x="44" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/><rect x="230" y="334" width="26" height="5" rx="2.5" fill="#B8955F"/>
+          ${p ? pzPie(150, 217, 100, p.draft ? p.slices : (pzMine(p) || Math.round(pzAvg(p))), p.ordered, p.id) : '<circle cx="150" cy="217" r="70" fill="#E2C38E" opacity=".45"/>'}
+          ${p ? pzTaps(p) : ''}
+        </svg>
+        ${p && !p.draft ? `<button class="x pz-x" data-action="delete-pizza" data-id="${p.id}" aria-label="Delete ${esc(p.name)}">${icon('close')}</button>` : ''}
+      </div>
+      ${p?.draft ? `<div class="pz-crown">${state.pzPick ? `<b>${p.slices} out of ${PZ_MAX} slices</b><small>Tap Add to put it in the stack</small>` : '<b>Tap a slice to score it</b><small>Slices count clockwise from the top</small>'}</div>`
+      : p ? `<div class="pz-crown">
+        <b>${pzFmt(pzAvg(p))} out of ${PZ_MAX} slices</b>
+        <small>${best ? '👑 Our best so far' : esc(p.name)}</small>${pzSub(p) ? `<small>${pzSub(p)}</small>` : ''}
+        <span class="pz-two">${[state.user?.id, partnerId()].filter(Boolean).map((u) => { const n = Number(pzScores(p)[u]) || 0;
+          return `<span class="${u === state.user?.id ? 'me' : ''}"><em>${esc(nameOf(u))}</em>${n ? pzSlices(n) : '<i>no score yet</i>'}</span>`; }).join('')}</span>
+        <small class="pz-tap-hint">${pzMine(p) ? 'Tap the pizza to change your score' : 'Tap the pizza to give your score'}</small>
+      </div>` : '<p class="pz-empty">Add the first pizza place you try and it goes in the box.</p>'}
+    </div>`;
+}
+// While you type a new place, the open box shows it: the name on the lid and the toppings you typed.
+const pzDraftPizza = () => { const d = state.pzDraft; if (!d || !(d.name.trim() || d.ordered.trim())) return null;
+  return { id: 'draft', name: d.name.trim() || 'Tu pizzería', ordered: d.ordered.trim(), slices: state.pzPick || PZ_MAX, draft: true }; };
+function pizzaSection(head = '') {
+  const ranked = pizzaRanked();
+  const open = ranked.find((p) => p.id === state.pzOpen) || ranked[0];
+  const draft = pzDraftPizza();
+  return `
+    <section class="part dock-page pz">${head}
+    <form class="pz-add" data-form="pizza">
+      <input name="title" data-keep="pz-name" placeholder="+ Which pizza place?" maxlength="60" autocomplete="off" required>
+      <div class="pz-r"><input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get?" maxlength="60" autocomplete="off">${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
+    </form>
+    ${draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0])}
+    ${ranked.length > 1 ? `<p class="pz-hint">Tap a box to open it</p>
+    <div class="pz-stack">${ranked.map((p, i) => [p, i]).filter(([p]) => p !== open).map(([p, i], j) => `
+      <button class="pz-box" style="--x:${[0, 10, -8, 6, -4, 8][j % 6]}px" data-action="pz-open" data-id="${p.id}">
+        <span class="n">${i + 1}</span><span class="t">${esc(p.name)}${pzSub(p) ? `<small>${pzSub(p)}</small>` : ''}</span>${pzSlices(Math.round(pzAvg(p)))}
+      </button>`).join('')}</div>` : ''}
+    </section>`;
+}
+
+// Our dates has a row of tabs that scrolls sideways, so more sections can join later. On iPhone (and iPad upright)
+// you tap a tab or swipe the page left and right; on iPad on its side the sections sit side by side as cards,
+// three on screen with the next peeking in, and you swipe the row along (a tab scrolls to its card).
+const DATE_TABS = [['coming', 'Countdowns', '🗓️'], ['been', 'Been on', '📸'], ['pizza', 'Pizza', '🍕'], ['watch', 'Watch list', '🍿']];
+function goSeg(seg, dir) {
+  state.seg = seg; state.slideDir = dir; state.message = '';
+  history.replaceState(null, '', `#plans/${seg}`);
+  render(); window.scrollTo(0, 0);
+}
+// After each redraw: keep the tabs and the iPad row where they were, and bring the open tab into view.
+function setupDateTabs(prev) {
+  const strip = app.querySelector('.dtabs'); if (!strip) return;
+  const row = app.querySelector('.plans-cols');
+  if (row && prev.row != null) row.scrollLeft = prev.row;
+  // The lighter bubble behind the open section slides over from where it was.
+  const hi = strip.querySelector('.dt-hi');
+  const place = (b, anim) => { if (!b || !hi) return; hi.style.transition = anim ? '' : 'none';
+    hi.style.width = `${b.offsetWidth}px`; hi.style.transform = `translateX(${b.offsetLeft}px)`; lastDateHi = b.dataset.go; };
+  const mark = (k) => strip.querySelectorAll('button').forEach((b) => { const on = b.dataset.go === `plans/${k}`; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) place(b, true); });
+  const was = lastDateHi && strip.querySelector(`[data-go="${lastDateHi}"]`);
+  place(was || strip.querySelector('.on'), false);
+  if (was && was !== strip.querySelector('.on')) requestAnimationFrame(() => requestAnimationFrame(() => place(strip.querySelector('.on'), true)));
+  if (prev.strip != null) strip.scrollLeft = prev.strip;
+  const on = strip.querySelector('.on');
+  if (on && prev.seg !== state.seg) {
+    const left = on.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2;
+    prev.strip == null ? (strip.scrollLeft = left) : strip.scrollTo({ left, behavior: 'smooth' });
+  }
+  // iPhone: the first few visits the page gives a small nudge sideways, so you know it swipes.
+  const page = app.querySelector('.dt-page');
+  if (page && prev.seg == null) {
+    const seen = Number(localStorage.getItem('us-dt-nudge') || 0);
+    if (seen < 3) { localStorage.setItem('us-dt-nudge', String(seen + 1)); page.classList.add('dt-nudge'); }
+  }
+  if (!row) return;
+  // iPad: the tab of the card at the left edge is the lit one.
+  const cards = [...row.children];
+  cards.forEach((c, i) => { c.dataset.seg = PLAN_SEGS[i]; });
+  // At the end of the row the last cards can't reach the left edge, so a fully visible open tab stays lit.
+  const lit = () => {
+    if (Date.now() < (row._jumpUntil || 0)) return;
+    const x = row.scrollLeft, base = cards[0].offsetLeft;
+    const seen = (c) => c.offsetLeft - base >= x - 4 && c.offsetLeft - base + c.offsetWidth <= x + row.clientWidth + 4;
+    const cur = cards.find((c) => c.dataset.seg === state.seg);
+    const atEnd = x >= row.scrollWidth - row.clientWidth - 4;
+    const c = atEnd && cur && seen(cur) ? cur : cards.reduce((a, el) => (Math.abs(el.offsetLeft - base - x) < Math.abs(a.offsetLeft - base - x) ? el : a), cards[0]);
+    const k = c.dataset.seg; if (k && k !== state.seg) { state.seg = k; history.replaceState(null, '', `#plans/${k}`); } mark(state.seg);
+  };
+  row.addEventListener('scroll', () => { clearTimeout(row._t); row._t = setTimeout(lit, 120); }, { passive: true });
+  row._mark = mark;
+}
+// iPhone: swipe the page sideways to the next or previous section. It follows your finger, and only takes over
+// once the move is clearly sideways, so scrolling up and down works as before.
+let dsw = null;
+app.addEventListener('touchstart', (ev) => {
+  dsw = null;
+  if (state.tab !== 'plans' || isWide() || ev.touches.length > 1) return;
+  if (ev.target.closest('.dtabs, .cd-pills, input, textarea, select, [data-hold], .x.armed')) return;
+  const page = app.querySelector('.dt-page'); if (!page) return;
+  const t = ev.touches[0]; dsw = { x: t.clientX, y: t.clientY, dx: 0, on: false, page };
+}, { passive: true });
+app.addEventListener('touchmove', (ev) => {
+  if (!dsw) return;
+  const t = ev.touches[0], dx = t.clientX - dsw.x, dy = t.clientY - dsw.y;
+  if (!dsw.on) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { dsw = null; return; }
+    if (Math.abs(dx) < 16) return;
+    dsw.on = true; dsw.page.style.transition = 'none';
+  }
+  const i = PLAN_SEGS.indexOf(state.seg), edge = (dx > 0 && i === 0) || (dx < 0 && i === PLAN_SEGS.length - 1);
+  dsw.dx = dx;
+  dsw.page.style.transform = `translateX(${edge ? dx / 4 : dx}px)`;
+  dsw.page.style.opacity = String(1 - Math.min(Math.abs(dx) / 700, .35));
+}, { passive: true });
+const endDateSwipe = () => {
+  if (!dsw) return;
+  const { dx, on, page } = dsw; dsw = null;
+  if (!on) return;
+  const j = PLAN_SEGS.indexOf(state.seg) + (dx < 0 ? 1 : -1);
+  if (Math.abs(dx) > 60 && j >= 0 && j < PLAN_SEGS.length) { navigator.vibrate?.(8); goSeg(PLAN_SEGS[j], dx < 0 ? 'l' : 'r'); return; }
+  page.style.transition = 'transform .25s ease-out, opacity .25s ease-out'; page.style.transform = ''; page.style.opacity = '';
+};
+app.addEventListener('touchend', endDateSwipe);
+app.addEventListener('touchcancel', endDateSwipe);
+
 // Dates: what's coming, the jar, and every date you've been on ─
 function plansView() {
   const cds = upcomingCountdowns();
@@ -2828,12 +3237,14 @@ function plansView() {
   // iPad landscape: all three side by side instead of switching between them.
   const show = (k) => isWide() || state.seg === k;
   const pcHead = (t) => (isWide() ? `<h3 class="pc-h">${t}</h3>` : '');
+  const slide = state.slideDir; state.slideDir = null;   // a swipe slides the next section in from that side, once
   return `
     ${topbar()}
     ${headline('Our dates.')}
-    ${isWide() ? '' : `<div class="seg seg-wide">${[['coming', 'Countdowns'], ['been', 'Been on'], ['watch', 'Watch list']].map(([k, l]) =>
-      `<button class="${state.seg === k ? 'on' : ''}" data-action="go" data-go="plans/${k}">${l}</button>`).join('')}</div>`}
-    ${isWide() ? '<div class="plans-cols">' : ''}
+    <div class="dt-wrap ${state.seg === PLAN_SEGS[0] ? 'first' : state.seg === PLAN_SEGS.at(-1) ? 'last' : ''}"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
+      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
+      return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
+    ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${show('coming') ? `
     <section class="part dock-page">${pcHead('Countdowns')}
     <form class="jar-add dated-add" data-form="countdown">
@@ -2842,7 +3253,7 @@ function plansView() {
       <button class="btn dark small">Add</button>
     </form>
     <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in ${isPad() ? '' : 'iPhone '}Calendar</button>
-    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><b class="cal-n cal-n-empty">?</b><span class="cal-s">Add something to look forward to</span></div><div class="cal-bind"><i></i><i></i><i></i></div></div></div>`}
+    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><span class="cal-s">Add something to look forward to</span><b class="cal-n cal-n-empty">?</b></div><div class="cal-bind"><i></i><i></i><i></i></div></div></div>`}
     </section>` : ''}
     ${show('been') ? `
     <section class="part dock-page">${pcHead('Been on')}
@@ -2853,8 +3264,9 @@ function plansView() {
     </form>
     ${polaroidCamera(been)}
     </section>` : ''}
+    ${show('pizza') ? pizzaSection(pcHead('Pizza')) : ''}
     ${show('watch') ? watchSection(isWide() ? pcHead('Watch list') : '') : ''}
-    ${isWide() ? '</div>' : ''}
+    </div>
 `;
 }
 
@@ -3097,48 +3509,83 @@ function openDeepLink() {
 
 
 // Me / settings ───────────────────
+// The app's Home Screen icon, drawn on the spot (a white tile with the two of us), so it shows straight away
+const usIcon = () => `<span class="us-ic">${mark()}</span>`;
+// Settings: a little lock-screen style banner showing what a notification from Us looks like
+function pushBanner(p) {
+  const on = state.push === 'on';
+  return `<div class="push-demo ${on ? 'on' : ''}" aria-hidden="true">
+    <div class="pd-card">${usIcon()}<span class="pd-t"><b>Us</b><small>now</small></span><span class="pd-m">${esc(p)} sent you a besito 💋</span></div>
+    <div class="pd-card pd-back"></div>
+  </div>`;
+}
+// Settings: Add to Home Screen as three little pictures (Share, Add to Home Screen, then open Us from the Home Screen)
+function homeSteps() {
+  const share = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 10H6.5A1.5 1.5 0 0 0 5 11.5v8A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 17.5 10H16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const plus = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  if (standalone()) return `<div class="home-done">${usIcon()}<p><b>It’s on your Home Screen</b><br>Us opens like a normal app from there.</p></div>`;
+  const pad = deviceName() === 'iPad';
+  const bar = `<span class="hs-bar ${pad ? 'top' : 'bottom'}"><i></i><i></i><b>${share}</b><i></i></span>`;
+  return `<ol class="home-steps" aria-label="In Safari, tap Share, then Add to Home Screen, then open Us from your Home Screen">
+    <li><span class="hs-pic hs-safari">${pad ? bar + '<span class="hs-page"></span>' : '<span class="hs-page"></span>' + bar}</span><span class="hs-cap"><em>1</em>Tap Share in Safari</span></li>
+    <li><span class="hs-pic hs-menu"><span class="hs-row"></span><span class="hs-row"></span><span class="hs-row hs-add">Add to Home Screen ${plus}</span><span class="hs-row"></span></span><span class="hs-cap"><em>2</em>Add to Home Screen</span></li>
+    <li><span class="hs-pic hs-home">${'<i></i>'.repeat(5)}<span class="hs-us">${usIcon()}<small>Us</small></span>${'<i></i>'.repeat(2)}</span><span class="hs-cap"><em>3</em>Open Us from there</span></li>
+  </ol>`;
+}
+// Settings, laid out like the iOS Settings app (Shuen's pick): your name on a card, then short grouped rows.
+// Notifications, Add to Home Screen and Secrets open their own page (on iPad, beside the list).
 function meView() {
   const found = secretsFound();
   const p = nameOf(partnerId());
-  const pushCtl = {
-    'on': `<span class="push-btns"><button class="btn small" data-action="push-test">Test</button><button class="btn ghost small" data-action="push-off">Turn off</button></span>`,
-    'off': `<button class="btn small" data-action="push-on">Turn on</button>`,
-  }[state.push] || '';
+  const dev = deviceName() === 'device' ? 'device' : deviceName();
+  const pad = isPad();
+  const page = state.setPage || (pad ? 'secrets' : '');
+  const me = state.user.id, kind = kindOf(me);
+  const chev = '<svg class="ic set-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+  const star = '<svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg>';
+  const tog = (on, action) => `<button class="set-tog ${on ? 'on' : ''}" data-action="${action}" role="switch" aria-checked="${on}" aria-label="Notifications"></button>`;
+  const pushVal = { on: tog(true, 'push-off'), off: tog(false, 'push-on'), denied: '<span class="set-v">Blocked</span>', 'install-first': '<span class="set-v">Set up</span>', 'off-config': '<span class="set-v">Not available</span>' }[state.push] || '<span class="set-v">…</span>';
   const pushNote = {
-    'on': `On for this ${deviceName()}. You’ll get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
-    'off': `Off on this ${deviceName()}. Each device needs its own switch. Get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
-    'denied': `They’re blocked for this app. Turn them on in ${deviceName()} Settings → Notifications → Us.`,
-    'install-first': `Your ${deviceName()} only allows notifications once the app is on your Home Screen. Add it (below), open it from there, then come back here.`,
+    'on': `On for this ${dev}. You’ll get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
+    'off': `Off on this ${dev}. Each device needs its own switch. Get a buzz when ${esc(p)} writes, answers, checks in, sends a besito or adds a date, idea or film, plus a heads-up the morning before a countdown.`,
+    'denied': `They’re blocked for this app. Turn them on in ${dev} Settings → Notifications → Us.`,
+    'install-first': `Your ${dev} only allows notifications once the app is on your Home Screen. Add it first, open it from there, then come back here.`,
     'off-config': 'Not available here.',
   }[state.push] || 'Checking…';
+  const row = (key, ico, color, label, val, opens = true) => `<div class="set-row ${page === key ? 'sel' : ''}" ${opens ? `data-action="set-page" data-page="${key}" role="button"` : ''}>
+      <span class="set-ico" style="background:${color}">${ico}</span><span class="set-name ${key === 'secrets' ? 'secret-hold' : ''}">${label}</span>${val}${opens ? chev : ''}</div>`;
+  const list = `
+    <div class="set-card set-prof">
+      ${mini(me, 'happy')}
+      ${state.editName ? `<form data-form="name" class="set-namef"><input name="name" data-keep="name" value="${esc(nameOf(me))}" maxlength="40" required autofocus><button class="btn small">Save</button></form>`
+        : `<span class="set-who"><b>${esc(nameOf(me))}</b><small>Your name in the app</small></span><button class="set-edit" data-action="edit-name">Edit</button>`}
+    </div>
+    <p class="set-gl">This ${dev}</p>
+    <div class="set-card">
+      ${row('push', icon('bell'), '#E8574B', 'Notifications', pushVal)}
+      <div class="set-row"><span class="set-ico" style="background:#5B6B8C"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span class="set-name">Appearance</span>
+        <span class="seg seg-theme">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</span></div>
+      ${row('home', icon('home'), '#8E9C4C', 'Add to Home Screen', `<span class="set-v">${standalone() ? 'Done ✓' : 'How'}</span>`)}
+    </div>
+    <p class="set-gl">Fun</p>
+    <div class="set-card">${row('secrets', '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z"/></svg>', '#F2B84B', 'Secrets', `<span class="set-v">${found.size} of ${SECRETS.length}</span>`)}</div>
+    <div class="set-card"><button class="set-row set-out" data-action="signout">Sign out</button></div>`;
+  const pages = {
+    push: () => `<h2>Notifications</h2>${pushBanner(p)}<p class="set-p">${pushNote}</p>
+      <div class="set-acts">${state.push === 'on' ? `<button class="btn small" data-action="push-test">Send a test</button><button class="btn ghost small" data-action="push-off">Turn off</button>` : state.push === 'off' ? `<button class="btn small" data-action="push-on">Turn on</button>` : state.push === 'install-first' ? `<button class="btn small" data-action="set-page" data-page="home">How to add it</button>` : ''}</div>`,
+    home: () => `<h2>Add to Home Screen</h2><p class="set-p">${standalone() ? '' : 'In Safari, three taps and Us opens like a normal app, with notifications.'}</p>${homeSteps()}`,
+    secrets: () => `<h2 class="secret-hold">Secrets</h2><p class="set-p">${found.size} of ${SECRETS.length} found. ${found.size < SECRETS.length ? 'Keep exploring the app.' : 'You found them all!'}</p>
+      <ul class="set-stars">${SECRETS.map((x) => found.has(x.key)
+        ? `<li class="got">${star}<b>${esc(x.name)}</b><small>${esc(x.how)}</small></li>`
+        : `<li>${star}<b>???</b><small>Keep exploring</small></li>`).join('')}</ul>`,
+  };
+  const back = `<button class="set-back" data-action="set-page" data-page="">‹ Settings</button>`;
+  // iPhone: an open page swaps the logo for the way back, on the same line as the close button
+  if (!pad && page) return `${topbar().replace(/<button class="logo"[\s\S]*?<\/button>/, back)}<div class="set-sub">${pages[page]()}</div>`;
   return `
     ${topbar()}
     ${headline('Settings')}
-    <div class="sets">
-      <form data-form="name" class="set">
-        <span class="set-label">Your name</span>
-        <div class="set-line"><input name="name" data-keep="name" value="${esc(nameOf(state.user.id))}" maxlength="40" required><button class="btn small">Save</button></div>
-      </form>
-      <div class="set">
-        <span class="set-label">Notifications</span>
-        <div class="set-line"><p>${pushNote}</p>${pushCtl}</div>
-      </div>
-      <div class="set">
-        <span class="set-label">Appearance</span>
-        <div class="seg seg-theme">${[['auto', 'Match phone'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" class="${themePick() === k ? 'on' : ''}" data-action="theme" data-theme="${k}">${l}</button>`).join('')}</div>
-      </div>
-      <div class="set">
-        <span class="set-label secret-hold">Secrets <span class="secret-count">${found.size} of ${SECRETS.length} found</span></span>
-        <ul class="secrets">${SECRETS.map((x) => found.has(x.key)
-          ? `<li class="got"><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>${esc(x.name)}</b><small>${esc(x.how)}</small></span></li>`
-          : `<li><svg viewBox="-10 -10 20 20" aria-hidden="true"><path d="M0 -10C0 -3 3 0 10 0C3 0 0 3 0 10C0 3 -3 0 -10 0C-3 0 0 -3 0 -10Z"/></svg><span><b>???</b><small>Keep exploring the app.</small></span></li>`).join('')}</ul>
-      </div>
-      <div class="set">
-        <span class="set-label">Add to Home Screen</span>
-        <div class="set-line"><p>In Safari, tap Share, then Add to Home Screen. It opens like a normal app.</p></div>
-      </div>
-      <button class="set set-out" data-action="signout">Sign out</button>
-    </div>`;
+    ${pad ? `<div class="set-split"><div class="set-list">${list}</div><div class="set-card set-pane">${pages[page]()}</div></div>` : `<div class="set-list">${list}</div>`}`;
 }
 
 // Auth screens ────────────────────
@@ -3468,6 +3915,15 @@ function popFit() {
   const sec = app.querySelector('.plans-cols > section.pop-page'), art = sec?.querySelector(':scope > .pop-art');
   if (!art) return;
   const key = innerWidth + 'x' + innerHeight + art.getAttribute('viewBox');
+  // With shows on the TV shelf the bucket keeps its full width and its bottom tucks under the card's edge; the column
+  // only scrolls once there'd be less than 120px of bucket showing (lots of shows, or a show's menu open).
+  if (sec.querySelector('.tv-shelf') && !sec.querySelector('.pick-card, details[open]')) {
+    art.style.width = '';
+    sec.classList.remove('pop-scroll');
+    const ov = sec.querySelector('.pop-over');
+    sec.classList.toggle('pop-scroll', ov.getBoundingClientRect().bottom - sec.getBoundingClientRect().top + 120 > sec.clientHeight);   // keep at least 120px of bucket showing
+    return;
+  }
   if (sec.querySelector('.pick-card, .tv-shelf')) { art.style.width = ''; return; }
   if (sec.querySelector('details[open]')) { art.style.width = popW?.key === key ? popW.w + 'px' : ''; return; }
   art.style.width = '';
@@ -3491,7 +3947,7 @@ window.addEventListener('orientationchange', resyncSoon);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncSoon(); });
 if ('ResizeObserver' in window) { let ro = 0; new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(resync); }).observe(document.documentElement); }
 // Every inner scrolling list on iPad gets the same slim bar as the Today box.
-const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .plans-cols > section, .pad:not(.pad-wide) .love-cards .love-thought';
+const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .phone-wide .love-cards .love-thought, .plans-cols > section, .pad:not(.pad-wide) .love-cards .love-thought';
 function feedBars() {
   app.querySelectorAll(SCROLLERS).forEach((box) => {
     let bar = box.nextElementSibling?.classList.contains('sbar') ? box.nextElementSibling : null;
@@ -3522,8 +3978,38 @@ function feedBars() {
     const track = bar.clientHeight, th = Math.max(44, track * c / Math.max(h, 1));
     bar.firstChild.style.height = `${th}px`;
     bar.firstChild.style.transform = `translateY(${h > c ? (track - th) * t / (h - c) : 0}px)`;
-  });
+  });  pageBar();
 }
+// Our dates on iPhone and upright iPad scrolls as a whole page: a slim bar down the right side, the same as the
+// lists on Home, shows there's more below and can be dragged to get there quickly.
+function pageBar() {
+  let bar = document.querySelector('.page-bar');
+  const want = state.user && state.tab === 'plans' && !isWide();
+  if (!want) { bar?.remove(); return; }
+  if (!bar) {
+    bar = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'sbar page-bar', innerHTML: '<b></b>' }));
+    bar.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      const thumb = bar.firstChild.getBoundingClientRect(), off = ev.target === bar.firstChild ? ev.clientY - thumb.top : thumb.height / 2;
+      bar.classList.add('drag');
+      const move = (e) => { const r = bar.getBoundingClientRect(), th = bar.firstChild.offsetHeight;
+        const f = Math.min(1, Math.max(0, (e.clientY - off - r.top) / Math.max(1, r.height - th)));
+        scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)); };
+      move(ev);
+      const up = () => { bar.classList.remove('drag'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    });
+  }
+  const h = document.documentElement.scrollHeight, c = innerHeight, t = scrollY;
+  bar.classList.toggle('none', h <= c + 2);
+  const track = bar.clientHeight, th = Math.max(44, track * c / Math.max(h, 1));
+  bar.firstChild.style.height = `${th}px`;
+  bar.firstChild.style.transform = `translateY(${h > c ? Math.min(track - th, (track - th) * t / (h - c)) : 0}px)`;
+}
+window.addEventListener('scroll', () => {
+  const bar = document.querySelector('.page-bar'); if (!bar) return;
+  pageBar(); bar.classList.add('on'); clearTimeout(bar._fade); bar._fade = setTimeout(() => bar.classList.remove('on'), 1200);
+}, { passive: true });
 let sbarFade = 0, sbarDrag = null;
 app.addEventListener('scroll', (ev) => {
   const box = ev.target;
@@ -3569,17 +4055,45 @@ async function toggleSuggest(id) {
   const { error } = await sb.from('suggestions').update({ done_at: sg.done_at }).eq('id', id);
   if (error) throw error;
 }
+// "We did it" in the date jar is a hold too: the button fills up while you hold, and only a full hold takes the idea out.
+// One more episode down (press and hold, like "We did it", so a stray tap can't count one).
+async function showPlus(id) {
+  const w = state.watch.find((x) => x.id === id);
+  if (!w) return;
+  w.episode = Math.min(999, (w.episode || 1) + 1);
+  flash(`Next up · S${w.season || 1} E${w.episode}`);
+  const { error } = await sb.from('watch_items').update({ episode: w.episode }).eq('id', id);
+  if (error) throw error;
+}
+async function jarDone(id) {
+  const idea = state.ideas.find((i) => i.id === id);
+  if (!idea) return;
+  idea.done_at = new Date().toISOString(); state.jarPick = null; render();
+  flash('Done ✓ · it’s in Our dates');
+  const { error } = await sb.from('date_ideas').update({ done_at: idea.done_at }).eq('id', id);
+  if (error) throw error;
+}
 let hold = null;
-const HOLD_MS = 650;
+const HOLD_MS = 650, JAR_HOLD_MS = 900;
 app.addEventListener('pointerdown', (ev) => {
   const el = ev.target.closest('[data-hold]');
   if (!el) return;
+  const kind = el.dataset.hold, ms = ['jar-done', 'show-plus'].includes(kind) ? JAR_HOLD_MS : HOLD_MS;
   const row = el.closest('.idea') || el;
   row.classList.add('holding');
-  hold = { row, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { row.classList.remove('holding'); hold = null; toggleSuggest(el.dataset.id).catch(fail); }, HOLD_MS) };
+  hold = { row, kind, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
+    row.classList.remove('holding'); hold = null;
+    navigator.vibrate?.(15);
+    (kind === 'jar-done' ? jarDone(el.dataset.id) : kind === 'show-plus' ? showPlus(el.dataset.id) : toggleSuggest(el.dataset.id)).catch(fail);
+  }, ms) };
 });
 const dropHold = () => { if (!hold) return; clearTimeout(hold.t); hold.row.classList.remove('holding'); hold = null; };
-app.addEventListener('pointerup', dropHold);
+// Letting go too early on "We did it" says how it works instead of doing nothing.
+app.addEventListener('pointerup', () => {
+  if (hold?.kind === 'jar-done') flash('Hold “We did it” to mark it done');
+  if (hold?.kind === 'show-plus') flash('Hold +1 to count an episode');
+  dropHold();
+});
 app.addEventListener('pointercancel', dropHold);
 app.addEventListener('pointermove', (ev) => { if (hold && Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > 10) dropHold(); });
 app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('[data-entry], [data-hold]')) ev.preventDefault(); });
@@ -3610,7 +4124,7 @@ app.addEventListener('click', async (ev) => {
   const { action, id } = el.dataset;
   // The little x on dates, countdowns, films and jar ideas needs two taps: the first turns it into a red
   // "Delete?" pill, the second (within a few seconds) really deletes. A stray tap can't lose anything.
-  if (['delete-cd', 'delete-idea', 'delete-watch'].includes(action) && !el.classList.contains('armed')) {
+  if (['delete-cd', 'delete-idea', 'delete-watch', 'delete-pizza'].includes(action) && !el.classList.contains('armed')) {
     app.querySelectorAll('.x.armed').forEach((b) => b.classList.remove('armed'));
     el.classList.add('armed');
     clearTimeout(el._disarm); el._disarm = setTimeout(() => el.classList.remove('armed'), 3500);
@@ -3654,6 +4168,8 @@ app.addEventListener('click', async (ev) => {
         history.replaceState(null, '', `#${state.tab}`);
         render(); window.scrollTo(0, 0);
         break;
+      case 'set-page': state.setPage = el.dataset.page || ''; state.editName = false; render(); if (!isPad()) window.scrollTo(0, 0); break;
+      case 'edit-name': state.editName = true; render(); break;
       case 'theme': {
         try { localStorage.setItem('us-theme', el.dataset.theme); } catch {}
         applyTheme(); render(); break;
@@ -3695,6 +4211,15 @@ app.addEventListener('click', async (ev) => {
       case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
       case 'surprise-round': await newRound(randomPrompt(state.rounds[0]?.prompt), true); break;
       case 'view-doodle': await viewDoodle(id); break;
+      case 'dt-step': { const j = PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n); if (j >= 0 && j < PLAN_SEGS.length) goSeg(PLAN_SEGS[j], Number(el.dataset.n) > 0 ? 'l' : 'r'); break; }
+      case 'dt-jump': {
+        const k = el.dataset.go.split('/')[1], row = app.querySelector('.plans-cols'), card = row?.querySelector(`[data-seg="${k}"]`);
+        if (!card) break;
+        state.seg = k; history.replaceState(null, '', `#plans/${k}`); row._mark?.(k);
+        row._jumpUntil = Date.now() + 700;
+        row.scrollTo({ left: card.offsetLeft - row.firstElementChild.offsetLeft, behavior: 'smooth' });
+        break;
+      }
       case 'go': {
         const [t, seg] = el.dataset.go.split('/');
         state.tab = t; if (seg) state.seg = seg; state.message = ''; state.reactFor = null;
@@ -3708,6 +4233,8 @@ app.addEventListener('click', async (ev) => {
       case 'close-mood': state.moodSheet = false; render(); break;
       case 'open-moods': findSecret('moodpie'); state.moodSheet = false; state.tab = 'moods'; state.moodsWho = state.user.id; state.message = ''; history.replaceState(null, '', '#moods'); render(); window.scrollTo(0, 0); break;
       case 'moods-range': state.moodsRange = el.dataset.range; render(); break;
+      case 'moods-more': state.moodsAll = true; render(); break;
+      case 'moods-less': state.moodsAll = false; render(); app.querySelectorAll('.moods-list').forEach((l) => { l.scrollTop = 0; }); break;
       case 'moods-who': state.moodsWho = id; render(); break;
       case 'draft-mood': {   // the character shows that mood's face for a moment, then looks back down at "See our moods"
         state.draftMoodKey = el.dataset.mood; state.moodFaceUntil = Date.now() + 1800; render();
@@ -3755,6 +4282,24 @@ app.addEventListener('click', async (ev) => {
         { const { error } = await sb.from('love_items').delete().eq('id', id); if (error) throw error; }
         break;
       case 'dismiss': state.message = ''; render(); break;
+      case 'delete-pizza':
+        state.pizza = state.pizza.filter((p) => p.id !== id); if (state.pzOpen === id) state.pzOpen = null; render();
+        { const { error } = await sb.from('pizza_places').delete().eq('id', id); if (error) throw error; }
+        break;
+      case 'pz-pick': { const n = Number(el.dataset.n); state.pzPick = n;
+        const box = app.querySelector('.pz-open'), d = pzDraftPizza();
+        if (box && d) box.outerHTML = pizzaBox(d); else render();
+        break; }
+      case 'pz-open': state.pzOpen = id; render(); app.querySelector('.pz-open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); break;
+      case 'pz-rate': {
+        const pz = state.pizza.find((p) => p.id === id), n = Number(el.dataset.n);
+        if (!pz || pzMine(pz) === n) break;
+        pz.scores = { ...pzScores(pz), [state.user.id]: n }; pz.slices = Math.max(1, Math.round(pzAvg(pz))); state.pzOpen = id; render();
+        { let { error } = await sb.from('pizza_places').update({ scores: pz.scores, slices: pz.slices }).eq('id', id);
+          if (error && /scores/.test(error.message || '')) ({ error } = await sb.from('pizza_places').update({ slices: pz.slices }).eq('id', id));   // before the scores column exists
+          if (error) throw error; }
+        break;
+      }
       case 'delete-cd':
         state.countdowns = state.countdowns.filter((c) => c.id !== id); render();
         { const { error } = await sb.from('countdowns').delete().eq('id', id); if (error) throw error; }
@@ -3826,15 +4371,6 @@ app.addEventListener('click', async (ev) => {
         await saveShow(id, { status: 'watching', episode: w.episode || 1 });
         break;
       }
-      case 'show-plus': {
-        // One more episode down.
-        const w = state.watch.find((x) => x.id === id);
-        w.episode = Math.min(999, (w.episode || 1) + 1);
-        flash(`Next up · S${w.season || 1} E${w.episode}`);
-        const { error } = await sb.from('watch_items').update({ episode: w.episode }).eq('id', id);
-        if (error) throw error;
-        break;
-      }
       case 'shelf-more': state.shelfOpen = state.shelfOpen === id ? null : id; render(); break;
       case 'show-wait': {
         // Caught up: it waits on the shelf for the next season, and stays out of "Pick one for us".
@@ -3856,13 +4392,6 @@ app.addEventListener('click', async (ev) => {
         state.watch = state.watch.filter((x) => x.id !== id); render();
         { const { error } = await sb.from('watch_items').delete().eq('id', id); if (error) throw error; }
         break;
-      case 'jar-done': {
-        const idea = state.ideas.find((i) => i.id === id);
-        idea.done_at = new Date().toISOString(); state.jarPick = null; render();
-        const { error } = await sb.from('date_ideas').update({ done_at: idea.done_at }).eq('id', id);
-        if (error) throw error;
-        break;
-      }
       case 'to-top': {
         // The star rockets up and the page follows it.
         const star = el.querySelector('svg');
@@ -4007,6 +4536,7 @@ app.addEventListener('submit', async (ev) => {
         if (error) throw error;
         state.profiles[state.user.id] = { ...state.profiles[state.user.id], id: state.user.id, name };
         if (state.tab === 'me') state.message = 'Saved';
+        state.editName = false;
         await loadAll(); subscribe(); render();
         break;
       }
@@ -4132,6 +4662,15 @@ app.addEventListener('submit', async (ev) => {
         if (error) throw error;
         form.reset(); state.watch.unshift(row); render();
         notify('watch', row.id);
+        break;
+      }
+      case 'pizza': {
+        if (!state.pzPick) { flash('Tap a slice on the pizza to score it 🍕'); app.querySelector('.pz-open')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+        const pzRow = { name: data.title.trim(), ordered: (data.ordered || '').trim() || null, slices: state.pzPick, ate_on: data.date, scores: { [state.user.id]: state.pzPick } };
+        let { data: row, error } = await sb.from('pizza_places').insert(pzRow).select().single();
+        if (error && /scores/.test(error.message || '')) { delete pzRow.scores; ({ data: row, error } = await sb.from('pizza_places').insert(pzRow).select().single()); }   // before the scores column exists
+        if (error) throw error;
+        form.reset(); state.pizza.unshift(row); state.pzPick = 0; state.pzDraft = null; state.pzOpen = row.id; render();
         break;
       }
       case 'log-date': {

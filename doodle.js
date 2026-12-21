@@ -8,6 +8,7 @@ export const INKS = ['#1E1E1E', '#F98DCB', '#E4473F', '#F2CF63', '#8E9C4C', '#7F
 export const SIZES = [7, 14, 28];
 const SIZE = 1000;
 const MAX_POINTS = 2500;
+const FILL_N = 500, FILL_K = SIZE / FILL_N;   // the paint bucket works on a 500 × 500 grid
 
 // Things to name for Dibújalo when nobody has an idea.
 export const PROMPTS = [
@@ -47,9 +48,12 @@ const okPoints = (p) => (Array.isArray(p) ? p.slice(0, MAX_POINTS * 2).map((v) =
 // Pencil pressure, one value 0–100 per point (only for lines drawn with the Apple Pencil).
 const okPressure = (q, n) => (Array.isArray(q) && q.length === n ? q.map((v) => Math.max(0, Math.min(100, Math.round(Number(v)) || 0))) : null);
 // Anything read from the database or another phone gets cleaned before it's drawn.
+// A fill (the paint bucket) is the area it covered, as rows of runs on a 500 × 500 grid: f = [y, x0, x1, y, x0, x1, …].
+const MAX_FILL = 60000;
+const okFill = (f) => (Array.isArray(f) && f.length % 3 === 0 && f.length <= MAX_FILL ? f.map((v) => Math.max(0, Math.min(FILL_N, Math.round(Number(v)) || 0))) : null);
 export const cleanStroke = (s) => {
-  const p = okPoints(s?.p), q = okPressure(s?.q, p.length >> 1);
-  return { id: String(s?.id || uid()).slice(0, 40), c: okColor(s?.c), w: okWidth(s?.w), p, ...(q ? { q } : {}), ...(s?.a ? { a: String(s.a) } : {}) };
+  const p = okPoints(s?.p), q = okPressure(s?.q, p.length >> 1), f = okFill(s?.f);
+  return { id: String(s?.id || uid()).slice(0, 40), c: okColor(s?.c), w: okWidth(s?.w), p, ...(q ? { q } : {}), ...(f ? { f } : {}), ...(s?.a ? { a: String(s.a) } : {}) };
 };
 export const cleanStrokes = (list) => (Array.isArray(list) ? list.map(cleanStroke).filter((s) => s.p.length >= 2) : []);
 
@@ -82,10 +86,65 @@ function drawPieces(ctx, s, from, to) {
   }
   if (!s.q) ctx.stroke();
 }
-const drawStroke = (ctx, s) => drawPieces(ctx, s, 0, Math.max(1, s.p.length >> 1));
+function drawFill(ctx, s) {
+  ctx.fillStyle = s.c;
+  ctx.beginPath();
+  for (let i = 0; i < s.f.length; i += 3) ctx.rect(s.f[i + 1] * FILL_K, s.f[i] * FILL_K, (s.f[i + 2] - s.f[i + 1] + 1) * FILL_K, FILL_K + .6);
+  ctx.fill();
+}
+const drawStroke = (ctx, s) => (s.f ? drawFill(ctx, s) : drawPieces(ctx, s, 0, Math.max(1, s.p.length >> 1)));
+// Fills sit under the lines (in the order they were made), so a line always stays crisp over the colour inside it.
+const layered = (list) => [...list.filter((s) => s.f), ...list.filter((s) => !s.f)];
+// The paint bucket: fill the patch of colour under (x, y) on the drawing so far, like Procreate's ColorDrop.
+// The edge of the fill spreads one step under the lines around it, so no white rim shows against them.
+function bucket(strokes, x, y, color) {
+  const c = document.createElement('canvas'); c.width = c.height = FILL_N;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, FILL_N, FILL_N);
+  ctx.setTransform(1 / FILL_K, 0, 0, 1 / FILL_K, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const s of layered(strokes)) drawStroke(ctx, s);
+  const px = ctx.getImageData(0, 0, FILL_N, FILL_N).data;
+  c.width = c.height = 0;
+  const sx = Math.min(FILL_N - 1, Math.floor(x / FILL_K)), sy = Math.min(FILL_N - 1, Math.floor(y / FILL_K)), o = (sy * FILL_N + sx) * 4;
+  const [r0, g0, b0] = [px[o], px[o + 1], px[o + 2]];
+  const want = parseInt(color.slice(1), 16);
+  if (Math.abs(r0 - (want >> 16)) + Math.abs(g0 - ((want >> 8) & 255)) + Math.abs(b0 - (want & 255)) < 30) return null;   // already that colour
+  const same = (i) => { const k = i * 4; return Math.abs(px[k] - r0) + Math.abs(px[k + 1] - g0) + Math.abs(px[k + 2] - b0) < 90; };
+  const inn = new Uint8Array(FILL_N * FILL_N), stack = [sy * FILL_N + sx];
+  inn[stack[0]] = 1;
+  while (stack.length) {
+    const i = stack.pop(), xx = i % FILL_N;
+    for (const j of [xx > 0 ? i - 1 : -1, xx < FILL_N - 1 ? i + 1 : -1, i - FILL_N, i + FILL_N]) {
+      if (j < 0 || j >= inn.length || inn[j] || !same(j)) continue;
+      inn[j] = 1; stack.push(j);
+    }
+  }
+  // spread one step under the edges
+  const out = inn.slice();
+  for (let i = 0; i < inn.length; i++) {
+    if (inn[i]) continue;
+    const xx = i % FILL_N;
+    if ((xx > 0 && inn[i - 1]) || (xx < FILL_N - 1 && inn[i + 1]) || inn[i - FILL_N] || inn[i + FILL_N]) out[i] = 1;
+  }
+  const f = [];
+  for (let yy = 0; yy < FILL_N; yy++) {
+    let start = -1;
+    for (let xx = 0; xx <= FILL_N; xx++) {
+      const on = xx < FILL_N && out[yy * FILL_N + xx];
+      if (on && start < 0) start = xx;
+      else if (!on && start >= 0) { f.push(yy, start, xx - 1); start = -1; }
+    }
+  }
+  return f.length && f.length <= MAX_FILL ? f : null;
+}
 
 export function strokesSvg(strokes, cls = '') {
-  const paths = cleanStrokes(strokes).map((s) => {
+  const paths = layered(cleanStrokes(strokes)).map((s) => {
+    if (s.f) {
+      let d = '';
+      for (let i = 0; i < s.f.length; i += 3) d += `M${s.f[i + 1] * FILL_K} ${s.f[i] * FILL_K}h${(s.f[i + 2] - s.f[i + 1] + 1) * FILL_K}v${FILL_K + .6}h${-(s.f[i + 2] - s.f[i + 1] + 1) * FILL_K}z`;
+      return `<path d="${d}" fill="${s.c}" stroke="none"/>`;
+    }
     const n = s.p.length >> 1;
     // Pieces of about the same thickness share one path, so even long Pencil lines stay light.
     const groups = new Map();
@@ -112,7 +171,7 @@ function pictureOf(id, strokes) {
   const ctx = c.getContext('2d');
   ctx.setTransform(PIC / SIZE, 0, 0, PIC / SIZE, 0, 0);
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const s of cleanStrokes(strokes)) drawStroke(ctx, s);
+  for (const s of layered(cleanStrokes(strokes))) drawStroke(ctx, s);
   // A short blob: address instead of the picture's data itself, so redrawing the page stays cheap.
   const bin = atob(c.toDataURL('image/png').split(',')[1]);
   const bytes = new Uint8Array(bin.length);
@@ -132,6 +191,11 @@ function segDist(px, py, ax, ay, bx, by) {
   return Math.hypot(px - ax - t * dx, py - ay - t * dy);
 }
 function hits(s, x, y, r) {
+  if (s.f) {
+    const gy = Math.floor(y / FILL_K), gx = Math.floor(x / FILL_K);
+    for (let i = 0; i < s.f.length; i += 3) if (s.f[i] === gy && s.f[i + 1] <= gx && gx <= s.f[i + 2]) return true;
+    return false;
+  }
   const p = s.p, n = p.length >> 1, reach = r + s.w / 2;
   if (n === 1) return Math.hypot(x - p[0], y - p[1]) < reach;
   for (let i = 0; i < n - 1; i++) if (segDist(x, y, p[2 * i], p[2 * i + 1], p[2 * i + 2], p[2 * i + 3]) < reach) return true;
@@ -194,7 +258,7 @@ class Pad {
   redraw() {
     this.wipe(this.cctx, this.cache);
     this.prep(this.cctx);
-    for (const s of this.strokes) drawStroke(this.cctx, s);
+    for (const s of layered(this.strokes)) drawStroke(this.cctx, s);
     this.frame();
   }
   // Add the new finished pieces of the line being drawn to its layer (the last piece waits for the next point).
@@ -271,6 +335,7 @@ class Pad {
     try { this.cv.setPointerCapture(e.pointerId); } catch {}
     const [x, y] = this.point(e);
     if (this.tool === 'eraser') { this.mine = { pointerId: e.pointerId, type: e.pointerType, erasing: true }; this.erase(x, y); return; }
+    if (this.tool === 'fill') { this.fill(x, y); return; }
     const m = { pointerId: e.pointerId, type: e.pointerType, done: 0, lastQ: null };
     const q = this.pressure(e, m);
     m.stroke = { id: uid(), c: this.color, w: this.width, p: [x, y], ...(m.type === 'pen' ? { q: [q] } : {}) };
@@ -293,7 +358,8 @@ class Pad {
       const s = m.stroke, p = s.p, lx = p[p.length - 2], ly = p[p.length - 1];
       const q = this.pressure(ev, m);
       if (s.q && s.q[s.q.length - 1] == null && q != null) s.q = s.q.map((v) => v ?? q);   // the first reading was empty
-      if (Math.hypot(x - lx, y - ly) < 1.2 || p.length >= MAX_POINTS * 2) continue;
+      if (Math.hypot(x - lx, y - ly) < 1.2) continue;
+      if (p.length >= MAX_POINTS * 2) { this.carryOn(m); continue; }
       p.push(x, y); if (s.q) s.q.push(q);
       this.hooks.onPoint?.(s, x, y);
     }
@@ -310,12 +376,34 @@ class Pad {
     }
     this.frame();
   }
+  // A very long line (thousands of Pencil samples) is ended and carried straight on as a new line from the same
+  // spot, so it never stops drawing however long you keep going.
+  carryOn(m) {
+    const s = m.stroke, n = s.p.length >> 1;
+    const lastQ = s.q ? s.q[s.q.length - 1] : null, lx = s.p[2 * n - 2], ly = s.p[2 * n - 1];
+    const { pointerId, type } = m, keepQ = m.lastQ;
+    this.finish(true);
+    const next = { pointerId, type, done: 0, lastQ: keepQ };
+    next.stroke = { id: uid(), c: s.c, w: s.w, p: [lx, ly], ...(s.q ? { q: [lastQ] } : {}) };
+    this.mine = next;
+    this.wipe(this.lctx, this.live);
+    this.hooks.onStart?.(next.stroke);
+  }
   up(e, cancelled = false) {
     const m = this.mine;
     if (!m || e.pointerId !== m.pointerId) return;
     if (m.erasing) { this.mine = null; return; }
     // A cancelled finger after the Pencil has been used is a palm: drop it. Anything else is kept.
     this.finish(!(cancelled && m.type === 'touch' && this.penSeen));
+  }
+  fill(x, y) {
+    const f = bucket(this.strokes, x, y, this.color);
+    if (!f) return;
+    const s = { id: uid(), c: this.color, w: 2, p: [x, y], f };
+    this.strokes.push(s);
+    this.redraw();
+    this.hooks.onEnd?.(s);
+    this.hooks.onChange?.();
   }
   erase(x, y) {
     const gone = this.strokes.filter((s) => hits(s, x, y, 14));
@@ -327,7 +415,7 @@ class Pad {
     this.hooks.onChange?.();
   }
   set(strokes) { this.strokes = strokes; this.redraw(); this.hooks.onChange?.(); }
-  add(s) { if (this.strokes.some((x) => x.id === s.id)) return; this.strokes.push(s); this.prep(this.cctx); drawStroke(this.cctx, s); this.frame(); this.hooks.onChange?.(); }
+  add(s) { if (this.strokes.some((x) => x.id === s.id)) return; this.strokes.push(s); if (s.f) this.redraw(); else { this.prep(this.cctx); drawStroke(this.cctx, s); this.frame(); } this.hooks.onChange?.(); }
   remove(ids) { const set = new Set(ids); this.strokes = this.strokes.filter((s) => !set.has(s.id)); this.redraw(); this.hooks.onChange?.(); }
   undo(filter = () => true) {
     for (let i = this.strokes.length - 1; i >= 0; i--) {
@@ -343,6 +431,7 @@ class Pad {
 // ── The full-screen drawing page ────────────────────────────────
 const X_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 const UNDO_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>';
+const FILL_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(40 10 11.5)"><path d="M3.8 8.5h12.4l-1.4 10.2a2 2 0 0 1-2 1.7H7.2a2 2 0 0 1-2-1.7z" fill="currentColor" fill-opacity=".18"/><path d="M6.2 8.5a3.8 3.8 0 0 1 7.6 0"/></g><path d="M20.4 14c0 1.7 1.7 3.1 1.7 4.6a1.7 1.7 0 0 1-3.4 0c0-1.5 1.7-2.9 1.7-4.6z" fill="currentColor" stroke="none"/></svg>';
 const ERASER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h12"/><path d="M4.5 15.5 14 6a2.1 2.1 0 0 1 3 0l2 2a2.1 2.1 0 0 1 0 3L10.5 19H8z"/><path d="m9 11 5 5"/></svg>';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -372,6 +461,7 @@ export function openPad(opts) {
         <div class="dpad-inks">${INKS.map((c, i) => `<button class="dpad-ink ${i === 0 ? 'on' : ''}" data-c="${c}" style="--c:${c}" aria-label="Colour ${i + 1}"></button>`).join('')}</div>
         <div class="dpad-row">
           <div class="dpad-sizes">${SIZES.map((w, i) => `<button class="dpad-size ${i === 1 ? 'on' : ''}" data-w="${w}" aria-label="${['Thin', 'Medium', 'Thick'][i]} line"><i style="--w:${6 + i * 6}px"></i></button>`).join('')}</div>
+          <button class="dpad-tool dpad-fill" aria-label="Fill" aria-pressed="false">${FILL_ICON}</button>
           <button class="dpad-tool dpad-eraser" aria-label="Eraser" aria-pressed="false">${ERASER_ICON}</button>
           <button class="dpad-tool dpad-undo" aria-label="Undo">${UNDO_ICON}</button>
           ${opts.extraTools || ''}
@@ -408,15 +498,20 @@ export function openPad(opts) {
 
   root.querySelectorAll('.dpad-ink').forEach((b) => b.addEventListener('click', () => {
     root.querySelectorAll('.dpad-ink').forEach((x) => x.classList.toggle('on', x === b));
-    pad.color = b.dataset.c; setTool('pen');
+    pad.color = b.dataset.c; if (pad.tool !== 'fill') setTool('pen');
   }));
   root.querySelectorAll('.dpad-size').forEach((b) => b.addEventListener('click', () => {
     root.querySelectorAll('.dpad-size').forEach((x) => x.classList.toggle('on', x === b));
     pad.width = Number(b.dataset.w); setTool('pen');
   }));
-  const eraser = $('.dpad-eraser');
-  const setTool = (t) => { pad.tool = t; eraser.classList.toggle('on', t === 'eraser'); eraser.setAttribute('aria-pressed', String(t === 'eraser')); root.classList.toggle('erasing', t === 'eraser'); };
+  const eraser = $('.dpad-eraser'), filler = $('.dpad-fill');
+  const setTool = (t) => {
+    pad.tool = t;
+    for (const [b, k] of [[eraser, 'eraser'], [filler, 'fill']]) { b.classList.toggle('on', t === k); b.setAttribute('aria-pressed', String(t === k)); }
+    root.classList.toggle('erasing', t === 'eraser'); root.classList.toggle('filling', t === 'fill');
+  };
   eraser.addEventListener('click', () => setTool(pad.tool === 'eraser' ? 'pen' : 'eraser'));
+  filler.addEventListener('click', () => setTool(pad.tool === 'fill' ? 'pen' : 'fill'));
   $('.dpad-undo').addEventListener('click', () => { const s = opts.onUndo ? opts.onUndo(pad) : pad.undo(); if (s && !opts.onUndo) sync(); });
 
   const ctl = {
@@ -436,7 +531,7 @@ export function openPad(opts) {
   go.addEventListener('click', async () => {
     if (go.disabled) return;
     ctl.busy(true);
-    try { await opts.onDone?.(pad.strokes.map(({ id, c, w, p }) => ({ id, c, w, p })), ctl); }
+    try { await opts.onDone?.(pad.strokes.map(({ id, c, w, p, f }) => ({ id, c, w, p, ...(f ? { f } : {}) })), ctl); }
     finally { if (openOne === ctl) ctl.busy(false); }
   });
   openOne = ctl;

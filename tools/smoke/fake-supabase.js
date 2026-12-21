@@ -111,6 +111,10 @@ const db = {
     { id: 'w5', added_by: YOU, kind: 'show', status: 'waiting', season: 3, episode: 1, title: 'Severance', created_at: iso(now - 0.26*h) },
     { id: 'w6', added_by: YOU, kind: 'show', status: 'todo', season: 1, episode: 1, title: 'Slow Horses', created_at: iso(now - 0.27*h) }],
   outfit_spins: [{ id: 'o1', author: YOU, mode: 'me', top: 0, bottom: 9, created_at: iso(now - 2*h) }],
+  pizza_places: [{ id: 'z1', added_by: YOU, name: 'Forno Rosso', ordered: 'Margherita', slices: 5, scores: { [YOU]: 5, [ME]: 4 }, ate_on: key(now - 9*d), created_at: iso(now - 9*d) },
+    { id: 'z2', added_by: ME, name: 'Pizzería Napoli', ordered: 'Diavola', slices: 4, scores: { [ME]: 4, [YOU]: 3 }, ate_on: key(now - 22*d), created_at: iso(now - 22*d) },
+    { id: 'z3', added_by: YOU, name: 'Slice Club', slices: 4, ate_on: key(now - 43*d), created_at: iso(now - 43*d) },
+    { id: 'z4', added_by: ME, name: 'Luigi’s', ordered: 'Hawaiian', slices: 2, ate_on: key(now - 62*d), created_at: iso(now - 62*d) }],
   nudges: [
     { id: 'n1', author: ME, message: null, created_at: iso(now - 0.6*h) }, { id: 'n2', author: ME, message: null, created_at: iso(now - 0.8*h) },
     { id: 'n3', author: YOU, message: null, created_at: iso(now - 1.1*h) }, { id: 'n4', author: ME, message: null, created_at: iso(now - 2.2*h) },
@@ -128,6 +132,8 @@ const db = {
   ],
 };
 window.__SKETCHES = { mugs, plant, night, sea };
+window.__presSync = () => (window.__presSyncs || []).forEach((f) => f());
+window.__HER = YOU;
 // ?her=sad&mine=sad sets today's moods, to look at the mood scenes on Home.
 { const u = new URLSearchParams(location.search), today = key(now);
   db.daily_moods = [u.get('her') && { user_id: YOU, day: today, mood: u.get('her') }, u.get('mine') && { user_id: ME, day: today, mood: u.get('mine') }].filter(Boolean); }
@@ -140,6 +146,14 @@ window.__SKETCHES = { mugs, plant, night, sea };
     db.answers.unshift({ id: 'ask1', question_date: day, author: ME, body: '\u2063ask:' + JSON.stringify({ q: 'Claudia, will you be my girlfriend?', note: u.get('note') || '' }), created_at: iso(now - d) });
     if (u.has('yes')) db.answers.unshift({ id: 'ask2', question_date: day, author: YOU, body: 'YES 💗', created_at: iso(now - h) });
   } }
+// ?cd=0,12 adds countdowns that many days away (0 = today), to look at the Home countdown cards. Default: one 9 days out.
+{ const u = new URLSearchParams(location.search), titles = ['En casita con Shuen', 'Trip to Lisbon', 'Her birthday', 'Christmas'];
+  db.countdowns = (u.has('cd') ? u.get('cd').split(',').filter((x) => x !== '') : ['9']).map((n, i) => ({ id: `cd${i}`, title: titles[i % titles.length], date: key(now + Number(n) * d), created_at: iso(now - d) })); }
+// ?moodlog=N gives each of you N mood picks spread over this month, across many moods (for the Our moods page).
+{ const n = Number(new URLSearchParams(location.search).get('moodlog') || 0);
+  if (n) { const ms = ['happy', 'tired', 'neutral', 'excited', 'stressed', 'sad', 'grumpy', 'horny', 'space', 'disconnected', 'missing', 'cuddly', 'hangry', 'busy', 'sick'];
+    db.mood_log = [ME, YOU].flatMap((u, k) => [...Array(n)].map((_, i) => ({ user_id: u, mood: ms[(i * (k + 2) + (i % 4)) % ms.length], at: iso(now - (i % 18) * d - i * 3 * h) }))); } }
+
 // window.__fakeIn('nudges', { message: null }) plays a row arriving from the other person, as the realtime feed would.
 const ON = [];
 window.__fakeIn = (table, row) => { const r = { id: `in-${Date.now()}`, author: YOU, created_at: iso(Date.now()), ...row }; ON.filter(([t]) => t === table).forEach(([, cb]) => cb({ new: r })); };
@@ -166,7 +180,9 @@ export function createClient() {
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       signOut: async () => ({}), getUser: async () => ({ data: { user: signedIn ? user : null } }), signInWithOtp: async () => ({}),
     },
-    channel: () => { const c = { on: (ev, f, cb) => { if (ev === 'postgres_changes') ON.push([f?.table, cb]); return c; }, subscribe: () => c, send: async () => ({}), track: async () => ({}), presenceState: () => ({}), unsubscribe: async () => ({}) }; return c; },
+    // Presence for tests: set window.__presence = { [id]: [{ tab }] } and call window.__presSync().
+    channel: () => { const c = { on: (ev, f, cb) => { if (ev === 'postgres_changes') ON.push([f?.table, cb]); if (ev === 'presence') (window.__presSyncs ||= []).push(cb); return c; },
+      subscribe: (cb) => { cb?.('SUBSCRIBED'); return c; }, send: async () => ({}), track: async () => ({}), untrack: async () => ({}), presenceState: () => window.__presence || {}, unsubscribe: async () => ({}) }; return c; },
     removeChannel: async () => ({}), storage: { from: () => ({ upload: async () => ({}), getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: {} }) }) },
   };
 }
