@@ -80,6 +80,7 @@ const state = {
   watch: [],
   watchPick: null,
   watchKind: 'movie',
+  shelfOpen: null,   // the show on the TV shelf whose ⋯ menu is open
   cdTop: 0,
   openLists: {},
   suggestions: [],
@@ -651,7 +652,7 @@ function render() {
   if (!(state.tab === 'plans' && (state.seg === 'been' || isWide()))) { state.camOpen = false; state.printStart = 0; }
   // Leaving the jar or the watch list closes any open list and puts the pick back.
   if (state.tab !== 'jar') { state.jarPick = null; state.editIdea = null; state.openLists.jar = false; }
-  if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.openLists.bucket = false; state.openLists.watched = false; }
+  if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.shelfOpen = null; state.openLists.bucket = false; state.openLists.watched = false; }
   const kept = captureInputs();
   const clock = animClock();
   const scrollY = window.scrollY;
@@ -2254,31 +2255,86 @@ function popcornArt(films) {
     <rect x="${top[0] - 8}" y="${POP_RIM - 14}" width="${top[1] - top[0] + 16}" height="12" rx="6" fill="#F07A6E"/>
   </svg>`;
 }
+// Where a show is up to: still in the bucket, on the TV shelf, caught up and waiting for the next season, or done.
+// Shows from before the shelf existed count as started once they're past S1 E1.
+function showStatus(w) {
+  if (w.kind !== 'show') return null;
+  if (w.watched_at) return 'done';
+  if (w.status === 'waiting') return 'waiting';
+  return w.status === 'watching' || (w.season || 1) > 1 || (w.episode || 1) > 1 ? 'watching' : 'todo';
+}
+const onShelf = (w) => ['watching', 'waiting'].includes(showStatus(w));
+// A little flat TV whose screen shows the season and the next episode (or "soon" while you wait for a season).
+function tvArt(w) {
+  const wait = showStatus(w) === 'waiting', s = w.season || 1, e = w.episode || 1;
+  return `<svg class="tv-art" viewBox="0 0 84 78" aria-hidden="true">
+    <path d="M30 4l12 10 12-10" fill="none" stroke="#C9A878" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 66l-5 9M66 66l5 9" stroke="#C9A878" stroke-width="3.5" stroke-linecap="round"/>
+    <rect x="2" y="13" width="80" height="55" rx="14" fill="#E8C99A"/>
+    <rect x="9" y="20" width="55" height="41" rx="9" fill="${wait ? '#4A5160' : '#2E3440'}"/>
+    <circle cx="73" cy="31" r="3.5" fill="#C9A878"/><circle cx="73" cy="44" r="3.5" fill="#C9A878"/>
+    <text x="36.5" y="36" text-anchor="middle" font-size="11" font-weight="800" fill="#FCE9B8" fill-opacity=".7">S${s}</text>
+    <text x="36.5" y="53" text-anchor="middle" font-size="${wait ? 13 : e > 99 ? 14 : 17}" font-weight="800" fill="#FCE9B8">${wait ? 'soon' : 'E' + e}</text>
+  </svg>`;
+}
+function shelfItem(w) {
+  const wait = showStatus(w) === 'waiting', s = w.season || 1, e = w.episode || 1, open = state.shelfOpen === w.id;
+  return `
+    <div class="shelf-item ${wait ? 'waiting' : ''}">
+      ${tvArt(w)}
+      <div class="shelf-main">
+        <span class="watch-t">${esc(w.title)}</span>
+        <span class="watch-m">${wait ? `Waiting for season ${s}` : `Next up: season ${s}, episode ${e}`}</span>
+        <div class="shelf-btns">
+          ${wait
+            ? `<button class="btn dark small" data-action="show-out" data-id="${w.id}">It's out!</button>`
+            : `<button class="btn dark small" data-action="show-plus" data-id="${w.id}">+1 episode</button>`}
+          <button class="btn white small shelf-more ${open ? 'on' : ''}" data-action="shelf-more" data-id="${w.id}" aria-expanded="${open}" aria-label="More for ${esc(w.title)}">•••</button>
+        </div>
+      </div>
+      ${open ? `
+      <div class="shelf-menu">
+        ${epSteppers(w, 'ep-mini', `<span class="ep-l">${wait ? 'Waiting for' : 'Next up'}</span>`)}
+        <div class="shelf-acts">
+          ${wait || s >= 99 ? '' : `<button data-action="show-wait" data-id="${w.id}">Caught up · waiting for season ${s + 1}</button>`}
+          <button data-action="watch-toggle" data-id="${w.id}">We finished the whole show</button>
+        </div>
+      </div>` : ''}
+    </div>`;
+}
+// Saves a show's progress. If the database doesn't have the status column yet, say so instead of a scary error.
+async function saveShow(id, row) {
+  const { error } = await sb.from('watch_items').update(row).eq('id', id);
+  if (error && 'status' in row && /status/i.test(error.message || '')) return flash('The TV shelf needs its one-line database update first');
+  if (error) throw error;
+}
 function watchSection(head = '') {
   const todo = state.watch.filter((w) => !w.watched_at);
   const done = state.watch.filter((w) => w.watched_at).sort((a, b) => new Date(b.watched_at) - new Date(a.watched_at));
-  const pick = todo.find((w) => w.id === state.watchPick);
-  const inBucket = todo.filter((w) => w.id !== state.watchPick);
+  // Shows you've started live on the TV shelf; the bucket holds what you haven't started yet.
+  const shelf = todo.filter(onShelf).sort((a, b) => (showStatus(a) === 'waiting') - (showStatus(b) === 'waiting'));
+  const bucket = todo.filter((w) => !onShelf(w));
+  const pick = bucket.find((w) => w.id === state.watchPick);
+  const inBucket = bucket.filter((w) => w.id !== state.watchPick);
   return `
     <section class="pop-page">${head}
       <div class="pop-over">
+        ${shelf.length && !pick ? `<div class="tv-shelf"><h3 class="shelf-h">Watching now</h3>${shelf.map(shelfItem).join('')}</div>` : ''}
         ${pick ? `
           <div class="pick-card ${pick.id === lastPicked ? 'still' : ''}">
             <svg viewBox="-30 -30 60 60" aria-hidden="true">${kernel(pick.id, 0, 0, 56, 0)}</svg>
             <p>${esc(pick.title)}</p>
             <small class="soft">${pick.kind === 'show' ? 'TV show' : 'Movie'}</small>
-            ${pick.kind === 'show' ? `
-            ${epSteppers(pick, '', '<span class="ep-l">Up to</span>')}` : ''}
           </div>
           <div class="jar-btns">
             ${pick.kind === 'show'
-              ? `<button class="btn dark" data-action="watch-ep" data-id="${pick.id}">We watched E${pick.episode || 1}</button>`
+              ? `<button class="btn dark" data-action="show-start" data-watched="1" data-id="${pick.id}">We watched E1</button>`
               : `<button class="btn dark" data-action="watch-toggle" data-id="${pick.id}">We watched it</button>`}
             <button class="btn white" data-action="watch-pick" ${inBucket.length ? '' : 'disabled'}>Another</button>
           </div>
-          ${pick.kind === 'show' ? `<button class="link ep-done" data-action="watch-toggle" data-id="${pick.id}">We finished the whole show</button>` : ''}` : `
-          <p class="jar-n"><b>${todo.length}</b>to watch</p>
-          <button class="btn dark" data-action="watch-pick" ${todo.length ? '' : 'disabled'}>Pick one for us</button>`}
+          ${pick.kind === 'show' ? `<button class="link ep-done" data-action="show-start" data-id="${pick.id}">We're already partway in</button>` : ''}` : `
+          <p class="jar-n"><b>${bucket.length}</b>${shelf.length ? 'in the bucket' : 'to watch'}</p>
+          <button class="btn dark" data-action="watch-pick" ${bucket.length ? '' : 'disabled'}>Pick one for us</button>`}
         <form class="jar-add" data-form="watch">
           <input name="title" data-keep="watch-title" placeholder="+ Add a movie or show" maxlength="120" autocomplete="off" required>
           <button class="btn dark small">Add</button>
@@ -2286,9 +2342,9 @@ function watchSection(head = '') {
         <div class="pop-kind" role="radiogroup" aria-label="Movie or show">${[['movie', 'Movie'], ['show', 'TV show']].map(([k, l]) =>
           `<button class="${state.watchKind === k ? 'on' : ''}" data-action="watch-kind" data-kind="${k}" role="radio" aria-checked="${state.watchKind === k}">${l}</button>`).join('')}</div>
         <div class="pop-lists">
-        ${todo.length ? `<details class="idea-list jar-list" data-open="bucket" ${state.openLists.bucket ? 'open' : ''}>
-          <summary>See all ${todo.length} in the bucket</summary>
-          <div class="watch-list">${todo.map(watchRow).join('')}</div>
+        ${bucket.length ? `<details class="idea-list jar-list" data-open="bucket" ${state.openLists.bucket ? 'open' : ''}>
+          <summary>See all ${bucket.length} in the bucket</summary>
+          <div class="watch-list">${bucket.map(watchRow).join('')}</div>
         </details>` : ''}
         ${done.length ? `<details class="idea-list jar-list" data-open="watched" ${state.openLists.watched ? 'open' : ''}>
           <summary>Watched · ${done.length}</summary>
@@ -2299,7 +2355,7 @@ function watchSection(head = '') {
       ${popcornArt(inBucket)}
     </section>`;
 }
-// Season and episode steppers for a show (on the picked card and in the bucket list).
+// Season and episode steppers for a show (in the ⋯ menu on the TV shelf).
 function epSteppers(w, cls = '', lead = '') {
   const step = (f, d, lbl) => `<button data-action="watch-step" data-id="${w.id}" data-field="${f}" data-d="${d}" aria-label="${lbl}">${d < 0 ? '−' : '+'}</button>`;
   return `<div class="ep ${cls}">${lead}
@@ -2313,8 +2369,8 @@ function watchRow(w) {
       <button class="check" data-action="watch-toggle" data-id="${w.id}" aria-label="Watched">${icon('check')}</button>
       <div class="watch-main">
         <span class="watch-t">${esc(w.title)}</span>
-        <span class="watch-m">${w.kind === 'show' ? `TV show${w.watched_at ? '' : ' · up to'}` : 'Movie'}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
-        ${w.kind === 'show' && !w.watched_at ? epSteppers(w, 'ep-mini') : ''}
+        <span class="watch-m">${w.kind === 'show' ? 'TV show' : 'Movie'}${w.watched_at ? ` · watched ${shortDay(new Date(w.watched_at))}` : ''}</span>
+        ${w.kind === 'show' && !w.watched_at ? `<button class="link start-show" data-action="show-start" data-id="${w.id}">Start watching</button>` : ''}
       </div>
       <button class="x" data-action="delete-watch" data-id="${w.id}" aria-label="Delete">${icon('close')}</button>
     </div>`;
@@ -3185,7 +3241,7 @@ function popFit() {
   const sec = app.querySelector('.plans-cols > section.pop-page'), art = sec?.querySelector(':scope > .pop-art');
   if (!art) return;
   const key = innerWidth + 'x' + innerHeight + art.getAttribute('viewBox');
-  if (sec.querySelector('.pick-card')) { art.style.width = ''; return; }
+  if (sec.querySelector('.pick-card, .tv-shelf')) { art.style.width = ''; return; }
   if (sec.querySelector('details[open]')) { art.style.width = popW?.key === key ? popW.w + 'px' : ''; return; }
   art.style.width = '';
   const r = art.getBoundingClientRect(), over = sec.scrollHeight - sec.clientHeight;
@@ -3478,7 +3534,7 @@ app.addEventListener('click', async (ev) => {
         break;
       }
       case 'watch-pick': {
-        const pool = state.watch.filter((w) => !w.watched_at && w.id !== state.watchPick);
+        const pool = state.watch.filter((w) => !w.watched_at && !onShelf(w) && w.id !== state.watchPick);
         if (pool.length) state.watchPick = pool[Math.floor(Math.random() * pool.length)].id;
         render();
         break;
@@ -3487,6 +3543,7 @@ app.addEventListener('click', async (ev) => {
         const w = state.watch.find((x) => x.id === id);
         w.watched_at = w.watched_at ? null : new Date().toISOString();
         if (state.watchPick === id) state.watchPick = null;
+        if (state.shelfOpen === id) state.shelfOpen = null;
         render();
         const { error } = await sb.from('watch_items').update({ watched_at: w.watched_at }).eq('id', id);
         if (error) throw error;
@@ -3503,26 +3560,56 @@ app.addEventListener('click', async (ev) => {
       }
       case 'watch-kind': state.watchKind = el.dataset.kind; render(); break;
       case 'watch-step': {
-        // Nudge the season or episode a show is up to.
+        // Nudge the season or the next episode of a show on the shelf.
         const w = state.watch.find((x) => x.id === id), f = el.dataset.field;
         const next = Math.min(f === 'season' ? 99 : 999, Math.max(1, (w[f] || 1) + Number(el.dataset.d)));
         if (next === (w[f] || 1)) break;
+        const was = showStatus(w);
         w[f] = next;
         if (f === 'season' && Number(el.dataset.d) > 0) w.episode = 1;
+        // Keep it on the shelf even if it's nudged back to S1 E1.
+        const row = { season: w.season || 1, episode: w.episode || 1 };
+        if (was === 'watching' && w.status !== 'watching') row.status = w.status = 'watching';
         render();
-        const { error } = await sb.from('watch_items').update({ season: w.season || 1, episode: w.episode || 1 }).eq('id', id);
+        await saveShow(id, row);
+        break;
+      }
+      case 'show-start': {
+        // A show comes out of the bucket onto the TV shelf. After E1 it's straight on to E2; "already partway in"
+        // opens its menu so you can set where you're up to.
+        const w = state.watch.find((x) => x.id === id);
+        w.status = 'watching';
+        if (el.dataset.watched) w.episode = Math.min(999, (w.episode || 1) + 1);
+        else state.shelfOpen = id;
+        state.watchPick = null; state.openLists.bucket = false;
+        if (el.dataset.watched) flash(`On the TV shelf · next up S${w.season || 1} E${w.episode || 1}`); else render();
+        await saveShow(id, { status: 'watching', episode: w.episode || 1 });
+        break;
+      }
+      case 'show-plus': {
+        // One more episode down.
+        const w = state.watch.find((x) => x.id === id);
+        w.episode = Math.min(999, (w.episode || 1) + 1);
+        flash(`Next up · S${w.season || 1} E${w.episode}`);
+        const { error } = await sb.from('watch_items').update({ episode: w.episode }).eq('id', id);
         if (error) throw error;
         break;
       }
-      case 'watch-ep': {
-        // One episode down: it goes back in the bucket, ready for the next one.
+      case 'shelf-more': state.shelfOpen = state.shelfOpen === id ? null : id; render(); break;
+      case 'show-wait': {
+        // Caught up: it waits on the shelf for the next season, and stays out of "Pick one for us".
         const w = state.watch.find((x) => x.id === id);
-        w.episode = Math.min(999, (w.episode || 1) + 1);
-        state.watchPick = null;
-        render();
-        flash(`Back in the bucket · next up S${w.season || 1} E${w.episode}`);
-        const { error } = await sb.from('watch_items').update({ episode: w.episode }).eq('id', id);
-        if (error) throw error;
+        Object.assign(w, { status: 'waiting', season: Math.min(99, (w.season || 1) + 1), episode: 1 });
+        state.shelfOpen = null;
+        flash(`Waiting for season ${w.season}`);
+        await saveShow(id, { status: 'waiting', season: w.season, episode: 1 });
+        break;
+      }
+      case 'show-out': {
+        const w = state.watch.find((x) => x.id === id);
+        w.status = 'watching';
+        flash(`Season ${w.season || 1} is out · next up E${w.episode || 1}`);
+        await saveShow(id, { status: 'watching' });
         break;
       }
       case 'delete-watch':

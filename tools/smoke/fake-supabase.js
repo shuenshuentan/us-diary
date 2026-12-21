@@ -106,7 +106,10 @@ const db = {
   doodles: [{ id: 'd1', author: YOU, kind: 'note', strokes: plant.strokes, created_at: iso(now - 0.3*h) }, { id: 'd2', author: YOU, kind: 'note', strokes: sea.strokes, created_at: iso(now - 0.35*h) }],
   date_ideas: [{ id: 'i1', added_by: YOU, title: 'Night market and egg waffles', created_at: iso(now - 0.4*h) }, { id: 'i2', added_by: YOU, title: 'Sunrise hike up Lion Rock', created_at: iso(now - 0.45*h) }],
   watch_items: [{ id: 'w1', added_by: YOU, title: 'Dracula (1992)', created_at: iso(now - 0.2*h) }, { id: 'w2', added_by: YOU, title: 'Lord of the Rings movies', created_at: iso(now - 0.22*h) },
-    { id: 'w3', added_by: YOU, title: 'The Birdcage (1996)', created_at: iso(now - 0.24*h) }],
+    { id: 'w3', added_by: YOU, title: 'The Birdcage (1996)', created_at: iso(now - 0.24*h) },
+    { id: 'w4', added_by: YOU, kind: 'show', status: 'watching', season: 2, episode: 5, title: 'The Bear', created_at: iso(now - 0.25*h) },
+    { id: 'w5', added_by: YOU, kind: 'show', status: 'waiting', season: 3, episode: 1, title: 'Severance', created_at: iso(now - 0.26*h) },
+    { id: 'w6', added_by: YOU, kind: 'show', status: 'todo', season: 1, episode: 1, title: 'Slow Horses', created_at: iso(now - 0.27*h) }],
   nudges: [
     { id: 'n1', author: ME, message: null, created_at: iso(now - 0.6*h) }, { id: 'n2', author: ME, message: null, created_at: iso(now - 0.8*h) },
     { id: 'n3', author: YOU, message: null, created_at: iso(now - 1.1*h) }, { id: 'n4', author: ME, message: null, created_at: iso(now - 2.2*h) },

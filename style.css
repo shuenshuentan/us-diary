@@ -592,6 +592,23 @@ body.typing .view { padding-bottom: 50vh; }
 .ep-s { display: inline-flex; align-items: center; background: #F3EEE6; border-radius: 999px; }
 .ep-s b { min-width: 34px; font-size: 16px; font-weight: 800; text-align: center; }
 .ep-s button { width: 34px; height: 34px; min-height: 0; border-radius: 50%; font-size: 18px; font-weight: 700; color: color-mix(in srgb, var(--ink) 60%, transparent); }
+/* Watch list: the TV shelf, where shows you've started sit with the next episode on a little TV */
+.tv-shelf { width: 100%; max-width: 360px; display: grid; gap: 14px; padding: 14px 14px 16px; background: var(--box); border-radius: 24px; text-align: left; }
+.shelf-h { margin: 0 2px; font-size: 12px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--mid); }
+.shelf-item { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
+.tv-art { width: 68px; height: auto; display: block; font-family: "Figtree", sans-serif; }
+.shelf-item.waiting .tv-art { opacity: .8; }
+.shelf-main { display: grid; gap: 1px; }
+.shelf-btns { display: flex; gap: 6px; margin-top: 7px; }
+.shelf-btns .btn { min-height: 38px; padding: 0 16px; }
+.shelf-btns .shelf-more { width: 44px; padding: 0; letter-spacing: -.05em; font-size: 12px; }
+.shelf-btns .shelf-more.on { background: var(--box2); }
+.shelf-menu { grid-column: 1 / -1; display: grid; gap: 6px; margin-top: 12px; padding: 4px 12px 8px; background: var(--card); border-radius: 18px; }
+.shelf-menu .ep { margin-top: 6px; flex-wrap: wrap; }
+.shelf-acts { display: grid; }
+.shelf-acts button { min-height: 42px; text-align: left; font-size: 14px; font-weight: 700; border-top: 1px solid var(--line); }
+.start-show { justify-self: start; min-height: 30px; font-size: 13px; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+:root[data-theme="dark"] .shelf-menu .ep-mini .ep-s { background: var(--box); }
 .ep-done { font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--ink) 60%, transparent); text-decoration: underline; text-underline-offset: 3px; }
 
 /* Countdowns and Been on: a big object pinned to the bottom of the screen, like the jar and bucket */
@@ -1558,7 +1575,7 @@ body.no-bounce:not(.typing) { position: fixed; inset: 0; overflow: hidden; }
 .ptr.ptr-back { transition: transform .25s ease-in, opacity .25s; transform: translateY(0) scale(.6); opacity: 0; }
 @keyframes ptr-beat { 50% { transform: scale(.85); } }
 /* Watch list: with the lists closed it all fits on one screen, so nothing scrolls until you open one */
-.pop-over:not(:has(details[open], .pick-card)) { padding-bottom: 0 !important; }
+.pop-over:not(:has(details[open], .pick-card, .tv-shelf)) { padding-bottom: 0 !important; }
 
 
 /* ...and while you're both in, she peeks in from the edge of the screen saying "¡Aquí estoy!" */
@@ -2339,3 +2356,8 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 @keyframes mz-fume { 0%,100% { scale: 1 1; translate: 0 0; } 15% { scale: 1.1 .88; } 30% { scale: .95 1.06; translate: 0 -6px; } 40% { translate: -5px 0; } 50% { translate: 5px 0; } 60% { translate: -5px 0; } 70% { translate: 4px 0; } 80% { translate: -2px 0; } }
 .mz-vein { position: absolute; z-index: 6; pointer-events: none; animation: mz-vein 2.2s ease-in-out forwards; }
 @keyframes mz-vein { 0% { scale: 0; opacity: 0; } 12% { scale: 1.3; opacity: 1; } 22%,40%,60% { scale: 1; } 30%,50%,70% { scale: 1.2; } 85% { opacity: 1; } 100% { scale: 1; opacity: 0; } }
+
+/* iPad Dates watch list with shows on the TV shelf: the shelf sits on the page colour so it stands out from the
+   card, and the column scrolls (like an open list) so the bucket keeps its full size below. */
+.plans-cols .tv-shelf { max-width: none; background: var(--bg); }
+.plans-cols > section.pop-page:has(.tv-shelf) { overflow-y: auto !important; }
