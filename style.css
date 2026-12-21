@@ -2863,16 +2863,10 @@ body:not(.pad):not(.phone-wide) .dt-arrow[hidden] { display: none; }
 .pz-tap:focus-visible { stroke: var(--pink); stroke-width: 3; }
 .pz-box-art .pz-tap:active { fill: rgba(255,255,255,.18); }
 .pz-tap-hint { font-size: 12px !important; opacity: .8; margin-top: 2px; }
-/* Pizza on iPhone upright fits on one screen: what you got, the date and Add share a row, the open box sits beside
-   its score, and the stack of boxes is a little thinner. */
+/* Pizza on iPhone upright: what you got, the date and Add share a row, and the stack of boxes is a little thinner. */
+body:not(.pad):not(.phone-wide) .pz-open { width: 100%; }
+body:not(.pad):not(.phone-wide) .pz-hw { width: min(260px, 72%); }
 .pz-r .pz-ordered { flex: 1; min-width: 0; padding: 0 !important; }
-body:not(.pad):not(.phone-wide) .pz-open { display: grid; width: 100%; max-width: 360px; grid-template-columns: 46% 1fr; gap: 16px; align-items: center; gap: 12px; margin-top: 14px; }
-body:not(.pad):not(.phone-wide) .pz-hw { width: 100%; }
-body:not(.pad):not(.phone-wide) .pz-crown { text-align: left; justify-items: start; margin-top: 0; gap: 2px; }
-body:not(.pad):not(.phone-wide) .pz-crown b { font-size: 21px; line-height: 1.1; }
-body:not(.pad):not(.phone-wide) .pz-crown small { font-size: 13px; line-height: 1.25; }
-body:not(.pad):not(.phone-wide) .pz-crown .pz-tap-hint { margin-top: 6px; }
-body:not(.pad):not(.phone-wide) .pz-empty { text-align: left; margin-top: 0; }
 body:not(.pad):not(.phone-wide) .pz-hint { margin-top: 10px; font-size: 13px; }
 body:not(.pad):not(.phone-wide) .pz-stack { margin-top: 6px; }
 body:not(.pad):not(.phone-wide) .pz-box { padding: 9px 14px 7px; }
