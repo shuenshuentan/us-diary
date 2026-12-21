@@ -1523,7 +1523,7 @@ function careAsk(p) {
 const MH_D = 'M57 100 C42 88 19 72 16 49 C13 30 23 18 37 19 C49 20 56 30 58 41 C62 28 71 18 84 18 C99 19 107 32 104 49 C100 70 78 87 62 99 C59 101 56 103 53 106';
 function markerHeart(cls, label = '') {
   return `<svg class="${cls}" viewBox="0 0 120 112" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
-    <defs><filter id="mh-ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".13" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter></defs>
+    <defs><filter id="mh-ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="1" seed="5"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></defs>
     <g filter="url(#mh-ink)" transform="rotate(-6 60 56)"><path class="mh-fill" d="${MH_D} Z"/><path pathLength="1" d="${MH_D}"/><path class="mh-2" pathLength="1" transform="translate(3 -3)" d="${MH_D}"/></g></svg>`;
 }
 // Confetti that flutters down at scattered spots, speeds and sways (seeded, so it doesn't jump on every redraw).
