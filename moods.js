@@ -312,3 +312,20 @@ export function careFrom(panel, ch, type, kind) {
     holdFace(kind, 'happy', 2700); blinkFace(ch, kind, 'happy', 2700);
   }
 }
+
+// Her "¿Un abrazo?" / "¿Un snack?" bubble sits on top of her head with its tail pointing down into her,
+// wherever she stands (alone or in a pair, iPhone or iPad), so it reads as her asking.
+export function placeAsk(root) {
+  const ask = root.querySelector('.panel-top .mz-ask');
+  if (!ask) return;
+  const box = ask.closest('.panel-top'), ch = box.querySelector(`.panel-char[data-kind="${ask.dataset.kind}"]`) || box.querySelector('.panel-char');
+  const svg = ch?.querySelector('svg');
+  if (!svg) return;
+  const b = box.getBoundingClientRect(), s = (svg.querySelector('.ch-bob') || svg).getBoundingClientRect(), e = (ch.querySelector('.ch-eyes') || svg).getBoundingClientRect();   // her drawn shape, not the svg's empty margin
+  const w = ask.offsetWidth, h = ask.offsetHeight;
+  const tx = Math.min(b.width - 24, Math.max(24, (e.left + e.right) / 2 - b.left - 26));   // just left of her eyes' middle
+  const ty = Math.max(h + 22, s.top - b.top + 16);                                            // a little way into the top of her head
+  const left = Math.max(10, Math.min(b.width - w - 10, tx - w * .45));
+  const top = Math.max(8, ty - h - 18);
+  ask.style.cssText = `left:${left}px;top:${top}px;right:auto;--tail:${Math.max(14, Math.min(w - 26, tx - left - 9))}px`;
+}

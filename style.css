@@ -2350,16 +2350,9 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 @keyframes mz-offer { 0% { transform: scale(0) rotate(-30deg); } 22% { transform: scale(1.15) rotate(6deg); } 32% { transform: scale(1) rotate(0); } 45%,75% { transform: rotate(-9deg); } 60%,90% { transform: rotate(9deg); } 100% { transform: rotate(0); } }
 /* her bubble asks for a hug (Sad) or a snack (Grumpy), in place of the piropo */
 .mz-ask { position: absolute; z-index: 4; right: 150px; top: 70px; padding: 10px 15px 11px; background: var(--card); border-radius: 24px 20px 22px 18px; font-size: 16px; font-weight: 800; color: var(--ink); transform: rotate(-4deg); animation: mz-askbob 2.4s ease-in-out infinite; }
-.mz-ask::after { content: ""; position: absolute; right: 14px; bottom: -15px; width: 18px; height: 18px; background: var(--card); clip-path: path("M0 0 H18 C15 7 14 13 12 18 C9 12 5 6 0 0 Z"); transform: scaleX(-1); }
+.mz-ask::after { content: ""; position: absolute; left: var(--tail, 60%); bottom: -17px; width: 18px; height: 20px; background: var(--card); clip-path: path("M0 0 H18 C15 7 14 13 12 20 C9 13 5 6 0 0 Z"); }
 .mz-ask:active { scale: .95; }
 @keyframes mz-askbob { 0%,100% { translate: 0 0; rotate: 0deg; } 30% { rotate: 2deg; } 50% { translate: 0 -5px; } 75% { rotate: -1.5deg; } }
-.mz-k-arch .mz-ask { right: 140px; }
-.hcol-a .mz-ask { right: 150px; top: 96px; }
-/* on a matching day the bubble comes from her side of the pair */
-.mz-pair .mz-ask { right: 22px; top: 64px; }
-.mz-pair.mz-k-arch .mz-ask { right: 128px; }
-.hcol-a .mz-pair .mz-ask { right: 22px; top: 70px; }
-.hcol-a .mz-pair.mz-k-arch .mz-ask { right: 140px; }
 /* Mood sheet: "See our moods" sits just under the character's eyes, and the character looks down at it */
 .ms-char .ms-stats { position: absolute; left: 50%; transform: translate(-50%, 0); margin: 0; z-index: 3; pointer-events: auto; white-space: nowrap; min-height: 38px;
   background: rgba(255,255,255,.85); color: #1E1E1E; box-shadow: 0 6px 16px -8px rgba(0,0,0,.4); }

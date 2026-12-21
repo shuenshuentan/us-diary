@@ -2,7 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
 import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
-import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, HUG, SNACK, SCENE_MOODS } from './moods.js';
+import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, placeAsk, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods'];
@@ -738,7 +738,7 @@ function render() {
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
   // move her to this page's spot, so she never pops in on a page she isn't on.
   hereMoved(); placeHere();
-  setupFog(app); keepFace(app);
+  setupFog(app); keepFace(app); placeAsk(app);
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
@@ -1477,7 +1477,7 @@ function moodChars(p) {
 function careAsk(p) {
   const her = p && todayMood(p), type = her === 'sad' ? 'hug' : her === 'grumpy' ? 'snack' : '';
   if (!type) return '';
-  return `<button class="mz-ask" data-action="care" data-care="${type}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
+  return `<button class="mz-ask" data-action="care" data-care="${type}" data-kind="${kindOf(p)}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
 }
 // A heart drawn in marker, like a quick doodle: lopsided lobes (the left one bigger), a wobbly line that
 // overshoots where it started, and a loose zigzag scribble in the same ink that strays past the outline.
