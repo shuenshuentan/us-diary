@@ -1524,7 +1524,7 @@ const MH_D = 'M57 100 C42 88 19 72 16 49 C13 30 23 18 37 19 C49 20 56 30 58 41 C
 function markerHeart(cls, label = '') {
   return `<svg class="${cls}" viewBox="0 0 120 112" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
     <defs><filter id="mh-ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".13" numOctaves="2" seed="5"/><feDisplacementMap in="SourceGraphic" scale="6"/></filter></defs>
-    <g filter="url(#mh-ink)" transform="rotate(-6 60 56)"><path pathLength="1" d="${MH_D}"/><path class="mh-2" pathLength="1" transform="translate(3 -3)" d="${MH_D}"/></g></svg>`;
+    <g filter="url(#mh-ink)" transform="rotate(-6 60 56)"><path class="mh-fill" d="${MH_D} Z"/><path pathLength="1" d="${MH_D}"/><path class="mh-2" pathLength="1" transform="translate(3 -3)" d="${MH_D}"/></g></svg>`;
 }
 // Confetti that flutters down at scattered spots, speeds and sways (seeded, so it doesn't jump on every redraw).
 function confetti(seed, count = 18) {
@@ -1541,7 +1541,7 @@ function scrawl(n) {
   return String(n).split('').map((d, k) => `<i style="rotate:${SCRAWL[k % 4][0]}deg;translate:0 ${SCRAWL[k % 4][1]}px">${d}</i>`).join('');
 }
 // Home countdowns: the two of you walk toward each other along a dotted path. The closer the day, the closer
-// you are; on the day itself you meet in the middle, blushing, with a heart and confetti.
+// you are; on the day itself you meet in the middle, blushing, with hearts popping up around you.
 function homeCountdown(c, i) {
   const n = cdDays(c), me = state.user.id, p = partnerId();
   // How far along the countdown is: the day it was added they stand at opposite ends, and each day they come a
@@ -1555,8 +1555,16 @@ function homeCountdown(c, i) {
       <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">
         <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
         <span class="num-road" aria-hidden="true">
-          <i class="nr-path"></i><i class="nr-heart">${icon('heart')}</i>
-          ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 20 }, (_, k) => `<i style="--k:${k};--dx:${(k % 2 ? 1 : -1) * (14 + seeded(c.id + 'hx' + k, 70))}px;--s:${10 + seeded(c.id + 'hs' + k, 12)}px;--d:${(2.6 + seeded(c.id + 'hd' + k, 14) / 10).toFixed(1)}s">${icon('heart')}</i>`).join('')}</i>` : ''}
+          <i class="nr-path"></i>${n === 0 ? '' : `<i class="nr-heart">${icon('heart')}</i>`}
+          ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 14 }, (_, k) => {
+            // Each heart pops up at its own spot around the two of you (above and to the sides), at its own
+            // unhurried pace, then drifts and fades: a soft cloud rather than a fountain.
+            const r = (m, salt) => { const t = Math.sin(seeded(c.id + salt + k, 1e6) * 12.9898 + k * 78.233) * 43758.5453; return Math.floor((t - Math.floor(t)) * m); };
+            let x = (r(201, 'hx') - 100) / 100, y = r(101, 'hy') / 100;
+            if (Math.abs(x) < .6 && y < .55) y = .55 + y * .8; // not on top of the two of you
+            const d = 5 + r(30, 'hd') / 10;
+            return `<i style="--hx:${x.toFixed(2)};--hy:${y.toFixed(2)};--s:${9 + r(11, 'hs')}px;--d:${d.toFixed(1)}s;--dl:${(-r(Math.round(d * 10), 'hl') / 10).toFixed(1)}s;--wx:${r(9, 'hw') - 4}px;--tilt:${r(31, 'ht') - 15}deg">${icon('heart')}</i>`;
+          }).join('')}</i>` : ''}
           ${who(me, 'a')}${who(p, 'b')}
         </span>
       </button>`;
@@ -3251,6 +3259,10 @@ function setupDateTabs(prev) {
 // on across; otherwise it springs back. Tapping a tab or an edge arrow glides across the same way.
 // It only takes over once the move is clearly sideways, so scrolling up and down works as before.
 const DT_GAP = 24;
+// The edge arrows' bubble: the arrow's round end, flaring out into the screen edge above and below along the same
+// bend as the scroll bar, so the bar keeps one even gap all the way round it (see pageBarPath). Drawn for the right
+// edge; the left one is mirrored.
+const DT_BUMP = '<svg class="dt-bump" viewBox="0 0 32 100" aria-hidden="true"><path d="M31 .25A42 42 0 0 1 14.06 33.95A20 20 0 0 0 14.06 66.05A42 42 0 0 1 31 99.75H32V.25Z"/></svg>';
 let dsw = null;
 // Draw section j beside the page (side -1 = left, 1 = right), moving with it.
 function dtGhost(page, j, side) {
@@ -3280,6 +3292,18 @@ function dtHi(d, x, ease) {
   hi.style.width = `${a.offsetWidth + (b.offsetWidth - a.offsetWidth) * f}px`;
   hi.style.transform = `translateX(${a.offsetLeft + (b.offsetLeft - a.offsetLeft) * f}px)`;
   strip.querySelectorAll('button').forEach((el) => el.classList.toggle('on', el === (f > .5 ? b : a)));
+  // The strip itself scrolls along with the page too, so it's already where the new tab wants it when you land
+  // (instead of shifting over after the page has stopped).
+  const max = strip.scrollWidth - strip.clientWidth;
+  const aim = (el) => Math.min(max, Math.max(0, el.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2));
+  const to = aim(a) + (aim(b) - aim(a)) * f;
+  cancelAnimationFrame(strip._glide);
+  const ms = ease ? parseFloat(ease) * (/^[\d.]+ms/.test(ease) ? 1 : 1000) : 0;
+  if (!ms) { strip.scrollLeft = to; return; }
+  const from = strip.scrollLeft, t0 = performance.now();
+  const step = (now) => { const k = Math.min(1, (now - t0) / ms), e = 1 - (1 - k) ** 3;
+    strip.scrollLeft = from + (to - from) * e; if (k < 1) strip._glide = requestAnimationFrame(step); };
+  strip._glide = requestAnimationFrame(step);
 }
 function dtMove(d, x, ease = '') {
   dtHi(d, x, ease);
@@ -3396,7 +3420,7 @@ function plansView() {
       return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
     ${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
       // iPhone and upright iPad: a small tab peeks in at each side where there's another section to swipe to.
-      return `<div class="dt-edges" aria-hidden="true">${i > 0 ? `<button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${icon('chevL')}</button>` : ''}${i < PLAN_SEGS.length - 1 ? `<button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${icon('chevR')}</button>` : ''}</div>`; })()}
+      return `<div class="dt-edges" aria-hidden="true">${i > 0 ? `<button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${DT_BUMP}${icon('chevL')}</button>` : ''}${i < PLAN_SEGS.length - 1 ? `<button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${DT_BUMP}${icon('chevR')}</button>` : ''}</div>`; })()}
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${PLAN_SEGS.filter(show).map((k) => planSection(k, pcHead)).join('')}
     </div>
@@ -4129,12 +4153,12 @@ function feedBars() {
 // below and can be dragged to get there quickly. Where the round "next section" arrow sits on the right edge, the bar
 // bends around it, keeping the same gap all the way round, and carries on down; on the last section (no arrow) it's
 // straight. It's one path in an SVG: a faint track, and the pill is a dash that slides along it.
-const PB_GAP = 8, PB_TURN = 12;   // gap kept around the arrow; how tight the bar turns onto and off the curve
+const PB_GAP = 8, PB_TURN = 34;   // gap kept around the arrow; a wide, gentle bend onto and off the curve at both ends
 function pageBarPath(w, hgt, arrow) {
   const L = w - 9;   // the line runs where the old bar's pill did
   if (!arrow) return `M${L} 0V${hgt}`;
   const ax = arrow.x, ay = arrow.y, R = arrow.r + PB_GAP, r = PB_TURN, fx = L - r, dx = fx - ax;
-  if (Math.abs(dx) >= R + r || ay - R - 2 * r < 0 || ay + R + 2 * r > hgt) return `M${L} 0V${hgt}`;
+  if (Math.abs(dx) >= R + r || ay - (R + r) < 0 || ay + (R + r) > hgt) return `M${L} 0V${hgt}`;
   const dy = Math.sqrt((R + r) ** 2 - dx * dx), k = R / (R + r);
   const f1 = ay - dy, f2 = ay + dy, n = (v) => v.toFixed(2);
   const p1 = [ax + dx * k, ay - dy * k], p2 = [ax + dx * k, ay + dy * k];
@@ -4168,7 +4192,8 @@ function pageBar() {
   if (!w || !hgt) return;
   // The arrow's resting place (offsets ignore its slide-in), relative to the bar.
   const ar = document.querySelector('.dt-edge.r');
-  const arrow = ar && ar.offsetWidth ? { x: ar.offsetLeft + ar.offsetWidth / 2 - box.left, y: ar.offsetTop + ar.offsetHeight / 2 - box.top, r: ar.offsetWidth / 2 } : null;
+  // (Its round end is a 20px circle 6px in from the screen edge, halfway down the bubble.)
+  const arrow = ar && ar.offsetWidth ? { x: ar.offsetLeft + ar.offsetWidth - 6 - box.left, y: ar.offsetTop + ar.offsetHeight / 2 - box.top, r: 20 } : null;
   const d = pageBarPath(w, hgt, arrow);
   const svg = bar.firstChild, [track, thumb, hit] = svg.children;
   if (bar._d !== d) {
