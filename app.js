@@ -4190,12 +4190,11 @@ function pageBar() {
   bar.classList.toggle('none', h <= c + 2);
   const box = bar.getBoundingClientRect(), w = Math.round(box.width), hgt = Math.round(box.height);
   if (!w || !hgt) return;
-  // The arrow's resting place (offsets ignore its slide-in), relative to the bar.
   const ar = document.querySelector('.dt-edge.r');
   // Its round end is a 20px circle 6px in from the screen edge, halfway down the screen. Worked out from the screen
   // rather than read off the arrow, which is thrown off while the page gives its little sideways nudge.
   const arrow = ar ? { x: document.documentElement.clientWidth - 6 - box.left, y: innerHeight / 2 - box.top, r: 20 } : null;
-  const svg = bar.firstChild, [track, thumb, hit] = svg.children;
+  const svg = bar.firstChild;
   // The bend is kept as how far the bar steps left of its straight line at each height, so it can be eased in and out:
   // going onto the last section (no arrow) it snaps back to a tight straight line with a little twang, and coming
   // back it springs out round the arrow again.
@@ -4210,18 +4209,18 @@ function pageBar() {
     bar._shapeKey = key;
   }
   if (!bar._shape) bar._shape = [[0, 0], [hgt, 0]];
-  const want = arrow ? 1 : 0;
-  if (bar._bend == null || !bar._shown) { bar._bend = want; bar._want = want; }
+  const bendTo = arrow ? 1 : 0;
+  if (bar._bend == null || !bar._shown) { bar._bend = bendTo; bar._bendTo = bendTo; }
   bar._shown = true;
-  if (want !== bar._want) {
-    bar._want = want;
+  if (bendTo !== bar._bendTo) {
+    bar._bendTo = bendTo;
     const from = bar._bend, t0 = performance.now();
     cancelAnimationFrame(bar._spring);
     const step = (now) => {
       const k = (now - t0) / 1000;
       // a damped spring: overshoots a touch past the line, wobbles once, settles
-      bar._bend = want + (from - want) * Math.exp(-k / .11) * Math.cos(k * 2 * Math.PI / .3);
-      if (k > .7) bar._bend = want;
+      bar._bend = bendTo + (from - bendTo) * Math.exp(-k / .11) * Math.cos(k * 2 * Math.PI / .3);
+      if (k > .7) bar._bend = bendTo;
       drawBar(bar);
       if (k <= .7) bar._spring = requestAnimationFrame(step);
     };
