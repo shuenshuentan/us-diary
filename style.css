@@ -1861,13 +1861,13 @@ html:has(body.pad .view-loved), body.pad:has(.view-loved) { overflow: hidden; he
 .plans-cols > section.pop-page:has(details[open]) > .pop-art { flex: none; width: 92%; max-height: none; min-height: 0; margin: 12px auto -34px; }
 .plans-cols > section.pop-page:not(:has(.pick-card, details[open])) > .pop-art { margin-bottom: -18px; }
 /* iPad portrait date jar with a picked idea: like the iPhone, the card sits higher in the empty part of the jar
-   (bigger box, iPhone-size text) and We did it, Add an idea and See all ideas sit lower, over the shapes */
+   (bigger box, and bigger text to fill it) and We did it, Add an idea and See all ideas sit lower, over the shapes */
 .pad:not(.pad-wide) .jar-top:has(.pick-card) { grid-template-rows: max(262px, calc(86dvh - 450px)) auto; }
 .pad:not(.pad-wide) .jar-top .pick-card { align-self: start; margin: max(0px, calc(38dvh - 274px)) 0 0; width: min(76vw, 620px); min-height: 230px; padding: 24px 36px; gap: 10px; }
 .pad:not(.pad-wide) .jar-top .pick-card svg { width: 52px; height: 52px; }
-.pad:not(.pad-wide) .jar-top .pick-card p { font-size: 21px; }
-.pad:not(.pad-wide) .jar-top .pick-card.pc-mid p { font-size: 18px; }
-.pad:not(.pad-wide) .jar-top .pick-card.pc-long p { font-size: 15px; }
+.pad:not(.pad-wide) .jar-top .pick-card p { font-size: 30px; line-height: 1.25; }
+.pad:not(.pad-wide) .jar-top .pick-card.pc-mid p { font-size: 26px; }
+.pad:not(.pad-wide) .jar-top .pick-card.pc-long p { font-size: 22px; }
 
 /* ── Doodles: the drawing page, drawings in the feed, and the Dibujitos page ── */
 .dpad { position: fixed; inset: 0; z-index: 70; display: flex; justify-content: center; background: var(--bg); overscroll-behavior: none; animation: fadein .2s ease-out; }
