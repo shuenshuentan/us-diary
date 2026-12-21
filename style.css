@@ -2888,3 +2888,6 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .pz-lid b.tiny { font-size: 4.8cqw; }
 .pz-lid:has(b.two) { gap: .6cqw; }
+/* The two things you type in the Pizza form are kept apart by a thin line, like grouped rows in iOS. */
+.pz-add > input[name=title] { border-bottom: 1px solid var(--line) !important; border-radius: 0; padding-bottom: 2px; }
+:root[data-theme="dark"] .pz-add > input[name=title] { border-bottom-color: rgba(255,255,255,.14) !important; }
