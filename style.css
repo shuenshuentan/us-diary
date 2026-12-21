@@ -2339,38 +2339,8 @@ body.phone-wide .view .q-hl .hl { font-size: 28px; }
 .pw-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
 .pw-col { min-width: 0; }
 /* The jar beside its list, as on iPad landscape */
-.phone-wide .jar-page { display: grid; grid-template-columns: 48% 1fr; align-items: start; height: max(calc(100dvh - env(safe-area-inset-top) - 200px), 440px); min-height: 0; }
-.phone-wide .jar-page .jar-art, .phone-wide .jar-page:has(.jar-list[open]) .jar-art { right: auto; width: 48%; height: 100%; }
-.phone-wide .jar-page::after { display: none; }
-.phone-wide .jar-over { display: contents; }
-.phone-wide .jar-top, .phone-wide .jar-add { grid-column: 1; position: relative; z-index: 1; justify-self: center; }
-.phone-wide .jar-top { padding-top: 104px; }
-.phone-wide .jar-add { width: min(400px, 80%); margin-top: 14px; align-self: start; }
-.phone-wide .jar-page { grid-template-rows: max-content minmax(0, 1fr); }
-.phone-wide .jar-top { align-self: start; }
-.phone-wide .jar-page .jar-list { grid-column: 2; grid-row: 1 / span 2; min-height: 0; width: auto; margin: 0 28px 0 20px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; align-self: stretch; text-align: left; }
-.phone-wide .jar-page .jar-list > summary { pointer-events: none; list-style: none; text-align: left; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); padding: 6px 0 2px; }
-.phone-wide .jar-page .jar-list > summary::-webkit-details-marker { display: none; }
-.phone-wide .jar-page .jar-list .list-hint { text-align: left; margin: 0 0 8px; }
-.phone-wide .jar-page .jar-list .to-top { display: none; }
-.phone-wide .jar-page .jar-list[open] { display: block; background: none; border-radius: 0; padding: 0 0 12px; }
-.phone-wide .jar-page .jar-list .list-hint { margin-bottom: 10px; }
-.phone-wide .jar-list .ideas { display: flex; flex-wrap: wrap; gap: 8px; }
-.phone-wide .jar-list .idea { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px 10px 8px 10px; border: 0; border-radius: 16px; background: var(--card); }
-.phone-wide .jar-list .idea-shape { display: block; width: 24px; height: 24px; flex: none; }
-.phone-wide .jar-list .idea-t { flex: 1; font-size: 15px; font-weight: 600; }
-.phone-wide .jar-list .idea .soft { display: none; }
-.phone-wide .jar-list .idea .x { width: 22px; height: 22px; min-height: 0; padding: 0; opacity: .45; }
-.phone-wide .jar-list .idea-edit { flex: 1 1 100%; border-radius: 18px; background: var(--card); padding: 8px 10px; }
-.phone-wide .jar-page .jar-list, .plans-cols > section { scrollbar-width: none; }
-.phone-wide .jar-page .jar-list::-webkit-scrollbar, .love-thought::-webkit-scrollbar { display: none; }
-.phone-wide .jar-page .jar-list { padding-right: 16px; }
-.phone-wide .jar-page .jar-list .ideas { margin-right: 26px; }
-.phone-wide .jar-top .pick-card { width: min(40vw, 480px); }
-.phone-wide .jar-page { height: calc(100dvh - 92px); min-height: 220px; margin: -4px 0 0; }
-.phone-wide .jar-top { padding-top: 54px; grid-template-rows: auto auto; gap: 10px; }
-.phone-wide .jar-n b { font-size: 48px; }
-.phone-wide .jar-page .jar-list > summary { display: block; width: auto; margin: 0; text-align: left; background: none; box-shadow: none; }
+.plans-cols > section { scrollbar-width: none; }
+.love-thought::-webkit-scrollbar { display: none; }
 /* Mood sheet: the words and chips on the left, the big character peeking up on the right */
 body.phone-wide .mood-sheet { padding: 14px calc(max(env(safe-area-inset-right), 12px) + 12px) 0 calc(max(env(safe-area-inset-left), 12px) + 16px); text-align: left; }
 body.phone-wide .mood-sheet > :not(.ms-char):not(.top) { max-width: 54%; }
@@ -2382,11 +2352,8 @@ body.phone-wide .ms-cloud .ms-char { bottom: -30px; }
 /* Settings: the cards in two columns */
 .phone-wide .sets { display: block; columns: 2; column-gap: 12px; }
 .phone-wide .sets > .set { break-inside: avoid; margin-bottom: 12px; }
-.phone-wide .jar-add { margin-top: 8px; }
-.phone-wide .jar-page .jar-list > summary { background: none; padding-left: 0; }
 .phone-wide .love-cards.love-cloud .love-char { left: 0 !important; }
 .phone-wide .love-cards.love-arch .love-char { right: 0 !important; }
-.phone-wide .jar-page .jar-list { margin: 0 0 0 16px; }
 /* How to love: the character on one side, the list beside it, as on iPad landscape */
 .phone-wide .love-cards .love-char { width: 44%; }
 .phone-wide .love-cards.love-cloud .love-thought { left: 47%; }
@@ -2462,8 +2429,6 @@ body.phone-wide .ms-cloud .ms-char { bottom: -30px; }
    titles move up into the top-left corner above it. Home: the greeting and logo in the corner, her panel
    across the first screen with the besito and mood tiles stacked beside it, the notita under her, then
    the shortcuts and the day's pages in two columns below. */
-body.phone-wide .nav { top: 100px; transform: none; }
-.phone-wide .view:has(.pw-home) { padding-left: calc(max(env(safe-area-inset-left), 8px) + 102px); }
 .phone-wide .view:has(.pw-home) > .top { margin: 8px 0 0; }
 .pw-home { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 14px; row-gap: 0; }
 .pw-head, .pw-top { grid-column: 1 / -1; }
@@ -2486,16 +2451,12 @@ body.phone-wide .pw-head .hl { margin: 2px 0 10px; }
 /* How to love, from Shuen's board: the title up in the corner, the add field level with the Claudia · Me
    switch and her list running down the right to the bottom, her character standing bottom-left. */
 .phone-wide .view:has(.love-cards) > .top { margin-bottom: 0; }
-body.phone-wide .view:has(.love-cards) > .hl { font-size: 30px; margin: 6px 0 6px -3px; }
-.phone-wide .view:has(.love-cards) > .seg { position: relative; z-index: 3; margin-left: -7px; }
+body.phone-wide .view:has(.love-cards) > .hl { font-size: 30px; margin: 6px 0 10px; }
+.phone-wide .view:has(.love-cards) > .seg { position: relative; z-index: 3; }
 .phone-wide .view:has(.love-cards.love-cloud) .love-pad { margin-top: -52px; }
 .phone-wide .love-cards.love-cloud .love-thought { left: 34%; right: 12px; }
 .phone-wide .love-cards.love-cloud .love-char { width: 33%; }
 
-/* Date jar, from Shuen's board: the whole jar shows on the first screen under the title, the list beside it. */
-.phone-wide .view:has(.jar-page) > .hl { margin: 4px 0 8px; }
-.phone-wide .jar-page { flex: none; height: calc(100dvh - 134px); grid-template-columns: 50% 1fr; }
-.phone-wide .jar-page .jar-art, .phone-wide .jar-page:has(.jar-list[open]) .jar-art { width: 50%; }
 
 /* Question, from Shuen's board: her peek up by the question, your answer and hers side by side, earlier
    questions below. */
@@ -2530,8 +2491,6 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .phone-wide .cal-wrap { zoom: .66; margin: 26px 0 0; }
 .phone-wide .sets > :nth-child(2) p, .phone-wide .sets > :nth-child(5) p { font-size: 13px; line-height: 1.35; }
 .phone-wide .sets > .set { padding-top: 12px; padding-bottom: 12px; }
-.phone-wide .jar-top:has(.pick-card) { padding-top: 22px; }
-.phone-wide .jar-page:has(.pick-card) .jar-add { display: none; }
 /* Settings: what a notification looks like, as a little stack of lock-screen banners */
 .push-demo { position: relative; padding-bottom: 8px; margin: 2px 0 4px; }
 .pd-card { position: relative; z-index: 1; display: grid; grid-template-columns: 38px 1fr; column-gap: 10px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 18px;
@@ -2589,3 +2548,44 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .piropo span { animation: bubble-sway 4.6s ease-in-out infinite; }
 @keyframes bubble-sway { 0%,100% { rotate: 0deg; translate: 0 0; } 30% { rotate: 2.2deg; translate: 0 -3px; } 65% { rotate: -1.6deg; translate: 0 -1px; } }
 @media (prefers-reduced-motion: reduce) { .piropo span, .mz-ask { animation: none; } }
+/* iPhone landscape, round 2 of Shuen's board: the dock moves to the right edge, a little below the top,
+   and the page runs from the left edge up to it. */
+body.phone-wide .nav { left: auto; right: calc(max(env(safe-area-inset-right), 8px) + 23px); top: 96px; transform: none; }
+.phone-wide .view { max-width: none; padding-left: calc(max(env(safe-area-inset-left), 8px) + 25px); padding-right: calc(max(env(safe-area-inset-right), 8px) + 86px); }
+/* Home: Jump to in one row of six across both columns, then How to love and the suggestion box beside Pages */
+.pw-top .panel { grid-template-columns: minmax(0, 1fr) 28%; }
+.pw-top .piropo span { right: calc(28% + 18px); max-width: calc(72% * .5); }
+.pw-jump { grid-column: 1 / -1; margin-top: 30px; }
+.pw-jump .sec { margin-top: 0; }
+.pw-jump .gos { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.pw-jump .go { min-height: 128px; padding: 12px 10px; }
+.pw-jump .go-t { font-size: 14px; line-height: 1.15; }
+.pw-jump .go-n { font-size: 12px; }
+.pw-home > .pw-col { margin-top: 22px; }
+.pw-a .suggest { margin-top: 40px; }
+/* How to love: her character bigger, bottom-left; the list beside it */
+.phone-wide .love-cards.love-cloud .love-char { width: 38%; }
+.phone-wide .love-cards.love-cloud .love-thought { left: 39%; }
+/* Date jar: the same as upright, just wider: a short, wide jar with the button and add field in it, the
+   list of ideas under it */
+.phone-wide .jar-page { flex: none; min-height: 310px; margin: -6px 0 0 -20px; }
+.phone-wide .jar-page .jar-art, .phone-wide .jar-page:has(.jar-list[open]) .jar-art { height: 310px; }
+.phone-wide .jar-page::after { top: 309px; }
+.phone-wide .jar-over { padding-top: 54px; gap: 8px; }
+.phone-wide .jar-top { grid-template-rows: auto auto; gap: 10px; }
+.phone-wide .jar-n b { font-size: 48px; }
+.phone-wide .jar-top .pick-card { width: min(46vw, 420px); }
+.phone-wide .q-hl { max-width: 600px; }
+/* Question: she hangs upside down from the top of the screen, your answer and hers side by side */
+.phone-wide .side-peek { top: -12px; right: auto; left: calc(max(env(safe-area-inset-left), 8px) + 440px); width: 150px; rotate: 180deg; }
+.phone-wide .q-hl { margin-right: 0; padding-right: 0; }
+/* Settings: one column on the left (name, notifications, appearance, Add to Home Screen), secrets and
+   sign out on the right */
+.phone-wide .sets { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-areas: "name sec" "push sec" "look sec" "inst sec" "inst out"; }
+.phone-wide .sets > :nth-child(3) { display: flex; align-items: center; gap: 12px; }
+.phone-wide .sets > :nth-child(3) .set-label { margin: 0; flex: none; }
+.phone-wide .view-me .seg-theme { flex: 1; display: flex; width: auto; height: auto; border-radius: 999px; }
+.phone-wide .view-me .seg-theme button { flex: 1; white-space: nowrap; }
+/* Mood picker: your character bigger, standing on the right */
+body.phone-wide .mood-sheet .chips { max-width: 400px; }
+body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms-cloud .ms-char { width: min(34vw, 284px); bottom: 6px; }

@@ -995,7 +995,7 @@ document.addEventListener('keydown', (ev) => {
 // only adds the list below it instead of stretching the picture and reshuffling the shapes.
 function pinJar() {
   const page = document.querySelector('.jar-page');
-  if (!page || sideways() || page.querySelector('.jar-list[open]')) return;
+  if (!page || isWide() || page.querySelector('.jar-list[open]')) return;
   state.jarH = page.offsetHeight; page.style.setProperty('--jar-h', `${state.jarH}px`);
 }
 document.addEventListener('click', (ev) => { if (ev.target.closest?.('.jar-list > summary')) pinJar(); }, true);
@@ -1693,14 +1693,15 @@ function diaryView() {
       </div>`;
   }
   if (isPhoneWide()) {
-    // iPhone on its side (Shuen's layout): the greeting up in the corner, you two across the first screen
-    // with the besito and mood tiles beside her, then the shortcuts and the day's pages side by side below.
+    // iPhone on its side (Shuen's layout): the greeting, then you two across the first screen with the besito
+    // and mood tiles beside her; below, Jump to in one row, then How to love and the suggestion box beside the pages.
     const c = coverParts();
     return `${topbar()}
       <div class="pw-home">
         <div class="pw-head">${c.hl}</div>
         <div class="pw-top">${piropo()}${c.panel}</div>
-        <div class="pw-col pw-a">${lovedTile()}${c.nums}${places()}${suggestionBox()}</div>
+        <div class="pw-jump">${places()}</div>
+        <div class="pw-col pw-a">${lovedTile()}${c.nums}${suggestionBox()}</div>
         <div class="pw-col pw-b">${sec('Pages')}<div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
   }
@@ -2466,13 +2467,13 @@ function jarArt(ideas) {
   // On iPad the jar is the same picture, just stretched wider to fill the screen.
   // iPad landscape keeps the jar to the left half, with the list of ideas beside it.
   let W = isPad() ? Math.max(390, Math.round(574 * innerWidth * (isWide() ? .48 : 1) / Math.max(400, innerHeight - (isWide() ? 200 : 168)))) : 390;
-  // iPhone on its side: the jar fills the left half of what's under the title.
-  if (isPhoneWide()) W = Math.max(390, Math.round(574 * (innerWidth - 110) * .5 / Math.max(200, innerHeight - 134)));
+  // iPhone on its side: the same jar as upright, just wider (a short, wide jar under the title).
+  if (isPhoneWide()) W = Math.max(390, Math.round(574 * (innerWidth - 100) / 310));
   // Beside the list, the whole jar shows with a little room around it; elsewhere its sides run off the screen.
-  const inset = sideways() ? 28 : -20;
+  const inset = isWide() ? 28 : -20;
   const L = inset, R = W - inset, cx = W / 2;
   // Beside the list the jar also shows its rounded bottom, with the same room under it as at its sides.
-  const B = sideways() ? 600 - inset : 600, k = sideways() ? 44 : 0;
+  const B = isWide() ? 600 - inset : 600, k = isWide() ? 44 : 0;
   const body = `M${L} ${B - k} V196 C${L} 132 ${L + 60} 112 ${L + 130} 112 H${R - 130} C${R - 60} 112 ${R} 132 ${R} 196 V${B - k} Q${R} ${B} ${R - k} ${B} H${L + k} Q${L} ${B} ${L} ${B - k} Z`;
   // The jar shows roughly how full it is, not one shape per idea; shapes pile up from the very bottom of the screen.
   const n = ideas.length ? Math.round(Math.min(40, 26 + Math.round(ideas.length * .4)) * W / 390) : 0;
@@ -2486,7 +2487,7 @@ function jarArt(ideas) {
     }
   }
   const lid = Math.min(1.6, Math.max(1, W / 560));   // a bigger lid on the wide jar
-  return `<svg class="jar-art" viewBox="0 26 ${W} 574" preserveAspectRatio="${sideways() ? 'xMidYMax meet' : 'xMidYMax slice'}" aria-hidden="true">
+  return `<svg class="jar-art" viewBox="0 26 ${W} 574" preserveAspectRatio="${isWide() ? 'xMidYMax meet' : 'xMidYMax slice'}" aria-hidden="true">
     <defs><clipPath id="jar-in"><path d="${body}"/></clipPath></defs>
     <rect x="${cx - 99 * lid}" y="82" width="${198 * lid}" height="40" rx="10" fill="${glass().neck}"/>
     <rect x="${cx - 115 * lid}" y="36" width="${230 * lid}" height="58" rx="22" fill="#8FA8BE"/>
@@ -2542,8 +2543,8 @@ function jarView() {
           <input name="title" data-keep="idea" placeholder="+ Add an idea" maxlength="400" autocomplete="off" required>
           <button class="btn dark small">Add</button>
         </form>
-    ${ideas.length ? `<details class="idea-list jar-list" data-open="jar" ${state.openLists.jar || sideways() ? 'open' : ''}>
-      <summary>${sideways() ? `${ideas.length} ideas in the jar` : 'See all ideas'}</summary>
+    ${ideas.length ? `<details class="idea-list jar-list" data-open="jar" ${state.openLists.jar || isWide() ? 'open' : ''}>
+      <summary>${isWide() ? `${ideas.length} ideas in the jar` : 'See all ideas'}</summary>
       <p class="list-hint">Tap an idea to change it</p>
       <div class="ideas">${ideas.map((i) => state.editIdea === i.id ? `
         <form class="idea idea-edit" data-form="idea-edit" data-id="${i.id}">
@@ -3347,7 +3348,7 @@ window.addEventListener('orientationchange', resyncSoon);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncSoon(); });
 if ('ResizeObserver' in window) { let ro = 0; new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(resync); }).observe(document.documentElement); }
 // Every inner scrolling list on iPad gets the same slim bar as the Today box.
-const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .phone-wide .jar-page .jar-list, .phone-wide .love-cards .love-thought, .plans-cols > section, .pad:not(.pad-wide) .love-cards .love-thought';
+const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .phone-wide .love-cards .love-thought, .plans-cols > section, .pad:not(.pad-wide) .love-cards .love-thought';
 function feedBars() {
   app.querySelectorAll(SCROLLERS).forEach((box) => {
     let bar = box.nextElementSibling?.classList.contains('sbar') ? box.nextElementSibling : null;
