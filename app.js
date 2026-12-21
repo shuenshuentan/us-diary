@@ -2339,7 +2339,7 @@ function shelfItem(w) {
         <div class="shelf-btns">
           ${wait
             ? `<button class="btn dark small" data-action="show-out" data-id="${w.id}">It's out!</button>`
-            : `<button class="btn dark small" data-action="show-plus" data-id="${w.id}">+1<span class="ep-word"> episode</span></button>`}
+            : `<button class="btn dark small hold-btn" data-hold="show-plus" data-id="${w.id}" aria-label="Hold to count one more episode of ${esc(w.title)}"><span>+1<span class="ep-word"> episode</span></span><small>hold</small></button>`}
           <button class="btn white small shelf-more ${open ? 'on' : ''}" data-action="shelf-more" data-id="${w.id}" aria-expanded="${open}" aria-label="More for ${esc(w.title)}">•••</button>
         </div>
       </div>
@@ -3437,6 +3437,15 @@ async function toggleSuggest(id) {
   if (error) throw error;
 }
 // "We did it" in the date jar is a hold too: the button fills up while you hold, and only a full hold takes the idea out.
+// One more episode down (press and hold, like "We did it", so a stray tap can't count one).
+async function showPlus(id) {
+  const w = state.watch.find((x) => x.id === id);
+  if (!w) return;
+  w.episode = Math.min(999, (w.episode || 1) + 1);
+  flash(`Next up · S${w.season || 1} E${w.episode}`);
+  const { error } = await sb.from('watch_items').update({ episode: w.episode }).eq('id', id);
+  if (error) throw error;
+}
 async function jarDone(id) {
   const idea = state.ideas.find((i) => i.id === id);
   if (!idea) return;
@@ -3450,18 +3459,22 @@ const HOLD_MS = 650, JAR_HOLD_MS = 900;
 app.addEventListener('pointerdown', (ev) => {
   const el = ev.target.closest('[data-hold]');
   if (!el) return;
-  const kind = el.dataset.hold, ms = kind === 'jar-done' ? JAR_HOLD_MS : HOLD_MS;
+  const kind = el.dataset.hold, ms = ['jar-done', 'show-plus'].includes(kind) ? JAR_HOLD_MS : HOLD_MS;
   const row = el.closest('.idea') || el;
   row.classList.add('holding');
   hold = { row, kind, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
     row.classList.remove('holding'); hold = null;
     navigator.vibrate?.(15);
-    (kind === 'jar-done' ? jarDone(el.dataset.id) : toggleSuggest(el.dataset.id)).catch(fail);
+    (kind === 'jar-done' ? jarDone(el.dataset.id) : kind === 'show-plus' ? showPlus(el.dataset.id) : toggleSuggest(el.dataset.id)).catch(fail);
   }, ms) };
 });
 const dropHold = () => { if (!hold) return; clearTimeout(hold.t); hold.row.classList.remove('holding'); hold = null; };
 // Letting go too early on "We did it" says how it works instead of doing nothing.
-app.addEventListener('pointerup', () => { if (hold?.kind === 'jar-done') flash('Hold “We did it” to mark it done'); dropHold(); });
+app.addEventListener('pointerup', () => {
+  if (hold?.kind === 'jar-done') flash('Hold “We did it” to mark it done');
+  if (hold?.kind === 'show-plus') flash('Hold +1 to count an episode');
+  dropHold();
+});
 app.addEventListener('pointercancel', dropHold);
 app.addEventListener('pointermove', (ev) => { if (hold && Math.hypot(ev.clientX - hold.x, ev.clientY - hold.y) > 10) dropHold(); });
 app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('[data-entry], [data-hold]')) ev.preventDefault(); });
@@ -3695,15 +3708,6 @@ app.addEventListener('click', async (ev) => {
         state.watchPick = null; state.openLists.bucket = false;
         if (el.dataset.watched) flash(`On the TV shelf · next up S${w.season || 1} E${w.episode || 1}`); else render();
         await saveShow(id, { status: 'watching', episode: w.episode || 1 });
-        break;
-      }
-      case 'show-plus': {
-        // One more episode down.
-        const w = state.watch.find((x) => x.id === id);
-        w.episode = Math.min(999, (w.episode || 1) + 1);
-        flash(`Next up · S${w.season || 1} E${w.episode}`);
-        const { error } = await sb.from('watch_items').update({ episode: w.episode }).eq('id', id);
-        if (error) throw error;
         break;
       }
       case 'shelf-more': state.shelfOpen = state.shelfOpen === id ? null : id; render(); break;

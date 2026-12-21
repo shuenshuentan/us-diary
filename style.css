@@ -2644,3 +2644,8 @@ body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms
 .pad:not(.pad-wide) .set-row .seg-theme button { padding: 0 9px; }
 .pad .view-me .set-row .seg-theme { width: auto; display: inline-flex; } .pad .view-me .set-row .seg-theme button { flex: none; }
 .pad .set-stars { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); } .pad .set-stars li { min-height: 104px; }
+
+/* TV shelf: +1 episode is a hold button like "We did it" (it fills up while you hold) */
+.shelf-btns .hold-btn { min-height: 42px; }
+.shelf-btns .hold-btn small { font-size: 9px; }
+.pad-wide .plans-cols .shelf-btns .hold-btn small { display: none; }
