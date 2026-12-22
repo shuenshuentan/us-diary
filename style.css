@@ -3211,3 +3211,6 @@ body:not(.pad) .cal-n { font-size: 100px; margin: 4px 0 0; }
 body:not(.pad) .cal-n.scrawl-3 { font-size: 80px; margin-top: 12px; }
 body:not(.pad) .cal-n .scrawl-heart { width: .95em; height: .86em; margin: 4px 0 2px; }
 body:not(.pad) .cal-page::after { width: 38px; height: 38px; }
+
+/* ¡Aquí estoy! bubble reaching up from her head rather than centred on it (iPad portrait Home) */
+.peek-stay.bub-up[data-side="right"] .peek-bubble { top: 62%; left: -30px; transform: rotate(-90deg) translate(0, -50%); }

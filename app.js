@@ -347,7 +347,7 @@ function hereMoved() {
 let herePid = null;
 // iPhone: Home beside the greeting just above her card, Date jar beside the lid, Our dates beside the bottom of the calendar.
 const HERE_SPOTS = { diary: ['right', .25], jar: ['left', .36], question: ['left', .44], plans: ['left', .73], loved: ['right', .26], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
-const HERE_SPOTS_PAD = { diary: ['right', .135], jar: ['left', .36], question: ['left', .44], plans: ['left', .7], loved: ['right', .4], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
+const HERE_SPOTS_PAD = { diary: ['right', 159, 'up'], jar: ['left', .36], question: ['left', .44], plans: ['left', .7], loved: ['right', .4], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
 const HERE_SPOTS_WIDE = { diary: ['right', .165], jar: ['right', .36], question: ['left', .44], plans: ['left', .72], loved: ['right', .5], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
 const hereSpot = (tab) => (isWide() ? HERE_SPOTS_WIDE : isPad() ? HERE_SPOTS_PAD : HERE_SPOTS)[tab] || ['right', .5];
 const hereSize = () => (isPad() ? 100 : 78);
@@ -384,11 +384,13 @@ function hereStay(pid, afterHello) {
 function placeHere() {
   const el = document.querySelector('.peek-stay');
   if (!el || !herePid) return;
-  const [side, fy] = hereSpot(state.tab);
+  const [side, fy, bub] = hereSpot(state.tab);
   const size = hereSize();
   el.style.setProperty('--hs', `${size}px`);
   if (el.dataset.side !== side) { el.dataset.side = side; el.classList.remove('hop'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
-  el.style.top = `${Math.round(innerHeight * fy - size / 2)}px`;
+  el.style.top = `${Math.round((fy > 1 ? fy : innerHeight * fy) - size / 2)}px`;   // fy over 1 is a fixed height in px
+  // 'up': the bubble reaches up from her head instead of centring on it (iPad Home, to keep the card's heart clear)
+  el.classList.toggle('bub-up', bub === 'up');
 }
 
 // ── push notifications ──────────────────────────────────────────
