@@ -2391,13 +2391,19 @@ function ruWheel(rot, list) {
   return `<svg class="ru-wheel" viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="ruGlow"><stop offset="0" stop-color="#FFE3A3" stop-opacity=".75"/><stop offset=".45" stop-color="#FFD27A" stop-opacity=".28"/><stop offset="1" stop-color="#FFD27A" stop-opacity="0"/></radialGradient></defs>
     <g class="ru-turn" style="transform:rotate(${rot}deg)">${wedges}${spokes}<circle cx="200" cy="200" r="191" class="ru-band"/>${glows}${bulbs}</g></svg>`;
 }
+// The string wiggles like a noodle: its shape bends through a few poses while the end in the eyelet stays put
+// (the front and back halves move together, so the loop stays joined at the top).
+const RU_STR_F = ['M38 0 C33 24 56 42 71 64', 'M30 2 C46 20 50 46 71 64', 'M45 1 C24 26 62 40 71 64'];
+const RU_STR_B = ['M71 64 C58 72 38 72 33 58 C28 44 44 26 38 0', 'M71 64 C58 73 35 70 34 55 C33 40 22 22 30 2', 'M71 64 C58 71 41 74 31 60 C22 45 54 29 45 1'];
+const ruWiggle = (v) => matchMedia('(prefers-reduced-motion: reduce)').matches ? ''
+  : `<animate attributeName="d" dur="3.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.33;.66;1" keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" values="${[...v, v[0]].join(';')}"/>`;
 // The result, as a clothing hang tag on a string (it loops through the eyelet: one end in front, the rest behind the tag): the top and bottom, each with a swatch of its color.
 function ruTag(cap, big, top, bottom, spinning) {
   const row = (label, k) => `<div class="ru-row"><dt>${label}</dt><dd>${k == null ? '<i class="ru-sw ru-sw-q"></i>…' : `<i class="ru-sw" style="background:${ruColor(k)[1]}"></i>${ruColor(k)[0]}`}</dd></div>`;
   return `<div class="ru-sign ru-tagc ${spinning ? 'is-spinning' : ''}" aria-label="${esc(cap)}">
-    <svg class="ru-string ru-string-back" viewBox="0 0 80 72" aria-hidden="true"><path d="M71 64 C58 72 38 72 33 58 C28 44 44 26 38 0"/></svg>
+    <svg class="ru-string ru-string-back" viewBox="0 0 80 72" aria-hidden="true"><path d="${RU_STR_B[0]}">${ruWiggle(RU_STR_B)}</path></svg>
     <span class="ru-tag-bg"></span><span class="ru-eyelet"></span>
-    <svg class="ru-string" viewBox="0 0 80 72" aria-hidden="true"><path d="M38 0 C33 24 56 42 71 64"/></svg>
+    <svg class="ru-string" viewBox="0 0 80 72" aria-hidden="true"><path d="${RU_STR_F[0]}">${ruWiggle(RU_STR_F)}</path></svg>
     <div class="ru-sign-in">
       ${top == null ? `<p class="ru-cap">${cap}</p><p class="ru-big">${big}</p>` : `<dl class="ru-rows">${row('Top', top)}${row('Bottom', bottom)}</dl>`}
     </div></div>`;

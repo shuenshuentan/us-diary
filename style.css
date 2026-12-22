@@ -2964,10 +2964,6 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .ru-string path { fill: none; stroke: #B79C70; stroke-width: 2.5; stroke-linecap: round; }
 :root[data-theme="dark"] .ru-eyelet { box-shadow: 0 0 0 3.5px #8D7A5A; }
 .ru-sign-in { position: relative; display: grid; justify-items: center; gap: 4px; margin: 8px 8px 8px 46px; padding: 10px 14px 12px; border-radius: 10px; text-align: center; }
-/* The string sways a little, as if in a breeze, turning about the eyelet */
-.ru-string { transform-origin: 88.75% 88.9%; animation: ru-sway 3.2s ease-in-out infinite alternate; }
-@keyframes ru-sway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
-@media (prefers-reduced-motion: reduce) { .ru-string { animation: none; } }
 /* A row of punched holes just past the eyelet, like a tag with a tear-off stub */
 .ru-tag-bg { background-image: radial-gradient(circle, var(--bg) 0 2.2px, transparent 2.6px); background-size: 6px 10px; background-repeat: repeat-y; background-position: 50px 4px; }
 .ru-cap { color: var(--mid); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; min-height: 0; }
