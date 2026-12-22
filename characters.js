@@ -83,7 +83,7 @@ function eyes(kind, mood) {
     case 'cuddly': out = arc(lx, ly) + arc(rx, ry) + cheek(lx - 6, ly) + cheek(rx + 6, ry); break;
     // Big shiny hopeful eyes, looking up and over at the food floating by (or, as a pair, down into the bowl between you).
     case 'hungry': case 'hungry-l': case 'hungry-r': {
-      const [dx, dy] = mood === 'hungry' ? [-4, -4] : [mood === 'hungry-l' ? -4 : 4, 4];
+      const [dx, dy] = mood === 'hungry' ? [-6, 1] : [mood === 'hungry-l' ? -4 : 4, 4];
       out = round(lx, ly, dx, dy, r * .62) + round(rx, ry, dx, dy, r * .62) + `<circle cx="${lx + dx + 3}" cy="${ly + dy - 4}" r="3" fill="#fff"/><circle cx="${rx + dx + 3}" cy="${ry + dy - 4}" r="3" fill="#fff"/>`;
       break;
     }

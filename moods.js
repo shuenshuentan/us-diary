@@ -52,7 +52,7 @@ const FOOD = {
   donut: `<svg viewBox="0 0 50 50"><path d="M25 3a22 22 0 1 0 .01 0Z M25 18a7 7 0 1 1 -.01 0Z" fill="#DCA567" fill-rule="evenodd"/><path d="M25 7 q5 -1 8 2 q5 1 6 6 q4 4 2 9 q1 6 -4 9 q-3 5 -9 4 q-5 2 -9 -2 q-6 -1 -7 -7 q-3 -4 0 -9 q0 -6 6 -8 q3 -4 7 -4Z M25 18a7 7 0 1 1 -.01 0Z" fill="#F98DCB" fill-rule="evenodd"/>${[[17, 13, 30, '#fff'], [33, 14, -40, '#F2CF63'], [37, 30, 60, '#8FA8BE'], [15, 32, -20, '#F2CF63'], [26, 38, 10, '#fff']].map(([x, y, a, c]) => `<rect x="${x - 3}" y="${y - 1}" width="6" height="2.2" rx="1.1" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</svg>`,
 };
 // A little menu card for her to look over, a pen ring hopping from dish to dish while she makes up her mind.
-const MENU = [['croissant', 'Croissant'], ['pizza', 'Pizza'], ['onigiri', 'Onigiri'], ['donut', 'Donut'], ['coffee', 'Coffee']];
+const MENU = [['croissant', 'Croissant'], ['pizza', 'Pizza'], ['onigiri', 'Onigiri'], ['coffee', 'Coffee']];
 const munchies = () => `<div class="mz-menu"><b>Menú</b><ul>${MENU.map(([f, n]) => `<li><span>${FOOD[f]}</span>${n}</li>`).join('')}</ul>` +
   `<svg class="mz-pick" viewBox="0 0 90 24"><path d="M10 5 C30 0 72 1 84 8 C90 14 78 21 50 22 C22 23 3 19 4 12 C5 7 14 4 26 3" stroke="#E0482F" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>`;
 const bigBowl = `<div class="mz-bowl"><div class="mz-wisps">${[0, 1, 2].map((i) => `<svg viewBox="0 0 20 60" style="animation-delay:${-(i * 1.1).toFixed(1)}s"><path d="M10 58 C2 46 18 38 10 26 C2 14 16 8 10 2" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`).join('')}</div>` +
