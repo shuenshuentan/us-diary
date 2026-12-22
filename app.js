@@ -755,14 +755,15 @@ function render() {
     ${state.moodSheet ? moodSheet() : ''}
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
-  document.documentElement.classList.toggle('moods-fit', state.tab === 'moods');   // Our moods fits the screen: no scrolling
+  document.documentElement.classList.toggle('moods-fit', state.tab === 'moods');
+  document.documentElement.classList.toggle('dates-fit', state.tab === 'plans' && isWide());   // so does Our dates on iPad on its side   // Our moods fits the screen: no scrolling
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
   hereShown = partnerHere && !!app.querySelector('.here-now');   // redraws (a besito, a toast) don't pop it in again
   // a redraw puts them straight where they belong, without replaying the glide
   const qcs = app.querySelectorAll('.q-corners .qc');
   qcs.forEach((q) => q.classList.add('still')); duckCorners(true);
   requestAnimationFrame(() => requestAnimationFrame(() => qcs.forEach((q) => q.classList.remove('still'))));
-  packChips(); popFit();
+  packChips(); popFit(); jarFit();
   lastPicked = (state.tab === 'jar' ? state.jarPick : state.watchPick) || null;   // a picked card pops up once, not on every redraw (e.g. deleting from the list)
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
@@ -1057,6 +1058,15 @@ document.addEventListener('keydown', (ev) => {
 });
 // Date jar: pin the jar picture to the height it had with the list shut, so opening the list
 // only adds the list below it instead of stretching the picture and reshuffling the shapes.
+// iPad landscape date jar: the list of ideas beside the jar (and its scroll bar) ends level with the jar's
+// rounded bottom, not at the bottom of the screen.
+function jarFit() {
+  const l = app.querySelector('.pad-wide .jar-page .jar-list'), body = app.querySelector('.pad-wide .jar-art > path');
+  if (!l || !body) return;
+  l.style.marginBottom = '';
+  const gap = Math.max(0, Math.round(l.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom));
+  l.style.marginBottom = `${gap}px`;
+}
 function pinJar() {
   const page = document.querySelector('.jar-page');
   if (!page || isWide() || page.querySelector('.jar-list[open]')) return;
@@ -1520,11 +1530,14 @@ function careAsk(p) {
 }
 // The heart for the big day, in the same chunky marker as the numbers: one thick stroke (gone over twice at a
 // slight offset, like a chisel tip), blobby edges, and the end running a little past where it started.
+// The scribble that colours it in: quick back-and-forth marker strokes, top to bottom, kept inside the outline
+const MH_FILL = 'M15 20 L108 27.4 L11 34.4 L103 41.6 L10 48.2 L105 55.5 L16 61.6 L105 68.2 L16 74.4 L103 80.5 L10 87.9 L108 94.7 L13 100.8 L104 106.9';
 const MH_D = 'M57 100 C42 88 19 72 16 49 C13 30 23 18 37 19 C49 20 56 30 58 41 C62 28 71 18 84 18 C99 19 107 32 104 49 C100 70 78 87 62 99 C59 101 56 103 53 106';
 function markerHeart(cls, label = '') {
   return `<svg class="${cls}" viewBox="0 0 120 112" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>
-    <defs><filter id="mh-ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="1" seed="5"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter></defs>
-    <g filter="url(#mh-ink)" transform="rotate(-6 60 56)"><path class="mh-fill" d="${MH_D} Z"/><path pathLength="1" d="${MH_D}"/><path class="mh-2" pathLength="1" transform="translate(3 -3)" d="${MH_D}"/></g></svg>`;
+    <defs><filter id="mh-ink" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="1" seed="5"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
+    <clipPath id="mh-in"><path d="${MH_D} Z"/></clipPath></defs>
+    <g filter="url(#mh-ink)" transform="rotate(-6 60 56)"><path class="mh-fill" pathLength="1" clip-path="url(#mh-in)" d="${MH_FILL}"/><path pathLength="1" d="${MH_D}"/><path class="mh-2" pathLength="1" transform="translate(3 -3)" d="${MH_D}"/></g></svg>`;
 }
 // Confetti that flutters down at scattered spots, speeds and sways (seeded, so it doesn't jump on every redraw).
 function confetti(seed, count = 18) {
@@ -1556,14 +1569,14 @@ function homeCountdown(c, i) {
         <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
         <span class="num-road" aria-hidden="true">
           <i class="nr-path"></i>${n === 0 ? '' : `<i class="nr-heart">${icon('heart')}</i>`}
-          ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 14 }, (_, k) => {
+          ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 5 }, (_, k) => {
             // Each heart pops up at its own spot around the two of you (above and to the sides), at its own
             // unhurried pace, then drifts and fades: a soft cloud rather than a fountain.
+            // A slow trickle of hearts floating up from just above your heads, each swaying a little as it rises
+            // and fading out, like bubbles, evenly staggered so there are only ever a few at a time.
             const r = (m, salt) => { const t = Math.sin(seeded(c.id + salt + k, 1e6) * 12.9898 + k * 78.233) * 43758.5453; return Math.floor((t - Math.floor(t)) * m); };
-            let x = (r(201, 'hx') - 100) / 100, y = r(101, 'hy') / 100;
-            if (Math.abs(x) < .6 && y < .55) y = .55 + y * .8; // not on top of the two of you
-            const d = 5 + r(30, 'hd') / 10;
-            return `<i style="--hx:${x.toFixed(2)};--hy:${y.toFixed(2)};--s:${9 + r(11, 'hs')}px;--d:${d.toFixed(1)}s;--dl:${(-r(Math.round(d * 10), 'hl') / 10).toFixed(1)}s;--wx:${r(9, 'hw') - 4}px;--tilt:${r(31, 'ht') - 15}deg">${icon('heart')}</i>`;
+            const d = 8 + r(30, 'hd') / 10;
+            return `<i style="--hx:${((r(81, 'hx') - 40) / 100).toFixed(2)};--s:${11 + r(8, 'hs')}px;--d:${d.toFixed(1)}s;--dl:${(-(k / 5) * d - r(8, 'hl') / 10).toFixed(1)}s;--sw:${(r(2, 'hw') ? 1 : -1) * (6 + r(7, 'hm'))}px;--u:${(.75 + r(26, 'hu') / 100).toFixed(2)}">${icon('heart')}</i>`;
           }).join('')}</i>` : ''}
           ${who(me, 'a')}${who(p, 'b')}
         </span>
@@ -3268,6 +3281,7 @@ function setupDateTabs(prev) {
     if (seen < 3) { localStorage.setItem('us-dt-nudge', String(seen + 1)); page.classList.add('dt-nudge'); }
   }
   if (!row) return;
+  if (isWide()) { wideDates(row, strip, hi); return; }
   // iPad: the tab of the card at the left edge is the lit one.
   const cards = [...row.children];
   cards.forEach((c, i) => { c.dataset.seg = PLAN_SEGS[i]; });
@@ -3284,15 +3298,52 @@ function setupDateTabs(prev) {
   row.addEventListener('scroll', () => { clearTimeout(row._t); row._t = setTimeout(lit, 120); }, { passive: true });
   row._mark = mark;
 }
+// iPad on its side: two boxes side by side under one long tab bar (the iPhone's pill, stretched across both). The
+// bubble covers the tabs of the two boxes on screen and slides along as the row scrolls; the arrows at the pill's
+// ends step the row over by one. The page itself doesn't scroll: the boxes fill the screen and scroll inside.
+function wideDates(row, strip, hi) {
+  const cards = [...row.querySelectorAll(':scope > section')], tabs = [...strip.querySelectorAll('button')];
+  cards.forEach((c, i) => { c.dataset.seg = PLAN_SEGS[i]; });
+  // --z: how much taller the boxes are than on an 11" iPad, so the pictures in them grow into the room on bigger ones
+  const fit = () => { const h = Math.max(360, Math.floor(innerHeight - row.getBoundingClientRect().top - scrollY - 24));
+    row.style.height = `${h}px`; row.style.setProperty('--z', Math.min(1.5, Math.max(.8, h / 546)).toFixed(3)); };
+  fit();
+  const arrows = app.querySelectorAll('.dt-wrap .dt-arrow');
+  const span = (anim) => {
+    const step = cards[0].offsetWidth + parseFloat(getComputedStyle(row).columnGap || 0);
+    const max = Math.max(0, cards.length - 2), p = Math.min(max, Math.max(0, row.scrollLeft / Math.max(1, step)));
+    const i = Math.min(max, Math.floor(p)), f = p - i, j = Math.min(tabs.length - 1, i + 1);
+    const lerp = (a, b) => a + (b - a) * f;
+    const left = lerp(tabs[i].offsetLeft, tabs[Math.min(max, i + 1)].offsetLeft);
+    const right = lerp(tabs[j].offsetLeft + tabs[j].offsetWidth, tabs[Math.min(tabs.length - 1, j + 1)].offsetLeft + tabs[Math.min(tabs.length - 1, j + 1)].offsetWidth);
+    if (hi) { hi.style.transition = anim ? '' : 'none'; hi.style.width = `${right - left}px`; hi.style.transform = `translateX(${left}px)`; }
+    const k = Math.round(p);
+    tabs.forEach((b, n) => { const on = n === k || n === k + 1; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    arrows[0]?.toggleAttribute('hidden', p < .02); arrows[1]?.toggleAttribute('hidden', p > max - .02);
+    app.querySelector('.dt-edge.l')?.toggleAttribute('hidden', p < .02); app.querySelector('.dt-edge.r')?.toggleAttribute('hidden', p > max - .02);
+    const seg = PLAN_SEGS[k]; if (seg && seg !== state.seg) { state.seg = seg; history.replaceState(null, '', `#plans/${seg}`); }
+  };
+  span(false);
+  row.addEventListener('scroll', () => { cancelAnimationFrame(row._raf); row._raf = requestAnimationFrame(() => span(false)); }, { passive: true });
+  row._mark = () => {};
+  if (!wideDates.bound) { wideDates.bound = true; addEventListener('resize', () => { const r = app.querySelector('.plans-cols'); if (r && isWide()) { r.style.height = ''; setupDateTabs({}); } }); }
+}
 // iPhone (and iPad upright): the sections sit side by side like a carousel. Swipe and the page follows your finger
 // with the next section already there beside it; let go past a third of the way, or with a flick, and it carries
 // on across; otherwise it springs back. Tapping a tab or an edge arrow glides across the same way.
 // It only takes over once the move is clearly sideways, so scrolling up and down works as before.
 const DT_GAP = 24;
-// The edge arrows' bubble: the arrow's round end, flaring out above and below along the same bend as the scroll bar,
-// then running in a straight slope off the screen edge (so no ends show), so the bar keeps one even gap all the way round it (see pageBarPath). Drawn for the right
-// edge; the left one is mirrored.
-const DT_BUMP = '<svg class="dt-bump" viewBox="0 0 32 100" aria-hidden="true"><path d="M44 .66L27.38 24.39A20 20 0 0 1 18.5 31.46A20 20 0 0 0 18.5 68.54A20 20 0 0 1 27.38 75.61L44 99.34Z"/></svg>';
+// The edge arrows' bubble: one smooth bump out of the screen edge, round like the arrow's 20px circle at its tip and
+// easing out into the edge above and below with no corners (a bell curve). The scroll bar follows the same curve at
+// an even gap (see pageBarPath). Drawn for the right edge, in a 32×150 box; the left one is mirrored.
+const BUMP_H = 150, BUMP_BASE = 33, BUMP_TIP = 6, BUMP_S2 = 20 * (33 - 6);   // base sits just off screen; the tip's curve matches the 20px circle
+const bumpX = (y) => BUMP_BASE - (BUMP_BASE - BUMP_TIP) * Math.exp(-((y - BUMP_H / 2) ** 2) / (2 * BUMP_S2));
+const bumpSlope = (y) => (BUMP_BASE - BUMP_TIP) * Math.exp(-((y - BUMP_H / 2) ** 2) / (2 * BUMP_S2)) * (y - BUMP_H / 2) / BUMP_S2;
+const DT_BUMP = (() => {
+  const pts = [];
+  for (let y = 0; y <= BUMP_H; y += 2) pts.push(`${bumpX(y).toFixed(2)} ${y}`);
+  return `<svg class="dt-bump" viewBox="0 0 32 ${BUMP_H}" aria-hidden="true"><path d="M44 0L${pts.join('L')}L44 ${BUMP_H}Z"/></svg>`;
+})();
 let dsw = null;
 // Draw section j beside the page (side -1 = left, 1 = right), moving with it.
 function dtGhost(page, j, side) {
@@ -3446,10 +3497,10 @@ function plansView() {
     ${topbar()}
     ${headline('Our dates.')}
     <div class="dt-wrap ${state.seg === PLAN_SEGS[0] ? 'first' : state.seg === PLAN_SEGS.at(-1) ? 'last' : ''}"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
-      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
+      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${(() => { const i = PLAN_SEGS.indexOf(state.seg);
       return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
-    ${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
-      // iPhone and upright iPad: a small tab peeks in at each side where there's another section to swipe to.
+    ${(() => { const i = isWide() ? 1 : PLAN_SEGS.indexOf(state.seg);   // iPad on its side shows/hides them as the row scrolls
+      // A round arrow peeks in at each side where there's another section (or, on iPad on its side, box) that way.
       return `<div class="dt-edges" aria-hidden="true">${i > 0 ? `<button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${DT_BUMP}${icon('chevL')}</button>` : ''}${i < PLAN_SEGS.length - 1 ? `<button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${DT_BUMP}${icon('chevR')}</button>` : ''}</div>`; })()}
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${PLAN_SEGS.filter(show).map((k) => planSection(k, pcHead)).join('')}
@@ -4138,7 +4189,7 @@ function resync() {
   const was = [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join();
   padClasses();
   if (state.user && was !== [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join()) return render();
-  alignTop(); feedMason(); feedBars(); layoutLove(); packChips(); popFit(); noBounce(); placeHere();
+  alignTop(); feedMason(); jarFit(); feedBars(); layoutLove(); packChips(); popFit(); noBounce(); placeHere();
 }
 const resyncSoon = () => [0, 150, 500, 1200].forEach((ms) => setTimeout(() => requestAnimationFrame(resync), ms));
 window.addEventListener('pageshow', resyncSoon); window.addEventListener('focus', resyncSoon);
@@ -4161,6 +4212,13 @@ function feedBars() {
       bar.style.height = `${Math.max(0, box.clientHeight - less)}px`;
       bar.style.bottom = 'auto';
       bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth - 13}px`;
+    } else if (box.matches('.pad-wide .jar-page .jar-list')) {
+      // The date jar's list: the bar runs from just under the list's title to the very bottom (level with the jar).
+      const par = box.offsetParent || box.parentElement;
+      bar.style.top = `${box.offsetTop + 14}px`;
+      bar.style.height = `${Math.max(0, box.clientHeight - 14)}px`;
+      bar.style.bottom = 'auto'; bar.style.left = 'auto';
+      bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth + 2}px`;
     } else if (!box.classList.contains('feed-box')) {
       // Any other list: the bar runs down its right edge, inset a little at both ends.
       const par = box.offsetParent || box.parentElement;
@@ -4183,16 +4241,19 @@ function feedBars() {
 // below and can be dragged to get there quickly. Where the round "next section" arrow sits on the right edge, the bar
 // bends around it, keeping the same gap all the way round, and carries on down; on the last section (no arrow) it's
 // straight. It's one path in an SVG: a faint track, and the pill is a dash that slides along it.
-const PB_GAP = 8, PB_TURN = 12;   // gap kept around the arrow; how tight the bar turns onto and off the curve
+const PB_GAP = 8;   // gap kept between the bar and the arrow's bubble
 function pageBarPath(w, hgt, arrow) {
-  const L = w - 9;   // the line runs where the old bar's pill did
+  const L = w - 7;   // the bar's line: PB_GAP inside where the bubble meets the screen edge
   if (!arrow) return `M${L} 0V${hgt}`;
-  const ax = arrow.x, ay = arrow.y, R = arrow.r + PB_GAP, r = PB_TURN, fx = L - r, dx = fx - ax;
-  if (Math.abs(dx) >= R + r || ay - (R + r) < 0 || ay + (R + r) > hgt) return `M${L} 0V${hgt}`;
-  const dy = Math.sqrt((R + r) ** 2 - dx * dx), k = R / (R + r);
-  const f1 = ay - dy, f2 = ay + dy, n = (v) => v.toFixed(2);
-  const p1 = [ax + dx * k, ay - dy * k], p2 = [ax + dx * k, ay + dy * k];
-  return `M${n(L)} 0V${n(f1)}A${r} ${r} 0 0 1 ${n(p1[0])} ${n(p1[1])}A${R} ${R} 0 0 0 ${n(p2[0])} ${n(p2[1])}A${r} ${r} 0 0 1 ${n(L)} ${n(f2)}V${hgt}`;
+  // The bubble's tip circle is centred 26px into its box and halfway down; the bar runs PB_GAP outside its outline.
+  const ox = arrow.x - 26, oy = arrow.y - BUMP_H / 2;
+  if (oy < 0 || oy + BUMP_H > hgt) return `M${L} 0V${hgt}`;
+  const pts = [];
+  for (let y = 0; y <= BUMP_H; y += 2) {
+    const k = bumpSlope(y), n = Math.hypot(1, k);
+    pts.push(`${(ox + bumpX(y) - PB_GAP / n).toFixed(2)} ${(oy + y + PB_GAP * k / n).toFixed(2)}`);
+  }
+  return `M${L} 0V${oy.toFixed(2)}L${pts.join('L')}V${hgt}`;
 }
 function pageBar() {
   let bar = document.querySelector('.page-bar');
@@ -4228,7 +4289,7 @@ function pageBar() {
   // The bend is kept as how far the bar steps left of its straight line at each height, so it can be eased in and out:
   // going onto the last section (no arrow) it snaps back to a tight straight line with a little twang, and coming
   // back it springs out round the arrow again.
-  const L = w - 9, key = arrow ? `${w}|${hgt}|${arrow.x.toFixed(1)}|${arrow.y.toFixed(1)}` : bar._shapeKey;
+  const L = w - 7, key = arrow ? `${w}|${hgt}|${arrow.x.toFixed(1)}|${arrow.y.toFixed(1)}` : bar._shapeKey;
   if (arrow && key !== bar._shapeKey) {
     const tmp = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     tmp.setAttribute('d', pageBarPath(w, hgt, arrow)); svg.appendChild(tmp);
@@ -4482,7 +4543,13 @@ app.addEventListener('click', async (ev) => {
       case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
       case 'surprise-round': await newRound(randomPrompt(state.rounds.map((r) => r.prompt)), true); break;
       case 'view-doodle': await viewDoodle(id); break;
-      case 'dt-step': dtGo(PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n)); break;
+      case 'dt-step': {
+        // iPad on its side: step the row of boxes over by one.
+        const row = isWide() && app.querySelector('.plans-cols');
+        if (row) { const c = row.firstElementChild, w = c.offsetWidth + parseFloat(getComputedStyle(row).columnGap || 0);
+          row.scrollTo({ left: Math.round(row.scrollLeft / w + Number(el.dataset.n)) * w, behavior: 'smooth' }); break; }
+        dtGo(PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n)); break;
+      }
       case 'dt-jump': {
         const k = el.dataset.go.split('/')[1], row = app.querySelector('.plans-cols'), card = row?.querySelector(`[data-seg="${k}"]`);
         if (!card) break;
