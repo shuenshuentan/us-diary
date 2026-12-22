@@ -345,7 +345,12 @@ function hereMoved() {
 // from a different side and height on each page (head and eyes in view, the rest of her off screen).
 // Tap her and she wiggles. She slides back out when she closes the app.
 let herePid = null;
-const HERE_SPOTS = { diary: ['right', .56], jar: ['left', .34], question: ['left', .44], plans: ['right', .4], loved: ['right', .26], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
+// iPhone: Home beside the greeting just above her card, Date jar beside the lid, Our dates beside the bottom of the calendar.
+const HERE_SPOTS = { diary: ['right', .25], jar: ['left', .36], question: ['left', .44], plans: ['left', .73], loved: ['right', .26], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
+const HERE_SPOTS_PAD = { diary: ['right', .135], jar: ['left', .36], question: ['left', .44], plans: ['left', .7], loved: ['right', .4], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
+const HERE_SPOTS_WIDE = { diary: ['right', .165], jar: ['right', .36], question: ['left', .44], plans: ['left', .72], loved: ['right', .5], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
+const hereSpot = (tab) => (isWide() ? HERE_SPOTS_WIDE : isPad() ? HERE_SPOTS_PAD : HERE_SPOTS)[tab] || ['right', .5];
+const hereSize = () => (isPad() ? 100 : 78);
 function hereStay(pid, afterHello) {
   herePid = pid;
   let el = document.querySelector('.peek-stay');
@@ -365,8 +370,8 @@ function hereStay(pid, afterHello) {
     el.innerHTML = `<span class="hs-clip"><span class="hp-char">${charFor(pid)}</span></span><span class="peek-bubble">¡Aquí estoy! 👀</span>`;
     el.addEventListener('click', () => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); });
     // Turn her the right way before she's on screen, so she never shows upright for a moment.
-    el.dataset.side = (HERE_SPOTS[state.tab] || ['right'])[0];
-    el.style.setProperty('--hs', `${isPad() ? 120 : 96}px`);
+    el.dataset.side = hereSpot(state.tab)[0];
+    el.style.setProperty('--hs', `${hereSize()}px`);
     document.body.appendChild(el);
   } else if (afterHello) { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); }
   if (afterHello) {
@@ -379,8 +384,8 @@ function hereStay(pid, afterHello) {
 function placeHere() {
   const el = document.querySelector('.peek-stay');
   if (!el || !herePid) return;
-  const [side, fy] = HERE_SPOTS[state.tab] || ['right', .5];
-  const size = isPad() ? 120 : 96;
+  const [side, fy] = hereSpot(state.tab);
+  const size = hereSize();
   el.style.setProperty('--hs', `${size}px`);
   if (el.dataset.side !== side) { el.dataset.side = side; el.classList.remove('hop'); el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
   el.style.top = `${Math.round(innerHeight * fy - size / 2)}px`;
