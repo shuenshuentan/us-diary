@@ -3095,7 +3095,7 @@ body.typing .dt-edge { display: none; }
   .dpad-head { grid-row: 1; margin-bottom: 14px; }
   .dpad-banner { grid-column: 1 / -1; grid-row: 2; margin-bottom: 14px; }
   .dpad-paper { grid-column: 1; grid-row: 3; }
-  .dpad-tools { grid-column: 2; grid-row: 3; align-self: center; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; width: 112px; gap: 14px; padding: 4px 0; }
+  .dpad-tools { grid-column: 2; grid-row: 3; align-self: center; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; width: 128px; gap: 14px; padding: 10px 8px; box-sizing: border-box; }
   .dpad-inks { display: grid; grid-template-columns: repeat(2, 36px); gap: 12px 14px; justify-content: center; }
   .dpad-row { display: grid; grid-template-columns: repeat(2, 46px); gap: 10px; justify-content: center; }
   .dpad-sizes { grid-column: 1 / -1; flex-direction: row; justify-self: center; }
@@ -3184,3 +3184,19 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 .pad-wide .view-plans .plans-cols > section[data-seg="been"] .cam-wrap { --cw: min(calc(400px * var(--z, 1)), 82cqw); }
 .pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(calc(140px * var(--z, 1)), 80%); }
 .pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { width: 260px; }
+/* iPad on its side: the two modes stack on the left and Dibújalo sits beside them, so the whole game fits on
+   one screen; earlier rounds and past drawings come after when you scroll. */
+.pad-wide .view-draw { max-width: 1180px; }
+.pad-wide .view-draw .draw-top { --slot: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 430px); display: grid; grid-template-columns: minmax(240px, 30%) 1fr; gap: 18px; align-items: stretch; }
+.pad-wide .view-draw .dmodes { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; align-self: stretch; }
+.pad-wide .view-draw .dmode { min-height: 0; padding: 20px 22px; align-content: end; }
+.pad-wide .view-draw .dmode .go-ic { position: absolute; top: 20px; left: 22px; }
+.pad-wide .view-draw .dmode.dm-live { border-radius: var(--r) var(--r) 0 0; }
+.pad-wide .view-draw .dmode.dm-note { border-radius: 0 0 var(--r) var(--r); }
+.pad-wide .view-draw .dmode b { font-size: 24px; }
+.pad-wide .view-draw .dmode small { font-size: 14px; }
+.pad-wide .view-draw .draw-game { display: grid; align-content: start; min-width: 0; }
+.pad-wide .view-draw .draw-game > :first-child { margin-top: 0; }
+.pad-wide .view-draw .round-slots, .pad-wide .view-draw .draw-game .reveal { grid-template-columns: repeat(2, minmax(0, var(--slot))); justify-content: center; gap: 18px; }
+.pad-wide .view-draw .draw-top:has(.round.done) { --slot: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 470px); }
+.pad-wide .view-draw .draw-game .round-new { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }

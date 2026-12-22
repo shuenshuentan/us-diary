@@ -3632,6 +3632,7 @@ function drawView() {
   return `
     ${topbar()}
     ${headline('Dibujitos')}
+    <div class="draw-top">
     <div class="dmodes">
       <button class="dmode dm-live" data-action="draw-live">
         <span class="go-ic">${icon('pen')}</span>
@@ -3644,8 +3645,11 @@ function drawView() {
         <small>Draw something for ${p}’s phone</small>
       </button>
     </div>
+    <div class="draw-game">
     ${sec('Dibújalo', 'One idea, two drawings, then the reveal')}
     ${gameSection()}
+    </div>
+    </div>
     ${past.length ? sec('Earlier rounds') : ''}
     ${past.map((r) => `
       <section class="round past-round">

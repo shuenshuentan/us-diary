@@ -213,7 +213,9 @@ function hits(s, x, y, r) {
 // - the line runs a little ahead of the Pencil tip, guessed from where it's heading, so it feels glued to the tip,
 // - the line being drawn is added to its own layer piece by piece instead of redrawn whole every frame,
 // - nothing can leave the page stuck: a lost lift or a new touch always ends the old line.
-// Once the Pencil has touched the page, fingers and palms stop drawing, so a resting hand doesn't leave marks.
+// Once the Pencil has touched the page (remembered on this device), fingers and palms stop drawing, so a resting hand
+// doesn't leave marks. Before that, a big contact or a second contact counts as a palm, and a mark a palm made just
+// before the Pencil came down is taken away.
 class Pad {
   constructor(canvas, hooks = {}) {
     this.cv = canvas; this.ctx = canvas.getContext('2d', { desynchronized: true });
@@ -225,7 +227,10 @@ class Pad {
     this.mine = null;          // { stroke, pointerId, type, done: pieces already on the live layer }
     this.pred = null;          // where the tip is heading
     this.color = INKS[0]; this.width = SIZES[1]; this.tool = 'pen';
-    this.penSeen = false;
+    // Once a Pencil has drawn on this iPad, it's remembered, so a palm is ignored from the very first line next time too
+    this.penSeen = (() => { try { return localStorage.getItem('us-pencil') === '1'; } catch { return false; } })();
+    this.fingers = 0;          // fingers (not the Pencil) on the screen right now
+    this.lastTouch = null;     // the last line a finger drew, and when it ended
     this.raf = 0;
     const on = (t, f) => canvas.addEventListener(t, f, { passive: false });
     on('pointerdown', (e) => this.down(e));
@@ -235,8 +240,10 @@ class Pad {
     on('lostpointercapture', (e) => this.up(e));
     // Stop iOS from scrolling, zooming, showing the magnifier or treating the Pencil as Scribble handwriting
     // (Scribble can swallow the start of a line unless touch moves are cancelled).
-    on('touchstart', (e) => e.preventDefault());
+    const count = (e) => { this.fingers = [...e.touches].filter((t) => t.touchType !== 'stylus').length; };
+    on('touchstart', (e) => { e.preventDefault(); count(e); });
     on('touchmove', (e) => e.preventDefault());
+    on('touchend', count); on('touchcancel', count);
     on('contextmenu', (e) => e.preventDefault());
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(canvas);
@@ -319,6 +326,7 @@ class Pad {
     const s = m.stroke;
     if (s.q && s.q.some((v) => v == null)) { const first = s.q.find((v) => v != null) ?? 50; s.q = s.q.map((v) => v ?? first); }
     this.strokes.push(s);
+    this.lastTouch = m.type === 'touch' ? { id: s.id, at: performance.now() } : null;
     drawStroke(this.cctx, s);
     this.frame();
     this.hooks.onEnd?.(s);
@@ -328,13 +336,20 @@ class Pad {
     e.preventDefault();
     this.rect = this.cv.getBoundingClientRect();
     if (e.pointerType === 'pen') {
-      this.penSeen = true;
+      if (!this.penSeen) { this.penSeen = true; try { localStorage.setItem('us-pencil', '1'); } catch {} }
       if (this.mine) this.finish(this.mine.type === 'pen');   // a palm landed first (drop it), or a lift we never heard about
-    } else if (this.penSeen && e.pointerType === 'touch') return;
-    else if (this.mine) {
-      if (this.mine.type === e.pointerType && e.pointerType === 'touch') return;   // a second finger: ignore it
-      this.finish(true);
-    }
+      // A palm that touched down just before the Pencil and already lifted: take its mark away again
+      const lt = this.lastTouch; this.lastTouch = null;
+      if (lt && performance.now() - lt.at < 600 && this.strokes.some((x) => x.id === lt.id)) {
+        if (this.hooks.onPalm) this.hooks.onPalm(lt.id); else this.remove([lt.id]);
+      }
+    } else if (e.pointerType === 'touch') {
+      if (this.penSeen) return;
+      // A palm: a big contact patch, or more than one finger down at once. Drop the line it started and ignore it.
+      const palm = e.width > 60 || e.height > 60 || this.fingers > 1 || (this.fingers === 1 && this.mine?.type === 'touch');
+      if (palm) { if (this.mine?.type === 'touch') this.finish(false); return; }
+      if (this.mine) this.finish(true);
+    } else if (this.mine) this.finish(true);
     if (e.button > 0) return;
     if (this.hooks.canDraw && !this.hooks.canDraw()) { this.hooks.onBlocked?.(); return; }
     try { this.cv.setPointerCapture(e.pointerId); } catch {}
@@ -654,6 +669,7 @@ export async function openLive({ sb, me, partnerName, onSave, onInvite }) {
         sb.from('live_strokes').insert({ id: s.id, stroke: s }).then(({ error }) => error && console.error(error));
       },
       onErase: (ids) => { send('del', { ids }); sb.from('live_strokes').delete().in('id', ids).then(() => {}); },
+      onPalm: (id) => { pad.remove([id]); send('del', { ids: [id] }); sb.from('live_strokes').delete().eq('id', id).then(() => {}); },
     },
     onUndo: (pad) => {
       const s = pad.undo((x) => !x.a || x.a === me.id);
