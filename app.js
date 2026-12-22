@@ -2340,7 +2340,6 @@ const ruName = (top, bottom) => (bottom == null ? ruColor(top)[0] : `${ruColor(t
 let ruClip = 0;
 // A darker shade of a clothing color, for its edges (crisper than a see-through gray line).
 const ruShade = (hex, f = .78) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
-const RU_DRESS = 'flat';   // TEMP: clothes style trial
 function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const id = `ru${++ruClip}`, col = COLORS[kind] || COLORS.arch, cloud = kind === 'cloud';
   let t = top == null ? null : ruColor(top)[1]; const b = bottom == null ? null : ruColor(bottom)[1];
@@ -2350,44 +2349,23 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const y = cloud ? 184 : 160;                          // where the shirt starts: well under the eyes
   const L = cloud ? 14 : 38, R = cloud ? 190 : 162;      // the body's sides where the sleeves go
   const sy = cloud ? 184 : 162, tl = t && ruShade(t), bl = b && ruShade(b), hem = t ? 214 : 200;
-  // TEMP style trials (?rud=): flat (now), shade, tube, knit, tee.
-  const D = RU_DRESS, mid0 = (y + hem) / 2, shadeCol = 'rgba(0,0,0,.13)', lite = 'rgba(255,255,255,.16)';
-  const curvedHem = D === 'tube' || D === 'tee' || D === 'knit';
-  const hemD = curvedHem ? `V${hem - 5} Q100 ${hem + 9} -10 ${hem - 5}Z` : `V${hem} H-10Z`;
+  // T-shirt and jeans: the hem curves round the body, a soft shadow on one side, and the trousers have a stitched seam.
+  const mid0 = (y + hem) / 2, shadow = 'rgba(0,0,0,.13)';
+  const hemD = `V${hem - 5} Q100 ${hem + 9} -10 ${hem - 5}Z`;
   // Legs are drawn like the arms: a trouser leg (like a sleeve) ending in a round foot (like a hand).
-  const leg = (x) => {
-    if (!b) return `<circle cx="${x}" cy="${hem + 8}" r="10" fill="${col}"/>`;
-    const foot = `<circle cx="${x}" cy="${hem + 28}" r="10" fill="${col}"/>`;
-    if (D === 'tube' || D === 'knit') return `<path d="M${x} ${hem - 8} V${hem + 14}" stroke="${bl}" stroke-width="31" stroke-linecap="round"/><path d="M${x} ${hem - 8} V${hem + 14}" stroke="${b}" stroke-width="26" stroke-linecap="round"/>
-      <path d="M${x + (x < 100 ? -6 : 6)} ${hem - 2} V${hem + 18}" stroke="${shadeCol}" stroke-width="8" stroke-linecap="round"/>${D === 'knit' ? `<path d="M${x - 12} ${hem + 19} H${x + 12}" stroke="${bl}" stroke-width="6" stroke-linecap="round"/>` : ''}${foot}`;
-    const base = `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 22} H${x - 13}Z" fill="${b}" stroke="${bl}" stroke-width="3" stroke-linejoin="round"/>`;
-    if (D === 'shade') return `${base}<path d="M${x < 100 ? x - 15 : x + 6} ${hem - 6} H${x < 100 ? x - 6 : x + 15} L${x < 100 ? x - 5 : x + 13} ${hem + 22} H${x < 100 ? x - 13 : x + 5}Z" fill="${shadeCol}"/>${foot}`;
-    if (D === 'tee') return `${base}<path d="M${x} ${hem - 4} V${hem + 20}" stroke="${bl}" stroke-width="1.5" stroke-dasharray="3 3"/>${foot}`;
-    return base + foot;
-  };
+  const leg = (x) => !b ? `<circle cx="${x}" cy="${hem + 8}" r="10" fill="${col}"/>`
+    : `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 22} H${x - 13}Z" fill="${b}" stroke="${bl}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M${x} ${hem - 4} V${hem + 20}" stroke="${bl}" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${hem + 28}" r="10" fill="${col}"/>`;
   const legs = leg(76) + leg(124);
   const hx = t ? 22 : 6, hands = `<circle cx="${L - hx}" cy="${sy + 30}" r="9" fill="${col}"/><circle cx="${R + hx}" cy="${sy + 30}" r="9" fill="${col}"/>`;   // no shirt: hands at its sides
-  let sleeves = '';
-  if (t && (D === 'tube' || D === 'knit')) {
-    const tube = (x0, x1) => `<path d="M${x0} ${sy + 4} L${x1} ${sy + 22}" stroke="${tl}" stroke-width="23" stroke-linecap="round"/><path d="M${x0} ${sy + 4} L${x1} ${sy + 22}" stroke="${t}" stroke-width="18" stroke-linecap="round"/>
-      <path d="M${x0} ${sy + 10} L${x1} ${sy + 28}" stroke="${shadeCol}" stroke-width="6" stroke-linecap="round"/>${D === 'knit' ? `<path d="M${x1 + (x1 < 100 ? 2 : -2)} ${sy + 15} l${x1 < 100 ? -6 : 6} 12" stroke="${tl}" stroke-width="6" stroke-linecap="round"/>` : ''}`;
-    sleeves = tube(L + 6, L - 14) + tube(R - 6, R + 14);
-  } else if (t && D === 'tee') {
-    sleeves = `<path d="M${L + 4} ${sy - 6} L${L - 16} ${sy + 8} L${L - 8} ${sy + 20} L${L + 6} ${sy + 16}Z M${R - 4} ${sy - 6} L${R + 16} ${sy + 8} L${R + 8} ${sy + 20} L${R - 6} ${sy + 16}Z" fill="${t}" stroke="${tl}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M${L - 8} ${sy + 18} L${L - 20} ${sy + 28} M${R + 8} ${sy + 18} L${R + 20} ${sy + 28}" stroke="${col}" stroke-width="9" stroke-linecap="round"/>`;
-  } else if (t) {
-    sleeves = `<path d="M${L + 4} ${sy - 6} L${L - 26} ${sy + 14} L${L - 16} ${sy + 30} L${L + 6} ${sy + 22}Z M${R - 4} ${sy - 6} L${R + 26} ${sy + 14} L${R + 16} ${sy + 30} L${R - 6} ${sy + 22}Z" fill="${t}" stroke="${tl}" stroke-width="3" stroke-linejoin="round"/>`;
-    if (D === 'shade') sleeves += `<path d="M${L - 26} ${sy + 14} L${L - 16} ${sy + 30} L${L + 6} ${sy + 22} L${L + 4} ${sy + 12}Z M${R + 26} ${sy + 14} L${R + 16} ${sy + 30} L${R - 6} ${sy + 22} L${R - 4} ${sy + 12}Z" fill="${shadeCol}"/>`;
-  }
+  // Short sleeves, tucked behind the body so only the part past its sides shows, with the arms coming out of them.
+  const sleeves = t ? `<path d="M${L - 12} ${sy + 20} L${L - 21} ${sy + 29} M${R + 12} ${sy + 20} L${R + 21} ${sy + 29}" stroke="${col}" stroke-width="9" stroke-linecap="round"/>
+    <path d="M${L + 12} ${sy - 7} L${L - 21} ${sy + 9} L${L - 11} ${sy + 24} L${L + 12} ${sy + 18}Z M${R - 12} ${sy - 7} L${R + 21} ${sy + 9} L${R + 11} ${sy + 24} L${R - 12} ${sy + 18}Z" fill="${t}" stroke="${tl}" stroke-width="3" stroke-linejoin="round"/>` : '';
   // The shirt: the lower part of the body plus a little that hangs below it, with a thin edge.
   const tail = cloud ? `M14 196 H190 V${hem + 10} H14Z` : `M38 196 H162 V${hem + 10} H38Z`;
-  let extra = '';
-  if (t && D !== 'flat') extra += `<path d="M132 ${y} Q150 ${mid0} 140 ${hem + 10} H214 V${y}Z" fill="${shadeCol}"/>`;
-  if (t && D === 'knit') { extra += `<path d="M-10 ${hem - 5} Q100 ${hem + 9} 210 ${hem - 5}" stroke="${tl}" stroke-width="9" fill="none"/>`; for (let x = 20; x < 190; x += 8) extra += `<path d="M${x} ${hem - 4 + 7 * (1 - ((x - 100) / 110) ** 2)} v-5" stroke="${t}" stroke-width="2" opacity=".5"/>`; }
-  if (t && D === 'tee') extra += `<path d="M100 ${y + 4} V${hem}" stroke="${shadeCol}" stroke-width="2" opacity=".6"/>`;
-  const shirt = t ? `<clipPath id="${id}"><path d="${headPath(kind)}"/><path d="${tail}"/></clipPath>
-    <clipPath id="${id}s"><path d="M-10 ${y} H210 ${hemD}"/></clipPath>
-    <g clip-path="url(#${id})"><path d="M-10 ${y} H210 ${hemD}" fill="${t}" stroke="${tl}" stroke-width="4"/><g clip-path="url(#${id}s)">${extra}</g></g>` : '';
+  const shirt = t ? `<clipPath id="${id}"><path d="${headPath(kind)}"/><path d="${tail}"/></clipPath><clipPath id="${id}s"><path d="M-10 ${y} H210 ${hemD}"/></clipPath>
+    <g clip-path="url(#${id})"><path d="M-10 ${y} H210 ${hemD}" fill="${t}" stroke="${tl}" stroke-width="4"/>
+      <g clip-path="url(#${id}s)"><path d="M132 ${y} Q150 ${mid0} 140 ${hem + 10} H214 V${y}Z" fill="${shadow}"/><path d="M100 ${y + 4} V${hem}" stroke="${shadow}" stroke-width="2" opacity=".6"/></g></g>` : '';
   // Their name across the shirt (or the body, before there is one), in ink or white, whichever shows better.
   const on = t || col, lum = [1, 3, 5].reduce((a, i, j) => a + parseInt(on.slice(i, i + 2), 16) * [.3, .59, .11][j], 0);
   // Sized to stay inside the shirt: Claudia's is a short band (30 high, about 150 wide inside the cloud's curves).
@@ -2396,7 +2374,7 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const name = label ? `<text x="100" y="${ny}" text-anchor="middle" class="ru-name" transform="rotate(-3 100 ${mid})" font-size="${fs.toFixed(1)}" fill="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}" stroke="${lum > 150 ? '#1E1E1E' : '#FFFFFF'}">${esc(label)}</text>` : '';
   const face = character(kind, mood).match(/<g class="ch-eyes">([\s\S]*)<\/g><\/g><\/svg>\s*$/)?.[1] || '';
   return `<svg class="ch ch-${kind} ru-body" viewBox="-30 30 260 224" role="img" aria-label="${esc(label)}">
-    ${legs}<g class="ch-bob">${hands}<path d="${headPath(kind)}" fill="${col}"/>${shirt}${name}<g class="ch-eyes">${face}</g>${sleeves}</g></svg>`;
+    ${legs}<g class="ch-bob">${hands}${sleeves}<path d="${headPath(kind)}" fill="${col}"/>${shirt}${name}<g class="ch-eyes">${face}</g></g></svg>`;
 }
 // The wheel: flat wedges, one per color, with nothing between them. Only its top shows.
 function ruWheel(rot, list) {

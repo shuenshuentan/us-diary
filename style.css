@@ -2963,7 +2963,11 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .ru-string.ru-string-back path { stroke: #9C825A; }
 .ru-string path { fill: none; stroke: #B79C70; stroke-width: 2.5; stroke-linecap: round; }
 :root[data-theme="dark"] .ru-eyelet { box-shadow: 0 0 0 3.5px #8D7A5A; }
-.ru-sign-in { position: relative; display: grid; justify-items: center; gap: 4px; margin: 8px 8px 8px 46px; padding: 10px 14px 12px; border: 1.5px dashed var(--box2); border-radius: 10px; text-align: center; }
+.ru-sign-in { position: relative; display: grid; justify-items: center; gap: 4px; margin: 8px 8px 8px 46px; padding: 10px 14px 12px; border-radius: 10px; text-align: center; }
+/* The string sways a little, as if in a breeze, turning about the eyelet */
+.ru-string { transform-origin: 88.75% 88.9%; animation: ru-sway 3.2s ease-in-out infinite alternate; }
+@keyframes ru-sway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) { .ru-string { animation: none; } }
 .ru-cap { color: var(--mid); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; min-height: 0; }
 .ru-big { font-size: clamp(26px, 8vw, 32px); font-weight: 900; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
 .ru-rows { display: grid; gap: 4px; width: 100%; margin: 2px 0 0; }
