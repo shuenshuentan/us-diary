@@ -3370,4 +3370,4 @@ body:not(.pad) .bk-main { gap: 12px; }
 .pad-wide .view-plans .plans-cols > section.bk { grid-auto-rows: max-content; }
 /* Round heads cut with clip-path here: overflow clipping inside the scrolling iPad box left dark corners on it. */
 .bk .mini { overflow: visible; clip-path: circle(50%); }
-.pad-wide .view-plans .plans-cols > section.bk { clip-path: inset(0 round 22px); }
+.pad-wide .bk .mini * { animation: none !important; }
