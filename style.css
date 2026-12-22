@@ -713,9 +713,6 @@ body.typing .view { padding-bottom: 50vh; }
 .dated-add { width: 100%; max-width: 360px; }
 .cal-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--mid); }
 .cal-link svg { width: 15px; height: 15px; }
-.cd-pills { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
-.cd-pill { display: inline-flex; gap: 6px; align-items: baseline; min-height: 34px; padding: 0 14px; background: #F9DDE0; border-radius: 999px; font-size: 14px; }
-.cd-pill b { font-weight: 700; } .cd-pill span { font-weight: 700; color: #C94F59; }
 /* Desk tear-off calendar: rosy red band with spiral rings, a cream page with a curled corner.
    The page gets thicker underneath as more countdowns are added. */
 .cal-wrap { position: relative; width: min(260px, 70vw); margin: 34px auto 150px; }
@@ -731,7 +728,19 @@ body.typing .view { padding-bottom: 50vh; }
 /* under the folded corner is the next page of the pad (the same cream as the page edges), never a hole to the background */
 .view-plans { --behind: var(--bg); }
 .plans-cols > section { --behind: var(--box); }
-.cal-page.tearing { transform: translate(60px, 70px) rotate(16deg); opacity: 0; }
+/* Flipping: the top page swings up over the rings and away, showing the next page that was under it all along;
+   going back, the previous page swings down over it */
+.cal { perspective: 900px; }
+.cal-under { position: absolute; z-index: 0; left: 0; right: 0; top: 62px; bottom: 0; overflow: hidden; box-shadow: none; }
+.cal-under .cal-n .scrawl-heart path { animation: none; }
+.cal-top { backface-visibility: hidden; }
+.cal-top.cal-out { transition: transform .42s cubic-bezier(.45,0,.8,.4), opacity 0s linear .42s; transform: rotateX(-110deg); opacity: 0; }
+.cal-top.cal-in { animation: cal-in .45s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes cal-in { from { transform: rotateX(-110deg); } to { transform: none; } }
+.cal-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--ink) 55%, transparent); font-variant-numeric: tabular-nums; }
+.cal-step { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--box); color: var(--ink); }
+.cal-step .ic, .cal-step svg { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .cal-top.cal-out { transition: none; } .cal-top.cal-in { animation: none; } }
 .cal-t { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
 .cal-n { font-size: 128px; line-height: 1; color: #C94F59; rotate: -4deg; margin: 10px 0 0; }
 .cal-n.scrawl-3 { font-size: 100px; margin-top: 22px; }
@@ -1505,7 +1514,7 @@ html, body { overscroll-behavior-y: none; }
 /* Dark mode: anything sitting on a pastel or paper colour keeps the light-mode text
    colours inside it, so it reads exactly as before. */
 :root[data-theme="dark"] :is(.being, .num.hot, .cd.first, .nav-b.on, .sheet-head .strong, .cal-ic, .seal-chip.set, .pola,
-  .go-love, .go-love-arch, .go-q, .go-cd, .go-jar, .go-been, .go-watch, .go-games, .game-card, .jar-stage, .watch-pick, .tv-body, .cd-pill,
+  .go-love, .go-love-arch, .go-q, .go-cd, .go-jar, .go-been, .go-watch, .go-games, .game-card, .jar-stage, .watch-pick, .tv-body,
   .cal-page, .date-chip, .long-print, .sbox-body, .webgame, .piropo span) {
   --ink: #1E1E1E; --mid: #7D776D; --line: rgba(30,30,30,.08); --box: #ECE5D9; --box2: #E3DACB; --card: #fff; --on-ink: #fff;
   color: var(--ink);
@@ -2562,7 +2571,7 @@ body.phone-wide .view:has(.love-cards) > .hl { font-size: 30px; margin: 6px 0 10
 .phone-wide [data-form="countdown"] input { width: 100%; min-height: 44px; padding: 0 10px; }
 .phone-wide [data-form="countdown"] > * { margin: 0 !important; }
 .phone-wide .dock-page:has([data-form="countdown"]) .cal-link { grid-column: 1; grid-row: 2; justify-self: start; margin: 10px 0 0; text-align: left; }
-.phone-wide .dock-page:has([data-form="countdown"]) > .cd-pills, .phone-wide .dock-page:has([data-form="countdown"]) > .cal-wrap { grid-column: 2; grid-row: 1 / span 3; }
+.phone-wide .dock-page:has([data-form="countdown"]) > .cal-wrap { grid-column: 2; grid-row: 1 / span 3; }
 
 /* Settings, from Shuen's board: your name, notifications and appearance, and Add to Home Screen on the left;
    secrets and sign out on the right. */

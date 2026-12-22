@@ -3061,23 +3061,33 @@ function jarView() {
 
 // Countdowns: a desk tear-off calendar. Extra countdowns show as pages underneath; yesterday's page lies torn off beside it ─
 function tearStack(cds) {
-  const top = ((state.cdTop % cds.length) + cds.length) % cds.length;
-  const c = cds[top], n = cdDays(c);
-  const others = cds.map((x, i) => [x, i]).filter(([, i]) => i !== top);
-  const under = Math.min(cds.length - 1, 4);
+  // A flip calendar: one countdown per page. Tap the page (or ›) to flip it up over the rings and see the next
+  // one underneath; ‹ flips the previous page back down. "2 of 3" says where you are in the pad.
+  const len = cds.length, top = ((state.cdTop % len) + len) % len;
+  const c = cds[top], n = cdDays(c), next = cds[(top + 1) % len];
+  const under = Math.min(len - 1, 4);
+  const sub = (x, m) => `${m === 0 ? '¡Hoy! es el día' : m === 1 ? 'day to go' : 'days to go'} · ${cdDate(x).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  const enter = state.cdEnter; state.cdEnter = '';
   return `
-    ${others.length ? `<div class="cd-pills">${others.map(([x, i]) => `
-      <button class="cd-pill" data-action="cd-show" data-i="${i}"><b>${esc(x.title)}</b><span>${cdDays(x) || '¡Hoy!'}${cdDays(x) ? 'd' : ''}</span></button>`).join('')}</div>` : ''}
     <div class="cal-wrap">
-      <div class="cal" data-action="cd-flip" role="button" aria-label="Tear off this page">
-        <div class="cal-page" style="--thick:${under}">
+      <div class="cal" ${len > 1 ? 'data-action="cd-step" data-d="1" role="button" aria-label="Next countdown"' : ''}>
+        ${len > 1 ? `<div class="cal-page cal-under" aria-hidden="true">
+          <span class="cal-t">${esc(next.title)}</span><span class="cal-s">${sub(next, cdDays(next))}</span>
+          <b class="cal-n scrawl scrawl-${String(cdDays(next)).length}">${scrawl(cdDays(next))}</b>
+        </div>` : ''}
+        <div class="cal-page cal-top ${enter ? 'cal-in' : ''}" style="--thick:${under}">
           <span class="cal-t">${esc(c.title)}</span>
-          <span class="cal-s">${n === 0 ? '¡Hoy! es el día' : n === 1 ? 'day to go' : 'days to go'} · ${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          <span class="cal-s">${sub(c, n)}</span>
           <b class="cal-n scrawl scrawl-${String(n).length}">${scrawl(n)}</b>
           <button class="x cal-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
         </div>
         <div class="cal-bind"><i></i><i></i><i></i></div>
       </div>
+      ${len > 1 ? `<div class="cal-nav">
+        <button class="cal-step" data-action="cd-step" data-d="-1" aria-label="Previous countdown">${icon('chevL')}</button>
+        <span>${top + 1} of ${len}</span>
+        <button class="cal-step" data-action="cd-step" data-d="1" aria-label="Next countdown">${icon('chevR')}</button>
+      </div>` : ''}
     </div>`;
 }
 
@@ -3611,7 +3621,7 @@ function dtGo(j) {
 app.addEventListener('touchstart', (ev) => {
   dsw = null;
   if (state.tab !== 'plans' || isWide() || ev.touches.length > 1) return;
-  if (ev.target.closest('.dtabs, .cd-pills, input, textarea, select, [data-hold], .x.armed')) return;
+  if (ev.target.closest('.dtabs, input, textarea, select, [data-hold], .x.armed')) return;
   const page = app.querySelector('.dt-page'); if (!page) return;
   const t = ev.touches[0]; dsw = { x: t.clientX, y: t.clientY, dx: 0, on: false, page, side: 0, ghost: null, arts: [], v: 0, lx: t.clientX, lt: ev.timeStamp };
 }, { passive: true });
@@ -4898,13 +4908,15 @@ app.addEventListener('click', async (ev) => {
         if (error) throw error;
         break;
       }
-      case 'cd-show': state.cdTop = Number(el.dataset.i); render(); break;
-      case 'cd-flip': {
-        // Tear the top page off, then show the next countdown.
-        const page = el.querySelector('.cal-page');
-        page?.classList.add('tearing');
-        await new Promise((ok) => setTimeout(ok, 360));
-        state.cdTop++; render();
+      case 'cd-step': {
+        // Next: the top page flips up over the rings, showing the next one underneath. Back: the previous page
+        // flips down over the top one.
+        const d = Number(el.dataset.d), cal = el.closest('.cal-wrap');
+        if (d > 0) {
+          cal?.querySelector('.cal-top')?.classList.add('cal-out');
+          await new Promise((ok) => setTimeout(ok, 420));
+        } else state.cdEnter = 'down';
+        state.cdTop += d; render();
         break;
       }
       case 'watch-kind': state.watchKind = el.dataset.kind; render(); break;
