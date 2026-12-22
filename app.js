@@ -3061,8 +3061,9 @@ function jarView() {
 
 // Countdowns: a desk tear-off calendar. Extra countdowns show as pages underneath; yesterday's page lies torn off beside it ─
 function tearStack(cds) {
-  // A tear-off pad: one countdown per page. Peel the page from its folded corner (drag up or left, or tap) and
-  // it curls away like paper, showing the next one underneath; drag down to lay the previous page back on top.
+  // A pad that goes round: one countdown per page. Peel the page from its folded corner (drag up or left, or tap)
+  // and it folds away, showing the next one underneath; the peeled page goes to the back, so after the last
+  // countdown the first comes round again. There's no going back, just round.
   // Until you've turned a page once, the corner lifts now and then and a hint says so. Dots say where you are.
   const len = cds.length, top = ((state.cdTop % len) + len) % len;
   const c = cds[top], n = cdDays(c), next = cds[(top + 1) % len];
@@ -3623,7 +3624,7 @@ function dtGo(j) {
 // goes: the page folds along the line halfway between the corner and your finger, and the folded-back part
 // (the plain back of the page) lies over the page, the rings or past the calendar's edge, wherever it lands.
 // Let go far enough and the page peels the rest of the way off, showing the next one underneath.
-const CAL_REST = [-26, -26];
+const CAL_REST = [-36, -36];
 // Fold the top page so its bottom-right corner sits at (W + px, H + py), in the page's own pixels.
 const calFold = (cal, px, py) => {
   const top = cal.querySelector('.cal-top'), svg = cal.querySelector('.cal-flap');
@@ -3631,12 +3632,15 @@ const calFold = (cal, px, py) => {
   const W = top.offsetWidth, H = top.offsetHeight, C = [W, H], P = [W + px, H + py];
   const m = [(C[0] + P[0]) / 2, (C[1] + P[1]) / 2], n = [P[0] - C[0], P[1] - C[1]];
   const side = (q) => -((q[0] - m[0]) * n[0] + (q[1] - m[1]) * n[1]);   // > 0: the corner's side of the crease (folded)
-  const rect = [[0, 0], [W, 0], [W, H], [0, H]];
+  // The page's outline, with its rounded bottom corners, so the corner you lift (and the flap) stays rounded.
+  const R = Math.min(parseFloat(getComputedStyle(top).borderBottomRightRadius) || 0, W / 2, H / 2);
+  const arc = (cx, cy, a0) => Array.from({ length: 9 }, (_, k) => { const a = (a0 + k * 90 / 8) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+  const rect = [[0, 0], [W, 0], ...arc(W - R, H - R, 0), ...arc(R, H - R, 90)];
   // Split the page along the crease: what stays, and what folds over.
   const cut = (keep) => {
     const out = [];
     rect.forEach((a, i) => {
-      const b = rect[(i + 1) % 4], sa = side(a), sb = side(b), ina = keep ? sa <= 0 : sa > 0, inb = keep ? sb <= 0 : sb > 0;
+      const b = rect[(i + 1) % rect.length], sa = side(a), sb = side(b), ina = keep ? sa <= 0 : sa > 0, inb = keep ? sb <= 0 : sb > 0;
       if (ina) out.push(a);
       if (ina !== inb) { const t = sa / (sa - sb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
     });
@@ -3674,8 +3678,7 @@ const calOff = (cal, dir) => {
   return [dx * (W + H) * 2.2, dy * (W + H) * 2.2];
 };
 const calNext = (cal, dir = [-.6, -.8]) => { localStorage.setItem('us-cd-flipped', '1'); cal.closest('.cal-wrap')?.classList.remove('cal-peek'); calGlide(cal, calOff(cal, dir), 480, () => { state.cdTop++; render(); }, false); };
-const calPrev = () => { localStorage.setItem('us-cd-flipped', '1'); state.cdEnter = 'down'; state.cdTop--; render(); };
-// After a redraw: lay the corner at rest, or (going back) bring the previous page back down from off the top.
+// After a redraw: lay the corner at rest.
 const calUnpeel = () => {
   const cal = app.querySelector('.cal-pad'); if (!cal) return;
   if (cal.hasAttribute('data-unpeel')) { cal.removeAttribute('data-unpeel'); const off = calOff(cal, [-.6, -.8]); calFold(cal, off[0], off[1]); calGlide(cal, CAL_REST, 620); }
@@ -3703,29 +3706,25 @@ app.addEventListener('touchmove', (ev) => {
   if (!cdg) return;
   const t = ev.touches[0], dx = t.clientX - cdg.x, dy = t.clientY - cdg.y;
   if (!cdg.on) {
-    // A sideways swipe to the right belongs to the sections carousel; up, left (toward the page) or down is ours.
+    // A sideways swipe to the right belongs to the sections carousel; up or left (toward the page) is a peel.
     if (dx > 10 && dx > Math.abs(dy)) { cdg = null; return; }
     if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
     if (!cdg.corner && Math.abs(dx) > Math.abs(dy)) { cdg = null; return; }
+    if (dy > 0 && dy > Math.abs(dx)) { cdg = null; return; }   // pulling down isn't a peel
     cdg.on = true; cdg.cal.closest('.cal-wrap')?.classList.remove('cal-peek');
   }
   ev.preventDefault(); ev.stopImmediatePropagation();
   cdg.dx = dx / cdg.z; cdg.dy = dy / cdg.z;
   const pull = Math.max(0, -cdg.dx, -cdg.dy);
   const dt = ev.timeStamp - cdg.lt; if (dt > 0) { cdg.v = (pull - cdg.lp) / dt; cdg.lp = pull; cdg.lt = ev.timeStamp; }
-  const top = cdg.cal.querySelector('.cal-top');
-  if (cdg.dy > 0 && pull === 0) { calFold(cdg.cal, ...CAL_REST); top.style.transform = `translateY(${Math.min(24, cdg.dy / 5)}px)`; return; }
-  top.style.transform = '';
   // The corner follows your finger (a touch past it, so the fold stays just under your fingertip).
   calFold(cdg.cal, Math.min(CAL_REST[0], CAL_REST[0] + cdg.dx * 1.15), Math.min(CAL_REST[1], CAL_REST[1] + cdg.dy * 1.15));
 }, { passive: false, capture: true });
 const endCalDrag = () => {
   const d = cdg; cdg = null;
   if (!d?.on) return;
-  const top = d.cal.querySelector('.cal-top'), pull = Math.max(0, -d.dx, -d.dy);
-  top.style.transition = 'transform .3s cubic-bezier(.2,.8,.3,1.2)'; top.style.transform = '';
+  const pull = Math.max(0, -d.dx, -d.dy);
   if (pull > d.size / 4 || d.v > .45) calNext(d.cal, [d.dx, d.dy]);
-  else if (d.dy > 50 && pull === 0) calPrev();
   else calGlide(d.cal, CAL_REST, 520);
 };
 app.addEventListener('touchend', endCalDrag);
@@ -5023,7 +5022,7 @@ app.addEventListener('click', async (ev) => {
       case 'cd-step': {
         // A tap on the page peels it off too.
         const cal = el.closest('.cal-pad');
-        if (cal && Number(el.dataset.d) > 0) calNext(cal); else calPrev();
+        if (cal) calNext(cal);
         break;
       }
       case 'watch-kind': state.watchKind = el.dataset.kind; render(); break;
