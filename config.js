@@ -1,11 +1,11 @@
 // ─── Your settings ──────────────────────────────────────────────
 // 1. Create a free project at https://supabase.com
-// 2. Project Settings → API → copy "Project URL" and the "anon public" key here.
-//    (The anon key is meant to be public; your data is protected by the
+// 2. Project Settings → API Keys → copy the "publishable" key (sb_publishable_…) and your project URL here.
+//    (The publishable key is meant to be public; your data is protected by the
 //     database rules in supabase/schema.sql, which only allow your two emails.)
 
 export const SUPABASE_URL = 'https://zljzixcpmunngwkylgdf.supabase.co';
-export const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpsanppeGNwbXVubmd3a3lsZ2RmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNzgyMzMsImV4cCI6MjExMjk1NDIzM30.OB3gJEnNViXGS0XO31luzbgCAbuL6EPVsGpqL-whMiQ';
+export const SUPABASE_ANON_KEY = 'sb_publishable_UL2ahX5RE9obI8H6CVtxDQ_4g_iliwe';
 
 // The two of you. In Supabase → Authentication → Users, add each email with
 // your 6-digit code as the password. The app only ever asks "who's opening?"
