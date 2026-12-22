@@ -3351,7 +3351,7 @@ function bkArt(b) {
 }
 // Your two bookmarks along one line, first chapter to last. Close together, the bubbles overlap; on the same chapter
 // they melt into one bubble with both of you in it (it plays once, when one of you catches up with the other).
-const bkLevel = (b) => { const her = partnerId(), n = bkAt(b, state.user.id); return !!her && n > 0 && n === bkAt(b, her); };
+const bkLevel = (b) => { const her = partnerId(); return !!her && bkAt(b, state.user.id) === bkAt(b, her); };   // from the very start, too
 let bkWasLevel = {}, bkMergeAt = 0;
 function bkTrack(b) {
   const me = state.user.id, her = partnerId(), a = bkAt(b, me), z = bkAt(b, her), level = bkLevel(b);
@@ -3366,7 +3366,7 @@ function bkTrack(b) {
   return `<div class="bk-track" aria-hidden="true"><i class="bk-line"></i><i class="bk-fill" style="width:${pos(Math.min(a, her ? z : a))}%"></i>
       ${level ? `<span class="bk-duo ${merging ? 'merge' : ''}" style="left:${pos(a)}%;--d:${Math.min(0, bkMergeAt - Date.now())}ms"><i class="b l"></i><i class="b r"></i><i class="b m"></i>${pair.map((u, i) => `<span class="f ${i ? 'r' : 'l'}">${charFor(u, 'none')}</span>`).join('')}</span>`
         : `${her ? head(her, z, -first) : ''}${head(me, a, first)}`}</div>
-    <div class="bk-says">${level ? `<span class="bk-same">${a >= b.chapters ? 'You’ve both finished it' : `Both of you have read to chapter ${a}`}</span>`
+    <div class="bk-says">${level ? `<span class="bk-same">${a >= b.chapters ? 'You’ve both finished it' : !a ? `You’re both at the start · ${b.chapters} chapters` : `Both of you have read to chapter ${a}`}</span>`
       : `${say(me, a)}<span class="bk-of">of ${b.chapters}</span>${her ? say(her, z) : ''}`}</div>`;
 }
 function bkRate(b) {

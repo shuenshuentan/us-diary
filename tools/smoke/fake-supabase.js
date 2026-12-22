@@ -206,3 +206,5 @@ export function createClient() {
 }
 // ?nobooks starts the Book club empty.
 if (new URLSearchParams(location.search).has('nobooks')) db.books = db.book_marks = db.book_notes = [];
+// ?bookstart: the open book hasn't been started by either of you.
+if (new URLSearchParams(location.search).has('bookstart')) { db.book_marks = db.book_marks.filter((m) => m.book_id !== 'bk1'); db.book_notes = db.book_notes.filter((n) => n.book_id !== 'bk1'); }
