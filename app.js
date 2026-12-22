@@ -141,6 +141,8 @@ function fail(err) {
 }
 // Besitos: the first one buzzes her straight away. If you keep tapping, the rest are still saved (and show
 // up live on her screen), but her phone gets one more buzz once you pause, not one for every tap.
+let kissSentAt = 0, kissSentOff = 0;   // the button's heart stays pink for a moment after the last tap
+let kissAt = 0, kissFrom = '', kissOff = 0;   // the squish as a besito lands: when it started, and the shape it started from
 let kissRun = 0, kissRunT = 0, besitoLast = 0, besitoHeld = null, besitoTimer = 0;
 function besitoPush(id) {
   const now = Date.now();
@@ -270,9 +272,9 @@ function besitoIn(n) {
   }
   besitoRun = Date.now() - besitoRunT < 4000 ? besitoRun + 1 : 1; besitoRunT = Date.now();
   const who = nameOf(n.author);
-  flash(n.message ? `${who}: ${n.message}` : besitoRun > 1 ? `${who} te mandó ${besitoRun} besitos 💋` : `${who} te mandó un besito 💋`);
+  flash(n.message ? `${who}: ${n.message}` : besitoRun > 1 ? `${who} te mandó ${besitoRun} besitos 💋` : `${who} te mandó un besito 💋`, besitoRun > 1);
   navigator.vibrate?.(20);
-  requestAnimationFrame(() => { const ch = app.querySelector('.panel-char'); if (ch) popHearts(ch, 3); });
+  requestAnimationFrame(() => { const ch = charOf(n.author); if (ch) popHearts(ch, 3); });
 }
 let channel;
 function subscribe() {
@@ -774,8 +776,21 @@ function animResume(clock) {
 }
 let lastDateSeg = null, lastDateHi = null;
 let lastViewKey = '';
+// A redraw swaps the besito button for a new one, and a tap that's halfway through on the old one is lost. So
+// while a finger is on it, redraws wait until it lifts (never longer than a moment).
+let kissHeld = false, kissHeldT = 0, renderWaits = false;
+const letKissGo = () => { kissHeld = false; if (renderWaits) { renderWaits = false; render(); } };
+app.addEventListener('pointerdown', (ev) => {
+  if (!ev.target.closest?.('.t-kiss')) return;
+  kissHeld = true; clearTimeout(kissHeldT); kissHeldT = setTimeout(letKissGo, 700);
+});
+for (const up of ['pointerup', 'pointercancel']) window.addEventListener(up, () => { if (kissHeld) { clearTimeout(kissHeldT); kissHeldT = setTimeout(letKissGo, 30); } });
+// Carries a one-off animation across a redraw: it picks up where it was instead of playing again.
+const playedFor = (at) => `animation-delay:${Math.min(0, at - Date.now())}ms`;
+let toastAt = 0, toastStays = false;   // toastStays: only the count changed, so the popup stays put
 function render() {
   if (leaving) return;
+  if (kissHeld) { renderWaits = true; return; }
   if (state.tab !== 'question') state.askPreview = null;   // Shuen's preview ends when he leaves the page
   hideSplash();
   if (!configured) return renderSetupNeeded();
@@ -798,9 +813,10 @@ function render() {
   const scrollY = window.scrollY;
   const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView, ruleta: ruletaView };
+  if (state.message && state.message !== lastToast && !(toastStays && lastToast)) toastAt = Date.now();
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
-      ${state.message ? `<div class="toast ${state.message !== lastToast ? 'enter' : ''}" data-action="dismiss">${esc(state.message)}</div>` : ''}
+      ${state.message ? `<div class="toast ${Date.now() - toastAt < 350 ? 'enter' : ''}" style="${playedFor(toastAt)}" data-action="dismiss">${esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
     ${state.composing || state.moodSheet ? '' : nav()}
@@ -1250,8 +1266,8 @@ function findSecret(key) {
   setTimeout(show, 250);
 }
 
-function flash(msg) {
-  state.message = msg; render();
+function flash(msg, stays = false) {
+  state.message = msg; toastStays = stays; render();
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, 2600);
 }
@@ -1394,10 +1410,14 @@ function popAnnoyed(el, level) {
     { transform: mv(30, -34, 1.3), opacity: 0 },
   ], { duration: level === 3 ? 900 : 750, easing: 'cubic-bezier(.2,.8,.3,1)' }).onfinish = () => h.remove();
 }
+const charOf = (id) => app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(id)}"]`) || app.querySelector('.panel-char');
 function kissFly(from) {
-  from.classList.add('sent');
-  setTimeout(() => from.classList.remove('sent'), 1200);
-  const target = document.querySelector('.panel-char');
+  kissSentAt = Date.now();
+  from.classList.remove('sent'); void from.offsetWidth; from.classList.add('sent');
+  from.style.setProperty('--sent-delay', '0ms');
+  clearTimeout(kissSentOff);
+  kissSentOff = setTimeout(() => app.querySelector('.t-kiss')?.classList.remove('sent'), 1200);
+  const target = charOf(partnerId());
   const r = from.getBoundingClientRect();
   const sx = r.left + r.width / 2, sy = r.top + r.height / 2;
   let tx = sx, ty = sy - 260;
@@ -1419,8 +1439,14 @@ function kissFly(from) {
   anim.onfinish = () => {
     h.remove();
     if (!target) return;
-    state.kissed = true; render();
-    setTimeout(() => { state.kissed = false; render(); }, 1800);
+    // Several in a row: each one gives her a new squish from whatever shape she's in, and she keeps blushing
+    // until a moment after the last one lands.
+    const ch = state.kissed && app.querySelector('.panel-char.kissed');
+    kissFrom = ch ? getComputedStyle(ch).transform : ''; kissAt = Date.now();
+    if (ch) { ch.classList.remove('kissed'); void ch.offsetWidth; ch.style.cssText = kissStyle(); ch.classList.add('kissed'); }
+    else { state.kissed = true; render(); }
+    clearTimeout(kissOff);
+    kissOff = setTimeout(() => { state.kissed = false; render(); }, 1800);
   };
 }
 // A hand-drawn heart: wobbly black line with pink printed slightly off it.
@@ -1566,15 +1592,16 @@ function moodBox(p) {
   const sc = pair ? pairScene(her) : scene(her);
   return { cls: `mz mz-${her} mz-k-${kindOf(p)} ${pair ? `mz-pair ${sc.cls}` : `mz-idle-${her}`}`, back: sc.back, front: sc.front, pair, mood: her };
 }
+const kissStyle = () => `${playedFor(kissAt)};${kissFrom && kissFrom !== 'none' ? `--kiss-from:${kissFrom}` : ''}`;
 function moodChars(p) {
-  const kissed = state.kissed ? 'kissed' : '';
+  const kissed = state.kissed ? 'kissed' : '', ks = state.kissed ? `style="${kissStyle()}"` : '';
   const her = p && todayMood(p), mine = todayMood(state.user.id);
-  if (!p || !her || !SCENE_MOODS.includes(her)) return `<span class="panel-char ${kissed}" data-action="poke" role="button" aria-label="Poke ${esc(nameOf(p))}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>`;
+  if (!p || !her || !SCENE_MOODS.includes(her)) return `<span class="panel-char ${kissed}" ${ks} data-action="poke" role="button" aria-label="Poke ${esc(nameOf(p))}">${charFor(p, state.kissed ? 'loved' : undefined)}</span>`;
   if (her === mine && pairScene(her)) {
     const sc = pairScene(her), ids = [state.user.id, p].sort((a, b) => (kindOf(a) === 'arch' ? -1 : 1) - (kindOf(b) === 'arch' ? -1 : 1));
-    return ids.map((id, i) => `<span class="panel-char mz-${i ? 'b' : 'a'} ${id === p ? kissed : ''}" data-action="poke" data-kind="${kindOf(id)}" data-mood="${her}" role="button" aria-label="Poke ${esc(nameOf(id))}">${id === p && state.kissed ? dressed(kindOf(id), her, 'loved', nameOf(id)) : sc.face(kindOf(id), nameOf(id))}</span>`).join('');
+    return ids.map((id, i) => `<span class="panel-char mz-${i ? 'b' : 'a'} ${id === p ? kissed : ''}" ${id === p ? ks : ''} data-action="poke" data-kind="${kindOf(id)}" data-mood="${her}" role="button" aria-label="Poke ${esc(nameOf(id))}">${id === p && state.kissed ? dressed(kindOf(id), her, 'loved', nameOf(id)) : sc.face(kindOf(id), nameOf(id))}</span>`).join('');
   }
-  return `<span class="panel-char ${kissed}" data-action="poke" data-kind="${kindOf(p)}" data-mood="${her}" role="button" aria-label="Poke ${esc(nameOf(p))}">${dressed(kindOf(p), her, state.kissed ? 'loved' : her, nameOf(p))}</span>`;
+  return `<span class="panel-char ${kissed}" ${ks} data-action="poke" data-kind="${kindOf(p)}" data-mood="${her}" role="button" aria-label="Poke ${esc(nameOf(p))}">${dressed(kindOf(p), her, state.kissed ? 'loved' : her, nameOf(p))}</span>`;
 }
 // Sad gets a hug, Grumpy gets a snack: on those days her speech bubble asks for one, in place of the piropo.
 function careAsk(p) {
@@ -1654,7 +1681,7 @@ function coverParts() {
         ${careAsk(p)}
       </div>
       <div class="tiles tiles-2">
-        <button class="t-kiss" data-action="nudge">${icon('heart')}<span>Mándale un besito</span></button>
+        <button class="t-kiss ${Date.now() - kissSentAt < 1200 ? 'sent' : ''}" style="--sent-delay:${Math.min(0, kissSentAt - Date.now())}ms" data-action="nudge">${icon('heart')}<span>Mándale un besito</span></button>
         <button class="t-mood" data-action="open-mood" data-mood="${todayMood(me) || ''}">
           <small>My mood</small><b>${myMood ? myMood.label : 'Tap to set'}</b>
           <span class="t-char">${charFor(me)}</span>${moodProp(todayMood(me))}
@@ -4835,9 +4862,9 @@ app.addEventListener('click', async (ev) => {
         const { data: row, error } = await sb.from('nudges').insert({}).select().single();
         if (error) throw error;
         besitoPush(row.id);   // the buzz goes out first, then the screen catches up
-        state.nudges.unshift(row);
+        if (!state.nudges.some((n) => n.id === row.id)) state.nudges.unshift(row);   // the live feed may have brought it already
         kissRun = Date.now() - kissRunT < 4000 ? kissRun + 1 : 1; kissRunT = Date.now();
-        flash(kissRun > 1 ? `${kissRun} besitos enviados a ${nameOf(partnerId())} 💋` : `Besito enviado a ${nameOf(partnerId())} 💋`);
+        flash(kissRun > 1 ? `${kissRun} besitos enviados a ${nameOf(partnerId())} 💋` : `Besito enviado a ${nameOf(partnerId())} 💋`, kissRun > 1);
         break;
       }
       case 'signout': await sb.auth.signOut(); state.profiles = {}; state.entries = []; render(); break;
