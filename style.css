@@ -3218,9 +3218,15 @@ body:not(.pad) .cal-page::after { width: 38px; height: 38px; }
 /* ── Hungry (moods.js): food daydreams bobbing about, a tummy rumble now and then, and a shared bowl as a pair ── */
 .mz-hungry { --mz-tint: #F6DDBF; }
 :root[data-theme="dark"] .mz-hungry { --mz-tint: #352F2A; }
-.mz-food span { position: absolute; display: block; animation: mz-munch 3.6s ease-in-out infinite; }
-.mz-food svg { width: 100%; height: auto; }
-@keyframes mz-munch { 0%,100% { translate: 0 0; rotate: -6deg; } 50% { translate: 0 -8px; rotate: 6deg; } }
+.mz-menu { position: absolute; left: 16px; bottom: -18px; width: 104px; padding: 8px 9px 22px; box-sizing: border-box; background: #FFF8EC; border-radius: 6px 6px 0 0; border: 2px solid #E9D9BE; color: #1E1E1E; rotate: -5deg; transform-origin: 50% 100%; animation: mz-menu 4.2s ease-in-out infinite; }
+.mz-menu b { display: block; text-align: center; font-size: 13px; font-weight: 900; letter-spacing: .02em; padding-bottom: 3px; margin-bottom: 3px; border-bottom: 1.5px dashed #D9C3A0; }
+.mz-menu ul { list-style: none; margin: 0; padding: 0; }
+.mz-menu li { display: flex; align-items: center; gap: 5px; height: 18px; font-size: 11px; font-weight: 700; }
+.mz-menu li span { width: 15px; flex: none; display: flex; }
+.mz-menu li svg { width: 100%; height: auto; }
+.mz-pick { position: absolute; left: 4px; top: 30px; width: 92px; height: 23px; animation: mz-pick 6s steps(1) infinite; }
+@keyframes mz-menu { 0%,100% { translate: 0 0; rotate: -5deg; } 50% { translate: 0 -4px; rotate: -3deg; } }
+@keyframes mz-pick { 0% { translate: 0 0; } 25% { translate: 0 18px; } 50% { translate: 0 36px; } 75% { translate: 0 54px; } }
 .mz-idle-hungry .panel-char > svg, .mz-pair.mz-hungry .panel-char > svg { animation: mz-rumble 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes mz-rumble { 0%,66%,100% { translate: 0 0; scale: 1 1; } 33% { scale: 1.015 .99; } 70% { translate: -3px 0; } 74% { translate: 3px 0; } 78% { translate: -3px 0; } 82% { translate: 2px 0; } 86% { translate: 0 0; } }
 .mz-rumble { opacity: 0; animation: mz-rumble-marks 3.2s ease-in-out infinite; }
@@ -3234,5 +3240,6 @@ body:not(.pad) .cal-page::after { width: 38px; height: 38px; }
 :root[data-theme="dark"] .mz-wisps path { stroke: rgba(243,238,230,.55); }
 .panel-char.mz-tummy { animation: mz-tummy .8s ease-in-out; }
 @keyframes mz-tummy { 0%,100% { translate: 0 0; } 10%,30%,50%,70% { translate: -5px 0; } 20%,40%,60% { translate: 5px 0; } 85% { translate: 0 -6px; } }
-@media (prefers-reduced-motion: reduce) { .mz-food span, .mz-idle-hungry .panel-char > svg, .mz-pair.mz-hungry .panel-char > svg, .mz-wisps svg { animation: none; } .mz-wisps svg { opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .mz-menu, .mz-pick, .mz-idle-hungry .panel-char > svg, .mz-pair.mz-hungry .panel-char > svg, .mz-wisps svg { animation: none; } .mz-wisps svg { opacity: .6; } }
 :root[data-theme="dark"] .mz-rumble { stroke: #F3EEE6; }   /* the rumble lines stay visible on the charcoal box */
+.pad .mz-menu { scale: .8; bottom: -20px; }   /* the iPad box is shorter, so the menu sits clear of her mood line */
