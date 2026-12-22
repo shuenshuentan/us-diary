@@ -93,7 +93,6 @@ const state = {
   watchPick: null,
   watchKind: 'movie',
   shelfOpen: null,   // the show on the TV shelf whose ⋯ menu is open
-  cdTop: 0,
   openLists: {},
   suggestions: [],
   doodles: [],
@@ -856,7 +855,7 @@ function render() {
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
   // move her to this page's spot, so she never pops in on a page she isn't on.
   hereMoved(); placeHere();
-  setupFog(app); keepFace(app); placeAsk(app); calUnpeel();
+  setupFog(app); keepFace(app); placeAsk(app); depFit(); depFlap();
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
@@ -3060,38 +3059,87 @@ function jarView() {
 }
 
 // Countdowns: a desk tear-off calendar. Extra countdowns show as pages underneath; yesterday's page lies torn off beside it ─
-function tearStack(cds) {
-  // A pad that goes round: one countdown per page. Peel the page from its folded corner (drag up or left, or tap)
-  // and it folds away, showing the next one underneath; the peeled page goes to the back, so after the last
-  // countdown the first comes round again. There's no going back, just round.
-  // Until you've turned a page once, the corner lifts now and then and a hint says so. Dots say where you are.
-  const len = cds.length, top = ((state.cdTop % len) + len) % len;
-  const c = cds[top], n = cdDays(c), next = cds[(top + 1) % len];
-  const under = Math.min(len - 1, 4);
-  const sub = (x, m) => `${m === 0 ? '¡Hoy! es el día' : m === 1 ? 'day to go' : 'days to go'} · ${cdDate(x).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}`;
-  const enter = state.cdEnter; state.cdEnter = '';
+// Countdowns: a departures board. Every countdown is a row of flap tiles (a long name wraps onto more rows of
+// tiles), the days in marker numbers, the date and a little status, with the two of you peeking over the top.
+// The tiles flap into place, slowly, when you open the page, and again (just the ones that change) when a day
+// passes or a countdown is added. The board fills the page and scrolls inside once there are more than fit.
+const DEP_W = 13;
+const depLines = (t) => {
+  const out = []; let line = '';
+  for (const w of t.toUpperCase().replace(/\s+/g, ' ').trim().split(' ')) {
+    for (let word = w; word; ) {
+      const room = line ? DEP_W - line.length - 1 : DEP_W;
+      if (word.length <= room) { line = line ? `${line} ${word}` : word; word = ''; }
+      else if (!line) { out.push(word.slice(0, DEP_W)); word = word.slice(DEP_W); }
+      else { out.push(line); line = ''; }
+    }
+  }
+  if (line || !out.length) out.push(line);
+  return out.map((l) => l.padEnd(DEP_W, ' '));
+};
+const depTiles = (str, key) => [...str].map((ch, i) => `<span class="ft" data-k="${key}-${i}" data-to="${esc(ch)}"><b>${ch === ' ' ? '' : esc(ch)}</b></span>`).join('');
+function depBoard(cds) {
+  const me = state.user.id, p = partnerId();
+  const st = (n) => n === 0 ? ['today', '¡Hoy! Boarding'] : n === 1 ? ['', 'Tomorrow'] : n <= 7 ? ['', 'This week'] : ['', 'On time'];
   return `
-    <div class="cal-wrap ${len > 1 && !localStorage.getItem('us-cd-flipped') ? 'cal-peek' : ''}">
-      <div class="cal ${len > 1 ? 'cal-pad' : ''}" style="--thick:${under}" ${len > 1 ? `data-action="cd-step" data-d="1" role="button" aria-label="Next countdown" ${enter ? 'data-unpeel' : ''}` : ''}>
-        ${len > 1 ? `<div class="cal-page cal-under" aria-hidden="true">
-          <span class="cal-t">${esc(next.title)}</span><span class="cal-s">${sub(next, cdDays(next))}</span>
-          <b class="cal-n scrawl scrawl-${String(cdDays(next)).length}">${scrawl(cdDays(next))}</b>
-        </div>` : ''}
-        <div class="cal-page cal-top" style="--thick:${under}">
-          <span class="cal-t">${esc(c.title)}</span>
-          <span class="cal-s">${sub(c, n)}</span>
-          <b class="cal-n scrawl scrawl-${String(n).length}">${scrawl(n)}</b>
-          <button class="x cal-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
+    <div class="dep">
+      <div class="dep-peek" aria-hidden="true"><span>${charFor(me, 'excited')}</span><span>${charFor(p, 'happy')}</span></div>
+      <div class="dep-board">
+        <div class="dep-head"><b>Departures</b><small>${new Date().toLocaleDateString([], { day: 'numeric', month: 'short' })}</small></div>
+        <div class="dep-cols" aria-hidden="true"><span>Going to</span><span>Days</span></div>
+        <div class="dep-rows">
+          ${cds.length ? cds.map((c) => {
+            const n = cdDays(c), [k, s] = st(n), lines = depLines(c.title);
+            return `<div class="dep-row" aria-label="${esc(c.title)}, ${n === 0 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'} to go`}">
+              <div class="dep-name">${lines.map((l, j) => `<div class="ftl">${depTiles(l, `${c.id}-t${j}`)}</div>`).join('')}</div>
+              <div class="ftl dep-days">${n === 0 ? `<span class="ft"><b>${icon('heart')}</b></span>` : depTiles(String(n).padStart(2, ' '), `${c.id}-d`)}</div>
+              <div class="dep-meta"><span>${cdDate(c).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                <span class="dep-st ${k}"><i></i>${s}</span>
+                <button class="x dep-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button></div>
+            </div>`;
+          }).join('') : `<div class="dep-row dep-none"><div class="dep-name">${depLines('Nada todavía').map((l, j) => `<div class="ftl">${depTiles(l, `none-${j}`)}</div>`).join('')}</div>
+            <div class="dep-meta"><span>Add something to look forward to</span></div></div>`}
         </div>
-        <div class="cal-bind"><i></i><i></i><i></i></div>
-        ${len > 1 ? '<svg class="cal-flap" aria-hidden="true"><polygon class="cf-sh"/><polygon class="cf-back"/></svg>' : ''}
       </div>
-      ${len > 1 ? `<div class="cal-nav" aria-hidden="true">
-        ${localStorage.getItem('us-cd-flipped') ? '' : `<span class="cal-hint">Peel the corner to turn the page</span>`}
-        <span class="cal-dots">${cds.map((_, i) => `<i class="${i === top ? 'on' : ''}"></i>`).join('')}</span>
-      </div>` : ''}
     </div>`;
 }
+// Flap the tiles: each one goes through a few random letters at its own unhurried pace, then lands on its own.
+// Tiles that already show the right letter (from the last time you saw the board) stay still.
+const DEP_ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+&';
+let depSeen = new Map();
+const depFlap = () => {
+  if (state.tab !== 'plans') { depSeen = new Map(); return; }
+  const tiles = [...app.querySelectorAll('.dep .ft[data-k]')].filter((f) => !f.closest('.dt-ghost'));
+  if (!tiles.length) return;
+  const slow = depSeen.size === 0, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  tiles.forEach((f, i) => {
+    const to = f.dataset.to, was = depSeen.get(f.dataset.k), b = f.querySelector('b');
+    depSeen.set(f.dataset.k, to);
+    if (calm || was === to || (was === undefined && !slow && to === ' ')) return;
+    let left = slow ? 6 + ((i * 7) % 8) : 3 + (i % 4);
+    if (to === ' ' && slow) left = 2 + (i % 3);
+    const tick = () => {
+      if (!f.isConnected) return;
+      f.classList.remove('flip'); void f.offsetWidth; f.classList.add('flip');
+      b.textContent = left-- > 0 ? DEP_ABC[(i * 13 + left * 7) % DEP_ABC.length] : (to === ' ' ? '' : to);
+      if (left >= 0) setTimeout(tick, slow ? 150 + (i % 5) * 22 : 90);
+      else setTimeout(() => f.classList.remove('flip'), 120);
+    };
+    b.textContent = was && was !== ' ' ? was : '';
+    setTimeout(tick, slow ? (i % DEP_W) * 70 + Math.floor(i / DEP_W) * 160 : (i % DEP_W) * 30);
+  });
+};
+// The board reaches down to just above the dock (iPhone) or the bottom of its column (iPad on its side).
+const depFit = () => {
+  const b = app.querySelector('.dt-page:not(.dt-ghost) .dep-board, .plans-cols .dep-board');
+  if (!b || isWide()) return;
+  const nav = document.querySelector('.nav'), r = b.getBoundingClientRect();
+  const bottom = isPad() ? innerHeight - 24 : (nav ? nav.getBoundingClientRect().top - 14 : innerHeight - 100);
+  b.style.height = `${Math.max(260, bottom - r.top)}px`;
+  // Whatever sits under the board (page padding) mustn't make the page itself scroll: only the rows scroll.
+  const over = document.scrollingElement.scrollHeight - innerHeight;
+  if (over > 0) b.style.height = `${Math.max(260, bottom - r.top - over)}px`;
+};
 
 // Been on: a polaroid camera prints each date; the newest hangs out of the slot ─
 const POLA = [['#FCD6EC', '#F98DCB', '#9C3A72'], ['#E6EBCF', '#B9C77A', '#4F5A22'], ['#DCE6EE', '#8FA8BE', '#3E5870'],
@@ -3620,115 +3668,6 @@ function dtGo(j) {
   dtMove(d, 0);
   requestAnimationFrame(() => dtGlide(d, j, 380));
 }
-// Countdowns calendar: peel the page from its folded bottom-right corner. The corner goes where your finger
-// goes: the page folds along the line halfway between the corner and your finger, and the folded-back part
-// (the plain back of the page) lies over the page, the rings or past the calendar's edge, wherever it lands.
-// Let go far enough and the page peels the rest of the way off, showing the next one underneath.
-const CAL_REST = [-36, -36];
-// Fold the top page so its bottom-right corner sits at (W + px, H + py), in the page's own pixels.
-const calFold = (cal, px, py) => {
-  const top = cal.querySelector('.cal-top'), svg = cal.querySelector('.cal-flap');
-  if (!top || !svg) return;
-  const W = top.offsetWidth, H = top.offsetHeight, C = [W, H], P = [W + px, H + py];
-  const m = [(C[0] + P[0]) / 2, (C[1] + P[1]) / 2], n = [P[0] - C[0], P[1] - C[1]];
-  const side = (q) => -((q[0] - m[0]) * n[0] + (q[1] - m[1]) * n[1]);   // > 0: the corner's side of the crease (folded)
-  // The page's outline, with its rounded bottom corners, so the corner you lift (and the flap) stays rounded.
-  const R = Math.min(parseFloat(getComputedStyle(top).borderBottomRightRadius) || 0, W / 2, H / 2);
-  const arc = (cx, cy, a0) => Array.from({ length: 9 }, (_, k) => { const a = (a0 + k * 90 / 8) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
-  const rect = [[0, 0], [W, 0], ...arc(W - R, H - R, 0), ...arc(R, H - R, 90)];
-  // Split the page along the crease: what stays, and what folds over.
-  const cut = (keep) => {
-    const out = [];
-    rect.forEach((a, i) => {
-      const b = rect[(i + 1) % rect.length], sa = side(a), sb = side(b), ina = keep ? sa <= 0 : sa > 0, inb = keep ? sb <= 0 : sb > 0;
-      if (ina) out.push(a);
-      if (ina !== inb) { const t = sa / (sa - sb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
-    });
-    return out;
-  };
-  const keep = cut(true), fold = cut(false);
-  const len2 = n[0] ** 2 + n[1] ** 2 || 1;
-  const flip = (q) => { const k = 2 * side(q) / len2; return [q[0] + k * n[0], q[1] + k * n[1]]; };
-  const pts = (list, dx = 0, dy = 0) => list.map((q) => `${(q[0] + dx).toFixed(1)},${(q[1] + dy).toFixed(1)}`).join(' ');
-  top.style.clipPath = keep.length > 2 ? `polygon(${keep.map((q) => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(',')})` : 'polygon(0 0, 0 0, 0 0)';
-  const back = fold.length > 2 ? fold.map(flip) : [];
-  svg.style.top = `${top.offsetTop}px`;
-  svg.querySelector('.cf-back').setAttribute('points', pts(back));
-  svg.querySelector('.cf-sh').setAttribute('points', pts(back, 3, 5));
-  cal.dataset.fold = `${px},${py}`;
-};
-const calAt = (cal) => (cal.dataset.fold || CAL_REST.join(',')).split(',').map(Number);
-// Glide the corner to (px, py), springy at the end.
-const calGlide = (cal, to, ms, done, bounce = true) => {
-  const from = calAt(cal), t0 = performance.now();
-  const ease = bounce ? (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2 : (x) => x * x;
-  cancelAnimationFrame(cal._raf);
-  const step = (t) => {
-    const x = Math.min(1, (t - t0) / ms), e = ease(x);
-    calFold(cal, from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e);
-    if (x < 1) cal._raf = requestAnimationFrame(step); else done?.();
-  };
-  cal._raf = requestAnimationFrame(step);
-};
-// All the way off: carry the corner up and over past the top-left, so the whole page folds away.
-const calOff = (cal, dir) => {
-  const top = cal.querySelector('.cal-top'), W = top.offsetWidth, H = top.offsetHeight;
-  let [dx, dy] = dir; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-  if (dx > -.2 && dy > -.2) { dx = -.6; dy = -.8; }
-  return [dx * (W + H) * 2.2, dy * (W + H) * 2.2];
-};
-const calNext = (cal, dir = [-.6, -.8]) => { localStorage.setItem('us-cd-flipped', '1'); cal.closest('.cal-wrap')?.classList.remove('cal-peek'); calGlide(cal, calOff(cal, dir), 480, () => { state.cdTop++; render(); }, false); };
-// After a redraw: lay the corner at rest.
-const calUnpeel = () => {
-  const cal = app.querySelector('.cal-pad'); if (!cal) return;
-  if (cal.hasAttribute('data-unpeel')) { cal.removeAttribute('data-unpeel'); const off = calOff(cal, [-.6, -.8]); calFold(cal, off[0], off[1]); calGlide(cal, CAL_REST, 620); }
-  else calFold(cal, ...CAL_REST);
-};
-// The hint: until you've turned a page once, the corner lifts a little every few seconds.
-setInterval(() => {
-  const cal = app.querySelector('.cal-peek .cal-pad');
-  if (!cal || cdg || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  calGlide(cal, [-58, -74], 420, () => setTimeout(() => calGlide(cal, CAL_REST, 650), 260));
-}, 4500);
-let cdg = null;
-app.addEventListener('touchstart', (ev) => {
-  const cal = ev.target.closest('.cal-pad'), top = cal?.querySelector('.cal-top');
-  if (!top || ev.target.closest('.cal-x') || ev.touches.length > 1) return;
-  const t = ev.touches[0];
-  const r = top.getBoundingClientRect();
-  // Starting on the folded corner, the page is yours in any direction but right; elsewhere only up and down,
-  // so a sideways swipe across the page still moves between the sections.
-  const corner = t.clientX > r.right - r.width * .4 && t.clientY > r.bottom - r.height * .4;
-  cdg = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, on: false, cal, corner, z: r.width / top.offsetWidth || 1, size: Math.min(top.offsetWidth, top.offsetHeight), v: 0, lp: 0, lt: ev.timeStamp };
-  cancelAnimationFrame(cal._raf);
-}, { passive: true });
-app.addEventListener('touchmove', (ev) => {
-  if (!cdg) return;
-  const t = ev.touches[0], dx = t.clientX - cdg.x, dy = t.clientY - cdg.y;
-  if (!cdg.on) {
-    // A sideways swipe to the right belongs to the sections carousel; up or left (toward the page) is a peel.
-    if (dx > 10 && dx > Math.abs(dy)) { cdg = null; return; }
-    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-    if (!cdg.corner && Math.abs(dx) > Math.abs(dy)) { cdg = null; return; }
-    if (dy > 0 && dy > Math.abs(dx)) { cdg = null; return; }   // pulling down isn't a peel
-    cdg.on = true; cdg.cal.closest('.cal-wrap')?.classList.remove('cal-peek');
-  }
-  ev.preventDefault(); ev.stopImmediatePropagation();
-  cdg.dx = dx / cdg.z; cdg.dy = dy / cdg.z;
-  const pull = Math.max(0, -cdg.dx, -cdg.dy);
-  const dt = ev.timeStamp - cdg.lt; if (dt > 0) { cdg.v = (pull - cdg.lp) / dt; cdg.lp = pull; cdg.lt = ev.timeStamp; }
-  // The corner follows your finger (a touch past it, so the fold stays just under your fingertip).
-  calFold(cdg.cal, Math.min(CAL_REST[0], CAL_REST[0] + cdg.dx * 1.15), Math.min(CAL_REST[1], CAL_REST[1] + cdg.dy * 1.15));
-}, { passive: false, capture: true });
-const endCalDrag = () => {
-  const d = cdg; cdg = null;
-  if (!d?.on) return;
-  const pull = Math.max(0, -d.dx, -d.dy);
-  if (pull > d.size / 4 || d.v > .45) calNext(d.cal, [d.dx, d.dy]);
-  else calGlide(d.cal, CAL_REST, 520);
-};
-app.addEventListener('touchend', endCalDrag);
-app.addEventListener('touchcancel', endCalDrag);
 app.addEventListener('touchstart', (ev) => {
   dsw = null;
   if (state.tab !== 'plans' || isWide() || ev.touches.length > 1) return;
@@ -3787,7 +3726,7 @@ function planSection(k, pcHead = () => '') {
       <button class="btn dark small">Add</button>
     </form>
     <button class="link cal-link" data-action="calendar">${icon('calendar')} Show these in ${isPad() ? '' : 'iPhone '}Calendar</button>
-    ${cds.length ? tearStack(cds) : `<div class="cal-wrap"><div class="cal"><div class="cal-page"><span class="cal-t">Nada todavía</span><span class="cal-s">Add something to look forward to</span><b class="cal-n cal-n-empty">?</b></div><div class="cal-bind"><i></i><i></i><i></i></div></div></div>`}
+    ${depBoard(cds)}
     </section>`;
   if (k === 'been') return `
     <section class="part dock-page">${pcHead('Been on')}
@@ -5017,12 +4956,6 @@ app.addEventListener('click', async (ev) => {
         render();
         const { error } = await sb.from('watch_items').update({ watched_at: w.watched_at }).eq('id', id);
         if (error) throw error;
-        break;
-      }
-      case 'cd-step': {
-        // A tap on the page peels it off too.
-        const cal = el.closest('.cal-pad');
-        if (cal) calNext(cal);
         break;
       }
       case 'watch-kind': state.watchKind = el.dataset.kind; render(); break;

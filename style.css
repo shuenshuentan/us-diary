@@ -208,7 +208,6 @@ h1, h2, h3, p { margin: 0; }
   100% { transform: translate(0, 290px) rotate(var(--rot)); }
 }
 .num > :not(.confetti, .num-road), .cal-page > :not(.confetti) { position: relative; z-index: 1; }
-.cal-page > .cal-x { position: absolute; }
 @media (prefers-reduced-motion: reduce) { .nr-ch, .nr-ch .ch, .nr-heart, .nr-hearts i, .confetti i { animation: none !important; } .confetti, .nr-hearts { display: none; } }
 
 /* pages */
@@ -407,10 +406,6 @@ form[data-form=idea].inline-form { grid-template-columns: 1fr auto; }
 .note { color: var(--red); font-size: 14px; font-weight: 600; }
 
 .ms-sub { margin: -12px 0 18px; color: var(--mid); font-size: 15px; font-weight: 600; }
-.cal-row { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; width: 100%; margin-top: 10px; padding: 14px 18px; background: var(--box); border-radius: var(--r); text-align: left; }
-.cal-row b { display: block; font-size: 15px; font-weight: 700; }
-.cal-row small { display: block; font-size: 13px; color: var(--mid); font-weight: 500; }
-.cal-ic { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); display: grid; place-items: center; }
 .been-month { margin: 18px 4px 6px; }
 .been { display: grid; grid-template-columns: 52px 1fr auto; gap: 14px; align-items: center; padding: 10px 12px; margin-bottom: 6px; background: var(--box); border-radius: 18px; }
 .been-day { display: grid; justify-items: center; padding: 6px 0; background: var(--bg); border-radius: 14px; font-size: 11px; font-weight: 600; color: var(--mid); line-height: 1.1; }
@@ -715,48 +710,44 @@ body.typing .view { padding-bottom: 50vh; }
 .cal-link svg { width: 15px; height: 15px; }
 /* Desk tear-off calendar: rosy red band with spiral rings, a cream page with a curled corner.
    The page gets thicker underneath as more countdowns are added. */
-.cal-wrap { position: relative; width: min(260px, 70vw); margin: 34px auto 150px; }
 .cal { position: relative; padding-top: 62px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.cal-bind { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 62px; background: #E46A72; border-radius: 24px 24px 0 0; }
-.cal-bind i { position: absolute; z-index: 1; top: -22px; width: 26px; height: 22px; box-sizing: border-box; margin-left: -13px; border: 7px solid #D8CCBC; border-bottom: 0; border-radius: 14px 14px 0 0; }
-.cal-bind i::before { content: ""; position: absolute; left: -7px; top: 100%; width: 7px; height: 13px; background: #D8CCBC; }
-.cal-bind i::after { content: ""; position: absolute; z-index: -1; left: -10px; top: calc(100% + 7px); width: 13px; height: 11px; border-radius: 50%; background: #A63C46; }
-.cal-bind i:nth-child(1) { left: 24%; } .cal-bind i:nth-child(2) { left: 50%; } .cal-bind i:nth-child(3) { left: 76%; }
-.cal-page { position: relative; z-index: 1; display: grid; justify-items: center; align-content: start; min-height: 214px; padding: 22px 18px 20px; background: #FFFBF5; border-radius: 0 0 24px 24px;
-  box-shadow: calc(2px + var(--thick, 0) * 2px) calc(4px + var(--thick, 0) * 3px) 0 #E6D8C6; transform-origin: 50% 0; transition: transform .4s cubic-bezier(.5,0,.75,.3), opacity .4s; }
-.cal-page::after { content: ""; position: absolute; right: 0; bottom: 0; width: 46px; height: 46px; border-radius: 22px 0 24px 0; background: linear-gradient(135deg, #EFE5D8 50%, #E6D8C6 50%); }
 /* under the folded corner is the next page of the pad (the same cream as the page edges), never a hole to the background */
 .view-plans { --behind: var(--bg); }
 .plans-cols > section { --behind: var(--box); }
-/* Turning a page: it peels from the folded bottom-right corner (see calFold in app.js). The page is cut along the
-   crease and the folded-back part is drawn on top as the plain back of the page, flat like the rest of the
-   calendar, with the same flat offset shadow, free to fold out past the page and the calendar's edges. */
-.cal-under { position: absolute; z-index: 0; left: 0; right: 0; top: 62px; bottom: 0; overflow: hidden; }
-.cal-under .cal-n .scrawl-heart path { animation: none; }
-.cal-under::after { display: none; }
-.cal-pad .cal-under { box-shadow: calc(2px + var(--thick, 0) * 2px) calc(4px + var(--thick, 0) * 3px) 0 #E6D8C6; }
-.cal-pad .cal-top { box-shadow: none; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%); }
-.cal-pad .cal-top::after { display: none; }
-.cal-flap { position: absolute; z-index: 4; left: 0; top: 62px; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
-.cf-back { fill: #F1E6D6; stroke: #F1E6D6; stroke-width: 6; stroke-linejoin: round; }
-.cf-sh { fill: #E6D8C6; stroke: #E6D8C6; stroke-width: 6; stroke-linejoin: round; }
-.cal-pad { touch-action: none; }
-.cal-nav { display: grid; justify-items: center; gap: 8px; margin-top: 14px; }
-.cal-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--ink) 55%, transparent); }
-.cal-hint .ic, .cal-hint svg { width: 14px; height: 14px; rotate: -135deg; animation: cal-nudge 1.6s ease-in-out infinite; }
-@keyframes cal-nudge { 0%, 100% { translate: 0 0; } 50% { translate: -2px -2px; } }
-.cal-dots { display: flex; gap: 6px; }
-.cal-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: background .2s, scale .2s; }
-.cal-dots i.on { background: #E46A72; scale: 1.25; }
-@media (prefers-reduced-motion: reduce) { .cal-hint svg { animation: none; } }
-.cal-t { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
-.cal-n { font-size: 128px; line-height: 1; color: #C94F59; rotate: -4deg; margin: 10px 0 0; }
-.cal-n.scrawl-3 { font-size: 100px; margin-top: 22px; }
-.cal-n .scrawl-heart { margin: 8px 0 4px; }
-.cal-n-empty { font-family: "Permanent Marker", "Figtree", sans-serif; font-weight: 400; }
-.cal-n-empty { color: #E9DCCB; }
-.cal-s { margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--mid); }
-.cal-x { position: absolute; top: 10px; right: 10px; }
+/* Countdowns: the departures board (see depBoard in app.js). A dark board in both themes, round tiles with a
+   seam across the middle, the days in the marker numbers, the two of you peeking over the top. */
+.dep { position: relative; width: 100%; justify-self: stretch; align-self: stretch; margin-top: 66px; display: flex; flex-direction: column; }
+.dep-peek { position: absolute; top: -58px; right: 26px; display: flex; align-items: flex-end; pointer-events: none; }
+.dep-peek .ch { width: 62px; height: 62px; display: block; }
+.dep-peek span + span { margin-left: -14px; }
+.dep-board { display: flex; flex-direction: column; min-height: 0; background: #24211E; color: #F3EEE6; border-radius: 26px; padding: 14px 12px 6px; }
+.dep-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 10px; }
+.dep-head b { font-size: 16px; font-weight: 900; } .dep-head small { font-size: 12px; font-weight: 700; opacity: .7; }
+.dep-cols { display: flex; justify-content: space-between; margin: 0 4px 4px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .55; }
+.dep-rows { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; margin: 0 -4px; padding: 0 4px; }
+.dep-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: start; padding: 10px 4px; border-top: 2px dashed rgba(255,255,255,.12); }
+.dep-row:first-child { border-top: 0; }
+.dep-name { display: grid; gap: 3px; }
+.ftl { display: flex; gap: 2px; }
+.ft { position: relative; flex: 1 1 0; max-width: 19px; height: 26px; border-radius: 5px; display: grid; place-items: center; background: #34302C; color: #FFF6EA; font: 800 16px/1 "Figtree", sans-serif; overflow: hidden; }
+.ft::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: #1E1B18; opacity: .7; }
+.ft b { display: block; font: inherit; }
+.ft.flip b { animation: ft-flap .09s linear; }
+@keyframes ft-flap { 50% { transform: scaleY(.1); } }
+.dep-days .ft { flex: none; width: 28px; max-width: none; height: 36px; font: 400 25px/1 "Permanent Marker", sans-serif; color: #F7C7D3; }
+.dep-days .ft svg { width: 18px; height: 18px; fill: #F98DCB; stroke: #F98DCB; }
+.dep-meta { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; }
+.dep-meta > span:first-child { opacity: .7; margin-right: auto; }
+.dep-st { display: inline-flex; align-items: center; gap: 6px; color: #F2CF63; }
+.dep-st i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.dep-st.today { color: #F98DCB; } .dep-st.today i { animation: dep-blink 1.2s steps(2) infinite; }
+@keyframes dep-blink { 50% { opacity: .2; } }
+.dep-x { width: 26px; height: 26px; min-height: 0; padding: 0; color: rgba(255,255,255,.45); }
+.dep-x svg { width: 14px; height: 14px; }
+.dep-none .dep-meta { opacity: .8; }
+.pad-wide .plans-cols > section[data-seg="coming"] .dep { flex: 1; min-height: 0; }
+.pad-wide .plans-cols > section[data-seg="coming"] .dep-board { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .ft.flip b, .dep-st.today i { animation: none; } }
 
 /* Been on: a vintage instant camera; the newest date slides out of the slot */
 .cam-wrap { display: grid; justify-items: center; width: 100%; margin: 18px 0 6px; container-type: inline-size; --cw: min(300px, 80vw); }
@@ -1456,7 +1447,6 @@ form[data-form="reply"] .btn { background: var(--blue); color: var(--ink); }
 .plans-cols > section::-webkit-scrollbar { display: none; }
 /* Smaller iPads (mini, 10th gen): the calendar and camera shrink so they fit without scrolling */
 @media (max-height: 800px) {
-  .pad-wide .plans-cols .cal-wrap { zoom: .8; }
   .pad-wide .plans-cols .cam-wrap { --cw: min(240px, 80cqw); }
   .pad-wide .plans-cols .pc-h { margin-bottom: 0; }
 }
@@ -1612,7 +1602,6 @@ body.pad .go-t { font-size: 17px !important; }
 /* iPad Dates: Countdowns and the Watch list never scroll; a list you open inside a column can */
 .plans-cols > section:not(:has(details[open])) { overflow: hidden; }
 .pad-wide .jar-page .jar-list { padding-right: 16px; }
-.cal-s { text-align: center; }
 /* The print comes out of the camera's slot, so it's always a little narrower than the camera (as on iPhone) */
 .cam-wrap .long-print { width: calc(var(--cw) * .82); box-sizing: border-box; }
 .cam-wrap .cam-out { padding-left: 0; padding-right: 0; display: grid; justify-items: center; width: 100%; }
@@ -2579,7 +2568,6 @@ body.phone-wide .view:has(.love-cards) > .hl { font-size: 30px; margin: 6px 0 10
 .phone-wide [data-form="countdown"] input { width: 100%; min-height: 44px; padding: 0 10px; }
 .phone-wide [data-form="countdown"] > * { margin: 0 !important; }
 .phone-wide .dock-page:has([data-form="countdown"]) .cal-link { grid-column: 1; grid-row: 2; justify-self: start; margin: 10px 0 0; text-align: left; }
-.phone-wide .dock-page:has([data-form="countdown"]) > .cal-wrap { grid-column: 2; grid-row: 1 / span 3; }
 
 /* Settings, from Shuen's board: your name, notifications and appearance, and Add to Home Screen on the left;
    secrets and sign out on the right. */
@@ -2597,7 +2585,6 @@ body.phone-wide .view:has(.love-cards) > .hl { font-size: 30px; margin: 6px 0 10
 /* Mood picker, from Shuen's board: your character smaller and standing fully on screen. */
 body.phone-wide .ms-char, body.phone-wide .ms-arch .ms-char, body.phone-wide .ms-cloud .ms-char { width: min(30vw, 244px); bottom: 10px; }
 .phone-wide.view-question .answers, .phone-wide .view-question .answers { margin-top: 0; }
-.phone-wide .cal-wrap { zoom: .66; margin: 26px 0 0; }
 .phone-wide .sets > :nth-child(2) p, .phone-wide .sets > :nth-child(5) p { font-size: 13px; line-height: 1.35; }
 .phone-wide .sets > .set { padding-top: 12px; padding-bottom: 12px; }
 /* Settings: what a notification looks like, as a little stack of lock-screen banners */
@@ -3156,9 +3143,6 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 .pad-wide .view-plans .plans-cols > section { height: auto !important; min-height: 0; }
 .pad-wide .view-plans .plans-cols > section:not(.pop-page) { overflow-y: auto !important; }
 /* The countdown calendar is sized to sit inside its box, with room under it. */
-.pad-wide .view-plans .plans-cols .cal-wrap { zoom: 1; margin: 18px auto 12px; }
-@media (max-height: 1000px) { .pad-wide .view-plans .plans-cols .cal-wrap { zoom: .86; } }
-@media (max-height: 860px) { .pad-wide .view-plans .plans-cols .cal-wrap { zoom: .74; } }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(details[open])) { overflow-y: hidden !important; }
 /* iPad on its side, round 2: the round edge arrows as on iPhone; a short line between neighbouring headings in the
    top bar (the two lit ones too); and each box laid out to fill its space, so nothing needs scrolling until you
@@ -3173,12 +3157,8 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 .pad-wide .view-plans .plans-cols .dated-add .date-chip { margin-left: 8px; flex: none; }
 .pad-wide .view-plans .plans-cols .dated-add .btn { margin-left: 8px; flex: none; }
 .pad-wide .view-plans .plans-cols .cal-link { flex: none; }
-.pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: 1; margin: auto; flex: none; width: min(260px, 60%); }
-@media (max-height: 1000px) { .pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: 1.05; } }
-@media (max-height: 860px) { .pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: 1; } }
 .pad-wide .view-plans .plans-cols > section[data-seg="been"] .cam-wrap { --cw: min(400px, 82cqw); margin: auto 0; }
 .pad-wide .view-plans .plans-cols .cal-link { align-self: center; }
-@media (max-height: 860px) { .pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: 1.08; } }
 /* Pizza: the form across the top; the open box with its scores on the left, the other boxes stacked on the right */
 .pad-wide .view-plans .plans-cols > section[data-seg="pizza"] { display: grid !important; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 14px; align-content: start; }
 .pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > :is(.pc-h, .pz-add, .pz-empty) { grid-column: 1 / -1; }
@@ -3200,10 +3180,8 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 .pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-open { margin-top: 2px; }
 .pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-hint { margin-top: 10px; }
 /* pictures scale with the box height (--z, set in app.js) */
-.pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: calc(1.08 * var(--z, 1)) !important; }
 .pad-wide .view-plans .plans-cols > section[data-seg="been"] .cam-wrap { --cw: min(calc(400px * var(--z, 1)), 82cqw); }
 .pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(calc(140px * var(--z, 1)), 80%); }
-.pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { width: 260px; }
 /* iPad on its side: the two modes stack on the left and Dibújalo sits beside them, so the whole game fits on
    one screen; earlier rounds and past drawings come after when you scroll. */
 .pad-wide .view-draw { max-width: 1180px; }
@@ -3223,12 +3201,6 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 
 /* Countdowns on iPhone: a shorter calendar page (less white under the number) and no extra room under it,
    so the page fits on the screen without scrolling */
-body:not(.pad) .view-plans .cal-wrap { margin: 16px auto 0; }
-body:not(.pad) .cal-page { min-height: 0; padding: 16px 16px 14px; }
-body:not(.pad) .cal-n { font-size: 100px; margin: 4px 0 0; }
-body:not(.pad) .cal-n.scrawl-3 { font-size: 80px; margin-top: 12px; }
-body:not(.pad) .cal-n .scrawl-heart { width: .95em; height: .86em; margin: 4px 0 2px; }
-body:not(.pad) .cal-page::after { width: 38px; height: 38px; }
 
 /* ¡Aquí estoy! bubble reaching up from her head rather than centred on it (iPad portrait Home) */
 .peek-stay.bub-up[data-side="right"] .peek-bubble { top: 62%; left: -38px; transform: rotate(-90deg) translate(0, -50%); }
@@ -3426,3 +3398,11 @@ body:not(.pad) .bk-main { gap: 12px; }
 .dt-page .pop-page { margin-top: 0; }
 /* Taking hold of the page mid-nudge doesn't replay the section's rise-in */
 .dt-page.dt-held > section { animation: none; }
+/* iPad: bigger tiles so the 13-letter names use the wider board */
+.pad .ft { max-width: 34px; height: 40px; border-radius: 7px; font-size: 22px; }
+.pad .ftl { gap: 3px; }
+.pad .dep-days .ft { width: 40px; height: 50px; font-size: 34px; }
+.pad .dep-days .ft svg { width: 24px; height: 24px; }
+.pad .dep-head b { font-size: 19px; } .pad .dep-meta { font-size: 14px; }
+.pad-wide .ft { max-width: 30px; height: 34px; font-size: 19px; }
+.pad-wide .dep-days .ft { width: 34px; height: 44px; font-size: 30px; }
