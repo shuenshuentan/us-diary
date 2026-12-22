@@ -54,7 +54,7 @@ const FOOD = {
 // A little menu card for her to look over, a pen ring hopping from dish to dish while she makes up her mind.
 const MENU = [['croissant', 'Croissant'], ['pizza', 'Pizza'], ['onigiri', 'Onigiri'], ['coffee', 'Coffee']];
 const munchies = () => `<div class="mz-menu"><b>Menú</b><ul>${MENU.map(([f, n]) => `<li><span>${FOOD[f]}</span>${n}</li>`).join('')}</ul>` +
-  `<svg class="mz-pick" viewBox="0 0 90 24"><path d="M10 5 C30 0 72 1 84 8 C90 14 78 21 50 22 C22 23 3 19 4 12 C5 7 14 4 26 3" stroke="#E0482F" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>`;
+  `<svg class="mz-pick" viewBox="0 0 90 24"><g stroke="#E0482F" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M78 2.5 C60 0.8 34 2.6 16 5.5 C6 7.4 2.2 11.5 4.6 16 C7.5 20.5 24 22.8 44 22 C62 21.4 80 19.6 85 14.6 C88.6 10.6 84 6.6 72 4.6 C60 2.8 42 4.4 30 7.2 C24 8.6 20 10 18.5 11" stroke-width="2.2"/><path d="M86.5 13 C87.5 9.5 85 7.5 80 6" stroke-width="1.4" opacity=".75"/></g></svg></div>`;
 const bigBowl = `<div class="mz-bowl"><div class="mz-wisps">${[0, 1, 2].map((i) => `<svg viewBox="0 0 20 60" style="animation-delay:${-(i * 1.1).toFixed(1)}s"><path d="M10 58 C2 46 18 38 10 26 C2 14 16 8 10 2" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`).join('')}</div>` +
   `<svg viewBox="0 0 170 92"><path d="M112 6 L150 50 M124 2 L160 44" stroke="#8B5E34" stroke-width="5" stroke-linecap="round"/>` +
   `<path d="M24 40 q6 -9 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0" stroke="#F4D98A" stroke-width="6" fill="none" stroke-linecap="round"/>` +

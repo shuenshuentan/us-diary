@@ -3226,7 +3226,7 @@ body:not(.pad) .cal-page::after { width: 38px; height: 38px; }
 .mz-menu li svg { width: 100%; height: auto; }
 .mz-pick { position: absolute; left: 4px; top: 30px; width: 92px; height: 23px; animation: mz-pick 6s steps(1) infinite; }
 @keyframes mz-menu { 0%,100% { translate: 0 0; rotate: -5deg; } 50% { translate: 0 -4px; rotate: -3deg; } }
-@keyframes mz-pick { 0% { translate: 0 0; } 25% { translate: 0 18px; } 50% { translate: 0 36px; } 75% { translate: 0 54px; } }
+@keyframes mz-pick { 0% { translate: 0 0; rotate: -2deg; } 25% { translate: -1px 18px; rotate: 3deg; } 50% { translate: 1px 36px; rotate: -1deg; } 75% { translate: 0 54px; rotate: 2deg; } }
 .mz-idle-hungry .panel-char > svg, .mz-pair.mz-hungry .panel-char > svg { animation: mz-rumble 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes mz-rumble { 0%,66%,100% { translate: 0 0; scale: 1 1; } 33% { scale: 1.015 .99; } 70% { translate: -3px 0; } 74% { translate: 3px 0; } 78% { translate: -3px 0; } 82% { translate: 2px 0; } 86% { translate: 0 0; } }
 .mz-rumble { opacity: 0; animation: mz-rumble-marks 3.2s ease-in-out infinite; }
