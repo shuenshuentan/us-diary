@@ -3129,16 +3129,28 @@ const depFlap = () => {
     setTimeout(tick, slow ? (i % DEP_W) * 70 + Math.floor(i / DEP_W) * 160 : (i % DEP_W) * 30);
   });
 };
-// The board reaches down to just above the dock (iPhone) or the bottom of its column (iPad on its side).
-const depFit = () => {
-  const b = app.querySelector('.dt-page:not(.dt-ghost) .dep-board, .plans-cols .dep-board');
-  if (!b || isWide()) return;
-  const nav = document.querySelector('.nav'), r = b.getBoundingClientRect();
+// The board reaches down to just above the dock (iPhone) or the bottom of its column (iPad on its side), and never so
+// far that what sits under it (page padding) makes the page itself scroll: only the rows scroll. Worked out for the
+// top of the page, so it comes out the same wherever you'd scrolled to. from: the page, or the copy sliding in.
+const depSize = (b, page, from = page) => {
+  const main = page.parentElement, was = main.className; main.classList.remove('view-pop');
+  const pad = parseFloat(getComputedStyle(main).paddingBottom); main.className = was;
+  const br = b.getBoundingClientRect(), top = page.offsetTop + br.top - from.getBoundingClientRect().top, nav = document.querySelector('.nav');
   const bottom = isPad() ? innerHeight - 24 : (nav ? nav.getBoundingClientRect().top - 14 : innerHeight - 100);
-  b.style.height = `${Math.max(260, bottom - r.top)}px`;
-  // Whatever sits under the board (page padding) mustn't make the page itself scroll: only the rows scroll.
-  const over = document.scrollingElement.scrollHeight - innerHeight;
-  if (over > 0) b.style.height = `${Math.max(260, bottom - r.top - over)}px`;
+  const under = pad + b.closest('section').getBoundingClientRect().bottom - br.bottom;
+  b.style.height = `${Math.max(260, Math.min(bottom, innerHeight - under) - top)}px`;
+};
+const depFit = () => {
+  if (isWide()) return;
+  const page = app.querySelector('.dt-page'), b = page?.querySelector(':scope > section .dep-board');
+  if (b) depSize(b, page);
+};
+// While the board slides in beside another section it's already the size it will have once it lands, and tiles that
+// will flap into place on arrival wait blank.
+const depGhost = (g, page) => {
+  const b = g.querySelector('.dep-board'); if (!b) return;
+  depSize(b, page, g);
+  if (depSeen.size === 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) g.querySelectorAll('.ft[data-k] b').forEach((t) => { t.textContent = ''; });
 };
 
 // Been on: a polaroid camera prints each date; the newest hangs out of the slot ─
@@ -3603,6 +3615,26 @@ const DT_BUMP = (() => {
   return `<svg class="dt-bump" viewBox="0 0 32 ${BUMP_H}" aria-hidden="true"><path d="M44 0L${pts.join('L')}L44 ${BUMP_H}Z"/></svg>`;
 })();
 let dsw = null;
+// The next section always opens at its top. If you've scrolled down, it has to be there already while it slides in,
+// or the page would jump up the moment it lands:
+// - scrolled past the tabs: the next section waits beside you at its top, with its own copy of the heading and tabs,
+//   so a whole fresh page slides in and nothing moves when it lands;
+// - scrolled only a little (the tabs are still in sight): the page eases back up to the top as it glides across.
+const dtHead = (page) => [...page.parentElement.children].slice(0, [...page.parentElement.children].indexOf(page)).filter((el) => el.matches('.top, .hl, .dt-wrap'));
+function dtGhostHead(g, page, j) {
+  dtHead(page).forEach((el) => {
+    const c = el.cloneNode(true), cs = getComputedStyle(el);
+    c.style.cssText += `;position:absolute;box-sizing:border-box;margin:0;right:auto;bottom:auto;padding:${cs.padding};width:${el.offsetWidth}px;height:${el.offsetHeight}px;left:${el.offsetLeft - page.offsetLeft}px;top:${el.offsetTop - page.offsetTop}px`;
+    g.appendChild(c);
+    if (!el.matches('.dt-wrap')) return;
+    // Its tabs already show the section you're going to.
+    const strip = c.querySelector('.dtabs'), hi = c.querySelector('.dt-hi'), b = strip.querySelector(`[data-go="plans/${PLAN_SEGS[j]}"]`);
+    strip.querySelectorAll('button').forEach((t) => { t.style.transition = 'none'; t.classList.toggle('on', t === b); });
+    c.querySelectorAll('.dt-arrow').forEach((a) => { a.style.transition = 'none'; a.toggleAttribute('hidden', a.matches('.l') ? j === 0 : j === PLAN_SEGS.length - 1); });
+    hi.style.transition = 'none'; hi.style.width = `${b.offsetWidth}px`; hi.style.transform = `translateX(${b.offsetLeft}px)`;
+    strip.scrollLeft = b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2;
+  });
+}
 // Draw section j beside the page (side -1 = left, 1 = right), moving with it.
 function dtGhost(page, j, side) {
   const g = document.createElement('div');
@@ -3610,6 +3642,9 @@ function dtGhost(page, j, side) {
   g.style.left = `calc(${side * 100}% + ${side * DT_GAP}px)`;
   g.innerHTML = planSection(PLAN_SEGS[j]);
   page.appendChild(g);
+  depGhost(g, page);
+  const tabs = app.querySelector('.dt-wrap');
+  if (scrollY > 0 && tabs.getBoundingClientRect().bottom < 70) { g.classList.add('dt-top'); g.style.top = `${scrollY}px`; dtGhostHead(g, page, j); }
   return g;
 }
 // The popcorn bucket is pinned to the bottom of the screen, which a moving page would break, so while the page
@@ -3647,15 +3682,25 @@ function dtHi(d, x, ease) {
 function dtMove(d, x, ease = '') {
   dtHi(d, x, ease);
   d.page.style.transition = ease ? `transform ${ease}` : 'none';
-  d.page.style.transform = `translateX(${x}px)`;
+  d.page.style.transform = `translate(${x}px, ${d.up || 0}px)`;
+  const g = d.page.querySelector('.dt-top'); if (g) g.style.top = `${Math.max(0, scrollY)}px`;   // in case the page was still coasting
   d.arts.forEach((a) => { a.el.style.transition = ease ? `transform ${ease}` : 'none'; a.el.style.transform = `translateX(calc(-50% + ${a.off + x}px))`; });
 }
 // Glide across to section j (the page and the one beside it move together), then show it for real.
 function dtGlide(d, j, ms = 340) {
   const w = d.page.offsetWidth + DT_GAP;
+  const ease = `${ms}ms cubic-bezier(.2,.75,.25,1)`, g = d.page.querySelector('.dt-ghost');
   navigator.vibrate?.(8);
-  dtMove(d, -d.side * w, `${ms}ms cubic-bezier(.2,.75,.25,1)`);
-  setTimeout(() => { d.arts.forEach((a) => a.el.remove()); state.dtGlided = true; lastDateHi = `plans/${PLAN_SEGS[j]}`; goSeg(PLAN_SEGS[j], null); }, ms);
+  if (scrollY > 0) {
+    if (!g?.matches('.dt-top')) { d.up = scrollY; dtHead(d.page).forEach((el) => { el.style.transition = `transform ${ease}`; el.style.transform = `translateY(${d.up}px)`; }); }
+    const now = d.page.querySelector(':scope > section'), next = g?.querySelector(':scope > section');
+    // The Watch list page has its own room at the bottom, so measure that too (put straight back, before anything's drawn).
+    const main = d.page.parentElement, was = main.className, foot = () => parseFloat(getComputedStyle(main).paddingBottom), f0 = foot();
+    main.classList.toggle('view-pop', PLAN_SEGS[j] === 'watch'); const df = foot() - f0; main.className = was;
+    if (now && next) pageBarHome(next.offsetHeight - now.offsetHeight + df, ms);
+  }
+  dtMove(d, -d.side * w, ease);
+  setTimeout(() => { pageBarHome(0, 0); d.arts.forEach((a) => a.el.remove()); state.dtGlided = true; lastDateHi = `plans/${PLAN_SEGS[j]}`; goSeg(PLAN_SEGS[j], null); }, ms + 34);   // two frames spare, so the glide has fully stopped before the swap
 }
 function dtGo(j) {
   const page = app.querySelector('.dt-page'), i = PLAN_SEGS.indexOf(state.seg);
@@ -4519,6 +4564,19 @@ function pageBarPath(w, hgt, arrow) {
   }
   return `M${L} 0V${oy.toFixed(2)}L${pts.join('L')}V${hgt}`;
 }
+// Gliding to another section from further down: the pill travels back to the top along with the page, taking on the
+// next section's length on the way (dh: how much longer that one is), so it's in place when you land. ms 0 ends it.
+function pageBarHome(dh, ms) {
+  const bar = document.querySelector('.page-bar'); if (!bar) return;
+  cancelAnimationFrame(bar._home); bar._homing = false;
+  if (!ms || !bar._geo) return;
+  const from = { ...bar._geo }, to = Math.max(from.c, from.h + dh), t0 = performance.now();
+  bar._homing = true;
+  const step = (now) => { const k = Math.min(1, Math.max(0, (now - t0) / ms)), e = 1 - (1 - k) ** 3;
+    bar._geo = { ...from, h: from.h + (to - from.h) * e, t: from.t * (1 - e) }; drawBar(bar);
+    if (k < 1) bar._home = requestAnimationFrame(step); };
+  bar._home = requestAnimationFrame(step);
+}
 function pageBar() {
   let bar = document.querySelector('.page-bar');
   const want = state.user && state.tab === 'plans' && !isWide();
@@ -4541,6 +4599,7 @@ function pageBar() {
       addEventListener('pointermove', move); addEventListener('pointerup', up);
     });
   }
+  if (bar._homing) return;
   const h = document.documentElement.scrollHeight, c = innerHeight, t = scrollY;
   bar.classList.toggle('none', h <= c + 2);
   const box = bar.getBoundingClientRect(), w = Math.round(box.width), hgt = Math.round(box.height);
