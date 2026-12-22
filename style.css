@@ -425,7 +425,9 @@ form[data-form=idea].inline-form { grid-template-columns: 1fr auto; }
 #splash.out { opacity: 0; pointer-events: none; }
 #splash.out .splash-heart { animation: heart-out .7s cubic-bezier(.4,0,.6,1) forwards; }
 #app.app-in { animation: app-in .9s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes app-in { from { opacity: 0; transform: translateY(14px) scale(.985); } }
+/* Only a fade: moving or scaling the whole app makes everything pinned to the screen (the edge arrows, the bucket,
+   the dock) measure from the page instead, so they started in the wrong place and jumped. */
+@keyframes app-in { from { opacity: 0; } }
 @keyframes heart-in { from { transform: scale(.4); opacity: 0; } }
 /* lub-dub, then a rest */
 @keyframes heartbeat { 0%, 40%, 100% { transform: scale(1); } 12% { transform: scale(1.16); } 22% { transform: scale(1.04); } 30% { transform: scale(1.12); } }

@@ -731,8 +731,8 @@ function hideSplash() {
   const sp = document.getElementById('splash');
   if (!sp || sp.dataset.going) return;
   sp.dataset.going = '1';
-  // Wait for the heart to finish a beat, then cross-fade slowly: the heart swells and fades while Home
-  // drifts up softly underneath.
+  // Wait for the heart to finish a beat, then cross-fade slowly: the heart swells and fades while the page
+  // fades in underneath (it doesn't move, so what's pinned to the screen starts in its place).
   const beat = 1100, since = performance.now() - 500;   // beats start once the heart has popped in
   const wait = Math.max(1500 - performance.now(), beat - (since % beat) + 40);
   setTimeout(() => {
@@ -3557,7 +3557,7 @@ function dtGhost(page, j, side) {
 function dtLiftArt(page, side) {
   return [...page.querySelectorAll('.pop-art')].map((el) => {
     const home = [el.parentNode, el.nextSibling], off = el.closest('.dt-ghost') ? side * (page.offsetWidth + DT_GAP) : 0;
-    app.appendChild(el);
+    app.insertBefore(el, app.firstChild);   // before the page, so the popcorn stays behind the add box as it does at rest
     return { el, home, off };
   });
 }
