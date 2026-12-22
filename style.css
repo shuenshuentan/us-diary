@@ -3119,3 +3119,20 @@ body.typing .dt-edge { display: none; }
 .pad-wide .hcol-b:has(.nums) .sug-scroll { min-height: 84px; }
 /* iPad landscape date jar: at the end of the list the last idea sits level with the jar's bottom */
 .pad-wide .jar-page .jar-list[open] { padding-bottom: 0; }
+/* Our dates on iPad on its side: two boxes side by side under the iPhone's pill, stretched across both. The page
+   doesn't scroll; the boxes fill the screen (their height is set in app.js) and scroll inside when they need to. */
+html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: none; }
+.pad-wide .view-plans .dt-wrap { position: relative; display: block; border-radius: 999px; background: var(--box); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 22px -16px rgba(0,0,0,.35); }
+:root[data-theme="dark"] .pad-wide .view-plans .dt-wrap { box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 8px 22px -16px rgba(0,0,0,.6); }
+.pad-wide .view-plans .dtabs { display: flex; width: 100%; max-width: none; background: none; box-shadow: none; margin: 0; padding: 4px 42px; box-sizing: border-box; overflow: visible; }
+.pad-wide .view-plans .dtabs button { flex: 1; padding: 0 12px; font-size: 15px; }
+.pad-wide .view-plans .dt-arrow { display: grid; place-items: center; position: absolute; top: 0; bottom: 0; width: 42px; z-index: 2; color: var(--ink); transition: opacity .25s ease; }
+.pad-wide .view-plans .dt-arrow[hidden] { display: grid; opacity: 0; pointer-events: none; }
+.pad-wide .view-plans .plans-cols { grid-auto-columns: calc((100% - 18px) / 2); margin-right: 0; padding-right: 0; }
+.pad-wide .view-plans .plans-cols > section { height: auto !important; min-height: 0; }
+.pad-wide .view-plans .plans-cols > section:not(.pop-page) { overflow-y: auto !important; }
+/* The countdown calendar is sized to sit inside its box, with room under it. */
+.pad-wide .view-plans .plans-cols .cal-wrap { zoom: 1; margin: 18px auto 12px; }
+@media (max-height: 1000px) { .pad-wide .view-plans .plans-cols .cal-wrap { zoom: .86; } }
+@media (max-height: 860px) { .pad-wide .view-plans .plans-cols .cal-wrap { zoom: .74; } }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(details[open])) { overflow-y: hidden !important; }

@@ -755,7 +755,8 @@ function render() {
     ${state.moodSheet ? moodSheet() : ''}
     ${state.reactFor ? reactBar() : ''}`;
   document.body.classList.toggle('locked', !!(state.composing || state.moodSheet));
-  document.documentElement.classList.toggle('moods-fit', state.tab === 'moods');   // Our moods fits the screen: no scrolling
+  document.documentElement.classList.toggle('moods-fit', state.tab === 'moods');
+  document.documentElement.classList.toggle('dates-fit', state.tab === 'plans' && isWide());   // so does Our dates on iPad on its side   // Our moods fits the screen: no scrolling
   lastTab = state.tab; lastMoodSheet = !!state.moodSheet; lastComposing = !!state.composing;
   hereShown = partnerHere && !!app.querySelector('.here-now');   // redraws (a besito, a toast) don't pop it in again
   // a redraw puts them straight where they belong, without replaying the glide
@@ -3250,6 +3251,7 @@ function setupDateTabs(prev) {
     if (seen < 3) { localStorage.setItem('us-dt-nudge', String(seen + 1)); page.classList.add('dt-nudge'); }
   }
   if (!row) return;
+  if (isWide()) { wideDates(row, strip, hi); return; }
   // iPad: the tab of the card at the left edge is the lit one.
   const cards = [...row.children];
   cards.forEach((c, i) => { c.dataset.seg = PLAN_SEGS[i]; });
@@ -3265,6 +3267,33 @@ function setupDateTabs(prev) {
   };
   row.addEventListener('scroll', () => { clearTimeout(row._t); row._t = setTimeout(lit, 120); }, { passive: true });
   row._mark = mark;
+}
+// iPad on its side: two boxes side by side under one long tab bar (the iPhone's pill, stretched across both). The
+// bubble covers the tabs of the two boxes on screen and slides along as the row scrolls; the arrows at the pill's
+// ends step the row over by one. The page itself doesn't scroll: the boxes fill the screen and scroll inside.
+function wideDates(row, strip, hi) {
+  const cards = [...row.querySelectorAll(':scope > section')], tabs = [...strip.querySelectorAll('button')];
+  cards.forEach((c, i) => { c.dataset.seg = PLAN_SEGS[i]; });
+  const fit = () => { row.style.height = `${Math.max(360, Math.floor(innerHeight - row.getBoundingClientRect().top - scrollY - 24))}px`; };
+  fit();
+  const arrows = app.querySelectorAll('.dt-wrap .dt-arrow');
+  const span = (anim) => {
+    const step = cards[0].offsetWidth + parseFloat(getComputedStyle(row).columnGap || 0);
+    const max = Math.max(0, cards.length - 2), p = Math.min(max, Math.max(0, row.scrollLeft / Math.max(1, step)));
+    const i = Math.min(max, Math.floor(p)), f = p - i, j = Math.min(tabs.length - 1, i + 1);
+    const lerp = (a, b) => a + (b - a) * f;
+    const left = lerp(tabs[i].offsetLeft, tabs[Math.min(max, i + 1)].offsetLeft);
+    const right = lerp(tabs[j].offsetLeft + tabs[j].offsetWidth, tabs[Math.min(tabs.length - 1, j + 1)].offsetLeft + tabs[Math.min(tabs.length - 1, j + 1)].offsetWidth);
+    if (hi) { hi.style.transition = anim ? '' : 'none'; hi.style.width = `${right - left}px`; hi.style.transform = `translateX(${left}px)`; }
+    const k = Math.round(p);
+    tabs.forEach((b, n) => { const on = n === k || n === k + 1; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+    arrows[0]?.toggleAttribute('hidden', p < .02); arrows[1]?.toggleAttribute('hidden', p > max - .02);
+    const seg = PLAN_SEGS[k]; if (seg && seg !== state.seg) { state.seg = seg; history.replaceState(null, '', `#plans/${seg}`); }
+  };
+  span(false);
+  row.addEventListener('scroll', () => { cancelAnimationFrame(row._raf); row._raf = requestAnimationFrame(() => span(false)); }, { passive: true });
+  row._mark = () => {};
+  if (!wideDates.bound) { wideDates.bound = true; addEventListener('resize', () => { const r = app.querySelector('.plans-cols'); if (r && isWide()) { r.style.height = ''; setupDateTabs({}); } }); }
 }
 // iPhone (and iPad upright): the sections sit side by side like a carousel. Swipe and the page follows your finger
 // with the next section already there beside it; let go past a third of the way, or with a flick, and it carries
@@ -3435,7 +3464,7 @@ function plansView() {
     ${topbar()}
     ${headline('Our dates.')}
     <div class="dt-wrap ${state.seg === PLAN_SEGS[0] ? 'first' : state.seg === PLAN_SEGS.at(-1) ? 'last' : ''}"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
-      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
+      `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${(() => { const i = PLAN_SEGS.indexOf(state.seg);
       return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
     ${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
       // iPhone and upright iPad: a small tab peeks in at each side where there's another section to swipe to.
@@ -4481,7 +4510,13 @@ app.addEventListener('click', async (ev) => {
       case 'draw-round': drawRoundPad(state.rounds.find((r) => r.id === id)); break;
       case 'surprise-round': await newRound(randomPrompt(state.rounds.map((r) => r.prompt)), true); break;
       case 'view-doodle': await viewDoodle(id); break;
-      case 'dt-step': dtGo(PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n)); break;
+      case 'dt-step': {
+        // iPad on its side: step the row of boxes over by one.
+        const row = isWide() && app.querySelector('.plans-cols');
+        if (row) { const c = row.firstElementChild, w = c.offsetWidth + parseFloat(getComputedStyle(row).columnGap || 0);
+          row.scrollTo({ left: Math.round(row.scrollLeft / w + Number(el.dataset.n)) * w, behavior: 'smooth' }); break; }
+        dtGo(PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n)); break;
+      }
       case 'dt-jump': {
         const k = el.dataset.go.split('/')[1], row = app.querySelector('.plans-cols'), card = row?.querySelector(`[data-seg="${k}"]`);
         if (!card) break;
