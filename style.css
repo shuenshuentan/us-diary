@@ -3105,3 +3105,15 @@ body.typing .dt-edge { display: none; }
   .dpad-view .dpad-acts { grid-row: 3; margin-top: 14px; }
 }
 .round-reroll { justify-self: center; font-size: 13px; padding: 2px 6px; }
+
+/* iPad on its side with a countdown on Home: the middle column gets a little tighter (shorter page tiles, a
+   slimmer countdown, a shorter suggestion list that scrolls) so Home still fits on one screen without scrolling */
+.pad-wide .hcol-b:has(.nums) .gos { grid-auto-rows: 100px; }
+.pad-wide .hcol-b:has(.nums) .gos .go { padding: 8px 14px; }
+.pad-wide .hcol-b:has(.nums) .gos .go-ic { width: 24px; height: 24px; margin-bottom: 3px; }
+.pad-wide .hcol-b:has(.nums) .gos .go-t { font-size: 15px; line-height: 1.12; }
+.pad-wide .hcol-b:has(.nums) .num { height: 90px; padding: 10px 18px; }
+.pad-wide .hcol-b:has(.nums) .num b { font-size: 72px; }
+.pad-wide .hcol-b:has(.nums) .num-road { --cw: 46px; }
+.pad-wide .hcol-b:has(.nums) .suggest { margin-top: 10px !important; }
+.pad-wide .hcol-b:has(.nums) .sug-scroll { min-height: 84px; }
