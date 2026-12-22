@@ -54,7 +54,7 @@ const sb = configured
   : null;
 
 const [initialTab, initialSeg] = location.hash.slice(1).split('/');
-const PLAN_SEGS = ['coming', 'been', 'pizza', 'watch'];
+const PLAN_SEGS = ['coming', 'been', 'pizza', 'watch', 'books'];
 const state = {
   user: null,
   tab: TABS.includes(initialTab) ? initialTab : 'diary',
@@ -85,6 +85,8 @@ const state = {
   ideas: [],
   watch: [],
   pizza: [],
+  books: [], bookMarks: [], bookNotes: [],
+  bkOpen: null,      // a finished book taken back off the shelf
   pzPick: 0,         // slices picked in the Pizza form
   pzOpen: null,      // the pizza box that's open (the best one if none)
   pzDraft: null,     // what's typed in the Pizza form, shown in the box as you type
@@ -159,7 +161,7 @@ function notify(kind, id) {
 
 // ── data ────────────────────────────────────────────────────────
 async function loadAll() {
-  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr, pz] = await Promise.all([
+  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr, pz, bk, bm, bn] = await Promise.all([
     sb.from('profiles').select('*'),
     sb.from('entries').select('*').order('created_at', { ascending: false }).limit(300),
     sb.from('replies').select('*').order('created_at', { ascending: true }),
@@ -176,10 +178,14 @@ async function loadAll() {
     sb.from('doodles').select('*').order('created_at', { ascending: false }).limit(200),
     sb.from('doodle_rounds').select('*').order('created_at', { ascending: false }).limit(100),
     sb.from('pizza_places').select('*').order('created_at', { ascending: false }),
+    sb.from('books').select('*').order('created_at', { ascending: false }),
+    sb.from('book_marks').select('*'),
+    sb.from('book_notes').select('*').order('created_at', { ascending: false }),
   ]);
   for (const res of [p, e, r, x, a, m, n, c, j, dm, li]) if (res.error) throw res.error;
   state.watch = wl.error ? [] : wl.data;
   state.pizza = pz.error ? [] : pz.data;
+  state.books = bk.error ? [] : bk.data; state.bookMarks = bm.error ? [] : bm.data; state.bookNotes = bn.error ? [] : bn.data;
   state.suggestions = sg.error ? [] : sg.data;
   state.doodles = dd.error ? [] : dd.data;
   state.rounds = dr.error ? [] : dr.data;
@@ -280,7 +286,7 @@ let channel;
 function subscribe() {
   if (channel) return;
   channel = sb.channel('diary');
-  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'pizza_places', 'suggestions', 'doodles', 'doodle_rounds']) {
+  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'pizza_places', 'books', 'book_marks', 'book_notes', 'suggestions', 'doodles', 'doodle_rounds']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
   }
   // A besito from her shows the moment it lands, without waiting for the reload or the push.
@@ -804,6 +810,7 @@ function render() {
   if (!(state.tab === 'plans' && (state.seg === 'watch' || isWide()))) { state.watchPick = null; state.shelfOpen = null; state.openLists.bucket = false; state.openLists.watched = false; }
   // Leaving Pizza clears what you'd started typing, and the box goes back to your best place.
   if (!(state.tab === 'plans' && (state.seg === 'pizza' || isWide()))) { state.pzDraft = null; state.pzPick = 0; }
+  if (!(state.tab === 'plans' && (state.seg === 'books' || isWide()))) state.bkOpen = null;
   if (state.tab !== 'plans') app.querySelectorAll('[data-keep^="pz-"]').forEach((el) => { el.value = ''; });
   const kept = captureInputs();
   const clock = animClock();
@@ -1795,6 +1802,7 @@ function activityItems() {
       : act(i.added_by, i.created_at, 'dropped a date idea in the jar', 'jar', i.title, '🫙', 'jar', (n) => `dropped ${n} date ideas in the jar`))),
     ...(state.watch || []).flatMap((w) => act(w.added_by, w.created_at, 'added to the watch list', 'plans/watch', w.title, '🍿', 'watch', (n) => `added ${n} things to the watch list`)),
     ...(state.pizza || []).flatMap((z) => act(z.added_by, z.created_at, `gave a pizza place ${z.slices} ${z.slices === 1 ? 'slice' : 'slices'}`, 'plans/pizza', z.name, '🍕', 'pizza', (n) => `rated ${n} pizza places`)),
+    ...(state.books || []).flatMap((b) => act(b.added_by, b.created_at, 'added a book to the book club', 'plans/books', b.title, '📚', 'book', (n) => `added ${n} books to the book club`)),
     ...(state.suggestions || []).flatMap((g) => act(g.added_by, g.created_at, 'dropped a suggestion in the box', 'diary', g.body, '📬', 'sug', (n) => `dropped ${n} suggestions in the box`)),
     ...(state.reminders || []).flatMap((r) => act(r.created_by, r.created_at, 'added a reminder', 'diary', r.title, '⏰', 'rem', (n) => `added ${n} reminders`)),
   ];
@@ -3312,10 +3320,119 @@ function pizzaSection(head = '') {
     </section>`;
 }
 
+// Book club: read the same book, each at your own speed ─
+// One book is open at a time. Each of you has a bookmark (how many chapters you've read), a note stays folded shut
+// until you've read as far as the chapter it's about, and your stars stay hidden until you've both given them.
+const BK_COVERS = [['#C8553D', '#F6D9B8'], ['#4F6D9A', '#F6E7C4'], ['#5B7F6E', '#F4E3BF'], ['#8A5A83', '#F9D9E6'], ['#D29B3C', '#3F2E1C'], ['#3F4A63', '#F9C5DE']];
+const bkCover = (b) => BK_COVERS[seeded(b.id + 'cover', BK_COVERS.length)];
+const bkMark = (b, uid) => state.bookMarks.find((m) => m.book_id === b.id && m.user_id === uid);
+const bkAt = (b, uid) => Math.min(b.chapters, bkMark(b, uid)?.chapter || 0);
+const bkStars = (b, uid) => bkMark(b, uid)?.stars || 0;
+const bkDone = (b, uid) => bkAt(b, uid) >= b.chapters;
+const bkNotes = (b) => state.bookNotes.filter((n) => n.book_id === b.id);
+const bkBoth = (b) => !!(bkStars(b, state.user.id) && bkStars(b, partnerId()));
+const bkAvg = (b) => (bkStars(b, state.user.id) + bkStars(b, partnerId())) / 2;
+const bkReading = () => state.books.find((b) => b.started_at && !b.finished_at);
+const bkShown = () => state.books.find((b) => b.id === state.bkOpen && b.finished_at) || bkReading();
+const BK_STAR = 'M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z';
+const bkStar = (on) => `<svg class="bk-star ${on ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${BK_STAR}"/></svg>`;
+const bkStarRow = (n) => `<span class="bk-stars" role="img" aria-label="${n} out of 5 stars">${[1, 2, 3, 4, 5].map((i) => bkStar(i <= n)).join('')}</span>`;
+// The cover: a flat hardback with its title on the front, and a ribbon in each of your colours hanging out at the bottom.
+function bkArt(b) {
+  const [bg, fg] = b ? bkCover(b) : ['#D9B98A', '#5A4225'], t = b ? b.title : 'Nuestro libro';
+  const size = t.length > 48 ? 'xs' : t.length > 26 ? 's' : t.length > 14 ? 'm' : '';
+  return `<div class="bk-cover" style="--bg:${bg};--fg:${fg}">
+    ${b ? `<i class="bk-rib" style="--c:${colorOf(state.user.id)}"></i><i class="bk-rib two" style="--c:${colorOf(partnerId())}"></i>` : ''}
+    <div class="bk-front"><b class="${size}">${esc(t)}</b>${b?.author ? `<small>${esc(b.author)}</small>` : ''}</div>
+    ${b ? `<button class="x bk-x" data-action="delete-book" data-id="${b.id}" aria-label="Delete ${esc(b.title)}">${icon('close')}</button>` : ''}
+  </div>`;
+}
+// Your two bookmarks along one line, first chapter to last. When you're level, the heads sit side by side.
+function bkTrack(b) {
+  const me = state.user.id, her = partnerId(), a = bkAt(b, me), z = bkAt(b, her);
+  const pos = (n) => n / b.chapters * 100, near = Math.abs(pos(a) - pos(z)) < 11;
+  const head = (u, n, side) => `<span class="bk-head" style="left:${pos(n)}%;--nudge:${near ? side * 22 : 0}px">${mini(u, 'none')}</span>`;
+  const first = a > z ? 1 : -1;
+  const say = (u, n) => `<span><em>${u === me ? 'You' : esc(nameOf(u))}</em>${n >= b.chapters ? 'Finished' : n ? `Chapter ${n}` : 'Not started'}</span>`;
+  return `<div class="bk-track" aria-hidden="true"><i class="bk-line"></i><i class="bk-fill" style="width:${pos(Math.min(a, z))}%"></i>${her ? head(her, z, -first) : ''}${head(me, a, first)}</div>
+    <div class="bk-says">${say(me, a)}<span class="bk-of">${b.chapters} chapters</span>${her ? say(her, z) : ''}</div>`;
+}
+function bkRate(b) {
+  const me = state.user.id, her = partnerId(), mine = bkStars(b, me), theirs = bkStars(b, her), p = esc(nameOf(her));
+  if (!bkDone(b, me)) return '';
+  if (bkBoth(b)) return `<div class="bk-rate both"><b>${pzFmt(bkAvg(b))} out of 5</b>
+      <div class="bk-two">${[me, her].map((u) => `<span><em>${esc(nameOf(u))}</em>${bkStarRow(bkStars(b, u))}</span>`).join('')}</div>
+      ${b.finished_at ? '' : `<button class="btn dark small" data-action="bk-shelve" data-id="${b.id}">Put it on our shelf</button>`}</div>`;
+  return `<div class="bk-rate"><b>${mine ? 'Your stars are in' : 'You finished it! How was it?'}</b>
+      <div class="bk-pick" role="group" aria-label="Your stars">${[1, 2, 3, 4, 5].map((i) => `<button data-action="bk-star" data-id="${b.id}" data-n="${i}" aria-label="${i} ${i === 1 ? 'star' : 'stars'}" aria-pressed="${i === mine}">${bkStar(i <= mine)}</button>`).join('')}</div>
+      <small>${mine ? `You'll see each other's when ${p} rates it too` : theirs ? `${p} has rated it. Add yours to see both.` : `${p} won't see yours until you've both rated it`}</small></div>`;
+}
+function bkNotesBox(b) {
+  const me = state.user.id, her = partnerId(), at = bkAt(b, me), p = esc(nameOf(her));
+  const all = bkNotes(b), open = (n) => isMe(n.author) || n.chapter <= at || !!b.finished_at;
+  const shut = all.filter((n) => !open(n)).sort((x, y) => x.chapter - y.chapter);
+  const seen = all.filter(open).sort((x, y) => y.chapter - x.chapter || new Date(y.created_at) - new Date(x.created_at));
+  return `<div class="bk-notes">
+    <h3 class="bk-h">Notes</h3>
+    ${b.finished_at ? '' : at ? `<form class="bk-note-add" data-form="book-note" data-id="${b.id}">
+      <input name="body" data-keep="bk-note" placeholder="+ A note on chapter ${at}" maxlength="500" autocomplete="off" required><button class="btn dark small">Add</button></form>`
+      : '<p class="bk-quiet">Read your first chapter and you can leave notes here.</p>'}
+    ${shut.length ? `<div class="bk-shut">${mini(her, 'none')}<span><b>${p} left ${shut.length === 1 ? 'a note' : `${shut.length} notes`} further on</b><small>${shut.length === 1 ? 'It opens' : 'The next one opens'} when you finish chapter ${shut[0].chapter}</small></span></div>` : ''}
+    ${seen.map((n) => `<div class="bk-note">${mini(n.author, 'none')}<span><small>${isMe(n.author) ? 'You' : esc(nameOf(n.author))} · Chapter ${n.chapter}${isMe(n.author) && n.chapter > bkAt(b, her) ? ` · ${p} isn't there yet` : ''}</small>${esc(n.body)}</span>
+      ${isMe(n.author) ? `<button class="x" data-action="delete-book-note" data-id="${n.id}" aria-label="Delete note">${icon('close')}</button>` : ''}</div>`).join('')}
+    ${!all.length && at ? `<p class="bk-quiet">${p} only sees a note after reading that chapter, so no spoilers.</p>` : ''}
+  </div>`;
+}
+function booksSection(head = '') {
+  const b = bkShown(), now = bkReading(), me = state.user.id;
+  const next = state.books.filter((x) => !x.started_at).sort((x, y) => new Date(x.created_at) - new Date(y.created_at));
+  const shelf = state.books.filter((x) => x.finished_at).sort((x, y) => new Date(y.finished_at) - new Date(x.finished_at));
+  const left = b ? b.chapters - bkAt(b, me) : 0;
+  return `
+    <section class="part dock-page bk">${head}
+    <form class="pz-add bk-add" data-form="book">
+      <input name="title" data-keep="bk-title" placeholder="+ Which book?" maxlength="80" autocomplete="off" required>
+      <div class="pz-r"><input name="author" data-keep="bk-author" class="pz-ordered" placeholder="Who wrote it?" maxlength="60" autocomplete="off"><label class="bk-ch"><input name="chapters" data-keep="bk-chapters" type="number" inputmode="numeric" min="1" max="200" placeholder="24" required aria-label="How many chapters">chapters</label><button class="btn dark small">Add</button></div>
+    </form>
+    <div class="bk-cols ${b ? '' : 'none'}">
+      <div class="bk-main">
+        ${b && b.finished_at && now ? `<button class="link bk-back" data-action="bk-open" data-id="">Back to ${esc(now.title)}</button>` : ''}
+        ${bkArt(b)}
+        ${!b ? `<p class="bk-quiet">${next.length ? 'Pick your next book from the pile.' : 'Add a book and you can start reading it together.'}</p>` : ''}
+        ${b && !b.finished_at ? `${bkTrack(b)}
+        <div class="bk-btns">${left ? `<button class="btn dark hold-btn" data-hold="book-plus" data-id="${b.id}" aria-label="Hold to count one more chapter"><span>${left === 1 ? 'I finished it' : '+1 chapter'}</span></button>` : ''}
+          ${bkAt(b, me) && !bkStars(b, me) ? `<button class="btn white small" data-action="bk-minus" data-id="${b.id}" aria-label="Go back one chapter">−1</button>` : ''}</div>` : ''}
+        ${b ? bkRate(b) : ''}
+      </div>
+      ${b ? bkNotesBox(b) : ''}
+    </div>
+    ${next.length ? `<h3 class="bk-h">Up next</h3><div class="bk-next">${next.map((x) => { const [bg, fg] = bkCover(x); return `
+      <div class="bk-lie" style="--bg:${bg};--fg:${fg}"><span><b>${esc(x.title)}</b><small>${[x.author, `${x.chapters} chapters`].filter(Boolean).map(esc).join(' · ')}</small></span>
+        ${now ? '' : `<button class="btn small" data-action="bk-start" data-id="${x.id}">Start</button>`}<button class="x" data-action="delete-book" data-id="${x.id}" aria-label="Delete ${esc(x.title)}">${icon('close')}</button></div>`; }).join('')}</div>` : ''}
+    ${shelf.length ? `<h3 class="bk-h">Our shelf</h3><div class="bk-shelf">${shelf.map((x) => { const [bg, fg] = bkCover(x); return `
+      <button class="bk-spine ${x === b ? 'on' : ''}" style="--bg:${bg};--fg:${fg};--h:${150 + seeded(x.id + 'h', 4) * 8}px" data-action="bk-open" data-id="${x.id}" aria-label="${esc(x.title)}, ${pzFmt(bkAvg(x))} out of 5"><b>${esc(x.title)}</b><span>${bkStar(true)}${pzFmt(bkAvg(x))}</span></button>`; }).join('')}</div>` : ''}
+    </section>`;
+}
+async function saveMark(id, change) {
+  const me = state.user.id, was = state.bookMarks.find((m) => m.book_id === id && m.user_id === me);
+  const row = { book_id: id, user_id: me, chapter: 0, stars: null, ...was, ...change };
+  state.bookMarks = [...state.bookMarks.filter((m) => m !== was), row]; render();
+  const { error } = await sb.from('book_marks').upsert({ book_id: id, user_id: me, chapter: row.chapter, stars: row.stars }, { onConflict: 'book_id,user_id' });
+  if (error) throw error;
+}
+// One more chapter read (press and hold, like +1 episode). Says so when it opens a note.
+async function bookPlus(id) {
+  const b = state.books.find((x) => x.id === id); if (!b) return;
+  const ch = Math.min(b.chapters, bkAt(b, state.user.id) + 1);
+  const n = bkNotes(b).filter((x) => !isMe(x.author) && x.chapter === ch).length;
+  flash(n ? `${nameOf(partnerId())}'s ${n === 1 ? 'note' : 'notes'} on chapter ${ch} just opened` : ch === b.chapters ? 'You finished it!' : `Chapter ${ch} done`);
+  await saveMark(id, { chapter: ch });
+}
+
 // Our dates has a row of tabs that scrolls sideways, so more sections can join later. On iPhone (and iPad upright)
 // you tap a tab or swipe the page left and right; on iPad on its side the sections sit side by side as cards,
 // three on screen with the next peeking in, and you swipe the row along (a tab scrolls to its card).
-const DATE_TABS = [['coming', 'Countdowns', '🗓️'], ['been', 'Been on', '📸'], ['pizza', 'Pizza', '🍕'], ['watch', 'Watch list', '🍿']];
+const DATE_TABS = [['coming', 'Countdowns', '🗓️'], ['been', 'Been on', '📸'], ['pizza', 'Pizza', '🍕'], ['watch', 'Watch list', '🍿'], ['books', 'Book club', '📚']];
 function goSeg(seg, dir) {
   state.seg = seg; state.slideDir = dir; state.message = '';
   history.replaceState(null, '', `#plans/${seg}`);
@@ -3545,6 +3662,7 @@ function planSection(k, pcHead = () => '') {
     ${polaroidCamera(been)}
     </section>`;
   if (k === 'pizza') return pizzaSection(pcHead('Pizza'));
+  if (k === 'books') return booksSection(pcHead('Book club'));
   return watchSection(isWide() ? pcHead('Watch list') : '');
 }
 
@@ -4479,13 +4597,13 @@ const HOLD_MS = 650, JAR_HOLD_MS = 900;
 app.addEventListener('pointerdown', (ev) => {
   const el = ev.target.closest('[data-hold]');
   if (!el) return;
-  const kind = el.dataset.hold, ms = ['jar-done', 'show-plus'].includes(kind) ? JAR_HOLD_MS : HOLD_MS;
+  const kind = el.dataset.hold, ms = ['jar-done', 'show-plus', 'book-plus'].includes(kind) ? JAR_HOLD_MS : HOLD_MS;
   const row = el.closest('.idea') || el;
   row.classList.add('holding');
   hold = { row, kind, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
     row.classList.remove('holding'); hold = null;
     navigator.vibrate?.(15);
-    (kind === 'jar-done' ? jarDone(el.dataset.id) : kind === 'show-plus' ? showPlus(el.dataset.id) : toggleSuggest(el.dataset.id)).catch(fail);
+    (kind === 'jar-done' ? jarDone(el.dataset.id) : kind === 'show-plus' ? showPlus(el.dataset.id) : kind === 'book-plus' ? bookPlus(el.dataset.id) : toggleSuggest(el.dataset.id)).catch(fail);
   }, ms) };
 });
 const dropHold = () => { if (!hold) return; clearTimeout(hold.t); hold.row.classList.remove('holding'); hold = null; };
@@ -4493,6 +4611,7 @@ const dropHold = () => { if (!hold) return; clearTimeout(hold.t); hold.row.class
 app.addEventListener('pointerup', () => {
   if (hold?.kind === 'jar-done') flash('Hold “We did it” to mark it done');
   if (hold?.kind === 'show-plus') flash('Hold +1 to count an episode');
+  if (hold?.kind === 'book-plus') flash('Hold it to count a chapter');
   dropHold();
 });
 app.addEventListener('pointercancel', dropHold);
@@ -4525,7 +4644,7 @@ app.addEventListener('click', async (ev) => {
   const { action, id } = el.dataset;
   // The little x on dates, countdowns, films and jar ideas needs two taps: the first turns it into a red
   // "Delete?" pill, the second (within a few seconds) really deletes. A stray tap can't lose anything.
-  if (['delete-cd', 'delete-idea', 'delete-watch', 'delete-pizza'].includes(action) && !el.classList.contains('armed')) {
+  if (['delete-cd', 'delete-idea', 'delete-watch', 'delete-pizza', 'delete-book', 'delete-book-note'].includes(action) && !el.classList.contains('armed')) {
     app.querySelectorAll('.x.armed').forEach((b) => b.classList.remove('armed'));
     el.classList.add('armed');
     clearTimeout(el._disarm); el._disarm = setTimeout(() => el.classList.remove('armed'), 3500);
@@ -4695,6 +4814,25 @@ app.addEventListener('click', async (ev) => {
       case 'delete-pizza':
         state.pizza = state.pizza.filter((p) => p.id !== id); if (state.pzOpen === id) state.pzOpen = null; render();
         { const { error } = await sb.from('pizza_places').delete().eq('id', id); if (error) throw error; }
+        break;
+      case 'bk-open': state.bkOpen = id || null; render(); app.querySelector('.bk-main')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); break;
+      case 'bk-minus': { const b = state.books.find((x) => x.id === id); if (b) await saveMark(id, { chapter: Math.max(0, bkAt(b, state.user.id) - 1) }); break; }
+      case 'bk-star': await saveMark(id, { stars: Number(el.dataset.n) }); break;
+      case 'bk-start': case 'bk-shelve': {
+        const b = state.books.find((x) => x.id === id); if (!b) break;
+        const row = action === 'bk-start' ? { started_at: new Date().toISOString() } : { finished_at: new Date().toISOString() };
+        Object.assign(b, row); state.bkOpen = null; render();
+        if (action === 'bk-shelve') flash('On our shelf. Tap it to open it again.');
+        { const { error } = await sb.from('books').update(row).eq('id', id); if (error) throw error; }
+        break;
+      }
+      case 'delete-book':
+        state.books = state.books.filter((b) => b.id !== id); if (state.bkOpen === id) state.bkOpen = null; render();
+        { const { error } = await sb.from('books').delete().eq('id', id); if (error) throw error; }
+        break;
+      case 'delete-book-note':
+        state.bookNotes = state.bookNotes.filter((n) => n.id !== id); render();
+        { const { error } = await sb.from('book_notes').delete().eq('id', id); if (error) throw error; }
         break;
       case 'pz-pick': { const n = Number(el.dataset.n); state.pzPick = n;
         const box = app.querySelector('.pz-open'), d = pzDraftPizza();
@@ -5081,6 +5219,21 @@ app.addEventListener('submit', async (ev) => {
         if (error && /scores/.test(error.message || '')) { delete pzRow.scores; ({ data: row, error } = await sb.from('pizza_places').insert(pzRow).select().single()); }   // before the scores column exists
         if (error) throw error;
         form.reset(); state.pizza.unshift(row); state.pzPick = 0; state.pzDraft = null; state.pzOpen = row.id; render();
+        break;
+      }
+      case 'book': {
+        const row0 = { title: data.title.trim(), author: (data.author || '').trim() || null, chapters: Number(data.chapters), started_at: bkReading() ? null : new Date().toISOString() };
+        const { data: row, error } = await sb.from('books').insert(row0).select().single();
+        if (error) throw error;
+        form.reset(); state.books.unshift(row); state.bkOpen = null; render();
+        if (!row.started_at) flash('Added to Up next');
+        break;
+      }
+      case 'book-note': {
+        const b = state.books.find((x) => x.id === form.dataset.id); if (!b || !data.body.trim()) break;
+        const { data: row, error } = await sb.from('book_notes').insert({ book_id: b.id, chapter: bkAt(b, state.user.id), body: data.body.trim() }).select().single();
+        if (error) throw error;
+        form.reset(); state.bookNotes.unshift(row); render();
         break;
       }
       case 'log-date': {

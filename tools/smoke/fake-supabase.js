@@ -115,6 +115,19 @@ const db = {
     { id: 'z2', added_by: ME, name: 'Pizzería Napoli', ordered: 'Diavola', slices: 4, scores: { [ME]: 4, [YOU]: 3 }, ate_on: key(now - 22*d), created_at: iso(now - 22*d) },
     { id: 'z3', added_by: YOU, name: 'Slice Club', slices: 4, ate_on: key(now - 43*d), created_at: iso(now - 43*d) },
     { id: 'z4', added_by: ME, name: 'Luigi’s', ordered: 'Hawaiian', slices: 2, ate_on: key(now - 62*d), created_at: iso(now - 62*d) }],
+  books: [{ id: 'bk1', added_by: YOU, title: 'Piranesi', author: 'Susanna Clarke', chapters: 12, started_at: iso(now - 9*d), created_at: iso(now - 9*d) },
+    { id: 'bk2', added_by: ME, title: 'The Little Prince', author: 'Antoine de Saint-Exupéry', chapters: 27, created_at: iso(now - 5*d) },
+    { id: 'bk3', added_by: YOU, title: 'Like Water for Chocolate', author: 'Laura Esquivel', chapters: 12, created_at: iso(now - 4*d) },
+    { id: 'bk4', added_by: ME, title: 'Klara and the Sun', author: 'Kazuo Ishiguro', chapters: 6, started_at: iso(now - 60*d), finished_at: iso(now - 30*d), created_at: iso(now - 60*d) },
+    { id: 'bk5', added_by: YOU, title: 'Normal People', author: 'Sally Rooney', chapters: 18, started_at: iso(now - 95*d), finished_at: iso(now - 62*d), created_at: iso(now - 95*d) }],
+  book_marks: [{ book_id: 'bk1', user_id: ME, chapter: 5 }, { book_id: 'bk1', user_id: YOU, chapter: 8 },
+    { book_id: 'bk4', user_id: ME, chapter: 6, stars: 4 }, { book_id: 'bk4', user_id: YOU, chapter: 6, stars: 5 },
+    { book_id: 'bk5', user_id: ME, chapter: 18, stars: 3 }, { book_id: 'bk5', user_id: YOU, chapter: 18, stars: 4 }],
+  book_notes: [{ id: 'bn1', book_id: 'bk1', author: YOU, chapter: 3, body: 'I would absolutely get lost in this house', created_at: iso(now - 6*d) },
+    { id: 'bn2', book_id: 'bk1', author: ME, chapter: 5, body: 'Do we trust the Other? I do not trust the Other', created_at: iso(now - 2*d) },
+    { id: 'bn3', book_id: 'bk1', author: YOU, chapter: 6, body: 'Okay call me when you get here', created_at: iso(now - 2*d) },
+    { id: 'bn4', book_id: 'bk1', author: YOU, chapter: 8, body: 'I KNEW IT', created_at: iso(now - d) },
+    { id: 'bn5', book_id: 'bk4', author: YOU, chapter: 6, body: 'I cried on the MTR', created_at: iso(now - 32*d) }],
   nudges: [
     { id: 'n1', author: ME, message: null, created_at: iso(now - 0.6*h) }, { id: 'n2', author: ME, message: null, created_at: iso(now - 0.8*h) },
     { id: 'n3', author: YOU, message: null, created_at: iso(now - 1.1*h) }, { id: 'n4', author: ME, message: null, created_at: iso(now - 2.2*h) },
@@ -191,3 +204,5 @@ export function createClient() {
     removeChannel: async () => ({}), storage: { from: () => ({ upload: async () => ({}), getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: {} }) }) },
   };
 }
+// ?nobooks starts the Book club empty.
+if (new URLSearchParams(location.search).has('nobooks')) db.books = db.book_marks = db.book_notes = [];

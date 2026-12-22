@@ -3284,3 +3284,89 @@ body:not(.pad) .cal-page::after { width: 38px; height: 38px; }
 /* ¡Aquí estoy! is small now, so give her a bigger invisible touch area (for the tap and the press-and-hold) */
 .peek-stay::after { content: ''; position: absolute; top: -10px; bottom: -10px; width: 56px; }
 .peek-stay[data-side="right"]::after { right: 0; } .peek-stay[data-side="left"]::after { left: 0; }
+/* Book club: the book you're both reading, a ribbon each, your bookmarks along a line, and notes that stay shut
+   until you've read that far. Covers keep their colours in dark mode. */
+.bk { --star: #E9B23C; }
+.bk-ch { display: flex; align-items: center; gap: 5px; flex: none; min-height: 40px; padding: 0 12px; border-radius: 99px; background: var(--glass); font-weight: 700; font-size: 14px; }
+.pz-add .bk-ch input:not([type=date]) { width: 30px; min-height: 40px; padding: 0; text-align: right; font-size: 16px; font-weight: 700; appearance: textfield; -moz-appearance: textfield; }
+.bk-ch input::-webkit-inner-spin-button { display: none; }
+.bk-cols { max-width: 360px; margin: 22px auto 0; display: grid; gap: 22px; }
+.bk-main { display: grid; justify-items: center; gap: 14px; align-content: start; }
+.bk-cover { position: relative; width: 176px; aspect-ratio: 3 / 4.25; margin-bottom: 18px; }
+.bk-front { position: relative; height: 100%; border-radius: 5px 12px 12px 5px; background: linear-gradient(90deg, rgba(0,0,0,.16) 0 13px, transparent 13px), var(--bg); color: var(--fg); box-shadow: 5px 5px 0 #F3EBDA, 5px 5px 0 1px rgba(90,70,40,.22);
+  display: flex; flex-direction: column; justify-content: space-between; padding: 40px 14px 18px 28px; }
+.bk-front b { font-weight: 900; font-size: 27px; line-height: 1.04; letter-spacing: -.02em; overflow-wrap: break-word; hyphens: auto; }
+.bk-front b.m { font-size: 23px; } .bk-front b.s { font-size: 19px; } .bk-front b.xs { font-size: 16px; }
+.bk-front small { font-weight: 700; font-size: 13px; line-height: 1.2; }
+.bk-rib { position: absolute; bottom: -24px; left: 40px; width: 15px; height: 40px; background: var(--c); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); }
+.bk-rib.two { left: 64px; bottom: -17px; }
+.bk-x { position: absolute; z-index: 1; top: 0; right: 0; color: var(--fg); }
+.bk-x.armed { color: #fff; }
+.bk-track { position: relative; width: calc(100% - 84px); height: 38px; margin-top: 4px; }
+.bk-line, .bk-fill { position: absolute; left: 0; top: 16px; height: 6px; border-radius: 9px; }
+.bk-line { right: 0; background: var(--box2); } .bk-fill { background: var(--ink); }
+.bk-head { position: absolute; top: 0; transform: translateX(calc(-50% + var(--nudge))); transition: left .4s; }
+.bk-head .mini { width: 38px; height: 38px; display: block; }
+.bk-head { border-radius: 50%; box-shadow: 0 0 0 3px var(--bg); }
+.pad-wide .bk-head { box-shadow: 0 0 0 3px var(--box); }
+.bk-says { width: 100%; display: flex; justify-content: space-between; align-items: end; gap: 8px; font-weight: 600; font-size: 14px; color: var(--mid); }
+.bk-says span:last-child { text-align: right; }
+.bk-says em { display: block; font-style: normal; font-weight: 800; color: var(--ink); }
+.bk-btns { display: flex; gap: 8px; align-items: center; }
+.bk-btns:empty { display: none; }
+.bk-rate { width: 100%; display: grid; justify-items: center; gap: 6px; text-align: center; padding: 16px 12px; border-radius: 24px; background: var(--box); }
+.pad-wide .bk-rate { background: var(--bg); }
+.bk-rate b { font-size: 18px; font-weight: 800; } .bk-rate.both > b { font-size: 24px; letter-spacing: -.02em; }
+.bk-rate small { color: var(--mid); font-size: 14px; font-weight: 600; text-wrap: balance; }
+.bk-pick { display: flex; } .bk-pick button { min-width: 44px; display: grid; place-items: center; }
+.bk-star { width: 18px; height: 18px; display: block; fill: color-mix(in srgb, var(--ink) 16%, transparent); stroke-linejoin: round; }
+.bk-star.on { fill: var(--star, #E9B23C); }
+.bk-pick .bk-star { width: 34px; height: 34px; }
+.bk-stars { display: inline-flex; gap: 1px; }
+.bk-two { display: flex; gap: 22px; margin: 2px 0 8px; } .bk-two em { display: block; font-style: normal; font-weight: 700; font-size: 14px; }
+.bk-h { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.bk > .bk-h { max-width: 360px; margin: 30px auto 10px; }
+.bk-notes { display: grid; gap: 8px; align-content: start; }
+.bk-note-add { display: flex; align-items: center; background: var(--card); border-radius: 99px; padding: 5px 5px 5px 18px; }
+.bk-note-add input { flex: 1; min-height: 40px; border: 0; padding: 0; background: none; font-size: 16px; outline: none; }
+.bk-note, .bk-shut { display: flex; align-items: flex-start; gap: 10px; padding: 12px 12px 12px 14px; border-radius: 18px; background: var(--box); line-height: 1.35; }
+.pad-wide .bk-note { background: var(--bg); }
+.bk-note > span:not(.mini), .bk-shut > span:not(.mini) { flex: 1; overflow-wrap: anywhere; }
+.bk-note small, .bk-shut small { display: block; font-size: 13px; font-weight: 600; color: var(--mid); }
+.bk-note .mini { background: var(--card); } .bk-note .x { margin: -8px -8px -8px 0; }
+.bk-shut { align-items: center; background: var(--glass); }
+.bk-shut small { color: color-mix(in srgb, var(--ink) 68%, transparent); }
+.bk-quiet { color: var(--mid); text-align: center; font-size: 15px; }
+.bk-notes .bk-quiet { text-align: left; }
+.bk-next { max-width: 360px; margin: 0 auto; display: grid; gap: 3px; }
+.bk-lie { display: flex; align-items: center; gap: 6px; min-height: 58px; padding: 7px 4px 7px 26px; border-radius: 5px 9px 9px 5px; color: var(--fg); background: linear-gradient(90deg, transparent 12px, rgba(0,0,0,.16) 12px 15px, transparent 15px), var(--bg); }
+.bk-lie > span { flex: 1; line-height: 1.2; } .bk-lie b { display: block; font-weight: 800; } .bk-lie small { font-size: 13px; font-weight: 600; }
+.bk-lie .btn { background: var(--fg); color: var(--bg); } .bk-lie .x { color: var(--fg); } .bk-lie .x.armed { color: #fff; }
+.bk-shelf { max-width: 360px; margin: 0 auto; padding: 0 12px; display: flex; align-items: flex-end; gap: 3px; overflow-x: auto; scrollbar-width: none; border-bottom: 12px solid #C99F69; border-radius: 0 0 5px 5px; }
+.bk-spine { flex: none; width: 52px; height: var(--h); display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 10px 0 8px; border-radius: 5px 5px 0 0; background: var(--bg); color: var(--fg); box-shadow: inset 5px 0 0 rgba(0,0,0,.1); }
+.bk-spine b { writing-mode: vertical-rl; flex: 1; min-height: 0; max-width: 38px; font-weight: 800; font-size: 15px; line-height: 1.1; overflow: hidden; display: flex; align-items: center; text-align: left; }
+.bk-spine span { display: flex; flex-direction: column; align-items: center; font-weight: 800; font-size: 13px; line-height: 1.2; }
+.bk-spine .bk-star { width: 14px; height: 14px; fill: currentColor; }
+.bk-spine.on { translate: 0 0; box-shadow: inset 0 5px 0 var(--fg); }
+/* iPad: the book on the left, its notes on the right */
+.pad .bk-cols:not(.none) { max-width: 760px; grid-template-columns: 1fr 1fr; gap: 32px; }
+.pad:not(.pad-wide) .bk-cover { width: 220px; }
+.pad:not(.pad-wide) .bk > .bk-h, .pad:not(.pad-wide) .bk-next, .pad:not(.pad-wide) .bk-shelf { max-width: 760px; }
+.pad-wide .bk-add { max-width: none; }
+.pad-wide .bk-cols { max-width: none !important; gap: 18px !important; margin-top: 16px; }
+.pad-wide .bk-cover { width: calc(140px * var(--z, 1)); }
+.pad-wide .bk-front { padding: 34px 12px 14px 24px; } .pad-wide .bk-front b { font-size: 22px; } .pad-wide .bk-front b.m { font-size: 19px; } .pad-wide .bk-front b.s { font-size: 16px; } .pad-wide .bk-front b.xs { font-size: 14px; }
+.pad-wide .bk > .bk-h, .pad-wide .bk-next, .pad-wide .bk-shelf { max-width: none; }
+.pad-wide .plans-cols .bk-add .pz-r { flex-wrap: nowrap; } .pad-wide .plans-cols .bk-add .pz-r .pz-ordered { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .bk-head { transition: none; } }
+.bk > .bk-h, .bk-next, .bk-shelf { width: 100%; }
+/* iPhone: a smaller cover, so the bookmarks and +1 chapter sit above the bottom bar on the first screen */
+body:not(.pad) .bk-cols { margin-top: 18px; }
+body:not(.pad) .bk-cover { width: 126px; }
+body:not(.pad) .bk-front { padding: 30px 10px 14px 22px; } body:not(.pad) .bk-front b { font-size: 21px; } body:not(.pad) .bk-front b.m { font-size: 18px; } body:not(.pad) .bk-front b.s { font-size: 15px; } body:not(.pad) .bk-front b.xs { font-size: 13px; }
+body:not(.pad) .bk-front small { font-size: 12px; }
+body:not(.pad) .bk-main { gap: 12px; }
+.bk-shelf { min-height: 186px; }
+.pad-wide .view-plans .plans-cols > section.bk { grid-auto-rows: max-content; }
+/* Round heads cut with clip-path here: overflow clipping inside the scrolling iPad box left dark corners on it. */
+.bk .mini { overflow: visible; clip-path: circle(50%); }

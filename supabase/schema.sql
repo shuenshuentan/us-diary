@@ -364,3 +364,47 @@ alter table public.profiles add column if not exists closet jsonb;
 -- Hungry joins the moods: let daily_moods take it (run this once on a database made before it existed).
 alter table public.daily_moods drop constraint if exists daily_moods_mood_check;
 alter table public.daily_moods add constraint daily_moods_mood_check check (mood in ('neutral','happy','excited','horny','tired','stressed','sad','missing','cuddly','hangry','hungry','space','busy','grumpy','sick','disconnected'));
+
+-- ── Book club: read the same book, each at your own speed (Our dates → Book club) ──
+create table if not exists public.books (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 80),
+  author text check (char_length(author) <= 60),
+  chapters int not null check (chapters between 1 and 200),
+  started_at timestamptz,
+  finished_at timestamptz,
+  added_by uuid not null default auth.uid() references auth.users on delete cascade,
+  created_at timestamptz not null default now()
+);
+-- Where each of you is up to (chapters read) and your stars.
+create table if not exists public.book_marks (
+  book_id uuid not null references public.books on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  chapter int not null default 0 check (chapter between 0 and 200),
+  stars int check (stars between 1 and 5),
+  primary key (book_id, user_id)
+);
+create table if not exists public.book_notes (
+  id uuid primary key default gen_random_uuid(),
+  book_id uuid not null references public.books on delete cascade,
+  author uuid not null default auth.uid() references auth.users on delete cascade,
+  chapter int not null check (chapter between 1 and 200),
+  body text not null check (char_length(body) between 1 and 500),
+  created_at timestamptz not null default now()
+);
+alter table public.books enable row level security;
+alter table public.book_marks enable row level security;
+alter table public.book_notes enable row level security;
+create policy "members read books"   on public.books for select to authenticated using (public.is_member());
+create policy "members add books"    on public.books for insert to authenticated with check (public.is_member() and added_by = auth.uid());
+create policy "members update books" on public.books for update to authenticated using (public.is_member()) with check (public.is_member());
+create policy "members delete books" on public.books for delete to authenticated using (public.is_member());
+create policy "members read marks"   on public.book_marks for select to authenticated using (public.is_member());
+create policy "own marks add"        on public.book_marks for insert to authenticated with check (public.is_member() and user_id = auth.uid());
+create policy "own marks update"     on public.book_marks for update to authenticated using (user_id = auth.uid()) with check (public.is_member() and user_id = auth.uid());
+create policy "members read book notes" on public.book_notes for select to authenticated using (public.is_member());
+create policy "members add book notes"  on public.book_notes for insert to authenticated with check (public.is_member() and author = auth.uid());
+create policy "delete own book notes"   on public.book_notes for delete to authenticated using (author = auth.uid());
+grant select, insert, update, delete on public.books, public.book_marks, public.book_notes to authenticated;
+grant all on public.books, public.book_marks, public.book_notes to service_role;
+alter publication supabase_realtime add table public.books, public.book_marks, public.book_notes;
