@@ -2968,13 +2968,8 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .ru-string { transform-origin: 88.75% 88.9%; animation: ru-sway 3.2s ease-in-out infinite alternate; }
 @keyframes ru-sway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .ru-string { animation: none; } }
-/* TEMP tag detail trials (?rux=frame|stub|pinked|sticker) */
-:root[data-rux="frame"] .ru-sign-in { box-shadow: inset 0 0 0 1.5px var(--box2), inset 0 0 0 4px var(--box), inset 0 0 0 5px var(--box2); }
-:root[data-rux="stub"] .ru-tag-bg { background-image: radial-gradient(circle, var(--bg) 0 2.2px, transparent 2.6px); background-size: 3px 9px; background-repeat: repeat-y; background-position: 50px 4px; background-size: 6px 10px; }
-:root[data-rux="pinked"] .ru-tag-bg { border-radius: 0;
-  -webkit-mask: conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) right / 51% 12px repeat-y, linear-gradient(#000 0 0) left / calc(100% - 6px) 100% no-repeat;
-  mask: conic-gradient(from -135deg at right, #0000, #000 1deg 89deg, #0000 90deg) right / 51% 12px repeat-y, linear-gradient(#000 0 0) left / calc(100% - 6px) 100% no-repeat; }
-:root[data-rux="sticker"] .ru-sign::after { content: "♥"; position: absolute; right: -8px; top: -10px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--pink); color: #fff; font-size: 15px; transform: rotate(12deg); box-shadow: 0 3px 6px -2px rgba(0,0,0,.25); }
+/* A row of punched holes just past the eyelet, like a tag with a tear-off stub */
+.ru-tag-bg { background-image: radial-gradient(circle, var(--bg) 0 2.2px, transparent 2.6px); background-size: 6px 10px; background-repeat: repeat-y; background-position: 50px 4px; }
 .ru-cap { color: var(--mid); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; min-height: 0; }
 .ru-big { font-size: clamp(26px, 8vw, 32px); font-weight: 900; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
 .ru-rows { display: grid; gap: 4px; width: 100%; margin: 2px 0 0; }

@@ -2402,7 +2402,6 @@ function ruTag(cap, big, top, bottom, spinning) {
       ${top == null ? `<p class="ru-cap">${cap}</p><p class="ru-big">${big}</p>` : `<dl class="ru-rows">${row('Top', top)}${row('Bottom', bottom)}</dl>`}
     </div></div>`;
 }
-if (new URLSearchParams(location.search).get('rux')) document.documentElement.dataset.rux = new URLSearchParams(location.search).get('rux');   // TEMP trial
 function ruletaView() {
   const ru = state.ruleta, me = state.user.id, p = partnerId(), pn = esc(nameOf(p) || 'them');
   if (ru.spins === null && !ru.loading) { ru.loading = true; ruLoad().finally(() => { ru.loading = false; if (state.tab === 'ruleta') render(); }); }
