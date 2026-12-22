@@ -89,7 +89,7 @@ export function wear(kind, mood) {
   if (mood === 'hungry') {
     const [l, r, y] = kind === 'arch' ? [30, 170, 128] : [10, 192, 160];
     const mark = (x, s) => `<path d="M${x} ${y - 11} Q${x - 6 * s} ${y} ${x} ${y + 11}"/><path d="M${x - 9 * s} ${y - 16} Q${x - 18 * s} ${y} ${x - 9 * s} ${y + 16}"/>`;
-    return `<g class="mz-rumble" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round">${mark(l, 1)}${mark(r, -1)}</g>`;
+    return `<g class="mz-tum" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round">${mark(l, 1)}${mark(r, -1)}</g>`;
   }
   if (mood === 'space') {
     const [l, r, cy, top] = kind === 'arch' ? [38, 162, 112, 22] : [20, 188, 160, 46];
@@ -355,7 +355,19 @@ export function placeAsk(root) {
   const w = ask.offsetWidth, h = ask.offsetHeight;
   const tx = Math.min(b.width - 24, Math.max(24, (e.left + e.right) / 2 - b.left - 26));   // just left of her eyes' middle
   const ty = Math.max(h + 22, s.top - b.top + 16);                                            // a little way into the top of her head
-  const left = Math.max(10, Math.min(b.width - w - 10, tx - w * .45));
-  const top = Math.max(8, ty - h - 18);
+  let left = Math.max(10, Math.min(b.width - w - 10, tx - w * .45));
+  let top = Math.max(8, ty - h - 18);
+  // Step aside from anything with a face or a shape worth seeing (the grumpy storm cloud, the sun, the moon): to the
+  // left if that's clear of her name, or else just below it, still sitting on her head.
+  const rel = (el) => { const p = el.getBoundingClientRect ? el.getBoundingClientRect() : el; return { l: p.left - b.left, t: p.top - b.top, r: p.right - b.left, btm: p.bottom - b.top }; };
+  const hits = (x, y, o) => x + w > o.l && x < o.r && y + h > o.t && y < o.btm;
+  const props = [...box.querySelectorAll('.mz-grumble, .mz-sun, .mz-moon')].map((k) => rel(k.querySelector('.mz-gc') || k));   // the cloud itself, not its bolt
+  const words = [...box.querySelectorAll('.panel-name, .panel-sub')].map((el) => { const r = document.createRange(); r.selectNodeContents(el); return rel(r.getBoundingClientRect()); });   // the words, not the whole line
+  const blocked = props.filter((o) => hits(left, top, o));
+  if (blocked.length) {
+    const sx = Math.max(10, Math.min(...blocked.map((o) => o.l)) - w - 6);
+    if (![...props, ...words].some((o) => hits(sx, top, o))) left = sx;
+    else top = Math.min(b.height - h - 30, e.top - b.top - h - 22, Math.max(...blocked.map((o) => o.btm)) + 2);   // but never down over her brows
+  }
   ask.style.cssText = `left:${left}px;top:${top}px;right:auto;--tail:${Math.max(14, Math.min(w - 26, tx - left - 9))}px`;
 }
