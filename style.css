@@ -728,27 +728,36 @@ body.typing .view { padding-bottom: 50vh; }
 /* under the folded corner is the next page of the pad (the same cream as the page edges), never a hole to the background */
 .view-plans { --behind: var(--bg); }
 .plans-cols > section { --behind: var(--box); }
-/* Flipping: the top page swings up over the rings and away, showing the next page that was under it all along;
-   going back, the previous page swings down over it */
-.cal { perspective: 900px; }
-.cal-under { position: absolute; z-index: 0; left: 0; right: 0; top: 62px; bottom: 0; overflow: hidden; box-shadow: none; }
+/* Turning a page: it peels from the folded bottom-right corner like paper. --c is how far the fold has come
+   (40px at rest, the small dog-ear). The page is cut along the fold, the folded-back flap lies on top with its
+   paper sheen, and a soft shadow falls on the next page underneath along the crease. */
+@property --c { syntax: '<length>'; inherits: true; initial-value: 40px; }
+.cal-pad { --c: 40px; }
+.cal-under { position: absolute; z-index: 0; left: 0; right: 0; top: 62px; bottom: 0; overflow: hidden; }
 .cal-under .cal-n .scrawl-heart path { animation: none; }
-.cal-top { backface-visibility: hidden; }
-.cal-top.cal-out { transition: transform .42s cubic-bezier(.45,0,.8,.4), opacity 0s linear .42s; transform: rotateX(-110deg); opacity: 0; }
-.cal-top.cal-in { animation: cal-in .45s cubic-bezier(.2,.7,.3,1) both; }
-@keyframes cal-in { from { transform: rotateX(-110deg); } to { transform: none; } }
-.cal { touch-action: pan-x; }
+.cal-under::after { display: none; }
+.cal-pad .cal-under { box-shadow: calc(2px + var(--thick, 0) * 2px) calc(4px + var(--thick, 0) * 3px) 0 #E6D8C6; }
+.cal-pad[data-unpeel] { --c: 1000px; }
+.cal-pad .cal-top { box-shadow: none; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%); }
+.cal-pad .cal-top::after { display: none; }
+.cal-flap { position: absolute !important; z-index: 3 !important; right: 0; bottom: 0; width: var(--c); height: var(--c); pointer-events: none;
+  filter: drop-shadow(-3px -3px 5px rgba(60, 40, 20, .22)); }
+.cal-flap i { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 0 100%);
+  background: linear-gradient(to top left, #D8C7B0 0%, #EADFCF 30%, #FBF6EE 52%, #F1E7DA 72%, #E2D3BF 100%); border-radius: 0 0 0 0; }
+.cal-shade { position: absolute !important; z-index: 2 !important; right: 0; bottom: 0; width: calc(var(--c) * 1.35); height: calc(var(--c) * 1.35); pointer-events: none;
+  background: linear-gradient(to top left, transparent 26%, rgba(60, 40, 20, .2) 37%, transparent 37.5%); border-radius: 0 0 24px 0; }
+.cal-pad { touch-action: none; }
 .cal-nav { display: grid; justify-items: center; gap: 8px; margin-top: 14px; }
 .cal-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--ink) 55%, transparent); }
-.cal-hint .ic, .cal-hint svg { width: 14px; height: 14px; rotate: -90deg; animation: cal-nudge 1.6s ease-in-out infinite; }
-@keyframes cal-nudge { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+.cal-hint .ic, .cal-hint svg { width: 14px; height: 14px; rotate: -135deg; animation: cal-nudge 1.6s ease-in-out infinite; }
+@keyframes cal-nudge { 0%, 100% { translate: 0 0; } 50% { translate: -2px -2px; } }
 .cal-dots { display: flex; gap: 6px; }
 .cal-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: background .2s, scale .2s; }
 .cal-dots i.on { background: #E46A72; scale: 1.25; }
-/* Until you've flipped once, the page lifts a little every few seconds, showing the next one underneath */
-.cal-peek .cal-top { animation: cal-peek 4.5s ease-in-out 1.2s infinite; }
-@keyframes cal-peek { 0%, 70%, 100% { transform: none; } 80% { transform: rotateX(-24deg); } 88% { transform: rotateX(-4deg); } 92% { transform: rotateX(-12deg); } }
-@media (prefers-reduced-motion: reduce) { .cal-top.cal-out { transition: none; } .cal-top.cal-in, .cal-peek .cal-top, .cal-hint svg { animation: none; } }
+/* Until you've turned a page once, the corner lifts a little every few seconds, showing the next one underneath */
+.cal-peek .cal-pad { animation: cal-peek 4.5s ease-in-out 1.2s infinite; }
+@keyframes cal-peek { 0%, 70%, 100% { --c: 40px; } 80% { --c: 84px; } 88% { --c: 52px; } 92% { --c: 66px; } }
+@media (prefers-reduced-motion: reduce) { .cal-peek .cal-pad, .cal-hint svg { animation: none; } }
 .cal-t { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
 .cal-n { font-size: 128px; line-height: 1; color: #C94F59; rotate: -4deg; margin: 10px 0 0; }
 .cal-n.scrawl-3 { font-size: 100px; margin-top: 22px; }

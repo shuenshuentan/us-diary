@@ -856,7 +856,7 @@ function render() {
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
   // move her to this page's spot, so she never pops in on a page she isn't on.
   hereMoved(); placeHere();
-  setupFog(app); keepFace(app); placeAsk(app);
+  setupFog(app); keepFace(app); placeAsk(app); calUnpeel();
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
@@ -3061,9 +3061,9 @@ function jarView() {
 
 // Countdowns: a desk tear-off calendar. Extra countdowns show as pages underneath; yesterday's page lies torn off beside it ─
 function tearStack(cds) {
-  // A flip calendar: one countdown per page. Swipe the page up (or tap it) to flip it over the rings and see the
-  // next one underneath; swipe down to flip the previous one back. Until you've flipped once, the page lifts a
-  // little now and then and a hint says so. The dots say where you are in the pad.
+  // A tear-off pad: one countdown per page. Peel the page from its folded corner (drag up or left, or tap) and
+  // it curls away like paper, showing the next one underneath; drag down to lay the previous page back on top.
+  // Until you've turned a page once, the corner lifts now and then and a hint says so. Dots say where you are.
   const len = cds.length, top = ((state.cdTop % len) + len) % len;
   const c = cds[top], n = cdDays(c), next = cds[(top + 1) % len];
   const under = Math.min(len - 1, 4);
@@ -3071,21 +3071,23 @@ function tearStack(cds) {
   const enter = state.cdEnter; state.cdEnter = '';
   return `
     <div class="cal-wrap ${len > 1 && !localStorage.getItem('us-cd-flipped') ? 'cal-peek' : ''}">
-      <div class="cal" ${len > 1 ? 'data-action="cd-step" data-d="1" role="button" aria-label="Next countdown"' : ''}>
+      <div class="cal ${len > 1 ? 'cal-pad' : ''}" style="--thick:${under}" ${len > 1 ? `data-action="cd-step" data-d="1" role="button" aria-label="Next countdown" ${enter ? 'data-unpeel' : ''}` : ''}>
         ${len > 1 ? `<div class="cal-page cal-under" aria-hidden="true">
           <span class="cal-t">${esc(next.title)}</span><span class="cal-s">${sub(next, cdDays(next))}</span>
           <b class="cal-n scrawl scrawl-${String(cdDays(next)).length}">${scrawl(cdDays(next))}</b>
+          <i class="cal-shade"></i>
         </div>` : ''}
-        <div class="cal-page cal-top ${enter ? 'cal-in' : ''}" style="--thick:${under}">
+        <div class="cal-page cal-top" style="--thick:${under}">
           <span class="cal-t">${esc(c.title)}</span>
           <span class="cal-s">${sub(c, n)}</span>
           <b class="cal-n scrawl scrawl-${String(n).length}">${scrawl(n)}</b>
           <button class="x cal-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
+          ${len > 1 ? '<i class="cal-flap" aria-hidden="true"><i></i></i>' : ''}
         </div>
         <div class="cal-bind"><i></i><i></i><i></i></div>
       </div>
       ${len > 1 ? `<div class="cal-nav" aria-hidden="true">
-        ${localStorage.getItem('us-cd-flipped') ? '' : `<span class="cal-hint">${icon('chevR')} Swipe the page up to flip</span>`}
+        ${localStorage.getItem('us-cd-flipped') ? '' : `<span class="cal-hint">Peel the corner to turn the page</span>`}
         <span class="cal-dots">${cds.map((_, i) => `<i class="${i === top ? 'on' : ''}"></i>`).join('')}</span>
       </div>` : ''}
     </div>`;
@@ -3618,41 +3620,56 @@ function dtGo(j) {
   dtMove(d, 0);
   requestAnimationFrame(() => dtGlide(d, j, 380));
 }
-// Countdowns calendar: drag the page up with your finger and it flips over the rings like a real flip
-// calendar (let go past a quarter, or flick, and it goes); drag down to bring the previous page back.
+// Countdowns calendar: peel the page from its folded bottom-right corner. The fold follows your finger (up, left
+// or diagonally); let go past about a third and the page peels the rest of the way off, showing the next one.
+// Drag down to lay the previous page back on top.
+const CAL_C = 40;
+const calPeel = (cal, c, ms, done) => {
+  cal.style.transition = ms ? `--c ${ms}ms cubic-bezier(.4,0,.7,.6)` : 'none';
+  cal.style.setProperty('--c', `${c}px`);
+  if (done) setTimeout(done, ms);
+};
+const calNext = (cal) => { localStorage.setItem('us-cd-flipped', '1'); cal.closest('.cal-wrap')?.classList.remove('cal-peek'); calPeel(cal, 1000, 520, () => { state.cdTop++; render(); }); };
+const calPrev = () => { localStorage.setItem('us-cd-flipped', '1'); state.cdEnter = 'down'; state.cdTop--; render(); };
+// After going back, the previous page lays itself back down from the corner.
+const calUnpeel = () => { const cal = app.querySelector('.cal[data-unpeel]'); if (!cal) return; calPeel(cal, 1000, 0); cal.removeAttribute('data-unpeel'); cal.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => calPeel(cal, CAL_C, 560))); };
 let cdg = null;
 app.addEventListener('touchstart', (ev) => {
-  const cal = ev.target.closest('.cal'), top = cal?.querySelector('.cal-top');
-  if (!top || !cal.querySelector('.cal-under') || ev.target.closest('.cal-x') || ev.touches.length > 1) return;
+  const cal = ev.target.closest('.cal-pad'), top = cal?.querySelector('.cal-top');
+  if (!top || ev.target.closest('.cal-x') || ev.touches.length > 1) return;
   const t = ev.touches[0];
-  cdg = { x: t.clientX, y: t.clientY, dy: 0, on: false, cal, top, h: top.offsetHeight, v: 0, ly: t.clientY, lt: ev.timeStamp };
+  const r = top.getBoundingClientRect();
+  // Starting on the folded corner, the page is yours in any direction but right; elsewhere only up and down,
+  // so a sideways swipe across the page still moves between the sections.
+  const corner = t.clientX > r.right - r.width * .4 && t.clientY > r.bottom - r.height * .4;
+  cdg = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, on: false, cal, corner, size: Math.min(r.width, r.height), v: 0, lp: 0, lt: ev.timeStamp };
 }, { passive: true });
 app.addEventListener('touchmove', (ev) => {
   if (!cdg) return;
   const t = ev.touches[0], dx = t.clientX - cdg.x, dy = t.clientY - cdg.y;
   if (!cdg.on) {
-    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { cdg = null; return; }
-    if (Math.abs(dy) < 8) return;
-    cdg.on = true; cdg.cal.closest('.cal-wrap')?.classList.remove('cal-peek'); cdg.top.style.transition = 'none';
+    // A sideways swipe to the right belongs to the sections carousel; up, left (toward the page) or down is ours.
+    if (dx > 10 && dx > Math.abs(dy)) { cdg = null; return; }
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    if (!cdg.corner && Math.abs(dx) > Math.abs(dy)) { cdg = null; return; }
+    cdg.on = true; cdg.cal.closest('.cal-wrap')?.classList.remove('cal-peek');
   }
-  ev.preventDefault();
-  cdg.dy = dy;
-  const dt = ev.timeStamp - cdg.lt; if (dt > 0) { cdg.v = (t.clientY - cdg.ly) / dt; cdg.ly = t.clientY; cdg.lt = ev.timeStamp; }
-  cdg.top.style.transform = dy < 0 ? `rotateX(${Math.max(-110, dy / cdg.h * 150)}deg)` : `translateY(${Math.min(30, dy / 5)}px)`;
-}, { passive: false });
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  cdg.dx = dx; cdg.dy = dy;
+  const pull = Math.max(0, -dx, -dy, (-dx - dy) * .75);
+  const dt = ev.timeStamp - cdg.lt; if (dt > 0) { cdg.v = (pull - cdg.lp) / dt; cdg.lp = pull; cdg.lt = ev.timeStamp; }
+  if (dy > 0 && pull === 0) { calPeel(cdg.cal, CAL_C, 0); cdg.cal.querySelector('.cal-top').style.transform = `translateY(${Math.min(24, dy / 5)}px)`; return; }
+  cdg.cal.querySelector('.cal-top').style.transform = '';
+  calPeel(cdg.cal, CAL_C + pull * 1.35, 0);
+}, { passive: false, capture: true });
 const endCalDrag = () => {
   const d = cdg; cdg = null;
   if (!d?.on) return;
-  const st = d.top.style;
-  if (d.dy < -d.h / 4 || d.v < -.4) {
-    localStorage.setItem('us-cd-flipped', '1');
-    st.transition = 'transform .22s ease-in'; st.transform = 'rotateX(-110deg)';
-    setTimeout(() => { st.opacity = '0'; state.cdTop++; render(); }, 220);
-  } else if (d.dy > 50 || d.v > .4) {
-    localStorage.setItem('us-cd-flipped', '1');
-    st.transition = ''; st.transform = '';
-    state.cdEnter = 'down'; state.cdTop--; render();
-  } else { st.transition = 'transform .3s cubic-bezier(.2,.8,.3,1.2)'; st.transform = ''; }
+  const top = d.cal.querySelector('.cal-top'), pull = Math.max(0, -d.dx, -d.dy, (-d.dx - d.dy) * .75);
+  top.style.transition = 'transform .3s cubic-bezier(.2,.8,.3,1.2)'; top.style.transform = '';
+  if (pull * 1.35 > d.size / 3 || d.v > .45) calNext(d.cal);
+  else if (d.dy > 50 && pull === 0) calPrev();
+  else calPeel(d.cal, CAL_C, 380);
 };
 app.addEventListener('touchend', endCalDrag);
 app.addEventListener('touchcancel', endCalDrag);
@@ -4947,15 +4964,9 @@ app.addEventListener('click', async (ev) => {
         break;
       }
       case 'cd-step': {
-        // Next: the top page flips up over the rings, showing the next one underneath. Back: the previous page
-        // flips down over the top one.
-        const d = Number(el.dataset.d), cal = el.closest('.cal-wrap');
-        localStorage.setItem('us-cd-flipped', '1');
-        if (d > 0) {
-          cal?.querySelector('.cal-top')?.classList.add('cal-out');
-          await new Promise((ok) => setTimeout(ok, 420));
-        } else state.cdEnter = 'down';
-        state.cdTop += d; render();
+        // A tap on the page peels it off too.
+        const cal = el.closest('.cal-pad');
+        if (cal && Number(el.dataset.d) > 0) calNext(cal); else calPrev();
         break;
       }
       case 'watch-kind': state.watchKind = el.dataset.kind; render(); break;
