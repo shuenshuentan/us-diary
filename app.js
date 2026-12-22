@@ -817,6 +817,7 @@ function render() {
   // A redraw of the page you're already on (a tap, new data) doesn't replay the sections' rise-in, so nothing blinks.
   const viewKey = `${state.tab}/${state.tab === 'plans' && !isWide() ? state.seg : ''}`, calm = viewKey === lastViewKey || state.dtGlided; lastViewKey = viewKey; state.dtGlided = false;   // after a swipe the section is already on screen, so it doesn't fade in again
   const listTops = [...app.querySelectorAll('.moods-list')].map((l) => l.scrollTop);   // the open mood list keeps its place
+  const boxTops = [...app.querySelectorAll('.plans-cols > section')].map((l) => l.scrollTop);   // so does each box of Our dates on iPad on its side
   const scrollY = window.scrollY;
   const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
   const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView, ruleta: ruletaView };
@@ -850,6 +851,7 @@ function render() {
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
   if (state.tab === 'plans') { setupDateTabs(dtPrev); lastDateSeg = state.seg; } else lastDateSeg = null;
+  app.querySelectorAll('.plans-cols > section').forEach((l, i) => { if (boxTops[i]) l.scrollTop = boxTops[i]; });
   feedMason(); feedBars(); alignTop(); layoutLove(); noBounce();
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
   // move her to this page's spot, so she never pops in on a page she isn't on.
@@ -3341,21 +3343,31 @@ const bkStarRow = (n) => `<span class="bk-stars" role="img" aria-label="${n} out
 function bkArt(b) {
   const [bg, fg] = b ? bkCover(b) : ['#D9B98A', '#5A4225'], t = b ? b.title : 'Nuestro libro';
   const size = t.length > 48 ? 'xs' : t.length > 26 ? 's' : t.length > 14 ? 'm' : '';
-  return `<div class="bk-cover" style="--bg:${bg};--fg:${fg}">
+  return `<div class="bk-cover ${b && bkLevel(b) ? 'level' : ''}" style="--bg:${bg};--fg:${fg}">
     ${b ? `<i class="bk-rib" style="--c:${colorOf(state.user.id)}"></i><i class="bk-rib two" style="--c:${colorOf(partnerId())}"></i>` : ''}
     <div class="bk-front"><b class="${size}">${esc(t)}</b>${b?.author ? `<small>${esc(b.author)}</small>` : ''}</div>
     ${b ? `<button class="x bk-x" data-action="delete-book" data-id="${b.id}" aria-label="Delete ${esc(b.title)}">${icon('close')}</button>` : ''}
   </div>`;
 }
-// Your two bookmarks along one line, first chapter to last. When you're level, the heads sit side by side.
+// Your two bookmarks along one line, first chapter to last. Close together, the bubbles overlap; on the same chapter
+// they melt into one bubble with both of you in it (it plays once, when one of you catches up with the other).
+const bkLevel = (b) => { const her = partnerId(), n = bkAt(b, state.user.id); return !!her && n > 0 && n === bkAt(b, her); };
+let bkWasLevel = {}, bkMergeAt = 0;
 function bkTrack(b) {
-  const me = state.user.id, her = partnerId(), a = bkAt(b, me), z = bkAt(b, her);
-  const pos = (n) => n / b.chapters * 100, near = Math.abs(pos(a) - pos(z)) < 11;
-  const head = (u, n, side) => `<span class="bk-head" style="left:${pos(n)}%;--nudge:${near ? side * 22 : 0}px">${mini(u, 'none')}</span>`;
-  const first = a > z ? 1 : -1;
-  const say = (u, n) => `<span><em>${u === me ? 'You' : esc(nameOf(u))}</em>${n >= b.chapters ? 'Finished' : n ? `Chapter ${n}` : 'Not started'}</span>`;
-  return `<div class="bk-track" aria-hidden="true"><i class="bk-line"></i><i class="bk-fill" style="width:${pos(Math.min(a, z))}%"></i>${her ? head(her, z, -first) : ''}${head(me, a, first)}</div>
-    <div class="bk-says">${say(me, a)}<span class="bk-of">${b.chapters} chapters</span>${her ? say(her, z) : ''}</div>`;
+  const me = state.user.id, her = partnerId(), a = bkAt(b, me), z = bkAt(b, her), level = bkLevel(b);
+  const pos = (n) => n / b.chapters * 100, near = Math.abs(pos(a) - pos(z)) < 11, first = a > z ? 1 : -1;
+  if (level && bkWasLevel[b.id] === false) bkMergeAt = Date.now();
+  bkWasLevel[b.id] = level;
+  const merging = level && Date.now() - bkMergeAt < 1100;
+  const head = (u, n, side) => `<span class="bk-head" style="left:${pos(n)}%;--nudge:${near ? side * 9 : 0}px">${mini(u, 'none')}</span>`;
+  const say = (u, n) => `<span><em>${u === me ? 'You' : esc(nameOf(u))}</em>${n >= b.chapters ? 'Finished' : n ? `Read to ch. ${n}` : 'Not started'}</span>`;
+  // In the shared bubble Shuen's arch is always on the left and Claudia's cloud on the right, like the logo.
+  const pair = [me, her].sort((x, y) => (kindOf(x) === 'arch' ? 0 : 1) - (kindOf(y) === 'arch' ? 0 : 1));
+  return `<div class="bk-track" aria-hidden="true"><i class="bk-line"></i><i class="bk-fill" style="width:${pos(Math.min(a, her ? z : a))}%"></i>
+      ${level ? `<span class="bk-duo ${merging ? 'merge' : ''}" style="left:${pos(a)}%;--d:${Math.min(0, bkMergeAt - Date.now())}ms"><i class="b l"></i><i class="b r"></i><i class="b m"></i>${pair.map((u, i) => `<span class="f ${i ? 'r' : 'l'}">${charFor(u, 'none')}</span>`).join('')}</span>`
+        : `${her ? head(her, z, -first) : ''}${head(me, a, first)}`}</div>
+    <div class="bk-says">${level ? `<span class="bk-same">${a >= b.chapters ? 'You’ve both finished it' : `Both of you have read to chapter ${a}`}</span>`
+      : `${say(me, a)}<span class="bk-of">of ${b.chapters}</span>${her ? say(her, z) : ''}`}</div>`;
 }
 function bkRate(b) {
   const me = state.user.id, her = partnerId(), mine = bkStars(b, me), theirs = bkStars(b, her), p = esc(nameOf(her));
@@ -3425,7 +3437,8 @@ async function bookPlus(id) {
   const b = state.books.find((x) => x.id === id); if (!b) return;
   const ch = Math.min(b.chapters, bkAt(b, state.user.id) + 1);
   const n = bkNotes(b).filter((x) => !isMe(x.author) && x.chapter === ch).length;
-  flash(n ? `${nameOf(partnerId())}'s ${n === 1 ? 'note' : 'notes'} on chapter ${ch} just opened` : ch === b.chapters ? 'You finished it!' : `Chapter ${ch} done`);
+  const level = bkAt(b, partnerId()) === ch;
+  flash(n ? `${nameOf(partnerId())}'s ${n === 1 ? 'note' : 'notes'} on chapter ${ch} just opened` : ch === b.chapters ? (level ? 'You both finished it!' : 'You finished it!') : level ? `Chapter ${ch} done. You're on the same chapter!` : `Chapter ${ch} done`);
   await saveMark(id, { chapter: ch });
 }
 
@@ -3443,6 +3456,8 @@ function setupDateTabs(prev) {
   const strip = app.querySelector('.dtabs'); if (!strip) return;
   const row = app.querySelector('.plans-cols');
   if (row && prev.row != null) row.scrollLeft = prev.row;
+  // Opened fresh on iPad on its side (say from a link to the Book club): start at the box you asked for.
+  else if (row && isWide()) { const c = row.querySelectorAll(':scope > section')[PLAN_SEGS.indexOf(state.seg)]; if (c) { row.style.scrollBehavior = 'auto'; row.scrollLeft = c.offsetLeft - row.firstElementChild.offsetLeft; } }
   // The lighter bubble behind the open section slides over from where it was.
   const hi = strip.querySelector('.dt-hi');
   const place = (b, anim) => { if (!b || !hi) return; hi.style.transition = anim ? '' : 'none';
@@ -5224,6 +5239,7 @@ app.addEventListener('submit', async (ev) => {
       case 'book': {
         const row0 = { title: data.title.trim(), author: (data.author || '').trim() || null, chapters: Number(data.chapters), started_at: bkReading() ? null : new Date().toISOString() };
         const { data: row, error } = await sb.from('books').insert(row0).select().single();
+        if (error && /books/.test(error.message || '')) return flash('The book club needs its one database update first');
         if (error) throw error;
         form.reset(); state.books.unshift(row); state.bkOpen = null; render();
         if (!row.started_at) flash('Added to Up next');

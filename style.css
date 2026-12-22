@@ -3371,3 +3371,30 @@ body:not(.pad) .bk-main { gap: 12px; }
 /* Round heads cut with clip-path here: overflow clipping inside the scrolling iPad box left dark corners on it. */
 .bk .mini { overflow: visible; clip-path: circle(50%); }
 .pad-wide .bk .mini * { animation: none !important; }
+.bk-says { white-space: nowrap; }
+.bk-says .bk-same { flex: 1; text-align: center !important; font-weight: 800; color: var(--ink); white-space: normal; }
+/* On the same chapter: the ribbons stack, one just peeking out from behind the other, and the two bubbles are one. */
+.bk-rib { z-index: 1; }
+.bk-front { z-index: 2; } .bk-x { z-index: 3; }
+.bk-rib.two { z-index: 0; }
+.bk-cover.level .bk-rib.two { left: 47px; bottom: -28px; }
+.bk-duo { position: absolute; top: -4px; width: 86px; height: 46px; margin-left: -43px; }
+.bk-duo .b { position: absolute; top: 0; height: 46px; background: var(--box2); box-shadow: 0 0 0 3px var(--bg); }
+.pad-wide .bk-duo .b { box-shadow: 0 0 0 3px var(--box); }
+.bk-duo .b.l, .bk-duo .b.r { width: 46px; border-radius: 50%; } .bk-duo .b.l { left: 0; } .bk-duo .b.r { right: 0; }
+.bk-duo .b.m { left: 22px; right: 22px; box-shadow: none; }
+.bk-duo .b.l, .bk-duo .b.r { z-index: 0; } .bk-duo .b.m { z-index: 1; }
+.bk-duo .f { position: absolute; z-index: 2; bottom: 0; width: 46px; height: 46px; overflow: hidden; }
+.bk-duo .f.l { left: 0; border-radius: 0 0 0 23px; } .bk-duo .f.r { right: 0; z-index: 3; border-radius: 0 0 23px 0; }
+.bk-duo .f .ch { position: absolute; bottom: -8%; width: 104%; left: 2%; } .bk-duo .f.r .ch { left: -2%; bottom: -3%; }
+.pad-wide .bk .bk-duo .f * { animation: none !important; }
+/* The merge: the bubbles roll in from each side, touch and stretch into one, with a little bounce. */
+.bk-duo.merge { animation: bk-squish 1.1s both; }
+.bk-duo.merge :is(.b, .f).l { animation: bk-in-l 1.1s both; } .bk-duo.merge :is(.b, .f).r { animation: bk-in-r 1.1s both; }
+.bk-duo.merge .b.m { animation: bk-melt 1.1s both; }
+.bk-duo.merge, .bk-duo.merge > * { animation-delay: var(--d, 0s) !important; }
+@keyframes bk-in-l { 0% { transform: translateX(-26px); } 45%, 100% { transform: none; } }
+@keyframes bk-in-r { 0% { transform: translateX(26px); } 45%, 100% { transform: none; } }
+@keyframes bk-melt { 0%, 30% { transform: scaleY(0); } 55%, 100% { transform: none; } }
+@keyframes bk-squish { 0%, 42% { transform: none; } 56% { transform: scale(.86, 1.14); } 72% { transform: scale(1.09, .93); } 86% { transform: scale(.97, 1.03); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .bk-duo.merge, .bk-duo.merge * { animation: none !important; } }
