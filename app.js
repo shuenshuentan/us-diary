@@ -352,11 +352,11 @@ function hereMoved() {
 // Tap her and she wiggles. She slides back out when she closes the app.
 let herePid = null;
 // iPhone: Home beside the greeting just above her card, Date jar beside the lid, Our dates beside the bottom of the calendar.
-const HERE_SPOTS = { diary: ['right', .25], jar: ['left', .36], question: ['left', .44], plans: ['left', .73], loved: ['right', .26], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
-const HERE_SPOTS_PAD = { diary: ['right', 159, 'up'], jar: ['left', .36], question: ['left', .44], plans: ['left', .7], loved: ['right', .4], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
-const HERE_SPOTS_WIDE = { diary: ['right', .165], jar: ['right', .36], question: ['left', .44], plans: ['left', .72], loved: ['right', .5], games: ['left', .5], me: ['right', .46], pages: ['left', .42] };
+const HERE_SPOTS = { diary: ['right', 166], jar: ['left', .3], question: ['left', .44], plans: ['left', .66], loved: ['right', .22], games: ['left', .5], me: ['right', .4], pages: ['left', .36] };
+const HERE_SPOTS_PAD = { diary: ['right', 154, 'up'], jar: ['left', .3], question: ['left', .44], plans: ['left', .64], loved: ['right', .4], games: ['left', .44], me: ['right', .4], pages: ['left', .36] };
+const HERE_SPOTS_WIDE = { diary: ['right', .155], jar: ['right', .3], question: ['left', .38], plans: ['left', .64], loved: ['right', .44], games: ['left', .44], me: ['right', .4], pages: ['left', .36] };
 const hereSpot = (tab) => (isWide() ? HERE_SPOTS_WIDE : isPad() ? HERE_SPOTS_PAD : HERE_SPOTS)[tab] || ['right', .5];
-const hereSize = () => (isPad() ? 100 : 78);
+const hereSize = () => (isPad() ? 90 : 70);
 function hereStay(pid, afterHello) {
   herePid = pid;
   let el = document.querySelector('.peek-stay');
