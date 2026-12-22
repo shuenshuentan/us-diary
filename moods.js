@@ -45,12 +45,13 @@ const moon = `<svg class="mz-moon" viewBox="0 0 44 44"><path d="M30 4A20 20 0 1 
 // Hungry: little daydreams of food bobbing about, drawn flat like the cookie (and the bowl you share when you're both hungry).
 const FOOD = {
   ramen: `<svg viewBox="0 0 60 50"><path d="M38 4 L52 20 M44 2 L56 18" stroke="#8B5E34" stroke-width="3" stroke-linecap="round"/><path d="M12 20 q4 -6 8 0 t8 0 t8 0 t8 0" stroke="#F4D98A" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="18" rx="7" ry="5" fill="#fff"/><circle cx="22" cy="18" r="3" fill="#F2B84B"/><path d="M5 21 H55 C55 37 44 46 30 46 C16 46 5 37 5 21Z" fill="#E46A72"/><path d="M12 30 H48" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 4" opacity=".7"/></svg>`,
+  croissant: `<svg viewBox="0 0 60 44"><path d="M4 30 C2 22 8 16 14 18 L20 34 C12 38 6 36 4 30Z M56 30 C58 22 52 16 46 18 L40 34 C48 38 54 36 56 30Z" fill="#D48F48"/><path d="M13 15 C16 9 22 8 25 10 L27 36 C22 37 19 36 16 34Z M47 15 C44 9 38 8 35 10 L33 36 C38 37 41 36 44 34Z" fill="#E7A95E"/><path d="M24 8 C27 4 33 4 36 8 L34 37 C31 38 29 38 26 37Z" fill="#F0BE73"/><path d="M15 20 L20 33 M45 20 L40 33 M25 11 L26.5 35 M35 11 L33.5 35" stroke="#B8742F" stroke-width="1.6" stroke-linecap="round" opacity=".6"/></svg>`,
   pizza: `<svg viewBox="0 0 50 56"><path d="M7 10 Q25 3 43 10 L25 53Z" fill="#F2CF63"/><path d="M5 9 Q25 0 45 9" stroke="#D9952B" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="20" cy="19" r="4.5" fill="#E0482F"/><circle cx="31" cy="25" r="4" fill="#E0482F"/><circle cx="24" cy="35" r="3.5" fill="#E0482F"/></svg>`,
   onigiri: `<svg viewBox="0 0 54 50"><path d="M27 3 C34 3 52 34 50 41 C48 48 6 48 4 41 C2 34 20 3 27 3Z" fill="#fff" stroke="#CDBB9E" stroke-width="3"/><rect x="17" y="30" width="20" height="17" rx="2" fill="#2F3B33"/></svg>`,
   donut: `<svg viewBox="0 0 50 50"><path d="M25 3a22 22 0 1 0 .01 0Z M25 18a7 7 0 1 1 -.01 0Z" fill="#DCA567" fill-rule="evenodd"/><path d="M25 7 q5 -1 8 2 q5 1 6 6 q4 4 2 9 q1 6 -4 9 q-3 5 -9 4 q-5 2 -9 -2 q-6 -1 -7 -7 q-3 -4 0 -9 q0 -6 6 -8 q3 -4 7 -4Z M25 18a7 7 0 1 1 -.01 0Z" fill="#F98DCB" fill-rule="evenodd"/>${[[17, 13, 30, '#fff'], [33, 14, -40, '#F2CF63'], [37, 30, 60, '#8FA8BE'], [15, 32, -20, '#F2CF63'], [26, 38, 10, '#fff']].map(([x, y, a, c]) => `<rect x="${x - 3}" y="${y - 1}" width="6" height="2.2" rx="1.1" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</svg>`,
 };
 // A little menu card for her to look over, a pen ring hopping from dish to dish while she makes up her mind.
-const MENU = [['ramen', 'Ramen'], ['pizza', 'Pizza'], ['onigiri', 'Onigiri'], ['donut', 'Donut']];
+const MENU = [['croissant', 'Croissant'], ['pizza', 'Pizza'], ['onigiri', 'Onigiri'], ['donut', 'Donut']];
 const munchies = () => `<div class="mz-menu"><b>Menú</b><ul>${MENU.map(([f, n]) => `<li><span>${FOOD[f]}</span>${n}</li>`).join('')}</ul>` +
   `<svg class="mz-pick" viewBox="0 0 90 24"><path d="M10 5 C30 0 72 1 84 8 C90 14 78 21 50 22 C22 23 3 19 4 12 C5 7 14 4 26 3" stroke="#E0482F" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>`;
 const bigBowl = `<div class="mz-bowl"><div class="mz-wisps">${[0, 1, 2].map((i) => `<svg viewBox="0 0 20 60" style="animation-delay:${-(i * 1.1).toFixed(1)}s"><path d="M10 58 C2 46 18 38 10 26 C2 14 16 8 10 2" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`).join('')}</div>` +
@@ -171,7 +172,7 @@ function bits(box, x, y, kind) {
   if (kind === 'hearts') burst(() => heart('#FF5FA2', 14 + Math.random() * 8));
   if (kind === 'sparks') burst((i) => spark(i % 2 ? '#F98DCB' : '#F2B84B', 12 + Math.random() * 8), 7);
   if (kind === 'confetti') burst((i) => `<i style="display:block;width:8px;height:12px;border-radius:2px;background:${['#F98DCB', '#F2B84B', '#8FA8BE', '#8E9C4C', '#E0482F'][i % 5]}"></i>`, 14);
-  if (kind === 'food') burst((i) => `<span style="display:block;width:${24 + (i % 2) * 6}px">${FOOD[['pizza', 'donut', 'onigiri', 'ramen'][i % 4]]}</span>`, 4);
+  if (kind === 'food') burst((i) => `<span style="display:block;width:${24 + (i % 2) * 6}px">${FOOD[['pizza', 'donut', 'onigiri', 'croissant'][i % 4]]}</span>`, 4);
   if (kind === 'sweat') add(drop('#7FB2E5', 16), 'mz-fall', { left: `${x + 30}px`, top: `${y - 10}px` });
   if (kind === 'tear') add(drop('#7FB2E5', 14), 'mz-fall', { left: `${x - 20}px`, top: `${y + 20}px` });
   if (kind === 'steam') burst(() => `<i style="display:block;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9)"></i>`, 4);
