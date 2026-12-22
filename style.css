@@ -737,10 +737,18 @@ body.typing .view { padding-bottom: 50vh; }
 .cal-top.cal-out { transition: transform .42s cubic-bezier(.45,0,.8,.4), opacity 0s linear .42s; transform: rotateX(-110deg); opacity: 0; }
 .cal-top.cal-in { animation: cal-in .45s cubic-bezier(.2,.7,.3,1) both; }
 @keyframes cal-in { from { transform: rotateX(-110deg); } to { transform: none; } }
-.cal-nav { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 14px; font-size: 14px; font-weight: 700; color: color-mix(in srgb, var(--ink) 55%, transparent); font-variant-numeric: tabular-nums; }
-.cal-step { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--box); color: var(--ink); }
-.cal-step .ic, .cal-step svg { width: 18px; height: 18px; }
-@media (prefers-reduced-motion: reduce) { .cal-top.cal-out { transition: none; } .cal-top.cal-in { animation: none; } }
+.cal { touch-action: pan-x; }
+.cal-nav { display: grid; justify-items: center; gap: 8px; margin-top: 14px; }
+.cal-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--ink) 55%, transparent); }
+.cal-hint .ic, .cal-hint svg { width: 14px; height: 14px; rotate: -90deg; animation: cal-nudge 1.6s ease-in-out infinite; }
+@keyframes cal-nudge { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+.cal-dots { display: flex; gap: 6px; }
+.cal-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: background .2s, scale .2s; }
+.cal-dots i.on { background: #E46A72; scale: 1.25; }
+/* Until you've flipped once, the page lifts a little every few seconds, showing the next one underneath */
+.cal-peek .cal-top { animation: cal-peek 4.5s ease-in-out 1.2s infinite; }
+@keyframes cal-peek { 0%, 70%, 100% { transform: none; } 80% { transform: rotateX(-24deg); } 88% { transform: rotateX(-4deg); } 92% { transform: rotateX(-12deg); } }
+@media (prefers-reduced-motion: reduce) { .cal-top.cal-out { transition: none; } .cal-top.cal-in, .cal-peek .cal-top, .cal-hint svg { animation: none; } }
 .cal-t { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
 .cal-n { font-size: 128px; line-height: 1; color: #C94F59; rotate: -4deg; margin: 10px 0 0; }
 .cal-n.scrawl-3 { font-size: 100px; margin-top: 22px; }
