@@ -3400,3 +3400,8 @@ body:not(.pad) .bk-main { gap: 12px; }
 @keyframes bk-melt { 0%, 30% { transform: scaleY(0); } 55%, 100% { transform: none; } }
 @keyframes bk-squish { 0%, 42% { transform: none; } 56% { transform: scale(.86, 1.14); } 72% { transform: scale(1.09, .93); } 86% { transform: scale(.97, 1.03); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .bk-duo.merge, .bk-duo.merge * { animation: none !important; } }
+/* Watching now lines up with the boxes at the top of the other Our dates tabs: same height, same edges */
+.view-plans:not(:has(.plans-cols)) .pop-over:has(> .tv-shelf) { padding-top: 0; padding-left: 20px; padding-right: 20px; }
+.pad-wide .view-plans .plans-cols > section.pop-page > .pop-over { padding-left: 0; padding-right: 0; }
+.pad-wide .view-plans .plans-cols > section .dated-add { margin-top: 0 !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page > .pop-over > .tv-shelf { margin-top: 4px !important; }
