@@ -4,6 +4,7 @@ import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_
 import { dateKey, questionFor } from './questions.js';
 import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, placeAsk, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
+import { openHands, handsMsg, handsLost, handsOpen, handWaiting, setupHands } from './hands.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta'];
 
@@ -301,6 +302,7 @@ function watchPresence() {
     const arrived = now && !partnerHere;
     if (now !== partnerHere) {
       partnerHere = now;
+      if (!now) handsLost();
       if (now) findSecret('together');
       if (now && state.tab === 'diary') {
         // She just opened the app while you're here: a little wave from her character.
@@ -317,8 +319,10 @@ function watchPresence() {
   hereSync = (arrived = false) => {
     const pid = partnerId();
     const tab = partnerHere && pid ? herTab(pid) : null;
-    const same = !!tab && tab === state.tab;
+    // A hand held out to you shows on whatever page you're on.
+    const same = !!tab && (tab === state.tab || handWaiting());
     const hello = same && arrived && greet(pid);
+    if (handsOpen()) return;   // you're holding hands: she comes back to the edge when that closes
     hereStay(same ? pid : null, hello);
   };
   // Say hi at most once a minute (she says it from the side of the screen, see hereStay).
@@ -328,6 +332,8 @@ function watchPresence() {
     return true;
   };
   here.on?.('presence', { event: 'sync' }, update);
+  here.on?.('broadcast', { event: 'hand' }, ({ payload }) => { if (payload?.by === partnerId()) handsMsg(payload); });   // not your own iPad
+  setupHands(() => { hereSync(); peekHand(); });
   hereTrack = () => (document.visibilityState === 'visible' ? here.track?.({ at: Date.now(), tab: state.tab }) : here.untrack?.())?.catch?.(() => {});
   here.subscribe((status) => { if (status === 'SUBSCRIBED') hereTrack(); });
   document.addEventListener('visibilitychange', () => { hereTrack(); if (document.visibilityState === 'visible') hereSync(true); });
@@ -367,8 +373,13 @@ function hereStay(pid, afterHello) {
       const go = (tries = 0) => (document.getElementById('splash') && tries < 40 ? setTimeout(() => go(tries + 1), 200) : el.classList.remove('wait'));
       go();
     }
-    el.innerHTML = `<span class="hs-clip"><span class="hp-char">${charFor(pid)}</span></span><span class="peek-bubble">¡Aquí estoy! 👀</span>`;
-    el.addEventListener('click', () => { el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); });
+    el.innerHTML = `<span class="hs-clip"><span class="hp-char">${charFor(pid)}</span></span><i class="hs-hand"></i><span class="peek-bubble"></span>`;
+    el.addEventListener('click', () => {
+      if (Date.now() - heldAt < 700) return;   // the end of a press and hold, not a tap
+      if (handWaiting()) return holdHands();
+      el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
+    });
+    holdable(el);
     // Turn her the right way before she's on screen, so she never shows upright for a moment.
     el.dataset.side = hereSpot(state.tab)[0];
     el.style.setProperty('--hs', `${hereSize()}px`);
@@ -377,9 +388,44 @@ function hereStay(pid, afterHello) {
   if (afterHello) {
     const b = el.querySelector('.peek-bubble');
     b.textContent = '¡Hola! Estoy aquí 👀';
-    clearTimeout(el._hi); el._hi = setTimeout(() => { b.textContent = '¡Aquí estoy! 👀'; }, 6000);
+    clearTimeout(el._hi); el._hi = setTimeout(() => { el._hi = 0; peekHand(); }, 6000);
   }
+  peekHand();
   placeHere();
+}
+// The secret: press and hold her while she's peeking in, and you hold out your hand. On the other phone the
+// character reaches out a little hand and asks for theirs (see hands.js).
+let heldAt = 0;
+function peekHand() {
+  const el = document.querySelector('.peek-stay:not(.out)');
+  if (!el) return;
+  const asking = handWaiting();
+  el.classList.toggle('asking', asking);
+  const text = asking ? '¿Me das la mano?' : '¡Aquí estoy! 👀', b = el.querySelector('.peek-bubble');
+  if ((asking || !el._hi) && b.textContent !== text) b.textContent = text;
+}
+function holdHands(from) {
+  const pid = partnerId();
+  if (!pid || handsOpen()) return;
+  openHands({
+    me: { kind: kindOf(state.user.id), name: nameOf(state.user.id) }, them: { kind: kindOf(pid), name: nameOf(pid) },
+    send: (payload) => { try { here.send?.({ type: 'broadcast', event: 'hand', payload: { ...payload, by: state.user.id } })?.catch?.(() => {}); } catch {} },
+    gone: () => !partnerHere,
+    closed: (held) => { heldAt = Date.now(); if (held > 1) findSecret('hands'); },
+  }, from);
+}
+function holdable(el) {
+  let t = 0, p = null;
+  const stop = () => { clearTimeout(t); t = 0; el.classList.remove('pressing'); };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button > 0 || el.classList.contains('out')) return;
+    p = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
+    stop(); el.classList.add('pressing');
+    t = setTimeout(() => { stop(); heldAt = Date.now(); holdHands(p); }, HOLD_MS);
+  });
+  el.addEventListener('pointermove', (e) => { if (!t || e.pointerId !== p.id) return; p.x = e.clientX; p.y = e.clientY; if (Math.hypot(p.x - p.x0, p.y - p.y0) > 14) stop(); });
+  for (const ev of ['pointerup', 'pointercancel']) el.addEventListener(ev, stop);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 function placeHere() {
   const el = document.querySelector('.peek-stay');
@@ -1151,6 +1197,7 @@ const SECRETS = [
   { key: 'hold', name: 'Hold that thought', how: 'Press and hold a page to react to it.' },
   { key: 'game', name: 'Swing time', how: 'Tap the logo three times quickly for a secret game.' },
   { key: 'together', name: 'Together at last', how: 'Be on the app at the same time as each other.' },
+  { key: 'hands', name: 'Dame la mano', how: 'When you’re both here, press and hold the character peeking in, and keep holding together.' },
   { key: 'matching', name: 'Two of a kind', how: 'Pick the same mood as each other on the same day.' },
   { key: 'bothcross', name: 'Double trouble', how: 'When you match moods, tap both characters at once, one finger on each.' },
   { key: 'moodpie', name: 'Mood pie', how: 'On the mood screen, look where your character is looking.' },

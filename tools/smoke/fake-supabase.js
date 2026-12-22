@@ -170,6 +170,8 @@ function q(table) {
   return b;
 }
 
+// ?live lets two open pages (one of them ?as=her) hear each other's broadcasts, for testing things you do together.
+const LIVE = new URLSearchParams(location.search).has('live');
 export function createClient() {
   const signedIn = !new URLSearchParams(location.search).has('signedout');
   const as = new URLSearchParams(location.search).get('as');   // ?as=her signs in as Claudia
@@ -184,8 +186,8 @@ export function createClient() {
       signOut: async () => ({}), getUser: async () => ({ data: { user: signedIn ? user : null } }), signInWithOtp: async () => ({}),
     },
     // Presence for tests: set window.__presence = { [id]: [{ tab }] } and call window.__presSync().
-    channel: () => { const c = { on: (ev, f, cb) => { if (ev === 'postgres_changes') ON.push([f?.table, cb]); if (ev === 'presence') (window.__presSyncs ||= []).push(cb); return c; },
-      subscribe: (cb) => { cb?.('SUBSCRIBED'); return c; }, send: async () => ({}), track: async () => ({}), untrack: async () => ({}), presenceState: () => window.__presence || {}, unsubscribe: async () => ({}) }; return c; },
+    channel: (name) => { const wire = LIVE ? new BroadcastChannel(name) : null; const c = { on: (ev, f, cb) => { if (ev === 'broadcast') wire?.addEventListener('message', (m) => m.data.event === f.event && cb({ payload: m.data.payload })); if (ev === 'postgres_changes') ON.push([f?.table, cb]); if (ev === 'presence') (window.__presSyncs ||= []).push(cb); return c; },
+      subscribe: (cb) => { cb?.('SUBSCRIBED'); return c; }, send: async (m) => { wire?.postMessage({ event: m.event, payload: m.payload }); return 'ok'; }, track: async () => ({}), untrack: async () => ({}), presenceState: () => window.__presence || {}, unsubscribe: async () => ({}) }; return c; },
     removeChannel: async () => ({}), storage: { from: () => ({ upload: async () => ({}), getPublicUrl: () => ({ data: { publicUrl: '' } }), createSignedUrl: async () => ({ data: {} }) }) },
   };
 }

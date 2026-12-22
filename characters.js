@@ -95,6 +95,8 @@ function eyes(kind, mood) {
     case 'cross': out = half(lx, ly, 0) + half(rx, ry, 0) + brow(lx, ly + 3, -7) + brow(rx, ry + 3, 7) + `<ellipse cx="${lx - 6}" cy="${ly + (specs ? 28 : 22)}" rx="11" ry="6" fill="#E0482F" opacity=".35"/><ellipse cx="${rx + 6}" cy="${ry + (specs ? 28 : 22)}" rx="11" ry="6" fill="#E0482F" opacity=".35"/>`; break;
     case 'grumpy': out = half(lx, ly, 0) + half(rx, ry, 0) + brow(lx, ly, -2) + brow(rx, ry, 2); break;
     case 'sick': out = shut(lx, ly) + shut(rx, ry) + `<ellipse cx="${lx - 6}" cy="${ly + (specs ? 28 : 22)}" rx="10" ry="6" fill="#9CC45A" opacity=".55"/><ellipse cx="${rx + 6}" cy="${ry + (specs ? 28 : 22)}" rx="10" ry="6" fill="#9CC45A" opacity=".55"/>`; break;
+    case 'lookr': out = round(lx, ly, 7, 1) + round(rx, ry, 7, 1); break;    // looking across at each other
+    case 'lookl': out = round(lx, ly, -7, 1) + round(rx, ry, -7, 1); break;
     case 'peekup': out = round(lx, ly, 0, -7) + round(rx, ry, 0, -7); break;
     case 'peek': out = round(lx, ly, -7, 1) + round(rx, ry, -7, 1); break;
     default: out = round(lx, ly) + round(rx, ry);

@@ -10,3 +10,4 @@
   `pip install playwright && python3 tools/smoke/smoke.py . /tmp/smoke-out` (uses /usr/bin/google-chrome and
   stand-in data from tools/smoke/fake-supabase.js): it loads every tab on each device and theme, fails on any
   page error, and saves screenshots to look over. Also exercise the specific thing you changed.
+- Things you two do live: `?live` lets two pages (one with `&as=her`) hear each other. `tools/smoke/hands.py` tests Dame la mano that way.

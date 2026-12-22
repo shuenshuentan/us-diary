@@ -3243,3 +3243,41 @@ body:not(.pad) .cal-page::after { width: 38px; height: 38px; }
 @media (prefers-reduced-motion: reduce) { .mz-menu, .mz-pick, .mz-idle-hungry .panel-char > svg, .mz-pair.mz-hungry .panel-char > svg, .mz-wisps svg { animation: none; } .mz-wisps svg { opacity: .6; } }
 :root[data-theme="dark"] .mz-tum { stroke: #F3EEE6; }   /* the rumble lines stay visible on the charcoal box */
 .pad .mz-menu { scale: .8; bottom: -20px; }   /* the iPad box is shorter, so the menu sits clear of her mood line */
+
+/* Dame la mano (hands.js): the page that opens when you hold the character peeking in */
+.peek-stay { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.peek-stay.pressing .hs-clip { scale: 1.1; transition: scale .5s ease-out; }
+/* Their hand is out: a little arm reaches in from the edge below the face */
+.hs-hand { position: absolute; bottom: -16px; width: 46px; height: 13px; border-radius: 99px; background: var(--c, #F98DCB); opacity: 0; pointer-events: none; }
+.hs-hand::after { content: ""; position: absolute; top: 50%; width: 21px; height: 21px; margin-top: -10.5px; border-radius: 50%; background: inherit; }
+.ps-arch .hs-hand { --c: #8E9C4C; }
+.peek-stay[data-side="right"] .hs-hand { right: 0; transform-origin: 100% 50%; } .peek-stay[data-side="right"] .hs-hand::after { left: -6px; }
+.peek-stay[data-side="left"] .hs-hand { left: 0; transform-origin: 0 50%; } .peek-stay[data-side="left"] .hs-hand::after { right: -6px; }
+.peek-stay.asking .hs-hand { opacity: 1; animation: hs-reach 1.5s ease-in-out infinite; }
+@keyframes hs-reach { 0%, 100% { transform: scaleX(.8) rotate(-5deg); } 50% { transform: scaleX(1.12) rotate(5deg); } }
+.hands { --cool: #D6E2EC; --warm: #FBC6E0; --glow: #FFE3B8; position: fixed; inset: 0; z-index: 200; overflow: hidden; background: var(--cool); color: var(--ink); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; outline: none; animation: fadein .3s ease-out; }
+:root[data-theme="dark"] .hands { --cool: #26303A; --warm: #6A3552; --glow: #A5614A; }
+.hands.out { opacity: 0; transition: opacity .25s; pointer-events: none; }
+.hands > * { position: absolute; pointer-events: none; }
+.hd-warm, .hd-glow { inset: 0; opacity: 0; background: var(--warm); }
+.hd-glow { background: radial-gradient(circle at 50% 84%, var(--glow), transparent 62%); }
+.hd-floor { inset: auto 0 0; height: calc(env(safe-area-inset-bottom) + 64px); background: rgba(30,30,30,.07); }
+:root[data-theme="dark"] .hd-floor { background: rgba(0,0,0,.2); }
+.hd-say, .hd-sub { left: 16px; right: 16px; text-align: center; z-index: 4; }
+.hd-say { top: calc(env(safe-area-inset-top) + 64px); height: 40px; display: grid; align-items: end; }
+.hd-say b { font-size: 32px; line-height: 1.08; font-weight: 800; letter-spacing: -.03em; }
+.hd-sub { top: calc(env(safe-area-inset-top) + 110px); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--ink) 72%, transparent); }
+.hd-pal { left: 0; bottom: calc(env(safe-area-inset-bottom) + 24px); z-index: 1; transform-origin: 50% 100%; }
+.hd-arms { inset: 0; width: 100%; height: 100%; z-index: 2; }
+.hd-thumb { left: -52px; top: -52px; width: 104px; height: 104px; z-index: 3; border-radius: 50%; opacity: 0; transition: opacity .35s; background: radial-gradient(circle, var(--c) 0 34%, color-mix(in srgb, var(--c) 45%, transparent) 50%, transparent 70%); }
+.hd-ring { left: -70px; top: -70px; width: 140px; height: 140px; z-index: 2; border-radius: 50%; border: 5px solid #FF5FA2; opacity: 0; }
+.hd-heart { left: -55px; top: -51px; width: 110px; height: 102px; z-index: 3; opacity: 0; transition: opacity .4s; }
+.hd-fly { width: 22px; height: 22px; margin: -11px; z-index: 3; animation: hd-fly 2.2s ease-out forwards; }
+@keyframes hd-fly { from { opacity: 0; transform: scale(.3); } 15% { opacity: 1; } to { opacity: 0; transform: translate(var(--dx), -110px) scale(1.15) rotate(var(--r)); } }
+.hands > .hd-btn { top: calc(env(safe-area-inset-top) + 14px); z-index: 5; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--card) 65%, transparent); pointer-events: auto; }
+.hd-x { right: 16px; } .hd-snd { left: 16px; }
+.hd-snd .on, .hd-snd[aria-pressed="true"] .off { display: none; } .hd-snd[aria-pressed="true"] .on { display: block; }
+.hands .hd-snd[aria-pressed="true"] { background: #F98DCB; color: #1E1E1E; }
+@media (min-width: 740px) and (min-height: 600px) { .hd-say b { font-size: 42px; } .hd-say { height: 48px; } .hd-sub { top: calc(env(safe-area-inset-top) + 120px); font-size: 17px; } }
+@media (max-height: 480px) { .hd-say { top: 12px; } .hd-sub { top: 56px; } .hd-pal { bottom: 16px; } .hd-floor { height: 40px; } }
+@media (prefers-reduced-motion: reduce) { .peek-stay.asking .hs-hand, .hands { animation: none; } }
