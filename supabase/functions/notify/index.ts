@@ -4,7 +4,11 @@
 import webpush from 'npm:web-push@3.6.7';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 
-const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+// Supabase fills these in by itself: the new secret key first, the old service role key as a fallback.
+const serverKey = String(Object.values(JSON.parse(
+  Deno.env.get('SUPABASE_SECRET_KEYS') || '{}'))[0]
+  || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '');
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, serverKey, {
   auth: { persistSession: false },
 });
 const cors = {
