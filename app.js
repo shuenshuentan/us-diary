@@ -3474,7 +3474,7 @@ function setupDateTabs(prev) {
   }
   // iPhone: the first few visits the page gives a small nudge sideways, so you know it swipes.
   const page = app.querySelector('.dt-page');
-  if (page && prev.seg == null) {
+  if (page && prev.seg == null && state.seg !== 'watch') {   // not on the Watch list: a moving page would drag the pinned bucket about
     const seen = Number(localStorage.getItem('us-dt-nudge') || 0);
     if (seen < 3) { localStorage.setItem('us-dt-nudge', String(seen + 1)); page.classList.add('dt-nudge'); }
   }

@@ -26,8 +26,8 @@ async def one(b,dn,theme,tabs):
         s=await pg.evaluate('__s'); bad=[]
         for k,v in s.items():
             if v['end'] and v['in']:
-                m=max(max(abs(a[0]-v['end'][0]),abs(a[1]-v['end'][1])) for a in v['in'])
-                if m>12 : bad.append((k[:40],'first',v['in'][0],'end',v['end'],'max off',m))
+                m=max(abs(a[1]-v['end'][1]) for a in v['in']); m=max(m,max(abs(a[0]-v['end'][0]) for a in v['in']) if 'dt-edge' not in k else 0)   # the edge arrows do slide in from the side
+                if m>2: bad.append((k[:40],'first',v['in'][0],'end',v['end'],'max off',m))
         print(dn,theme,t,'OK' if not bad else bad,errs or '',f"({len(s)} fixed)"); await pg.close()
     for i in range(0,len(tabs),4): await asyncio.gather(*[page(t) for t in tabs[i:i+4]])
     await ctx.close()
