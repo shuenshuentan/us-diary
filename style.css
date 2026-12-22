@@ -3117,3 +3117,5 @@ body.typing .dt-edge { display: none; }
 .pad-wide .hcol-b:has(.nums) .num-road { --cw: 46px; }
 .pad-wide .hcol-b:has(.nums) .suggest { margin-top: 10px !important; }
 .pad-wide .hcol-b:has(.nums) .sug-scroll { min-height: 84px; }
+/* iPad landscape date jar: at the end of the list the last idea sits level with the jar's bottom */
+.pad-wide .jar-page .jar-list[open] { padding-bottom: 0; }

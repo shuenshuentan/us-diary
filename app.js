@@ -762,7 +762,7 @@ function render() {
   const qcs = app.querySelectorAll('.q-corners .qc');
   qcs.forEach((q) => q.classList.add('still')); duckCorners(true);
   requestAnimationFrame(() => requestAnimationFrame(() => qcs.forEach((q) => q.classList.remove('still'))));
-  packChips(); popFit();
+  packChips(); popFit(); jarFit();
   lastPicked = (state.tab === 'jar' ? state.jarPick : state.watchPick) || null;   // a picked card pops up once, not on every redraw (e.g. deleting from the list)
   lastReactFor = state.reactFor?.id || null; lastCustomReact = !!state.customReact;   // the react popup pops in once, not again on every redraw
   lastToast = state.message;   // the popup slides in once, not again on every redraw (that made it blink)
@@ -1057,6 +1057,15 @@ document.addEventListener('keydown', (ev) => {
 });
 // Date jar: pin the jar picture to the height it had with the list shut, so opening the list
 // only adds the list below it instead of stretching the picture and reshuffling the shapes.
+// iPad landscape date jar: the list of ideas beside the jar (and its scroll bar) ends level with the jar's
+// rounded bottom, not at the bottom of the screen.
+function jarFit() {
+  const l = app.querySelector('.pad-wide .jar-page .jar-list'), body = app.querySelector('.pad-wide .jar-art > path');
+  if (!l || !body) return;
+  l.style.marginBottom = '';
+  const gap = Math.max(0, Math.round(l.getBoundingClientRect().bottom - body.getBoundingClientRect().bottom));
+  l.style.marginBottom = `${gap}px`;
+}
 function pinJar() {
   const page = document.querySelector('.jar-page');
   if (!page || isWide() || page.querySelector('.jar-list[open]')) return;
@@ -4118,7 +4127,7 @@ function resync() {
   const was = [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join();
   padClasses();
   if (state.user && was !== [isPad(), isWide(), document.documentElement.style.getPropertyValue('--fit')].join()) return render();
-  alignTop(); feedMason(); feedBars(); layoutLove(); packChips(); popFit(); noBounce(); placeHere();
+  alignTop(); feedMason(); jarFit(); feedBars(); layoutLove(); packChips(); popFit(); noBounce(); placeHere();
 }
 const resyncSoon = () => [0, 150, 500, 1200].forEach((ms) => setTimeout(() => requestAnimationFrame(resync), ms));
 window.addEventListener('pageshow', resyncSoon); window.addEventListener('focus', resyncSoon);
@@ -4141,6 +4150,13 @@ function feedBars() {
       bar.style.height = `${Math.max(0, box.clientHeight - less)}px`;
       bar.style.bottom = 'auto';
       bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth - 13}px`;
+    } else if (box.matches('.pad-wide .jar-page .jar-list')) {
+      // The date jar's list: the bar runs from just under the list's title to the very bottom (level with the jar).
+      const par = box.offsetParent || box.parentElement;
+      bar.style.top = `${box.offsetTop + 14}px`;
+      bar.style.height = `${Math.max(0, box.clientHeight - 14)}px`;
+      bar.style.bottom = 'auto'; bar.style.left = 'auto';
+      bar.style.right = `${par.clientWidth - box.offsetLeft - box.offsetWidth + 2}px`;
     } else if (!box.classList.contains('feed-box')) {
       // Any other list: the bar runs down its right edge, inset a little at both ends.
       const par = box.offsetParent || box.parentElement;
