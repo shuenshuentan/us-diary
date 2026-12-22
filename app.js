@@ -3623,6 +3623,7 @@ app.addEventListener('touchmove', (ev) => {
     if (Math.abs(dx) < 10) return;
     dsw.on = true; dsw.x += Math.sign(dx) * 10;   // start from here, so the page doesn't jump when the swipe is recognised
     dsw.page.classList.remove('dt-nudge', 'slide-l', 'slide-r');
+    dsw.page.classList.add('dt-held');
   }
   const x = t.clientX - dsw.x, side = x < 0 ? 1 : -1, j = PLAN_SEGS.indexOf(state.seg) + side;
   const has = j >= 0 && j < PLAN_SEGS.length;

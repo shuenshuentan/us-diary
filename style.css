@@ -3404,3 +3404,8 @@ body:not(.pad) .bk-main { gap: 12px; }
 .pad-wide .view-plans .plans-cols > section.pop-page > .pop-over { padding-left: 0; padding-right: 0; }
 .pad-wide .view-plans .plans-cols > section .dated-add { margin-top: 0 !important; }
 .pad-wide .view-plans .plans-cols > section.pop-page > .pop-over > .tv-shelf { margin-top: 4px !important; }
+/* Swiping onto the Watch list: its little top margin counted while it slid in but not once it had landed, so the
+   page hopped up 4px at the end. No margin, no hop. */
+.dt-page .pop-page { margin-top: 0; }
+/* Taking hold of the page mid-nudge doesn't replay the section's rise-in */
+.dt-page.dt-held > section { animation: none; }
