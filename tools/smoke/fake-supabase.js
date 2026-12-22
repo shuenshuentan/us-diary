@@ -154,7 +154,7 @@ window.__HER = YOU;
 if (new URLSearchParams(location.search).has('nopizza')) db.pizza_places = [];
 // ?moodlog=N gives each of you N mood picks spread over this month, across many moods (for the Our moods page).
 { const n = Number(new URLSearchParams(location.search).get('moodlog') || 0);
-  if (n) { const ms = ['happy', 'tired', 'neutral', 'excited', 'stressed', 'sad', 'grumpy', 'horny', 'space', 'disconnected', 'missing', 'cuddly', 'hangry', 'busy', 'sick'];
+  if (n) { const ms = ['happy', 'tired', 'neutral', 'excited', 'stressed', 'sad', 'grumpy', 'horny', 'space', 'disconnected', 'missing', 'cuddly', 'hangry', 'hungry', 'busy', 'sick'];
     db.mood_log = [ME, YOU].flatMap((u, k) => [...Array(n)].map((_, i) => ({ user_id: u, mood: ms[(i * (k + 2) + (i % 4)) % ms.length], at: iso(now - (i % 18) * d - i * 3 * h) }))); } }
 
 // window.__fakeIn('nudges', { message: null }) plays a row arriving from the other person, as the realtime feed would.

@@ -1505,7 +1505,7 @@ function piropo() {
   // Two of you together fill the box, so the bubble steps aside for the day.
   const p = partnerId(), her = p && todayMood(p);
   if (her && her === todayMood(state.user.id) && SCENE_MOODS.includes(her)) return '';
-  if (her === 'sad' || her === 'grumpy') return '';   // her own bubble asks for a hug or a snack instead
+  if (her === 'sad' || her === 'grumpy' || her === 'hungry') return '';   // her own bubble asks for a hug or a snack instead
   const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
   const [es, en] = PIROPOS[day % PIROPOS.length];
   return `<p class="piropo"><span lang="es" title="${en}">${es}</span></p>`;
@@ -1531,7 +1531,7 @@ function moodChars(p) {
 }
 // Sad gets a hug, Grumpy gets a snack: on those days her speech bubble asks for one, in place of the piropo.
 function careAsk(p) {
-  const her = p && todayMood(p), type = her === 'sad' ? 'hug' : her === 'grumpy' ? 'snack' : '';
+  const her = p && todayMood(p), type = her === 'sad' ? 'hug' : her === 'grumpy' || her === 'hungry' ? 'snack' : '';
   if (!type) return '';
   return `<button class="mz-ask" data-action="care" data-care="${type}" data-kind="${kindOf(p)}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
 }
@@ -1631,7 +1631,7 @@ function cover() {
 // Each mood gets its own tint and a little something floating by your head.
 const MOOD_TINT = {
   neutral: '#ECE5D9', happy: '#F6E3A0', excited: '#F4C9A6', horny: '#FBC6E0', tired: '#E2DCF2',
-  stressed: '#F3D3C3', sad: '#D6E2EC', grumpy: '#D9D3C8', space: '#DDE3CC', disconnected: '#DCE2E8',
+  stressed: '#F3D3C3', sad: '#D6E2EC', grumpy: '#D9D3C8', space: '#DDE3CC', disconnected: '#DCE2E8', hungry: '#F6DDBF',
 };
 function moodProp(key) {
   const K = '#1E1E1E';
@@ -1647,6 +1647,7 @@ function moodProp(key) {
     sad: drop(20, 14, 9, '#7FB2E5') + drop(42, 28, 7, '#7FB2E5'),
     grumpy: `<path d="M8 30c-6 0-6-10 1-10 0-8 12-10 15-3 4-6 15-3 13 5 6 0 6 8 0 8z" fill="#6E6A63"/><path d="M28 32l-4 7h5l-3 7" stroke="#F2CF63" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
     disconnected: `<path d="M10 22a28 28 0 0 1 40 0M17 29a18 18 0 0 1 26 0" stroke="#8FA8BE" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="30" cy="37" r="3.5" fill="#8FA8BE"/><path d="M14 8l32 34" stroke="#E46A72" stroke-width="4.5" stroke-linecap="round"/>`,
+    hungry: `<path d="M14 6v12a4 4 0 0 0 8 0V6M18 6v34" stroke="${K}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M30 24h26c0 9-6 15-13 15s-13-6-13-15z" fill="#E46A72"/><path d="M34 20q3-5 6 0t6 0t6 0" stroke="#F4D98A" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
     space: `<rect x="6" y="8" width="48" height="26" rx="13" fill="#fff"/><circle cx="20" cy="21" r="3" fill="${K}"/><circle cx="30" cy="21" r="3" fill="${K}"/><circle cx="40" cy="21" r="3" fill="${K}"/>`,
   }[key];
   if (!art) return '';
@@ -2139,9 +2140,9 @@ const GAMES = [
 // Our moods: a baked pie of how you've felt. Every mood you pick counts (from the mood history, mood_log), so a
 // tired-then-happy day adds to both slices. The biggest slice is pulled out with its own crust, casting a shadow.
 const MOOD_PIE = { neutral: '#C9BFAE', happy: '#F2CF63', excited: '#F4B98E', horny: '#F98DCB', tired: '#C3B0EE', stressed: '#FF8F6B',
-  sad: '#8FA8BE', grumpy: '#A99F90', space: '#8E9C4C', disconnected: '#B8C4CF', missing: '#F7A8B8', cuddly: '#F6C1D9', hangry: '#E8A25B', busy: '#9DB0A0', sick: '#B5D3A8' };
+  sad: '#8FA8BE', grumpy: '#A99F90', space: '#8E9C4C', disconnected: '#B8C4CF', missing: '#F7A8B8', cuddly: '#F6C1D9', hangry: '#E8A25B', hungry: '#D08A4E', busy: '#9DB0A0', sick: '#B5D3A8' };
 const MOOD_EMO = { neutral: '😐', happy: '😊', excited: '🤩', horny: '🔥', tired: '😴', stressed: '😣', sad: '😢', grumpy: '😠',
-  space: '🌿', disconnected: '📵', missing: '🥺', cuddly: '🤗', hangry: '🍔', busy: '💼', sick: '🤒' };
+  space: '🌿', disconnected: '📵', missing: '🥺', cuddly: '🤗', hangry: '🍔', hungry: '🍜', busy: '💼', sick: '🤒' };
 async function loadMoodLog() {
   const since = new Date(Date.now() - 400 * 86400000).toISOString();
   const { data, error } = await sb.from('mood_log').select('user_id,mood,at').gte('at', since);

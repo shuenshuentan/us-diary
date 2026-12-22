@@ -5,7 +5,7 @@ import { character, COLORS } from './characters.js';
 
 const INK = '#1E1E1E';
 const HEART_D = 'M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z';
-export const SCENE_MOODS = ['neutral', 'happy', 'excited', 'horny', 'tired', 'stressed', 'sad', 'grumpy', 'disconnected', 'space'];
+export const SCENE_MOODS = ['neutral', 'happy', 'excited', 'horny', 'tired', 'stressed', 'sad', 'grumpy', 'disconnected', 'space', 'hungry'];
 
 // The app redraws often, so the "random" bits (rain, confetti) come from a fixed seed and stay put.
 let seed = 1;
@@ -42,6 +42,21 @@ const zz = (cls = '', dir = -1, lag = 0) => `<div class="mz-zz ${cls}">${[0, 1, 
 const sun = `<svg class="mz-sun" viewBox="0 0 120 120"><g class="mz-rays">${[...Array(12)].map((_, i) => `<rect x="57" y="0" width="6" height="18" rx="3" fill="#F2B84B" transform="rotate(${i * 30} 60 60)"/>`).join('')}</g><circle cx="60" cy="60" r="30" fill="#F7C948"/></svg>`;
 const moon = `<svg class="mz-moon" viewBox="0 0 44 44"><path d="M30 4A20 20 0 1 0 40 32 16 16 0 0 1 30 4Z" fill="#F4E3A1"/></svg>`;
 
+// Hungry: little daydreams of food bobbing about, drawn flat like the cookie (and the bowl you share when you're both hungry).
+const FOOD = {
+  ramen: `<svg viewBox="0 0 60 50"><path d="M38 4 L52 20 M44 2 L56 18" stroke="#8B5E34" stroke-width="3" stroke-linecap="round"/><path d="M12 20 q4 -6 8 0 t8 0 t8 0 t8 0" stroke="#F4D98A" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="18" rx="7" ry="5" fill="#fff"/><circle cx="22" cy="18" r="3" fill="#F2B84B"/><path d="M5 21 H55 C55 37 44 46 30 46 C16 46 5 37 5 21Z" fill="#E46A72"/><path d="M12 30 H48" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 4" opacity=".7"/></svg>`,
+  pizza: `<svg viewBox="0 0 50 56"><path d="M7 10 Q25 3 43 10 L25 53Z" fill="#F2CF63"/><path d="M5 9 Q25 0 45 9" stroke="#D9952B" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="20" cy="19" r="4.5" fill="#E0482F"/><circle cx="31" cy="25" r="4" fill="#E0482F"/><circle cx="24" cy="35" r="3.5" fill="#E0482F"/></svg>`,
+  onigiri: `<svg viewBox="0 0 54 50"><path d="M27 3 C34 3 52 34 50 41 C48 48 6 48 4 41 C2 34 20 3 27 3Z" fill="#fff"/><rect x="17" y="30" width="20" height="17" rx="2" fill="#2F3B33"/></svg>`,
+  donut: `<svg viewBox="0 0 50 50"><path d="M25 3a22 22 0 1 0 .01 0Z M25 18a7 7 0 1 1 -.01 0Z" fill="#DCA567" fill-rule="evenodd"/><path d="M25 7 q5 -1 8 2 q5 1 6 6 q4 4 2 9 q1 6 -4 9 q-3 5 -9 4 q-5 2 -9 -2 q-6 -1 -7 -7 q-3 -4 0 -9 q0 -6 6 -8 q3 -4 7 -4Z M25 18a7 7 0 1 1 -.01 0Z" fill="#F98DCB" fill-rule="evenodd"/>${[[17, 13, 30, '#fff'], [33, 14, -40, '#F2CF63'], [37, 30, 60, '#8FA8BE'], [15, 32, -20, '#F2CF63'], [26, 38, 10, '#fff']].map(([x, y, a, c]) => `<rect x="${x - 3}" y="${y - 1}" width="6" height="2.2" rx="1.1" fill="${c}" transform="rotate(${a} ${x} ${y})"/>`).join('')}</svg>`,
+};
+const munchies = () => `<div class="mz-food">${[['ramen', 3, 10, 50], ['pizza', 26, 58, 34], ['onigiri', 19, 6, 32], ['donut', 7, 52, 30]].map(([f, l, b, w], i) => `<span style="left:${l}%;bottom:${b}px;width:${w}px;animation-duration:${(3.4 + i * .55).toFixed(2)}s;animation-delay:${-(i * 1.3).toFixed(1)}s">${FOOD[f]}</span>`).join('')}</div>`;
+const bigBowl = `<div class="mz-bowl"><div class="mz-wisps">${[0, 1, 2].map((i) => `<svg viewBox="0 0 20 60" style="animation-delay:${-(i * 1.1).toFixed(1)}s"><path d="M10 58 C2 46 18 38 10 26 C2 14 16 8 10 2" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg>`).join('')}</div>` +
+  `<svg viewBox="0 0 170 92"><path d="M112 6 L150 50 M124 2 L160 44" stroke="#8B5E34" stroke-width="5" stroke-linecap="round"/>` +
+  `<path d="M24 40 q6 -9 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t12 0" stroke="#F4D98A" stroke-width="6" fill="none" stroke-linecap="round"/>` +
+  `<ellipse cx="52" cy="36" rx="13" ry="9" fill="#fff"/><circle cx="52" cy="36" r="5.5" fill="#F2B84B"/><rect x="74" y="18" width="20" height="22" rx="2" fill="#2F3B33" transform="rotate(-8 84 29)"/>` +
+  `<circle cx="112" cy="36" r="10" fill="#fff"/><path d="M112 36 m-5 0 a5 5 0 1 1 5 5 a3 3 0 1 1 -3 -3" stroke="#F98DCB" stroke-width="2.5" fill="none" stroke-linecap="round"/>` +
+  `<path d="M6 42 H164 C164 72 132 90 85 90 C38 90 6 72 6 42Z" fill="#E46A72"/><path d="M26 60 H144" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="8 7" opacity=".7"/></svg></div>`;
+
 // What each mood puts behind and in front of the character.
 const SCENES = {
   neutral: { back: () => `<div class="mz-drift">${cloudShape('rgba(255,255,255,.75)', 124)}</div>` },
@@ -57,6 +72,7 @@ const SCENES = {
   grumpy: { back: () => `<div class="mz-grumble">${grumpCloud()}</div>` + cactus(), front: () => `<div class="mz-steam">${[0, 1, 2].map((i) => `<i style="left:${i * 14}px;--sx:${(i - 1) * 14}px;animation-delay:${-(i * .08).toFixed(2)}s"></i>`).join('')}</div>` },
   disconnected: { back: () => `<div class="mz-static"></div>`, front: () => wifi },
   space: { back: () => `<div class="mz-bubble"></div>` },
+  hungry: { back: () => munchies() },
 };
 
 // Little things worn on the head, drawn in the character's own 200 × 200 space so they move with it.
@@ -64,6 +80,12 @@ const TOP = { arch: [100, 43], cloud: [80, 78] };
 export function wear(kind, mood) {
   const [x, y] = TOP[kind] || TOP.arch;
   if (mood === 'tired') return `<g transform="translate(${x - 2} ${y + 4}) rotate(-8)"><path d="M-22 2 C-20 -26 6 -40 32 -30 C44 -25 48 -12 44 0 C38 -16 22 -18 22 2 Z" fill="#8F7CC4"/><rect x="-25" y="-4" width="50" height="11" rx="5.5" fill="#fff"/><circle cx="44" cy="2" r="7" fill="#fff"/></g>`;
+  // Hungry: a tummy rumble now and then, little shake lines either side of them (CSS times them with the shake).
+  if (mood === 'hungry') {
+    const [l, r, y] = kind === 'arch' ? [30, 170, 128] : [10, 192, 160];
+    const mark = (x, s) => `<path d="M${x} ${y - 11} Q${x - 6 * s} ${y} ${x} ${y + 11}"/><path d="M${x - 9 * s} ${y - 16} Q${x - 18 * s} ${y} ${x - 9 * s} ${y + 16}"/>`;
+    return `<g class="mz-rumble" stroke="${INK}" stroke-width="4.5" fill="none" stroke-linecap="round">${mark(l, 1)}${mark(r, -1)}</g>`;
+  }
   if (mood === 'space') {
     const [l, r, cy, top] = kind === 'arch' ? [38, 162, 112, 22] : [20, 188, 160, 46];
     return `<path d="M${l} ${cy - 10} C${l} ${top} ${r} ${top} ${r} ${cy - 10}" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round"/><rect x="${l - 11}" y="${cy - 20}" width="22" height="40" rx="10" fill="${INK}"/><rect x="${r - 11}" y="${cy - 20}" width="22" height="40" rx="10" fill="${INK}"/><rect x="${l - 6}" y="${cy - 13}" width="12" height="26" rx="6" fill="#F98DCB"/><rect x="${r - 6}" y="${cy - 13}" width="12" height="26" rx="6" fill="#F98DCB"/>`;
@@ -103,6 +125,7 @@ const PAIRS = {
   neutral: { faceA: 'look-r', faceB: 'look-l', back: () => SCENES.neutral.back() },
   disconnected: { faceA: 'look-r', faceB: 'look-l', apart: true, back: () => SCENES.disconnected.back(), front: () => cans },
   space: { apart: true, back: () => `<div class="mz-bubble mz-b1"></div><div class="mz-bubble mz-b2"></div>`, front: () => `<span class="mz-mini-heart">${heart('#FF5FA2', 26)}</span>` },
+  hungry: { faceA: 'hungry-r', faceB: 'hungry-l', front: () => bigBowl },
   horny: { back: () => `<div class="mz-rise">${[...Array(7)].map(() => `<i style="left:${rnd(45, 95).toFixed(1)}%;--sx:${rnd(-30, 30).toFixed(0)}px;animation-duration:${rnd(3.5, 6).toFixed(2)}s;animation-delay:${-rnd(0, 6).toFixed(2)}s">${heart('#FF5FA2', rnd(14, 24).toFixed(0))}</i>`).join('')}</div>`, front: () => dnd },
 };
 // Pupils moved to one side, built from the real eye shapes.
@@ -136,6 +159,7 @@ export const MOOD_TAP = {
   grumpy: { move: 'mz-huff', fx: 'steam', face: 'cross' },
   disconnected: { move: 'mz-huh', face: 'peekup' },
   space: { move: 'mz-duck' },
+  hungry: { move: 'mz-tummy', fx: 'food' },
 };
 const MOVES = Object.values(MOOD_TAP).map((t) => t.move);
 function bits(box, x, y, kind) {
@@ -144,6 +168,7 @@ function bits(box, x, y, kind) {
   if (kind === 'hearts') burst(() => heart('#FF5FA2', 14 + Math.random() * 8));
   if (kind === 'sparks') burst((i) => spark(i % 2 ? '#F98DCB' : '#F2B84B', 12 + Math.random() * 8), 7);
   if (kind === 'confetti') burst((i) => `<i style="display:block;width:8px;height:12px;border-radius:2px;background:${['#F98DCB', '#F2B84B', '#8FA8BE', '#8E9C4C', '#E0482F'][i % 5]}"></i>`, 14);
+  if (kind === 'food') burst((i) => `<span style="display:block;width:${24 + (i % 2) * 6}px">${FOOD[['pizza', 'donut', 'onigiri', 'ramen'][i % 4]]}</span>`, 4);
   if (kind === 'sweat') add(drop('#7FB2E5', 16), 'mz-fall', { left: `${x + 30}px`, top: `${y - 10}px` });
   if (kind === 'tear') add(drop('#7FB2E5', 14), 'mz-fall', { left: `${x - 20}px`, top: `${y + 20}px` });
   if (kind === 'steam') burst(() => `<i style="display:block;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9)"></i>`, 4);

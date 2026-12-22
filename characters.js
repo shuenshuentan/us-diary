@@ -8,6 +8,7 @@ export const MOODS = [
   { key: 'excited', label: 'Excited' },
   { key: 'horny', label: 'Horny' },
   { key: 'tired', label: 'Tired' },
+  { key: 'hungry', label: 'Hungry' },
   { key: 'stressed', label: 'Stressed' },
   { key: 'sad', label: 'Sad' },
   { key: 'grumpy', label: 'Grumpy' },
@@ -80,6 +81,12 @@ function eyes(kind, mood) {
     case 'horny': out = half(lx, ly, 6) + half(rx, ry, 6) + `<path d="M${rx - 12} ${ry - by - 6} Q${rx} ${ry - by - 14} ${rx + 12} ${ry - by - 6}" stroke="${K}" stroke-width="5" stroke-linecap="round" fill="none"/>` + cheek(lx - 6, ly) + cheek(rx + 6, ry); break;
     case 'missing': out = round(lx, ly, 0, -4, r * .62) + round(rx, ry, 0, -4, r * .62) + `<circle cx="${lx + 3}" cy="${ly - 8}" r="3" fill="#fff"/><circle cx="${rx + 3}" cy="${ry - 8}" r="3" fill="#fff"/>` + brow(lx, ly, 4) + brow(rx, ry, -4); break;
     case 'cuddly': out = arc(lx, ly) + arc(rx, ry) + cheek(lx - 6, ly) + cheek(rx + 6, ry); break;
+    // Big shiny hopeful eyes, looking up and over at the food floating by (or, as a pair, down into the bowl between you).
+    case 'hungry': case 'hungry-l': case 'hungry-r': {
+      const [dx, dy] = mood === 'hungry' ? [-4, -4] : [mood === 'hungry-l' ? -4 : 4, 4];
+      out = round(lx, ly, dx, dy, r * .62) + round(rx, ry, dx, dy, r * .62) + `<circle cx="${lx + dx + 3}" cy="${ly + dy - 4}" r="3" fill="#fff"/><circle cx="${rx + dx + 3}" cy="${ry + dy - 4}" r="3" fill="#fff"/>`;
+      break;
+    }
     case 'hangry': out = round(lx, ly, 0, 2) + round(rx, ry, 0, 2) + brow(lx, ly, -6) + brow(rx, ry, 6); break;
     case 'space': out = shut(lx, ly) + shut(rx, ry); break;
     case 'disconnected': out = round(lx, ly, -6, 3) + round(rx, ry, -6, 3) + brow(lx, ly, 0) + brow(rx, ry, 0); break;   // gazing off, a bit far away

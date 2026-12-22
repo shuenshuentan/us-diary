@@ -99,7 +99,7 @@ create table if not exists public.date_ideas (     -- the date jar
 create table if not exists public.daily_moods (    -- one check-in per person per day
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   day date not null,
-  mood text not null check (mood in ('neutral','happy','excited','horny','tired','stressed','sad','missing','cuddly','hangry','space','busy','grumpy','sick','disconnected')),
+  mood text not null check (mood in ('neutral','happy','excited','horny','tired','stressed','sad','missing','cuddly','hangry','hungry','space','busy','grumpy','sick','disconnected')),
   updated_at timestamptz not null default now(),
   primary key (user_id, day)
 );
@@ -360,3 +360,7 @@ grant all on public.outfit_spins to service_role;
 alter publication supabase_realtime add table public.outfit_spins;
 -- Each of you picks the colors in your closet (tops and bottoms) for the wheel: { "top": [0, 4, …], "bottom": [5, 12, …] }
 alter table public.profiles add column if not exists closet jsonb;
+
+-- Hungry joins the moods: let daily_moods take it (run this once on a database made before it existed).
+alter table public.daily_moods drop constraint if exists daily_moods_mood_check;
+alter table public.daily_moods add constraint daily_moods_mood_check check (mood in ('neutral','happy','excited','horny','tired','stressed','sad','missing','cuddly','hangry','hungry','space','busy','grumpy','sick','disconnected'));
