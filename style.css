@@ -3206,3 +3206,12 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 .pad-wide .view-draw .round-slots, .pad-wide .view-draw .draw-game .reveal { grid-template-columns: repeat(2, minmax(0, var(--slot))); justify-content: center; gap: 18px; }
 .pad-wide .view-draw .draw-top:has(.round.done) { --slot: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 470px); }
 .pad-wide .view-draw .draw-game .round-new { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
+
+/* Countdowns on iPhone: a shorter calendar page (less white under the number) and no extra room under it,
+   so the page fits on the screen without scrolling */
+body:not(.pad) .view-plans .cal-wrap { margin: 16px auto 0; }
+body:not(.pad) .cal-page { min-height: 0; padding: 16px 16px 14px; }
+body:not(.pad) .cal-n { font-size: 100px; margin: 4px 0 0; }
+body:not(.pad) .cal-n.scrawl-3 { font-size: 80px; margin-top: 12px; }
+body:not(.pad) .cal-n .scrawl-heart { width: .95em; height: .86em; margin: 4px 0 2px; }
+body:not(.pad) .cal-page::after { width: 38px; height: 38px; }

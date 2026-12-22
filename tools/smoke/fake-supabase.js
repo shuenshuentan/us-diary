@@ -147,8 +147,8 @@ window.__HER = YOU;
     if (u.has('yes')) db.answers.unshift({ id: 'ask2', question_date: day, author: YOU, body: 'YES 💗', created_at: iso(now - h) });
   } }
 // ?cd=0,12 adds countdowns that many days away (0 = today), to look at the Home countdown cards. Default: one 9 days out.
-// &cdfrom=N says they were added N days ago (default 20).
-{ const u = new URLSearchParams(location.search), titles = ['En casita con Shuen', 'Trip to Lisbon', 'Her birthday', 'Christmas'];
+// &cdfrom=N says they were added N days ago (default 20); &cdt=… names the first one.
+{ const u = new URLSearchParams(location.search), titles = [u.get('cdt') || 'En casita con Shuen', 'Trip to Lisbon', 'Her birthday', 'Christmas'];
   db.countdowns = (u.has('cd') ? u.get('cd').split(',').filter((x) => x !== '') : ['9']).map((n, i) => ({ id: `cd${i}`, title: titles[i % titles.length], date: key(now + Number(n) * d), created_at: iso(now - Number(u.get('cdfrom') || 20) * d) })); }
 // ?nopizza starts the Pizza stack empty (to see the empty box).
 if (new URLSearchParams(location.search).has('nopizza')) db.pizza_places = [];
