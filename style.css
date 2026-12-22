@@ -3136,3 +3136,47 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 @media (max-height: 1000px) { .pad-wide .view-plans .plans-cols .cal-wrap { zoom: .86; } }
 @media (max-height: 860px) { .pad-wide .view-plans .plans-cols .cal-wrap { zoom: .74; } }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(details[open])) { overflow-y: hidden !important; }
+/* iPad on its side, round 2: the round edge arrows as on iPhone; a short line between neighbouring headings in the
+   top bar (the two lit ones too); and each box laid out to fill its space, so nothing needs scrolling until you
+   open something (a print from the camera, a list). */
+.dt-edge[hidden] { display: none; }
+.pad-wide .view-plans .dtabs button { position: relative; }
+.pad-wide .view-plans .dtabs button + button::before { content: ""; position: absolute; left: 0; top: 50%; height: 18px; translate: 0 -50%; width: 1.5px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+/* Countdowns and Been on: the form is one long row; the calendar and the camera grow into the room under it */
+.pad-wide .view-plans .plans-cols > section[data-seg="coming"], .pad-wide .view-plans .plans-cols > section[data-seg="been"] { display: flex !important; flex-direction: column; }
+.pad-wide .view-plans .plans-cols .dated-add { width: 100%; max-width: none; flex-wrap: nowrap; align-items: center; box-sizing: border-box; flex: none; }
+.pad-wide .view-plans .plans-cols .dated-add input:not([type=date]) { flex: 1 1 auto; min-width: 0; }
+.pad-wide .view-plans .plans-cols .dated-add .date-chip { margin-left: 8px; flex: none; }
+.pad-wide .view-plans .plans-cols .dated-add .btn { margin-left: 8px; flex: none; }
+.pad-wide .view-plans .plans-cols .cal-link { flex: none; }
+.pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: 1; margin: auto; flex: none; width: min(260px, 60%); }
+@media (max-height: 1000px) { .pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: 1.05; } }
+@media (max-height: 860px) { .pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: 1; } }
+.pad-wide .view-plans .plans-cols > section[data-seg="been"] .cam-wrap { --cw: min(400px, 82cqw); margin: auto 0; }
+.pad-wide .view-plans .plans-cols .cal-link { align-self: center; }
+@media (max-height: 860px) { .pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: 1.08; } }
+/* Pizza: the form across the top; the open box with its scores on the left, the other boxes stacked on the right */
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] { display: grid !important; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 14px; align-content: start; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > :is(.pc-h, .pz-add, .pz-empty) { grid-column: 1 / -1; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-open { grid-column: 1; grid-row: 3 / 5; margin-top: 14px; min-width: 0; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-hint { grid-column: 2; grid-row: 3; margin-top: 16px; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-stack { grid-column: 2; grid-row: 4; margin-top: 8px; max-width: none; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"]:not(:has(.pz-stack)) > .pz-open { grid-column: 1 / -1; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(180px, 78%); }
+/* Watch list: what you're watching on the left, the count, Pick and Add on the right, and the bucket underneath
+   at its full size (the films heaped above its rim) */
+.pad-wide .view-plans .plans-cols > section.pop-page > .pop-over { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 12px; row-gap: 8px; align-items: start; }
+.pad-wide .view-plans .plans-cols > section.pop-page > .pop-over > * { grid-column: 2; margin: 0 !important; justify-self: center; }
+.pad-wide .view-plans .plans-cols > section.pop-page > .pop-over > .tv-shelf { grid-column: 1; grid-row: 1 / span 3; justify-self: stretch; align-self: stretch; }
+.pad-wide .view-plans .plans-cols > section.pop-page > .pop-over > :is(.watch-add, .pop-lists, .pick-card, .pc-h) { grid-column: 1 / -1; justify-self: stretch; }
+.pad-wide .view-plans .plans-cols > section.pop-page > .pop-over > .watch-add { margin-top: 4px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page > .pop-over { grid-template-columns: 1.65fr 1fr; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(140px, 70%); }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-open { margin-top: 6px; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-open { margin-top: 2px; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-hint { margin-top: 10px; }
+/* pictures scale with the box height (--z, set in app.js) */
+.pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { zoom: calc(1.08 * var(--z, 1)) !important; }
+.pad-wide .view-plans .plans-cols > section[data-seg="been"] .cam-wrap { --cw: min(calc(400px * var(--z, 1)), 82cqw); }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(calc(140px * var(--z, 1)), 80%); }
+.pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-wrap { width: 260px; }

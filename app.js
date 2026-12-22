@@ -3274,7 +3274,9 @@ function setupDateTabs(prev) {
 function wideDates(row, strip, hi) {
   const cards = [...row.querySelectorAll(':scope > section')], tabs = [...strip.querySelectorAll('button')];
   cards.forEach((c, i) => { c.dataset.seg = PLAN_SEGS[i]; });
-  const fit = () => { row.style.height = `${Math.max(360, Math.floor(innerHeight - row.getBoundingClientRect().top - scrollY - 24))}px`; };
+  // --z: how much taller the boxes are than on an 11" iPad, so the pictures in them grow into the room on bigger ones
+  const fit = () => { const h = Math.max(360, Math.floor(innerHeight - row.getBoundingClientRect().top - scrollY - 24));
+    row.style.height = `${h}px`; row.style.setProperty('--z', Math.min(1.5, Math.max(.8, h / 546)).toFixed(3)); };
   fit();
   const arrows = app.querySelectorAll('.dt-wrap .dt-arrow');
   const span = (anim) => {
@@ -3288,6 +3290,7 @@ function wideDates(row, strip, hi) {
     const k = Math.round(p);
     tabs.forEach((b, n) => { const on = n === k || n === k + 1; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
     arrows[0]?.toggleAttribute('hidden', p < .02); arrows[1]?.toggleAttribute('hidden', p > max - .02);
+    app.querySelector('.dt-edge.l')?.toggleAttribute('hidden', p < .02); app.querySelector('.dt-edge.r')?.toggleAttribute('hidden', p > max - .02);
     const seg = PLAN_SEGS[k]; if (seg && seg !== state.seg) { state.seg = seg; history.replaceState(null, '', `#plans/${seg}`); }
   };
   span(false);
@@ -3466,8 +3469,8 @@ function plansView() {
     <div class="dt-wrap ${state.seg === PLAN_SEGS[0] ? 'first' : state.seg === PLAN_SEGS.at(-1) ? 'last' : ''}"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
       `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${(() => { const i = PLAN_SEGS.indexOf(state.seg);
       return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
-    ${isWide() ? '' : (() => { const i = PLAN_SEGS.indexOf(state.seg);
-      // iPhone and upright iPad: a small tab peeks in at each side where there's another section to swipe to.
+    ${(() => { const i = isWide() ? 1 : PLAN_SEGS.indexOf(state.seg);   // iPad on its side shows/hides them as the row scrolls
+      // A round arrow peeks in at each side where there's another section (or, on iPad on its side, box) that way.
       return `<div class="dt-edges" aria-hidden="true">${i > 0 ? `<button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${DT_BUMP}${icon('chevL')}</button>` : ''}${i < PLAN_SEGS.length - 1 ? `<button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${DT_BUMP}${icon('chevR')}</button>` : ''}</div>`; })()}
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${PLAN_SEGS.filter(show).map((k) => planSection(k, pcHead)).join('')}
