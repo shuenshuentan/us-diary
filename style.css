@@ -2968,6 +2968,13 @@ body.typing:not(.pad) .jar-page:not(:has(.jar-list[open]))::after { display: blo
 .ru-string { transform-origin: 88.75% 88.9%; animation: ru-sway 3.2s ease-in-out infinite alternate; }
 @keyframes ru-sway { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .ru-string { animation: none; } }
+/* TEMP tag texture trials (?rux=grain|linen|stripe) */
+:root[data-rux="grain"] .ru-tag-bg { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 0 0.35 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"][data-rux="grain"] .ru-tag-bg { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .08 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+:root[data-rux="linen"] .ru-tag-bg { background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.045) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(0,0,0,.045) 0 1px, transparent 1px 4px); }
+:root[data-theme="dark"][data-rux="linen"] .ru-tag-bg { background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 4px); }
+:root[data-rux="stripe"] .ru-tag-bg { background-image: linear-gradient(to left, var(--pink) 0 12px, transparent 12px); }
+:root[data-rux="stripe"] .ru-sign-in { margin-right: 18px; }
 .ru-cap { color: var(--mid); font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; min-height: 0; }
 .ru-big { font-size: clamp(26px, 8vw, 32px); font-weight: 900; line-height: 1.04; letter-spacing: -.02em; text-wrap: balance; }
 .ru-rows { display: grid; gap: 4px; width: 100%; margin: 2px 0 0; }
