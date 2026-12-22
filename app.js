@@ -1658,7 +1658,7 @@ function homeCountdown(c, i) {
       <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">
         <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
         <span class="num-road" aria-hidden="true">
-          <i class="nr-path"></i>${n === 0 ? '' : `<i class="nr-heart">${icon('heart')}</i>`}
+          ${n === 0 ? '' : `<i class="nr-heart">${icon('heart')}</i>`}
           ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 5 }, (_, k) => {
             // Each heart pops up at its own spot around the two of you (above and to the sides), at its own
             // unhurried pace, then drifts and fades: a soft cloud rather than a fountain.
