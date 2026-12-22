@@ -728,24 +728,18 @@ body.typing .view { padding-bottom: 50vh; }
 /* under the folded corner is the next page of the pad (the same cream as the page edges), never a hole to the background */
 .view-plans { --behind: var(--bg); }
 .plans-cols > section { --behind: var(--box); }
-/* Turning a page: it peels from the folded bottom-right corner like paper. --c is how far the fold has come
-   (40px at rest, the small dog-ear). The page is cut along the fold, the folded-back flap lies on top with its
-   paper sheen, and a soft shadow falls on the next page underneath along the crease. */
-@property --c { syntax: '<length>'; inherits: true; initial-value: 40px; }
-.cal-pad { --c: 40px; }
+/* Turning a page: it peels from the folded bottom-right corner (see calFold in app.js). The page is cut along the
+   crease and the folded-back part is drawn on top as the plain back of the page, flat like the rest of the
+   calendar, with the same flat offset shadow, free to fold out past the page and the calendar's edges. */
 .cal-under { position: absolute; z-index: 0; left: 0; right: 0; top: 62px; bottom: 0; overflow: hidden; }
 .cal-under .cal-n .scrawl-heart path { animation: none; }
 .cal-under::after { display: none; }
 .cal-pad .cal-under { box-shadow: calc(2px + var(--thick, 0) * 2px) calc(4px + var(--thick, 0) * 3px) 0 #E6D8C6; }
-.cal-pad[data-unpeel] { --c: 1000px; }
-.cal-pad .cal-top { box-shadow: none; overflow: hidden; clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%); }
+.cal-pad .cal-top { box-shadow: none; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%); }
 .cal-pad .cal-top::after { display: none; }
-.cal-flap { position: absolute !important; z-index: 3 !important; right: 0; bottom: 0; width: var(--c); height: var(--c); pointer-events: none;
-  filter: drop-shadow(-3px -3px 5px rgba(60, 40, 20, .22)); }
-.cal-flap i { position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 0 100%);
-  background: linear-gradient(to top left, #D8C7B0 0%, #EADFCF 30%, #FBF6EE 52%, #F1E7DA 72%, #E2D3BF 100%); border-radius: 0 0 0 0; }
-.cal-shade { position: absolute !important; z-index: 2 !important; right: 0; bottom: 0; width: calc(var(--c) * 1.35); height: calc(var(--c) * 1.35); pointer-events: none;
-  background: linear-gradient(to top left, transparent 26%, rgba(60, 40, 20, .2) 37%, transparent 37.5%); border-radius: 0 0 24px 0; }
+.cal-flap { position: absolute; z-index: 4; left: 0; top: 62px; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.cf-back { fill: #F1E6D6; stroke: #F1E6D6; stroke-width: 6; stroke-linejoin: round; }
+.cf-sh { fill: #E6D8C6; stroke: #E6D8C6; stroke-width: 6; stroke-linejoin: round; }
 .cal-pad { touch-action: none; }
 .cal-nav { display: grid; justify-items: center; gap: 8px; margin-top: 14px; }
 .cal-hint { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: color-mix(in srgb, var(--ink) 55%, transparent); }
@@ -754,10 +748,7 @@ body.typing .view { padding-bottom: 50vh; }
 .cal-dots { display: flex; gap: 6px; }
 .cal-dots i { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 22%, transparent); transition: background .2s, scale .2s; }
 .cal-dots i.on { background: #E46A72; scale: 1.25; }
-/* Until you've turned a page once, the corner lifts a little every few seconds, showing the next one underneath */
-.cal-peek .cal-pad { animation: cal-peek 4.5s ease-in-out 1.2s infinite; }
-@keyframes cal-peek { 0%, 70%, 100% { --c: 40px; } 80% { --c: 84px; } 88% { --c: 52px; } 92% { --c: 66px; } }
-@media (prefers-reduced-motion: reduce) { .cal-peek .cal-pad, .cal-hint svg { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .cal-hint svg { animation: none; } }
 .cal-t { font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
 .cal-n { font-size: 128px; line-height: 1; color: #C94F59; rotate: -4deg; margin: 10px 0 0; }
 .cal-n.scrawl-3 { font-size: 100px; margin-top: 22px; }

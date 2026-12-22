@@ -3075,16 +3075,15 @@ function tearStack(cds) {
         ${len > 1 ? `<div class="cal-page cal-under" aria-hidden="true">
           <span class="cal-t">${esc(next.title)}</span><span class="cal-s">${sub(next, cdDays(next))}</span>
           <b class="cal-n scrawl scrawl-${String(cdDays(next)).length}">${scrawl(cdDays(next))}</b>
-          <i class="cal-shade"></i>
         </div>` : ''}
         <div class="cal-page cal-top" style="--thick:${under}">
           <span class="cal-t">${esc(c.title)}</span>
           <span class="cal-s">${sub(c, n)}</span>
           <b class="cal-n scrawl scrawl-${String(n).length}">${scrawl(n)}</b>
           <button class="x cal-x" data-action="delete-cd" data-id="${c.id}" aria-label="Delete ${esc(c.title)}">${icon('close')}</button>
-          ${len > 1 ? '<i class="cal-flap" aria-hidden="true"><i></i></i>' : ''}
         </div>
         <div class="cal-bind"><i></i><i></i><i></i></div>
+        ${len > 1 ? '<svg class="cal-flap" aria-hidden="true"><polygon class="cf-sh"/><polygon class="cf-back"/></svg>' : ''}
       </div>
       ${len > 1 ? `<div class="cal-nav" aria-hidden="true">
         ${localStorage.getItem('us-cd-flipped') ? '' : `<span class="cal-hint">Peel the corner to turn the page</span>`}
@@ -3620,19 +3619,74 @@ function dtGo(j) {
   dtMove(d, 0);
   requestAnimationFrame(() => dtGlide(d, j, 380));
 }
-// Countdowns calendar: peel the page from its folded bottom-right corner. The fold follows your finger (up, left
-// or diagonally); let go past about a third and the page peels the rest of the way off, showing the next one.
-// Drag down to lay the previous page back on top.
-const CAL_C = 40;
-const calPeel = (cal, c, ms, done) => {
-  cal.style.transition = ms ? `--c ${ms}ms cubic-bezier(.4,0,.7,.6)` : 'none';
-  cal.style.setProperty('--c', `${c}px`);
-  if (done) setTimeout(done, ms);
+// Countdowns calendar: peel the page from its folded bottom-right corner. The corner goes where your finger
+// goes: the page folds along the line halfway between the corner and your finger, and the folded-back part
+// (the plain back of the page) lies over the page, the rings or past the calendar's edge, wherever it lands.
+// Let go far enough and the page peels the rest of the way off, showing the next one underneath.
+const CAL_REST = [-26, -26];
+// Fold the top page so its bottom-right corner sits at (W + px, H + py), in the page's own pixels.
+const calFold = (cal, px, py) => {
+  const top = cal.querySelector('.cal-top'), svg = cal.querySelector('.cal-flap');
+  if (!top || !svg) return;
+  const W = top.offsetWidth, H = top.offsetHeight, C = [W, H], P = [W + px, H + py];
+  const m = [(C[0] + P[0]) / 2, (C[1] + P[1]) / 2], n = [P[0] - C[0], P[1] - C[1]];
+  const side = (q) => -((q[0] - m[0]) * n[0] + (q[1] - m[1]) * n[1]);   // > 0: the corner's side of the crease (folded)
+  const rect = [[0, 0], [W, 0], [W, H], [0, H]];
+  // Split the page along the crease: what stays, and what folds over.
+  const cut = (keep) => {
+    const out = [];
+    rect.forEach((a, i) => {
+      const b = rect[(i + 1) % 4], sa = side(a), sb = side(b), ina = keep ? sa <= 0 : sa > 0, inb = keep ? sb <= 0 : sb > 0;
+      if (ina) out.push(a);
+      if (ina !== inb) { const t = sa / (sa - sb); out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); }
+    });
+    return out;
+  };
+  const keep = cut(true), fold = cut(false);
+  const len2 = n[0] ** 2 + n[1] ** 2 || 1;
+  const flip = (q) => { const k = 2 * side(q) / len2; return [q[0] + k * n[0], q[1] + k * n[1]]; };
+  const pts = (list, dx = 0, dy = 0) => list.map((q) => `${(q[0] + dx).toFixed(1)},${(q[1] + dy).toFixed(1)}`).join(' ');
+  top.style.clipPath = keep.length > 2 ? `polygon(${keep.map((q) => `${q[0].toFixed(1)}px ${q[1].toFixed(1)}px`).join(',')})` : 'polygon(0 0, 0 0, 0 0)';
+  const back = fold.length > 2 ? fold.map(flip) : [];
+  svg.style.top = `${top.offsetTop}px`;
+  svg.querySelector('.cf-back').setAttribute('points', pts(back));
+  svg.querySelector('.cf-sh').setAttribute('points', pts(back, 3, 5));
+  cal.dataset.fold = `${px},${py}`;
 };
-const calNext = (cal) => { localStorage.setItem('us-cd-flipped', '1'); cal.closest('.cal-wrap')?.classList.remove('cal-peek'); calPeel(cal, 1000, 520, () => { state.cdTop++; render(); }); };
+const calAt = (cal) => (cal.dataset.fold || CAL_REST.join(',')).split(',').map(Number);
+// Glide the corner to (px, py), springy at the end.
+const calGlide = (cal, to, ms, done, bounce = true) => {
+  const from = calAt(cal), t0 = performance.now();
+  const ease = bounce ? (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2 : (x) => x * x;
+  cancelAnimationFrame(cal._raf);
+  const step = (t) => {
+    const x = Math.min(1, (t - t0) / ms), e = ease(x);
+    calFold(cal, from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e);
+    if (x < 1) cal._raf = requestAnimationFrame(step); else done?.();
+  };
+  cal._raf = requestAnimationFrame(step);
+};
+// All the way off: carry the corner up and over past the top-left, so the whole page folds away.
+const calOff = (cal, dir) => {
+  const top = cal.querySelector('.cal-top'), W = top.offsetWidth, H = top.offsetHeight;
+  let [dx, dy] = dir; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+  if (dx > -.2 && dy > -.2) { dx = -.6; dy = -.8; }
+  return [dx * (W + H) * 2.2, dy * (W + H) * 2.2];
+};
+const calNext = (cal, dir = [-.6, -.8]) => { localStorage.setItem('us-cd-flipped', '1'); cal.closest('.cal-wrap')?.classList.remove('cal-peek'); calGlide(cal, calOff(cal, dir), 480, () => { state.cdTop++; render(); }, false); };
 const calPrev = () => { localStorage.setItem('us-cd-flipped', '1'); state.cdEnter = 'down'; state.cdTop--; render(); };
-// After going back, the previous page lays itself back down from the corner.
-const calUnpeel = () => { const cal = app.querySelector('.cal[data-unpeel]'); if (!cal) return; calPeel(cal, 1000, 0); cal.removeAttribute('data-unpeel'); cal.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => calPeel(cal, CAL_C, 560))); };
+// After a redraw: lay the corner at rest, or (going back) bring the previous page back down from off the top.
+const calUnpeel = () => {
+  const cal = app.querySelector('.cal-pad'); if (!cal) return;
+  if (cal.hasAttribute('data-unpeel')) { cal.removeAttribute('data-unpeel'); const off = calOff(cal, [-.6, -.8]); calFold(cal, off[0], off[1]); calGlide(cal, CAL_REST, 620); }
+  else calFold(cal, ...CAL_REST);
+};
+// The hint: until you've turned a page once, the corner lifts a little every few seconds.
+setInterval(() => {
+  const cal = app.querySelector('.cal-peek .cal-pad');
+  if (!cal || cdg || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  calGlide(cal, [-58, -74], 420, () => setTimeout(() => calGlide(cal, CAL_REST, 650), 260));
+}, 4500);
 let cdg = null;
 app.addEventListener('touchstart', (ev) => {
   const cal = ev.target.closest('.cal-pad'), top = cal?.querySelector('.cal-top');
@@ -3642,7 +3696,8 @@ app.addEventListener('touchstart', (ev) => {
   // Starting on the folded corner, the page is yours in any direction but right; elsewhere only up and down,
   // so a sideways swipe across the page still moves between the sections.
   const corner = t.clientX > r.right - r.width * .4 && t.clientY > r.bottom - r.height * .4;
-  cdg = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, on: false, cal, corner, size: Math.min(r.width, r.height), v: 0, lp: 0, lt: ev.timeStamp };
+  cdg = { x: t.clientX, y: t.clientY, dx: 0, dy: 0, on: false, cal, corner, z: r.width / top.offsetWidth || 1, size: Math.min(top.offsetWidth, top.offsetHeight), v: 0, lp: 0, lt: ev.timeStamp };
+  cancelAnimationFrame(cal._raf);
 }, { passive: true });
 app.addEventListener('touchmove', (ev) => {
   if (!cdg) return;
@@ -3655,21 +3710,23 @@ app.addEventListener('touchmove', (ev) => {
     cdg.on = true; cdg.cal.closest('.cal-wrap')?.classList.remove('cal-peek');
   }
   ev.preventDefault(); ev.stopImmediatePropagation();
-  cdg.dx = dx; cdg.dy = dy;
-  const pull = Math.max(0, -dx, -dy, (-dx - dy) * .75);
+  cdg.dx = dx / cdg.z; cdg.dy = dy / cdg.z;
+  const pull = Math.max(0, -cdg.dx, -cdg.dy);
   const dt = ev.timeStamp - cdg.lt; if (dt > 0) { cdg.v = (pull - cdg.lp) / dt; cdg.lp = pull; cdg.lt = ev.timeStamp; }
-  if (dy > 0 && pull === 0) { calPeel(cdg.cal, CAL_C, 0); cdg.cal.querySelector('.cal-top').style.transform = `translateY(${Math.min(24, dy / 5)}px)`; return; }
-  cdg.cal.querySelector('.cal-top').style.transform = '';
-  calPeel(cdg.cal, CAL_C + pull * 1.35, 0);
+  const top = cdg.cal.querySelector('.cal-top');
+  if (cdg.dy > 0 && pull === 0) { calFold(cdg.cal, ...CAL_REST); top.style.transform = `translateY(${Math.min(24, cdg.dy / 5)}px)`; return; }
+  top.style.transform = '';
+  // The corner follows your finger (a touch past it, so the fold stays just under your fingertip).
+  calFold(cdg.cal, Math.min(CAL_REST[0], CAL_REST[0] + cdg.dx * 1.15), Math.min(CAL_REST[1], CAL_REST[1] + cdg.dy * 1.15));
 }, { passive: false, capture: true });
 const endCalDrag = () => {
   const d = cdg; cdg = null;
   if (!d?.on) return;
-  const top = d.cal.querySelector('.cal-top'), pull = Math.max(0, -d.dx, -d.dy, (-d.dx - d.dy) * .75);
+  const top = d.cal.querySelector('.cal-top'), pull = Math.max(0, -d.dx, -d.dy);
   top.style.transition = 'transform .3s cubic-bezier(.2,.8,.3,1.2)'; top.style.transform = '';
-  if (pull * 1.35 > d.size / 3 || d.v > .45) calNext(d.cal);
+  if (pull > d.size / 4 || d.v > .45) calNext(d.cal, [d.dx, d.dy]);
   else if (d.dy > 50 && pull === 0) calPrev();
-  else calPeel(d.cal, CAL_C, 380);
+  else calGlide(d.cal, CAL_REST, 520);
 };
 app.addEventListener('touchend', endCalDrag);
 app.addEventListener('touchcancel', endCalDrag);
