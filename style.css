@@ -3491,8 +3491,13 @@ body:not(.pad-wide) .dep { width: calc(100% - 48px); margin-left: 24px; margin-r
 .nums:not(.nums-1) .tk-to.tk-long { font-size: 15px; }
 /* The pass's own shadow: the ticket is cut out with a mask, which would clip a box-shadow, so the shadow follows
    its outline (notches and all) from the wrapper. */
-.tkw { filter: drop-shadow(0 10px 12px rgba(58,48,42,.26)) drop-shadow(0 2px 3px rgba(58,48,42,.16)); }
-:root[data-theme="dark"] .tkw { filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)) drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
+/* The pass's shadow is a soft blurred layer behind it, not a drop-shadow filter: iPhone Safari drops the filter's
+   shadow around the masked (notched) ticket, so it never showed there. */
+.tkw { --tkt: 66px; isolation: isolate; }
+.pad-wide .hcol-b:has(.nums) .tkw { --tkt: 40px; }
+.tkw::after { content: ""; position: absolute; z-index: -1; top: calc(var(--tkt) + 18px); left: 8px; right: 8px; bottom: -9px; border-radius: 26px;
+  background: rgba(58,48,42,.34); filter: blur(10px); -webkit-filter: blur(10px); pointer-events: none; }
+:root[data-theme="dark"] .tkw::after { background: rgba(0,0,0,.75); }
 
 /* Two side by side: each pass is just a stub (the darker part of the full pass): torn along its left edge with the
    notches at the top and bottom corners, the days at the bottom, no barcode. */
@@ -3623,3 +3628,9 @@ body:not(.pad) .bl-ln.big > span { letter-spacing: -.02em; } @media (max-width: 
 .dep-days .ft svg { fill: #F0525E; stroke: #F0525E; }
 .dep-st.today { color: #F0525E; }
 .pad-wide .plans-cols > section[data-seg="coming"] .dep, .pad-wide .plans-cols > section[data-seg="coming"] .dep-board { flex: 1 0 auto; }
+/* The slate band is one height on the main part and the stub, so its bottom edge lines up across the tear. */
+.nums-1 .tk, .hcol .tk { --band: 32px; }
+.pad-wide .hcol-b:has(.nums) .tk { --band: 26px; }
+.nums-1 .tk .tk-k, .hcol .tk .tk-k { box-sizing: border-box; height: var(--band); padding-top: 0; padding-bottom: 0; display: flex; align-items: center; line-height: 1; }
+.nums-1 .tk-stub::before, .hcol .tk-stub::before, .pad-wide .hcol-b:has(.nums) .tk-stub::before { height: var(--band); }
+.pad-wide .hcol-b:has(.nums) .tk-main { padding-top: 0; }
