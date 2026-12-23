@@ -1834,7 +1834,9 @@ function activityItems() {
   const act = (who, at, text, go, what = '', emo = '', grp = text, many = null) => (who && at && !isMe(who) ? [{ kind: 'act', at, who, text, go, what, emo, grp, many }] : []);
   const flat = (g) => Object.values(g || {}).flat();
   const herId = (forId) => Object.keys(state.profiles || {}).find((id) => id !== forId);
+  const onMine = (entryId) => isMe((state.entries || []).find((e) => e.id === entryId)?.author);
   return [
+    ...flat(state.replies).flatMap((r) => act(r.author, r.created_at, onMine(r.entry_id) ? 'replied to your page' : 'replied to a page', `page/${r.entry_id}`, r.body, '💬', 'reply', (n) => `sent you ${n} replies`)),
     ...flat(state.reactions).flatMap((r) => act(r.author, r.created_at, `reacted ${esc(r.emoji || '')} to a page`, 'diary', '', '', 'react', (n) => `reacted to ${n} pages`)),
     ...(state.answers || []).filter((a) => !isAsk(a)).flatMap((a) => act(a.author, a.created_at, a.body === ASK_YES && askFor(a.question_date) ? 'said YES 💗' : 'answered the question of the day', 'question')),
     ...(state.moods || []).flatMap((m) => act(m.user_id, m.updated_at, `is feeling ${esc((moodOf(m.mood)?.label || 'something').toLowerCase())} today`, 'diary')),
@@ -1919,6 +1921,23 @@ function pileHtml(p) {
     body = list.map((x) => doodleRow(x.d)).join('');
   }
   return `<details class="${cls}" data-open="${key}" ${state.openLists[key] ? 'open' : ''}>${top}<div class="kiss-list">${body}</div></details>`;
+}
+// A reply's line takes you to the page it's on: on Home if it's from today or yesterday (unfolding Yesterday),
+// otherwise on Older pages. The page gives a little pop so you can see which one it is.
+function openPage(id) {
+  const e = state.entries.find((x) => x.id === id), day = e && dateKey(new Date(e.created_at));
+  const tab = recentDays().includes(day) ? 'diary' : 'pages', moved = state.tab !== tab;
+  if (tab === 'diary' && day !== dateKey()) state.openLists.yesterday = true;
+  state.tab = tab; state.message = ''; state.reactFor = null;
+  history.replaceState(null, '', `#${tab}`);
+  render(); if (moved) window.scrollTo(0, 0);
+  requestAnimationFrame(() => {
+    const card = app.querySelector(`article[data-entry="${id}"]`);
+    if (!card) return;
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    card.scrollIntoView({ block: 'center', behavior: moved || calm ? 'auto' : 'smooth' });
+    if (!calm) card.animate([{ scale: 1 }, { scale: 1.03 }, { scale: 1 }], { duration: 450, delay: moved ? 150 : 450, easing: 'ease-in-out' });
+  });
 }
 // Home keeps today and yesterday; everything before that lives on the Older pages screen.
 const recentDays = () => [dateKey(), dateKey(new Date(Date.now() - 86400000))];
@@ -5119,6 +5138,7 @@ app.addEventListener('click', async (ev) => {
       }
       case 'go': {
         const [t, seg] = el.dataset.go.split('/');
+        if (t === 'page') { openPage(seg); break; }
         // A tab on Our dates glides across to its section, like a swipe.
         if (t === 'plans' && seg && state.tab === 'plans' && !isWide() && el.closest('.dtabs') && seg !== state.seg) { dtGo(PLAN_SEGS.indexOf(seg)); break; }
         state.tab = t; if (seg) state.seg = seg; state.message = ''; state.reactFor = null;

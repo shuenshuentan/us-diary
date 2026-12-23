@@ -12,4 +12,5 @@
   page error, and saves screenshots to look over. Also exercise the specific thing you changed.
 - Boxes that grow as you type (replies, answers, edits) are listed in `GROWS` in app.js; `tools/smoke/grow.py` tests them.
 - Things you two do live: `?live` lets two pages (one with `&as=her`) hear each other. `tools/smoke/hands.py` tests Dame la mano that way.
+- Her replies on Home (a line under Today that opens the page): `tools/smoke/reply.py` tests them.
 - Nuestro 2026 (recap.js, recap.css): the year's recap. Its Home card shows Dec 31, 2026 to Jan 7, 2027 only; `?recap` shows it any time. `tools/smoke/recap.py` tests it.
