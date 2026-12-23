@@ -53,7 +53,7 @@ export const QUESTIONS = [
   "What's one thing that stressed you out this week, and how can I help?",
   "What's one word that describes us right now, and why?",
   "What's something you appreciate about me that you don't say often?",
-  "How do you feel about how we split things at home lately?",
+  "What would make the time between seeing each other feel easier?",
   "What's a dream for our future you'd like us to start planning?",
   "What's something you're nervous about that you'd like me to know?",
   "When was the last time I made you laugh really hard?",
