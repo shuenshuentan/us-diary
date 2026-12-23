@@ -4516,7 +4516,7 @@ window.addEventListener('orientationchange', resyncSoon);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncSoon(); });
 if ('ResizeObserver' in window) { let ro = 0; new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(resync); }).observe(document.documentElement); }
 // Every inner scrolling list on iPad gets the same slim bar as the Today box.
-const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .phone-wide .love-cards .love-thought, .plans-cols > section, .pad:not(.pad-wide) .love-cards .love-thought';
+const SCROLLERS = '.dep-rows, .feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .phone-wide .love-cards .love-thought, .plans-cols > section, .pad:not(.pad-wide) .love-cards .love-thought';
 function feedBars() {
   app.querySelectorAll(SCROLLERS).forEach((box) => {
     let bar = box.nextElementSibling?.classList.contains('sbar') ? box.nextElementSibling : null;
