@@ -1653,7 +1653,7 @@ function homeCountdown(c, i) {
   const near = total > 0 ? Math.min(1, Math.max(0, 1 - n / total)) : 1;
   const face = n === 0 ? 'loved' : n <= 3 ? 'excited' : 'happy';
   const gate = seeded(c.id, 38) + 2, seat = `${seeded(c.id + 's', 30) + 1}${'ABCDEF'[seeded(c.id + 'r', 6)]}`;
-  const flight = `US ${100 + seeded(c.id + 'f', 900)}`;
+  const flight = `HK ${100 + seeded(c.id + 'f', 900)}`;
   const when = cdDate(c).toLocaleDateString([], { day: 'numeric', month: 'short' });
   let x = 0, bars = '';
   for (let k = 0; x < 96; k++) { const w = 1 + seeded(c.id + 'bc' + k, 3); bars += `<rect x="${x}" width="${w}" height="24"/>`; x += w + 1 + seeded(c.id + 'bg' + k, 3); }

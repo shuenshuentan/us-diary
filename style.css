@@ -3436,7 +3436,7 @@ body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify
 .tk-today .tk-board em { color: #F2CF63; opacity: 1; animation: dep-blink 1.2s steps(2) infinite; }
 .tk { --stub: 128px; --tk: #FBF4E8; --tk2: #F2E4D0; --ink-t: #3A302A; --slate: #3E5870;
   flex: 1; width: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--stub); text-align: left; color: var(--ink-t);
-  background: var(--tk); border-radius: var(--r); box-shadow: 0 1px 0 rgba(58,48,42,.06), 0 8px 18px -12px rgba(58,48,42,.35);
+  background: var(--tk); border-radius: var(--r);
   -webkit-mask: radial-gradient(circle 11px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
   mask: radial-gradient(circle 11px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
 :root[data-theme="dark"] .tk { --tk: #F3EBDD; --tk2: #E9D9C2; }
@@ -3492,3 +3492,7 @@ body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify
 .pad-wide .hcol-b:has(.nums) .tk-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk-to.tk-long { font-size: 17px; }
 .nums:not(.nums-1) .tk-to.tk-long { font-size: 15px; }
+/* The pass's own shadow: the ticket is cut out with a mask, which would clip a box-shadow, so the shadow follows
+   its outline (notches and all) from the wrapper. */
+.tkw { filter: drop-shadow(0 6px 8px rgba(58,48,42,.16)) drop-shadow(0 1px 1px rgba(58,48,42,.10)); }
+:root[data-theme="dark"] .tkw { filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
