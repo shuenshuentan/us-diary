@@ -4,6 +4,7 @@ import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_
 import { dateKey, questionFor } from './questions.js';
 import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, placeAsk, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
+import { mountRecap, recapTile } from './recap.js';
 import { openHands, handsMsg, handsLost, handsOpen, handWaiting, setupHands } from './hands.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta'];
@@ -1706,7 +1707,7 @@ function coverParts() {
 }
 function cover() {
   const c = coverParts();
-  return `${topbar()}${c.hl}${piropo()}${c.panel}${lovedTile()}${c.nums}${places()}${sec('Pages')}`;
+  return `${topbar()}${c.hl}${recapCard('rcard-phone')}${piropo()}${c.panel}${lovedTile()}${c.nums}${places()}${sec('Pages')}`;
 }
 
 // Links to every part of the app, so nothing is hidden behind a tab.
@@ -1883,6 +1884,15 @@ function olderButton(n) {
   return `<button class="older-btn" data-action="tab" data-tab="pages"><span>Older pages</span>${n ? `<small>${n}</small>` : ''}${icon('back')}</button>`;
 }
 
+// Nuestro 2026: the year's recap. Its card sits on Home from New Year's Eve for a week.
+const RECAP_SHOW = [new Date(2026, 11, 31), new Date(2027, 0, 8)];
+const recapOn = () => (Date.now() >= RECAP_SHOW[0] && Date.now() < RECAP_SHOW[1]) || !!window.__RECAP;
+const recapCard = (cls) => (recapOn() ? recapTile(cls) : '');
+function openRecap() {
+  if (document.querySelector('.recap')) return;
+  const el = document.body.appendChild(document.createElement('div'));
+  mountRecap(el, window.__RECAP, { close: () => el.remove() });
+}
 function diaryView() {
   const all = feedItems();
   const recent = recentDays();
@@ -1898,7 +1908,7 @@ function diaryView() {
       // iPad upright: two columns, the Jump to tiles across both, then the pages.
       return `${topbar()}${c.hl}
       <div class="home-grid">
-        <div class="hcol hcol-a">${piropo()}${c.panel}${c.nums}</div>
+        ${recapCard()}<div class="hcol hcol-a">${piropo()}${c.panel}${c.nums}</div>
         <div class="hcol hcol-b">${lovedTile()}${suggestionBox()}</div>
         <div class="hcol hcol-d">${places()}</div>
         <div class="hcol hcol-c"><div class="feed feed-box">${feed || empty}</div></div>
@@ -1908,7 +1918,7 @@ function diaryView() {
       <div class="home-grid">
         <div class="hcol hcol-a">${piropo()}${c.panel}${lovedTile()}</div>
         <div class="hcol hcol-b">${places()}${c.nums}${suggestionBox()}</div>
-        <div class="hcol hcol-c"><div class="feed feed-box">${feed || empty}</div></div>
+        <div class="hcol hcol-c">${recapCard()}<div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
   }
   if (isPhoneWide()) {
@@ -4847,6 +4857,7 @@ app.addEventListener('click', async (ev) => {
         render();
         break;
       }
+      case 'open-recap': openRecap(); break;
       case 'open-ruleta': state.tab = 'ruleta'; history.replaceState(null, '', '#ruleta'); render(); window.scrollTo(0, 0); break;
       case 'ruleta-mode': if (!state.ruleta.spinning) { state.ruleta.mode = el.dataset.mode; render(); } break;
       case 'ruleta-spin': ruletaSpin(); break;
