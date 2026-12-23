@@ -3456,19 +3456,12 @@ body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify
 .tk-stub b { font-size: 128px; line-height: .85; color: var(--slate); rotate: -4deg; }
 .tk-stub b.scrawl-2 { font-size: 92px; } .tk-stub b.scrawl-3 { font-size: 64px; }
 .tk-stub .scrawl-heart { width: 86px; }
-.tk-bar { display: block; width: 84px; height: 22px; fill: var(--ink-t); opacity: .8; }
-/* Two side by side (iPhone): each is a tall pass shaped like the stub, torn along the bottom. */
-.nums:not(.nums-1) .tk { --sh: 116px; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr var(--sh);
-  -webkit-mask: radial-gradient(circle 11px at 0 calc(100% - var(--sh)), #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at 100% calc(100% - var(--sh)), #0000 98%, #000) right / 51% 100% no-repeat;
-  mask: radial-gradient(circle 11px at 0 calc(100% - var(--sh)), #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at 100% calc(100% - var(--sh)), #0000 98%, #000) right / 51% 100% no-repeat; }
+.tk-bar, .tk-vbar { display: block; width: 84px; height: 22px; fill: none; stroke: var(--slate); stroke-linecap: round; opacity: .85; }
+.tk-vbar { display: none; }
 .nums:not(.nums-1) .tk-pic, .nums:not(.nums-1) .tk-seat, .nums:not(.nums-1) .tk-fl { display: none; }
 .nums:not(.nums-1) .tk-to { padding: 0; font-size: 18px; }
 .nums:not(.nums-1) .tk-grid { grid-template-columns: auto auto; }
-.nums:not(.nums-1) .tk-stub { height: var(--sh); grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; align-items: end; justify-items: start; padding: 8px 12px 10px; border-left: 0; border-top: 2px dashed #D9C6AE; }
-.nums:not(.nums-1) .tk-stub small { grid-column: 1; grid-row: 1; align-self: start; margin-top: 4px; }
-.nums:not(.nums-1) .tk-stub b { grid-column: 2; grid-row: 1 / -1; justify-self: end; font-size: 96px; }
 .nums:not(.nums-1) .tk-stub b.scrawl-2 { font-size: 84px; } .nums:not(.nums-1) .tk-stub b.scrawl-3 { font-size: 56px; }
-.nums:not(.nums-1) .tk-bar { grid-column: 1; grid-row: 2; width: 44px; height: 20px; }
 .nums:not(.nums-1) .tk-board em { display: none; }
 .nums:not(.nums-1) .tk-board b::before { content: ""; }
 /* iPad: the pass sits in a narrower column. */
@@ -3496,3 +3489,16 @@ body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify
    its outline (notches and all) from the wrapper. */
 .tkw { filter: drop-shadow(0 6px 8px rgba(58,48,42,.16)) drop-shadow(0 1px 1px rgba(58,48,42,.10)); }
 :root[data-theme="dark"] .tkw { filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+
+/* Two side by side: each pass is just a stub (the darker part of the full pass): torn along its left edge with the
+   notches at the top and bottom corners, the barcode standing up along the tear, the days at the bottom. */
+.nums:not(.nums-1) .tk { --nw: 30px; background: var(--tk2); grid-template-columns: var(--nw) minmax(0, 1fr); grid-template-rows: auto 1fr auto;
+  border-radius: 0 var(--r) var(--r) 0; border-left: 2px dashed #D9C6AE;
+  -webkit-mask: radial-gradient(circle 11px at 0 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at 0 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 11px at 0 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at 0 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
+.nums:not(.nums-1) .tk-main { grid-column: 2; grid-row: 1; padding: 14px 12px 0 4px; }
+.nums:not(.nums-1) .tk-stub { display: contents; }
+.nums:not(.nums-1) .tk-stub small { grid-column: 2; grid-row: 3; align-self: end; justify-self: start; margin: 0 0 14px 4px; }
+.nums:not(.nums-1) .tk-stub b { grid-column: 2; grid-row: 2 / 4; align-self: end; justify-self: end; margin: 0 12px 6px 0; font-size: 96px; }
+.nums:not(.nums-1) .tk-bar { display: none; }
+.nums:not(.nums-1) .tk-vbar { display: block; grid-column: 1; grid-row: 1 / -1; align-self: center; justify-self: center; width: 20px; height: 84px; }
