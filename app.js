@@ -856,7 +856,7 @@ function render() {
   staggerBlinks(app);
   animResume(clock);
   app.querySelectorAll('.moods-list').forEach((l, i) => { if (listTops[i]) l.scrollTop = listTops[i]; });
-  app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
+  fitAll();
   window.scrollTo(0, scrollY);
   if (state.tab === 'plans') { billFeed(); setupDateTabs(dtPrev); lastDateSeg = state.seg; } else lastDateSeg = null;
   app.querySelectorAll('.plans-cols > section').forEach((l, i) => { if (boxTops[i]) l.scrollTop = boxTops[i]; });
@@ -1128,9 +1128,36 @@ const syncDateChip = (el) => {
   chip.classList.toggle('set', !!el.value);
   chip.querySelector('span').textContent = chipText(el.value);
 };
-// The edit box grows to fit the whole idea; Enter saves instead of adding a new line.
-function fitText(ta) { ta.style.height = 'auto'; ta.style.height = `${ta.scrollHeight}px`; }
-document.addEventListener('input', (ev) => { if (ev.target.matches?.('.idea-edit textarea, .entry-edit textarea')) fitText(ev.target); });
+// These boxes grow to fit everything you type. In an idea or a reply, Enter saves or sends instead of adding a new line.
+const GROWS = '.idea-edit textarea, .entry-edit textarea, .line-form textarea, .answer textarea';
+function fitText(ta) {
+  if (!ta.offsetWidth) return;
+  const row = ta.parentElement;
+  row.style.minHeight = `${row.offsetHeight}px`;   // hold the space while measuring, so nothing around it scrolls or jumps
+  ta.style.height = 'auto';
+  ta.style.height = `${ta.scrollHeight + ta.offsetHeight - ta.clientHeight}px`;   // the text and its padding, plus the border
+  row.style.minHeight = '';
+}
+const fitAll = () => app.querySelectorAll(GROWS).forEach(fitText);
+document.addEventListener('input', (ev) => {
+  const ta = ev.target;
+  if (!ta.matches?.(GROWS)) return;
+  const was = ta.offsetHeight;
+  fitText(ta);
+  if (ta.offsetHeight === was) return;
+  if (ta.closest('.feed-box')) { feedMason(); feedBars(); }   // iPad's two columns make room for the taller card
+  // Writing at the end of a box that just grew: keep its bottom edge in its list, and above the keyboard.
+  if (ta.offsetHeight < was || ta.selectionEnd !== ta.value.length) return;
+  const below = (edge) => Math.max(0, ta.getBoundingClientRect().bottom + 16 - edge);
+  for (let el = ta.parentElement; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) el.scrollTop += below(el.getBoundingClientRect().bottom);
+  }
+  const vv = window.visualViewport, over = below(vv ? vv.offsetTop + vv.height : innerHeight);
+  if (over) window.scrollBy(0, over);
+});
+// Lines wrap differently once the screen turns or the font arrives, so measure again.
+addEventListener('resize', () => requestAnimationFrame(fitAll));
+document.fonts?.ready.then(fitAll);
 // Pizza form: the open box redraws as you type, so the lid and toppings change with every letter (only the box, so typing isn't interrupted).
 document.addEventListener('input', (ev) => {
   const f = ev.target.closest?.('form[data-form="pizza"]'); if (!f || ev.target.type === 'date') return;
@@ -1140,7 +1167,7 @@ document.addEventListener('input', (ev) => {
   box.outerHTML = draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0]);
 });
 document.addEventListener('keydown', (ev) => {
-  if (ev.key === 'Enter' && !ev.shiftKey && ev.target.matches?.('.idea-edit textarea')) { ev.preventDefault(); ev.target.form.requestSubmit(); }
+  if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.target.matches?.('.idea-edit textarea, .line-form textarea')) { ev.preventDefault(); ev.target.form.requestSubmit(); }
 });
 // Date jar: pin the jar picture to the height it had with the list shut, so opening the list
 // only adds the list below it instead of stretching the picture and reshuffling the shapes.
@@ -2125,7 +2152,7 @@ function entryRow(e) {
       <span class="swipe-ic" aria-hidden="true">${icon('reply')}</span>
       ${open ? `
         <form class="line-form" data-form="reply" data-id="${e.id}">
-          <input name="body" data-keep="reply-${e.id}" placeholder="Write a reply" autocomplete="off" maxlength="5000">
+          <textarea name="body" data-keep="reply-${e.id}" placeholder="Write a reply" rows="1" autocomplete="off" enterkeyhint="send" maxlength="5000"></textarea>
           <button class="btn small">Send</button>
         </form>` : ''}
     </article>`;
