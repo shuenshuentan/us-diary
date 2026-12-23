@@ -1655,12 +1655,11 @@ function homeCountdown(c, i) {
   const gate = seeded(c.id, 38) + 2, seat = `${seeded(c.id + 's', 30) + 1}${'ABCDEF'[seeded(c.id + 'r', 6)]}`;
   const flight = `HK ${100 + seeded(c.id + 'f', 900)}`;
   const when = cdDate(c).toLocaleDateString([], { day: 'numeric', month: 'short' });
-  // A barcode drawn by hand in marker: strokes of uneven weight and length, each leaning a little. Lying down under the
-  // days on a full pass; standing up beside them when two passes share the row.
+  // A barcode drawn by hand in marker: strokes of uneven weight and length, each leaning a little, under the days on a
+  // full pass (two passes side by side don't have one).
   const marks = [];
   for (let k = 0, at = 4; at < 92; k++) { const w = 1.5 + seeded(c.id + 'hb' + k, 3); marks.push([at, w, 2 + seeded(c.id + 'ht' + k, 3), 21 - seeded(c.id + 'hd' + k, 3), seeded(c.id + 'hl' + k, 3) * .4 - .4]); at += w + 2 + seeded(c.id + 'hg' + k, 3); }
   const bars = marks.map(([a, w, t, d, l]) => `<path d="M${a.toFixed(1)} ${t}L${(a + l).toFixed(1)} ${d}" stroke-width="${w}"/>`).join('');
-  const vbars = marks.map(([a, w, t, d, l]) => `<path d="M${t} ${a.toFixed(1)}L${d} ${(a + l).toFixed(1)}" stroke-width="${w}"/>`).join('');
   return `<div class="tkw ${n === 0 ? 'tk-today' : ''}">
       <span class="tk-sign" aria-hidden="true"><i></i><i></i><span class="tk-board"><b>${gate}</b><span>${n === 0 ? 'Now boarding' : n === 1 ? 'Tomorrow' : `Departs ${when}`}</span><em>${n === 0 ? 'Boarding' : 'On time'}</em></span></span>
       <button class="tk" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}" aria-label="${esc(c.title)}, ${n === 0 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'} to go`}">
@@ -1671,7 +1670,7 @@ function homeCountdown(c, i) {
             <span><small>Date</small><b>${when}</b></span><span><small>Gate</small><b>${gate}</b></span><span class="tk-seat"><small>Seats</small><b>${seat}</b></span><span class="tk-fl"><small>Flight</small><b>${flight}</b></span></span>
           <span class="tk-pic" aria-hidden="true"><span class="tk-ch tk-a">${charFor(me, face)}</span><span class="tk-ch tk-b">${charFor(p, face)}</span></span>
         </span>
-        <span class="tk-stub"><small>${n === 0 ? '¡Hoy!' : n === 1 ? 'day' : 'days'}</small><b class="scrawl scrawl-${String(n).length}">${scrawl(n)}</b><svg class="tk-bar" viewBox="0 0 96 24" aria-hidden="true">${bars}</svg><svg class="tk-vbar" viewBox="0 0 24 96" aria-hidden="true">${vbars}</svg></span>
+        <span class="tk-stub"><small>${n === 0 ? '¡Hoy!' : n === 1 ? 'day' : 'days'}</small><b class="scrawl scrawl-${String(n).length}">${scrawl(n)}</b><svg class="tk-bar" viewBox="0 0 96 24" aria-hidden="true">${bars}</svg></span>
       </button>
     </div>`;
 }
