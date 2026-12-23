@@ -128,6 +128,10 @@ const db = {
     { id: 'bn3', book_id: 'bk1', author: YOU, chapter: 6, body: 'Okay call me when you get here', created_at: iso(now - 2*d) },
     { id: 'bn4', book_id: 'bk1', author: YOU, chapter: 8, body: 'I KNEW IT', created_at: iso(now - d) },
     { id: 'bn5', book_id: 'bk4', author: YOU, chapter: 6, body: 'I cried on the MTR', created_at: iso(now - 32*d) }],
+  bills: [{ id: 'bl1', added_by: ME, place: 'Tai Kwun', split: 'half', ate_on: key(now), created_at: iso(now - 2*h),
+      lines: [{ id: 'ln1', kind: 'food', amount: 48400, paid_by: ME }, { id: 'ln2', kind: 'activity', amount: 18000, paid_by: YOU }, { id: 'ln3', kind: 'parking', amount: 6400, paid_by: ME }] },
+    { id: 'bl2', added_by: YOU, place: 'Kam’s Roast Goose', split: 'half', lines: [{ id: 'ln4', kind: 'food', amount: 31650, paid_by: YOU }], ate_on: key(now - 6*d), created_at: iso(now - 6*d), settled_at: iso(now - 6*d) },
+    { id: 'bl3', added_by: ME, place: 'Tapas on Lamma', split: 'treat', lines: [{ id: 'ln5', kind: 'food', amount: 72000, paid_by: ME }], ate_on: key(now - 20*d), created_at: iso(now - 20*d), settled_at: iso(now - 20*d) }],
   nudges: [
     { id: 'n1', author: ME, message: null, created_at: iso(now - 0.6*h) }, { id: 'n2', author: ME, message: null, created_at: iso(now - 0.8*h) },
     { id: 'n3', author: YOU, message: null, created_at: iso(now - 1.1*h) }, { id: 'n4', author: ME, message: null, created_at: iso(now - 2.2*h) },

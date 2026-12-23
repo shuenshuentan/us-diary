@@ -408,3 +408,24 @@ create policy "delete own book notes"   on public.book_notes for delete to authe
 grant select, insert, update, delete on public.books, public.book_marks, public.book_notes to authenticated;
 grant all on public.books, public.book_marks, public.book_notes to service_role;
 alter publication supabase_realtime add table public.books, public.book_marks, public.book_notes;
+
+-- ── La cuenta: split what a day out cost (Our dates → La cuenta) ──
+-- lines: [{ id, kind: food|activity|parking, amount (cents), paid_by }]. split: half, or a treat (nobody owes).
+create table if not exists public.bills (
+  id uuid primary key default gen_random_uuid(),
+  place text not null check (char_length(place) between 1 and 60),
+  lines jsonb not null default '[]' check (jsonb_typeof(lines) = 'array'),
+  split text not null default 'half' check (split in ('half', 'treat')),
+  ate_on date not null default current_date,
+  settled_at timestamptz,
+  added_by uuid not null default auth.uid() references auth.users on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.bills enable row level security;
+create policy "members read bills"   on public.bills for select to authenticated using (public.is_member());
+create policy "members add bills"    on public.bills for insert to authenticated with check (public.is_member() and added_by = auth.uid());
+create policy "members update bills" on public.bills for update to authenticated using (public.is_member()) with check (public.is_member());
+create policy "members delete bills" on public.bills for delete to authenticated using (public.is_member());
+grant select, insert, update, delete on public.bills to authenticated;
+grant all on public.bills to service_role;
+alter publication supabase_realtime add table public.bills;

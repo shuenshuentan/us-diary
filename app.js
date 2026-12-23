@@ -55,7 +55,7 @@ const sb = configured
   : null;
 
 const [initialTab, initialSeg] = location.hash.slice(1).split('/');
-const PLAN_SEGS = ['coming', 'been', 'pizza', 'watch', 'books'];
+const PLAN_SEGS = ['coming', 'been', 'pizza', 'watch', 'books', 'bills'];
 const state = {
   user: null,
   tab: TABS.includes(initialTab) ? initialTab : 'diary',
@@ -86,7 +86,7 @@ const state = {
   ideas: [],
   watch: [],
   pizza: [],
-  books: [], bookMarks: [], bookNotes: [],
+  books: [], bookMarks: [], bookNotes: [], bills: [],
   bkOpen: null,      // a finished book taken back off the shelf
   pzPick: 0,         // slices picked in the Pizza form
   pzOpen: null,      // the pizza box that's open (the best one if none)
@@ -161,7 +161,7 @@ function notify(kind, id) {
 
 // ── data ────────────────────────────────────────────────────────
 async function loadAll() {
-  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr, pz, bk, bm, bn] = await Promise.all([
+  const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr, pz, bk, bm, bn, bl] = await Promise.all([
     sb.from('profiles').select('*'),
     sb.from('entries').select('*').order('created_at', { ascending: false }).limit(300),
     sb.from('replies').select('*').order('created_at', { ascending: true }),
@@ -181,11 +181,13 @@ async function loadAll() {
     sb.from('books').select('*').order('created_at', { ascending: false }),
     sb.from('book_marks').select('*'),
     sb.from('book_notes').select('*').order('created_at', { ascending: false }),
+    sb.from('bills').select('*').order('created_at', { ascending: false }),
   ]);
   for (const res of [p, e, r, x, a, m, n, c, j, dm, li]) if (res.error) throw res.error;
   state.watch = wl.error ? [] : wl.data;
   state.pizza = pz.error ? [] : pz.data;
   state.books = bk.error ? [] : bk.data; state.bookMarks = bm.error ? [] : bm.data; state.bookNotes = bn.error ? [] : bn.data;
+  state.bills = bl.error ? [] : bl.data;
   state.suggestions = sg.error ? [] : sg.data;
   state.doodles = dd.error ? [] : dd.data;
   state.rounds = dr.error ? [] : dr.data;
@@ -286,7 +288,7 @@ let channel;
 function subscribe() {
   if (channel) return;
   channel = sb.channel('diary');
-  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'pizza_places', 'books', 'book_marks', 'book_notes', 'suggestions', 'doodles', 'doodle_rounds']) {
+  for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'pizza_places', 'books', 'book_marks', 'book_notes', 'bills', 'suggestions', 'doodles', 'doodle_rounds']) {
     channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
   }
   // A besito from her shows the moment it lands, without waiting for the reload or the push.
@@ -811,6 +813,7 @@ function render() {
   // Leaving Pizza clears what you'd started typing, and the box goes back to your best place.
   if (!(state.tab === 'plans' && (state.seg === 'pizza' || isWide()))) { state.pzDraft = null; state.pzPick = 0; }
   if (!(state.tab === 'plans' && (state.seg === 'books' || isWide()))) state.bkOpen = null;
+  if (!(state.tab === 'plans' && (state.seg === 'bills' || isWide()))) state.billOpen = null;
   if (state.tab !== 'plans') app.querySelectorAll('[data-keep^="pz-"]').forEach((el) => { el.value = ''; });
   const kept = captureInputs();
   const clock = animClock();
@@ -1807,6 +1810,7 @@ function activityItems() {
     ...(state.watch || []).flatMap((w) => act(w.added_by, w.created_at, 'added to the watch list', 'plans/watch', w.title, '🍿', 'watch', (n) => `added ${n} things to the watch list`)),
     ...(state.pizza || []).flatMap((z) => act(z.added_by, z.created_at, `gave a pizza place ${z.slices} ${z.slices === 1 ? 'slice' : 'slices'}`, 'plans/pizza', z.name, '🍕', 'pizza', (n) => `rated ${n} pizza places`)),
     ...(state.books || []).flatMap((b) => act(b.added_by, b.created_at, 'added a book to the book club', 'plans/books', b.title, '📚', 'book', (n) => `added ${n} books to the book club`)),
+    ...(state.bills || []).flatMap((b) => act(b.added_by, b.created_at, 'added a bill to split', 'plans/bills', b.place, '🧾', 'bill', (n) => `added ${n} bills to split`)),
     ...(state.suggestions || []).flatMap((g) => act(g.added_by, g.created_at, 'dropped a suggestion in the box', 'diary', g.body, '📬', 'sug', (n) => `dropped ${n} suggestions in the box`)),
     ...(state.reminders || []).flatMap((r) => act(r.created_by, r.created_at, 'added a reminder', 'diary', r.title, '⏰', 'rem', (n) => `added ${n} reminders`)),
   ];
@@ -3559,10 +3563,117 @@ async function bookPlus(id) {
   await saveMark(id, { chapter: ch });
 }
 
+// La cuenta: split what a day out cost ─
+// One receipt per outing, with a line for the food, an activity or the parking, each with its own payer. You settle up
+// after each one. Amounts are kept in cents. A bill is halved, or it's a treat and nobody owes anything.
+const BILL_CUR = 'HK$';
+const BILL_KINDS = { food: 'Food', activity: 'Activity', parking: 'Parking' };
+const money = (c) => `${BILL_CUR}${(Math.abs(c) / 100).toLocaleString('en', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const plainMoney = (c) => (c % 100 ? (c / 100).toFixed(2) : String(c / 100));
+const cents = (t) => { const n = Number(String(t).replace(/[^\d.]/g, '')); return Number.isFinite(n) ? Math.round(n * 100) : 0; };
+const billPaid = (b, uid) => b.lines.reduce((n, l) => n + (l.paid_by === uid ? l.amount : 0), 0);
+const billTotal = (b) => b.lines.reduce((n, l) => n + l.amount, 0);
+// Above zero: your partner owes you. Below: you owe them. A stray cent stays with whoever paid more.
+const billNet = (b) => (b.split === 'treat' ? 0 : Math.trunc((billPaid(b, state.user.id) - billPaid(b, partnerId())) / 2));
+const billsOpen = () => state.bills.filter((b) => !b.settled_at);
+const billShown = () => state.bills.find((b) => b.id === state.billOpen) || billsOpen()[0];
+const billDay = (b) => new Date(`${b.ate_on}T12:00:00`).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
+function billSays(b) {
+  const n = b && !b.settled_at ? billNet(b) : 0, her = partnerId(), p = esc(nameOf(her));
+  if (n) return n > 0 ? `${p} owes you ${money(n)}` : `You owe ${p} ${money(n)}`;
+  if (b && !b.settled_at && b.split === 'treat') return !billPaid(b, her) ? 'This one’s on you' : !billPaid(b, state.user.id) ? `This one’s on ${p}` : 'You treated each other';
+  return 'You’re even';
+}
+function billSettle(b) {
+  if (!b || b.settled_at) return '';
+  const n = billNet(b), p = esc(nameOf(partnerId()));
+  return `<button class="btn dark hold-btn" data-hold="bill-settle" data-id="${b.id}" aria-label="Hold to settle this bill"><span>${n > 0 ? `${p} paid me back` : n < 0 ? `I paid ${p} back` : 'Put it away'}</span><small>hold</small></button>`;
+}
+// The printed bits that make it a receipt: a number, who served you, a tip nobody has to split, a thank-you and a barcode.
+const BILL_TIPS = ['1 besito', '2 besitos', '1 abrazo largo', '1 beso de esquimal', 'Besos infinitos'];
+const BILL_BYES = ['¡Gracias por venir, bebé!', 'Vuelvan pronto, tortolitos', 'Mesa para dos, siempre', 'Contigo hasta el postre', 'No se aceptan devoluciones de besos'];
+const billNo = (b) => [...state.bills].sort((x, y) => new Date(x.created_at) - new Date(y.created_at)).indexOf(b) + 1;
+function billBars(id) {
+  let x = 0, d = '';
+  for (let i = 0; x < 196; i++) { const w = 1 + seeded(`${id}b${i}`, 4); d += `M${x} 0h${w}v40h-${w}z`; x += w + 1 + seeded(`${id}g${i}`, 3); }
+  return `<svg class="bl-bars" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+let billPrinted = { id: null, at: 0 };   // a new bill prints out, once
+function billReceipt(b) {
+  const me = state.user.id, her = partnerId(), p = esc(nameOf(her)), id = b.id, done = !!b.settled_at, dis = done ? 'disabled' : '', n = billNet(b), sum = billTotal(b);
+  const shareOf = (u) => (b.split === 'treat' ? billPaid(b, u) : billPaid(b, u) - (u === me ? n : -n));
+  const line = (l, i) => { const k = BILL_KINDS[l.kind] || 'Other'; return `<div class="bl-ln"><span>${k}</span>
+      <label>${BILL_CUR}<input data-bill-amount="${i}" data-id="${id}" ${l.id === billTyping ? 'data-keep="bl-amount"' : ''} value="${l.amount ? plainMoney(l.amount) : ''}" placeholder="0" size="4" inputmode="decimal" maxlength="9" autocomplete="off" aria-label="${k} amount" ${dis}></label>
+      <div class="bl-seg faces" role="group" aria-label="Who paid for ${k.toLowerCase()}">${[me, her].map((u) => `<button data-action="bill-paid" data-id="${id}" data-n="${i}" data-u="${u}" aria-pressed="${l.paid_by === u}" aria-label="${u === me ? 'You' : esc(nameOf(u))}" ${dis}>${mini(u, 'none')}</button>`).join('')}</div>
+      ${done || b.lines.length < 2 ? '' : `<button class="x" data-action="bill-unline" data-id="${id}" data-n="${i}" aria-label="Remove ${k.toLowerCase()}">${icon('close')}</button>`}</div>`; };
+  const seg = (k, t) => `<button data-action="bill-split" data-id="${id}" data-k="${k}" aria-pressed="${b.split === k}" ${dis}>${t}</button>`;
+  return `<div class="bl-rc ${billPrinted.id === id && Date.now() - billPrinted.at < 1500 ? 'print' : ''}" style="${playedFor(billPrinted.id === id ? billPrinted.at : 0)}"><div class="bl-paper">
+    <button class="x bl-x" data-action="delete-bill" data-id="${id}" aria-label="Delete ${esc(b.place)}">${icon('close')}</button>
+    <div class="bl-logo" aria-hidden="true">${[me, her].sort((x) => (kindOf(x) === 'arch' ? -1 : 1)).map((u) => `<span>${charFor(u, 'none')}</span>`).join('')}</div>
+    <h3>${esc(b.place)}</h3>
+    <div class="bl-meta"><span>Recibo Nº ${String(billNo(b)).padStart(4, '0')}</span><span>${billDay(b)}</span><span>Mesa para 2</span><span>Te atendió: ${esc(nameOf(b.added_by || me))}</span></div>
+    ${done ? '<p class="bl-stamp">¡Pagado!</p>' : ''}
+    <div class="bl-lines ${done || b.lines.length < 2 ? '' : 'more'}"><small class="bl-by">Paid by</small>${b.lines.map(line).join('')}</div>
+    ${done ? '' : `<div class="bl-adds">${Object.entries(BILL_KINDS).map(([k, t]) => `<button data-action="bill-line" data-id="${id}" data-k="${k}">+ ${t}</button>`).join('')}</div>`}
+    <p class="bl-tip"><span>Propina</span><i></i><span>${BILL_TIPS[seeded(id + 'tip', BILL_TIPS.length)]}</span></p>
+    <p class="bl-sum"><span>Total</span><b>${money(sum)}</b></p>
+    <div class="bl-seg" role="group" aria-label="How to split it">${seg('half', 'Half and half')}${seg('treat', 'A treat')}</div>
+    <div class="bl-shares">${[me, her].map((u) => `<span>${mini(u, 'none')}<span><small>${u === me ? 'Your share' : `${p}’s share`}</small><b>${money(shareOf(u))}</b></span></span>`).join('')}</div>
+    <div class="bl-end"><b>${billSays(b)}</b>${billSettle(b)}</div>
+    ${done ? `<button class="link bl-undo" data-action="bill-unsettle" data-id="${id}">Not settled after all</button>` : ''}
+    <div class="bl-bye"><p>${BILL_BYES[seeded(id + 'bye', BILL_BYES.length)]}</p>${billBars(id)}<small>${String(id).replace(/\W/g, '').slice(0, 12).toUpperCase().split('').join(' ')}</small></div>
+  </div></div>`;
+}
+function billsSection(head = '') {
+  const b = billShown(), open = billsOpen(), done = state.bills.filter((x) => x.settled_at), kind = state.billKind || 'food';
+  const row = (x) => { const o = billNet(x); return `<button class="bl-slip ${x === b ? 'on' : ''}" data-action="bill-open" data-id="${x.id}" ${x === b ? 'aria-current="true"' : ''}><span><b>${esc(x.place)}</b><small>${billDay(x)} · ${money(billTotal(x))}</small></span><em>${x.settled_at || !o ? '' : `${o > 0 ? '+' : '−'}${plainMoney(Math.abs(o))}`}</em></button>`; };
+  return `
+    <section class="part dock-page bl">${head}
+    <form class="pz-add bl-add" data-form="bill">
+      <input name="place" data-keep="bl-place" placeholder="+ Where did you go?" maxlength="60" autocomplete="off" required>
+      <div class="pop-kind bl-kind" role="radiogroup" aria-label="What it was for">${Object.entries(BILL_KINDS).map(([k, t]) => `<button type="button" role="radio" class="${k === kind ? 'on' : ''}" aria-checked="${k === kind}" data-action="bill-kind" data-k="${k}">${t}</button>`).join('')}</div>
+      <div class="pz-r"><label class="bl-amt">${BILL_CUR}<input name="total" data-keep="bl-total" inputmode="decimal" placeholder="Total" maxlength="9" autocomplete="off" required aria-label="Total paid"></label>${dateChip('bl-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
+    </form>
+    <div class="bl-cols ${state.bills.length > 1 ? '' : 'one'}">
+      ${b ? billReceipt(b) : '<div class="bl-rc"><div class="bl-paper none"><h3>La cuenta</h3><p>Add where you went and what it cost. You can put food, an activity and parking on the same bill, even if you each paid for some of it.</p></div></div>'}
+      <div class="bl-lists">${open.length > 1 || (open.length && b?.settled_at) ? `<div class="bl-list"><h3 class="bk-h">Not paid back yet</h3>${open.map(row).join('')}</div>` : ''}
+        ${done.length ? `<details class="bl-list" data-open="bills" ${state.openLists.bills ? 'open' : ''}><summary>Settled · ${done.length}</summary>${done.map(row).join('')}</details>` : ''}</div>
+    </div>
+    </section>`;
+}
+async function saveBill(id, change) {
+  const b = state.bills.find((x) => x.id === id); if (!b) return;
+  Object.assign(b, change); render();
+  const { error } = await sb.from('bills').update(change).eq('id', id); if (error) throw error;
+}
+const saveBillLine = (id, n, change) => { const b = state.bills.find((x) => x.id === id); return b && saveBill(id, { lines: b.lines.map((l, i) => (i === n ? { ...l, ...change } : l)) }); };
+async function settleBill(id) {
+  state.billOpen = id; flash('Settled. You’re even!');   // stays open, so you see it land
+  await saveBill(id, { settled_at: new Date().toISOString() });
+}
+// Typing an amount: it saves when you leave the box. The redraw waits a moment, so a tap that ended the typing (say on a
+// face) still lands, and the box you moved on to keeps the cursor.
+let billTyping = null;   // the line whose amount you're in
+const billLineOf = (el) => state.bills.find((b) => b.id === el.dataset.id)?.lines[Number(el.dataset.billAmount)];
+app.addEventListener('focusin', (ev) => {
+  if (!ev.target.matches?.('[data-bill-amount]')) return;
+  billTyping = billLineOf(ev.target)?.id ?? null; ev.target.dataset.keep = 'bl-amount';
+});
+app.addEventListener('focusout', (ev) => {
+  const el = ev.target; if (!el.matches?.('[data-bill-amount]')) return;
+  const l = billLineOf(el), amount = Math.min(cents(el.value), 99999999); if (!l || !el.isConnected) return;
+  billTyping = null; delete el.dataset.keep;
+  if (amount === l.amount) return;
+  l.amount = amount; setTimeout(render, 300);
+  const b = state.bills.find((x) => x.id === el.dataset.id);
+  sb.from('bills').update({ lines: b.lines }).eq('id', b.id).then(({ error }) => { if (error) fail(error); }, fail);
+});
+app.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.matches?.('[data-bill-amount]')) ev.target.blur(); });
+
 // Our dates has a row of tabs that scrolls sideways, so more sections can join later. On iPhone (and iPad upright)
 // you tap a tab or swipe the page left and right; on iPad on its side the sections sit side by side as cards,
 // three on screen with the next peeking in, and you swipe the row along (a tab scrolls to its card).
-const DATE_TABS = [['coming', 'Countdowns', '🗓️'], ['been', 'Been on', '📸'], ['pizza', 'Pizza', '🍕'], ['watch', 'Watch list', '🍿'], ['books', 'Book club', '📚']];
+const DATE_TABS = [['coming', 'Countdowns', '🗓️'], ['been', 'Been on', '📸'], ['pizza', 'Pizza', '🍕'], ['watch', 'Watch list', '🍿'], ['books', 'Book club', '📚'], ['bills', 'La cuenta', '🧾']];
 function goSeg(seg, dir) {
   state.seg = seg; state.slideDir = dir; state.message = '';
   history.replaceState(null, '', `#plans/${seg}`);
@@ -3582,7 +3693,7 @@ function setupDateTabs(prev) {
   const mark = (k) => strip.querySelectorAll('button').forEach((b) => { const on = b.dataset.go === `plans/${k}`; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); if (on) place(b, true); });
   const was = lastDateHi && strip.querySelector(`[data-go="${lastDateHi}"]`);
   place(was || strip.querySelector('.on'), false);
-  if (was && was !== strip.querySelector('.on')) requestAnimationFrame(() => requestAnimationFrame(() => place(strip.querySelector('.on'), true)));
+  if (was && was !== strip.querySelector('.on') && !(row && isWide())) requestAnimationFrame(() => requestAnimationFrame(() => place(strip.querySelector('.on'), true)));
   if (prev.strip != null) strip.scrollLeft = prev.strip;
   const on = strip.querySelector('.on');
   if (on && prev.seg !== state.seg) {
@@ -3829,6 +3940,7 @@ function planSection(k, pcHead = () => '') {
     </section>`;
   if (k === 'pizza') return pizzaSection(pcHead('Pizza'));
   if (k === 'books') return booksSection(pcHead('Book club'));
+  if (k === 'bills') return billsSection(pcHead('La cuenta'));
   return watchSection(isWide() ? pcHead('Watch list') : '');
 }
 
@@ -4777,13 +4889,13 @@ const HOLD_MS = 650, JAR_HOLD_MS = 900;
 app.addEventListener('pointerdown', (ev) => {
   const el = ev.target.closest('[data-hold]');
   if (!el) return;
-  const kind = el.dataset.hold, ms = ['jar-done', 'show-plus', 'book-plus'].includes(kind) ? JAR_HOLD_MS : HOLD_MS;
+  const kind = el.dataset.hold, ms = ['jar-done', 'show-plus', 'book-plus', 'bill-settle'].includes(kind) ? JAR_HOLD_MS : HOLD_MS;
   const row = el.closest('.idea') || el;
   row.classList.add('holding');
   hold = { row, kind, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
     row.classList.remove('holding'); hold = null;
     navigator.vibrate?.(15);
-    (kind === 'jar-done' ? jarDone(el.dataset.id) : kind === 'show-plus' ? showPlus(el.dataset.id) : kind === 'book-plus' ? bookPlus(el.dataset.id) : toggleSuggest(el.dataset.id)).catch(fail);
+    (kind === 'jar-done' ? jarDone(el.dataset.id) : kind === 'show-plus' ? showPlus(el.dataset.id) : kind === 'book-plus' ? bookPlus(el.dataset.id) : kind === 'bill-settle' ? settleBill(el.dataset.id) : toggleSuggest(el.dataset.id)).catch(fail);
   }, ms) };
 });
 const dropHold = () => { if (!hold) return; clearTimeout(hold.t); hold.row.classList.remove('holding'); hold = null; };
@@ -4792,6 +4904,7 @@ app.addEventListener('pointerup', () => {
   if (hold?.kind === 'jar-done') flash('Hold “We did it” to mark it done');
   if (hold?.kind === 'show-plus') flash('Hold +1 to count an episode');
   if (hold?.kind === 'book-plus') flash('Hold it to count a chapter');
+  if (hold?.kind === 'bill-settle') flash('Hold it to settle up');
   dropHold();
 });
 app.addEventListener('pointercancel', dropHold);
@@ -4824,7 +4937,7 @@ app.addEventListener('click', async (ev) => {
   const { action, id } = el.dataset;
   // The little x on dates, countdowns, films and jar ideas needs two taps: the first turns it into a red
   // "Delete?" pill, the second (within a few seconds) really deletes. A stray tap can't lose anything.
-  if (['delete-cd', 'delete-idea', 'delete-watch', 'delete-pizza', 'delete-book', 'delete-book-note'].includes(action) && !el.classList.contains('armed')) {
+  if (['delete-cd', 'delete-idea', 'delete-watch', 'delete-pizza', 'delete-book', 'delete-book-note', 'delete-bill'].includes(action) && !el.classList.contains('armed')) {
     app.querySelectorAll('.x.armed').forEach((b) => b.classList.remove('armed'));
     el.classList.add('armed');
     clearTimeout(el._disarm); el._disarm = setTimeout(() => el.classList.remove('armed'), 3500);
@@ -5010,6 +5123,21 @@ app.addEventListener('click', async (ev) => {
       case 'delete-book':
         state.books = state.books.filter((b) => b.id !== id); if (state.bkOpen === id) state.bkOpen = null; render();
         { const { error } = await sb.from('books').delete().eq('id', id); if (error) throw error; }
+        break;
+      case 'bill-open': state.billOpen = id; render(); app.querySelector('.bl-rc')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); break;
+      case 'bill-kind': state.billKind = el.dataset.k; render(); break;
+      case 'bill-paid': await saveBillLine(id, Number(el.dataset.n), { paid_by: el.dataset.u }); break;
+      case 'bill-split': await saveBill(id, { split: el.dataset.k }); break;
+      case 'bill-unsettle': state.billOpen = id; await saveBill(id, { settled_at: null }); break;
+      case 'bill-line': case 'bill-unline': {
+        const b = state.bills.find((x) => x.id === id); if (!b) break;
+        const saved = saveBill(id, { lines: action === 'bill-line' ? [...b.lines, { id: Date.now().toString(36), kind: el.dataset.k, amount: 0, paid_by: state.user.id }] : b.lines.filter((_, i) => i !== Number(el.dataset.n)) });
+        if (action === 'bill-line') [...app.querySelectorAll('[data-bill-amount]')].at(-1)?.focus({ preventScroll: true });
+        await saved; break;
+      }
+      case 'delete-bill':
+        state.bills = state.bills.filter((b) => b.id !== id); if (state.billOpen === id) state.billOpen = null; render();
+        { const { error } = await sb.from('bills').delete().eq('id', id); if (error) throw error; }
         break;
       case 'delete-book-note':
         state.bookNotes = state.bookNotes.filter((n) => n.id !== id); render();
@@ -5400,6 +5528,14 @@ app.addEventListener('submit', async (ev) => {
         if (error) throw error;
         form.reset(); state.books.unshift(row); state.bkOpen = null; render();
         if (!row.started_at) flash('Added to Up next');
+        break;
+      }
+      case 'bill': {
+        const total = cents(data.total); if (!total) return flash('The total needs a number');
+        const { data: row, error } = await sb.from('bills').insert({ place: data.place.trim(), lines: [{ id: Date.now().toString(36), kind: state.billKind || 'food', amount: total, paid_by: state.user.id }], split: 'half', ate_on: data.date || dateKey() }).select().single();
+        if (error && /bills/.test(error.message || '')) return flash('La cuenta needs its one database update first');
+        if (error) throw error;
+        form.reset(); state.bills.unshift(row); state.billOpen = row.id; state.billKind = null; billPrinted = { id: row.id, at: Date.now() }; render();
         break;
       }
       case 'book-note': {
