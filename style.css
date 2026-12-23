@@ -3486,8 +3486,8 @@ body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify
 .nums:not(.nums-1) .tk-to.tk-long { font-size: 15px; }
 /* The pass's own shadow: the ticket is cut out with a mask, which would clip a box-shadow, so the shadow follows
    its outline (notches and all) from the wrapper. */
-.tkw { filter: drop-shadow(0 6px 8px rgba(58,48,42,.16)) drop-shadow(0 1px 1px rgba(58,48,42,.10)); }
-:root[data-theme="dark"] .tkw { filter: drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+.tkw { filter: drop-shadow(0 10px 12px rgba(58,48,42,.26)) drop-shadow(0 2px 3px rgba(58,48,42,.16)); }
+:root[data-theme="dark"] .tkw { filter: drop-shadow(0 10px 14px rgba(0,0,0,.6)) drop-shadow(0 2px 3px rgba(0,0,0,.4)); }
 
 /* Two side by side: each pass is just a stub (the darker part of the full pass): torn along its left edge with the
    notches at the top and bottom corners, the days at the bottom, no barcode. */
