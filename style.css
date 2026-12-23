@@ -287,8 +287,10 @@ input:focus, textarea:focus, select:focus { outline: 2px solid var(--blue); outl
 .thing.add .btn { background: var(--ink); color: var(--on-ink); }
 
 /* question: your person peeks in from the side */
-.side-peek { position: absolute; right: -6px; top: 150px; width: 170px; rotate: -90deg; z-index: 0; pointer-events: none; }
-.q-hl { position: relative; z-index: 1; padding-right: 128px; }
+.side-peek { position: absolute; right: -28px; top: 4px; width: var(--peek); rotate: -90deg; z-index: 0; pointer-events: none; }
+/* the words run right up to your person, and the row is never shorter than they are */
+.q-hl { --peek: clamp(120px, 40vw, 170px); position: relative; z-index: 1; display: flow-root; min-height: calc(var(--peek) + 4px); padding-right: calc(var(--peek) * .66 - 16px); }
+.q-hl .hl { position: relative; z-index: 1; text-wrap: pretty; }
 .answers { display: grid; gap: 10px; margin-top: 6px; }
 .answer { padding: 18px 20px; background: var(--box); border-radius: var(--r); display: grid; gap: 8px; }
 .meta-row { display: flex; gap: 10px; align-items: baseline; font-size: 13px; font-weight: 600; color: var(--mid); }
@@ -852,8 +854,8 @@ html, body, button, a, input, textarea, label, summary { touch-action: manipulat
 /* Send a besito: the heart fills pink with a little pop */
 .tiles button.sent .ic { fill: #FF5FA2; stroke: #FF5FA2; animation: pop .5s cubic-bezier(.3,1.8,.5,1) var(--sent-delay, 0ms); }
 @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
-/* Question of the day: a little more room between the question and the answers */
-.view-question .answers { margin-top: 100px; }
+/* Question of the day: the answers sit close under the question */
+.view-question .answers { margin-top: 10px; }
 /* Date jar: the picked card sits just above its buttons (growing upward), never up on the jar neck */
 .jar-top .pick-card { align-self: end; margin: 0 0 32px; }
 
@@ -1093,6 +1095,8 @@ body:not(.pad) .nav { bottom: auto; top: calc(var(--vvt, 0px) + var(--vvh, 100dv
 /* Question: the two answers side by side, a shorter Answer button */
 .pad .view-question .q-hl .hl { font-size: 40px; max-width: 900px; margin: 10px 0 24px; }
 .pad .view-question .side-peek { display: none; }
+.pad .view-question .q-hl { display: block; min-height: 0; padding-right: 128px; }
+.pad .view-question .q-hl .hl { text-wrap: balance; }
 .pad .answers { grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
 .pad .answer .btn { min-height: 44px; padding: 0 26px; }
 .pad .past { max-width: 760px; }

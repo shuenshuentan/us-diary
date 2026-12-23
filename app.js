@@ -2775,9 +2775,8 @@ function questionView() {
   return `
     ${ask?.preview ? '<div class="qa-preview">Preview · how she’ll see it <button type="button" data-action="ask-exit">Done</button></div>' : ''}
     ${topbar()}
-    <span class="side-peek">${charFor(ask?.preview ? state.user.id : partnerId() || state.user.id, 'peekup')}</span>
     ${tag('Question of the day')}
-    <div class="q-hl">${headline(esc(q))}</div>
+    <div class="q-hl"><span class="side-peek">${charFor(ask?.preview ? state.user.id : partnerId() || state.user.id, 'peekup')}</span>${headline(esc(q))}</div>
     ${ask?.note ? `<p class="sub qa-note">${esc(ask.note)}</p>` : ''}
     <section class="answers">${answers}
     </section>
