@@ -3503,3 +3503,12 @@ body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify
 /* Side-by-side passes: a slate band with BOARDING PASS across the top. */
 .nums:not(.nums-1) .tk-main { padding-top: 0; }
 .nums:not(.nums-1) .tk .tk-k { margin: 0 -12px 6px -14px; padding: 9px 12px 8px 14px; background: var(--slate); color: #FBF4E8; }
+/* The single pass: the slate band runs across the whole top, over the stub too (matching the side-by-side passes). */
+.nums-1 .tk-main, .hcol .tk-main { padding-top: 0; }
+.nums-1 .tk .tk-k, .hcol .tk .tk-k { margin: 0 -16px 6px; padding: 9px 16px 8px; background: var(--slate); color: #FBF4E8; }
+.nums-1 .tk-stub, .hcol .tk-stub { padding-top: 0; }
+.nums-1 .tk-stub::before, .hcol .tk-stub::before { content: ""; align-self: start; width: 100%; height: 30px; background: var(--slate); }
+.nums-1 .tk-pic, .hcol .tk-pic { top: 40px; }
+.pad-wide .hcol-b:has(.nums) .tk .tk-k { margin: 0 -14px 4px; padding: 6px 14px 5px; }
+.pad-wide .hcol-b:has(.nums) .tk-stub::before { height: 23px; }
+.pad-wide .hcol-b:has(.nums) .tk-pic { top: 30px; }
