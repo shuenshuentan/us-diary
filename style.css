@@ -3500,3 +3500,6 @@ body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify
 .nums:not(.nums-1) .tk-stub small { grid-column: 2; grid-row: 3; align-self: end; justify-self: start; margin: 0 0 14px 4px; }
 .nums:not(.nums-1) .tk-stub b { grid-column: 2; grid-row: 2 / 4; align-self: end; justify-self: end; margin: 0 12px 6px 0; font-size: 96px; }
 .nums:not(.nums-1) .tk-bar { display: none; }
+/* Side-by-side passes: a slate band with BOARDING PASS across the top. */
+.nums:not(.nums-1) .tk-main { padding-top: 0; }
+.nums:not(.nums-1) .tk .tk-k { margin: 0 -12px 6px -14px; padding: 9px 12px 8px 14px; background: var(--slate); color: #FBF4E8; }
