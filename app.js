@@ -3241,7 +3241,8 @@ const depSize = (b, page, from = page) => {
   const br = b.getBoundingClientRect(), top = page.offsetTop + br.top - from.getBoundingClientRect().top, nav = document.querySelector('.nav');
   const bottom = isPad() ? innerHeight - 24 : (nav ? nav.getBoundingClientRect().top - 14 : innerHeight - 100);
   const under = pad + b.closest('section').getBoundingClientRect().bottom - br.bottom;
-  b.style.height = `${Math.max(260, Math.min(bottom, innerHeight - under) - top)}px`;
+  // At least down to the dock, and longer when there are more countdowns: the page scrolls then, not the board.
+  b.style.height = ''; b.style.minHeight = `${Math.max(260, Math.min(bottom, innerHeight - under) - top)}px`;
 };
 const depFit = () => {
   if (isWide()) return;
@@ -4757,7 +4758,7 @@ window.addEventListener('orientationchange', resyncSoon);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') resyncSoon(); });
 if ('ResizeObserver' in window) { let ro = 0; new ResizeObserver(() => { cancelAnimationFrame(ro); ro = requestAnimationFrame(resync); }).observe(document.documentElement); }
 // Every inner scrolling list on iPad gets the same slim bar as the Today box.
-const SCROLLERS = '.dep-rows, .feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .phone-wide .love-cards .love-thought, .plans-cols > section, .pad:not(.pad-wide) .love-cards .love-thought';
+const SCROLLERS = '.feed-box, .sug-scroll, .pad-wide .jar-page .jar-list, .phone-wide .love-cards .love-thought, .plans-cols > section, .pad:not(.pad-wide) .love-cards .love-thought';
 function feedBars() {
   app.querySelectorAll(SCROLLERS).forEach((box) => {
     let bar = box.nextElementSibling?.classList.contains('sbar') ? box.nextElementSibling : null;

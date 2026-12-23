@@ -79,5 +79,8 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
     n=await asyncio.gather(one(b,'iphone','dark',''),one(b,'iphone','light',''),one(b,'ipad','light',''),one(b,'ipad','dark',''),one(b,'iphone','light','?nopizza&nobooks&cd='))
+    # lots of countdowns: the board grows and the page scrolls, so swiping away from it scrolled must glide too
+    # (a batch of its own, so the machine isn't too busy to keep up)
+    n+=await asyncio.gather(one(b,'iphone','dark','?cd=0,1,12,40,3,5,9'),one(b,'ipad','light','?cd=0,1,12,40,3,5,9'))
     await b.close(); sys.exit(1 if sum(n) else 0)
 asyncio.run(main())
