@@ -188,6 +188,18 @@ Deno.serve(async (req) => {
         url = './#plans/watch';
         break;
       }
+      case 'bill': {   // La cuenta: what the other person owes for it, or that it's a treat
+        const { data: b } = await admin.from('bills').select('place,lines,split').eq('id', id).maybeSingle();
+        const lines = (b?.lines || []) as { amount: number; paid_by: string }[];
+        const paid = lines.reduce((n, l) => n + (l.paid_by === user.id ? l.amount : 0), 0);
+        const total = lines.reduce((n, l) => n + l.amount, 0);
+        const owe = Math.trunc((2 * paid - total) / 2);   // cents, worked out the same way as billNet in app.js
+        const money = (c: number) => `HK$${(Math.abs(c) / 100).toLocaleString('en', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+        const says = !b ? '' : b.split === 'treat' ? '. It’s a treat' : owe > 0 ? `. You owe ${money(owe)}` : owe < 0 ? `. You’re owed ${money(owe)}` : '. You’re even';
+        body = `added a bill${b ? `: ${b.place}` : ''}${says} 🧾`;
+        url = './#plans/bills';
+        break;
+      }
       case 'suggest': {
         const { data: sg } = await admin.from('suggestions').select('body').eq('id', id).maybeSingle();
         body = `dropped a suggestion in the box 📬${sg ? ` ${sg.body.length > 120 ? sg.body.slice(0, 117) + '…' : sg.body}` : ''}`;

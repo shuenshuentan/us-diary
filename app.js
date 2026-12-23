@@ -634,8 +634,13 @@ async function boot() {
   }, 100));
   window.addEventListener('hashchange', () => {
     const [t, seg] = location.hash.slice(1).split('/');
-    if (PLAN_SEGS.includes(seg)) state.seg = seg;
-    if (TABS.includes(t) && t !== state.tab) { state.tab = t; state.reactFor = null; render(); window.scrollTo(0, 0); }
+    const here = t === 'plans' && state.tab === 'plans';
+    const moved = PLAN_SEGS.includes(seg) && seg !== state.seg;   // a notification can open another part of the page you're on
+    if (moved) state.seg = seg;
+    if (TABS.includes(t) && (t !== state.tab || (moved && t === 'plans'))) { state.tab = t; state.reactFor = null; render(); window.scrollTo(0, 0); }
+    // iPad on its side shows them side by side, so slide to the one it names.
+    const row = here && isWide() && app.querySelector('.plans-cols'), box = row && row.querySelectorAll(':scope > section')[PLAN_SEGS.indexOf(seg)];
+    if (box) row.scrollTo({ left: box.offsetLeft - row.firstElementChild.offsetLeft, behavior: 'smooth' });
     openDeepLink();
   });
 }
@@ -5579,6 +5584,7 @@ app.addEventListener('submit', async (ev) => {
         if (error && /bills/.test(error.message || '')) return flash('La cuenta needs its one database update first');
         if (error) throw error;
         form.reset(); state.bills.unshift(row); state.billOpen = row.id; state.billKind = null; billPrinted = { id: row.id, at: Date.now() };
+        notify('bill', row.id);
         document.activeElement?.blur();   // the keyboard goes away, so you can see it print
         render();
         break;
