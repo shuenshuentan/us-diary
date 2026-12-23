@@ -853,7 +853,7 @@ function render() {
   app.querySelectorAll('.moods-list').forEach((l, i) => { if (listTops[i]) l.scrollTop = listTops[i]; });
   app.querySelectorAll('.idea-edit textarea, .entry-edit textarea').forEach(fitText);
   window.scrollTo(0, scrollY);
-  if (state.tab === 'plans') { setupDateTabs(dtPrev); lastDateSeg = state.seg; } else lastDateSeg = null;
+  if (state.tab === 'plans') { billFeed(); setupDateTabs(dtPrev); lastDateSeg = state.seg; } else lastDateSeg = null;
   app.querySelectorAll('.plans-cols > section').forEach((l, i) => { if (boxTops[i]) l.scrollTop = boxTops[i]; });
   feedMason(); feedBars(); alignTop(); layoutLove(); noBounce();
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
@@ -3603,6 +3603,45 @@ function billBars(id) {
   return `<svg class="bl-bars" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
 }
 let billPrinted = { id: null, at: 0 };   // a new bill prints out, once
+// The receipt machine. The end of the paper always says La cuenta: with no bill that's the bit left sticking out of the
+// slot, and a new bill feeds out from there.
+const BILL_TAIL = '<div class="bl-tail"><b>La cuenta</b></div>';
+const billMachine = (paper, cls = '') => `<div class="bl-rc ${cls}">
+    <div class="bl-machine" aria-hidden="true"><i class="bl-lid"></i><i class="bl-led"></i><i class="bl-keys"></i><i class="bl-slot"></i></div>
+    <div class="bl-out"><div class="bl-feed"><div class="bl-paper ${cls}">${paper}</div></div></div></div>`;
+// Printing: the paper comes out one text line at a time with a tiny jerk, rests between the parts of the receipt, and
+// the machine buzzes only while it feeds. Each redraw picks the animation up where it was.
+const FEED_LINE = 14, FEED_MS = 34, FEED_REST = 90, FEED_WAIT = 320;
+function billFeed() {
+  const rc = app.querySelector('.bl-rc'), at = billPrinted.at, gone = Date.now() - at;
+  if (!rc || !at || billShown()?.id !== billPrinted.id || gone > 9000 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const paper = rc.querySelector('.bl-paper'), feed = rc.querySelector('.bl-feed'), box = rc.querySelector('.bl-machine');
+  const start = paper.querySelector('.bl-tail').offsetTop;   // this much is still inside
+  const stops = [...paper.children].map((el) => el.offsetTop).filter((y) => y > 0 && y < start).concat(0).sort((x, y) => y - x);
+  const y = [[0, start], [FEED_WAIT, start]], buzz = [[0, 0], [FEED_WAIT, 0]];   // [ms, px]
+  let t = FEED_WAIT, from = start;
+  for (const to of new Set(stops)) {
+    const n = Math.max(1, Math.round((from - to) / FEED_LINE)), step = (from - to) / n;
+    for (let i = 1; i <= n; i++) {
+      y.push([t + FEED_MS * .55, from - step * i], [t + FEED_MS, from - step * i]);
+      buzz.push([t + FEED_MS * .4, i % 2 ? 1.2 : -.6], [t + FEED_MS, 0]);
+      t += FEED_MS;
+    }
+    from = to; t += to ? FEED_REST : 0; y.push([t, from]); buzz.push([t, 0]);
+  }
+  if (gone > t) return;
+  // Glide to the machine so you see it come out. A redraw right after adding (the save coming back) stops a glide, so it starts again.
+  if (gone < 1200) requestAnimationFrame(() => {
+    if (!rc.isConnected) return;
+    const own = isWide() && rc.closest('.plans-cols > section');   // iPad on its side: only the box scrolls, never the page
+    if (own) own.scrollTo({ top: own.scrollTop + rc.getBoundingClientRect().top - own.getBoundingClientRect().top - 12, behavior: 'smooth' });
+    else rc.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  });
+  const play = (el, frames, css) => { const a = el.animate(frames.map(([ms, v]) => ({ offset: Math.min(1, ms / t), transform: css(v) })), { duration: t, fill: 'backwards' }); a.currentTime = gone; return a; };
+  play(feed, y, (v) => `translateY(${-v.toFixed(2)}px)`);
+  rc.classList.add('printing');
+  play(box, buzz, (v) => `translateY(${v}px)`).onfinish = () => rc.classList.remove('printing');
+}
 function billReceipt(b) {
   const me = state.user.id, her = partnerId(), p = esc(nameOf(her)), id = b.id, done = !!b.settled_at, dis = done ? 'disabled' : '', n = billNet(b), sum = billTotal(b);
   const shareOf = (u) => (b.split === 'treat' ? billPaid(b, u) : billPaid(b, u) - (u === me ? n : -n));
@@ -3611,7 +3650,7 @@ function billReceipt(b) {
       <div class="bl-seg faces" role="group" aria-label="Who paid for ${k.toLowerCase()}">${[me, her].map((u) => `<button data-action="bill-paid" data-id="${id}" data-n="${i}" data-u="${u}" aria-pressed="${l.paid_by === u}" aria-label="${u === me ? 'You' : esc(nameOf(u))}" ${dis}>${mini(u, 'none')}</button>`).join('')}</div>
       ${done || b.lines.length < 2 ? '' : `<button class="x" data-action="bill-unline" data-id="${id}" data-n="${i}" aria-label="Remove ${k.toLowerCase()}">${icon('close')}</button>`}</div>`; };
   const seg = (k, t) => `<button data-action="bill-split" data-id="${id}" data-k="${k}" aria-pressed="${b.split === k}" ${dis}>${t}</button>`;
-  return `<div class="bl-rc ${billPrinted.id === id && Date.now() - billPrinted.at < 1500 ? 'print' : ''}" style="${playedFor(billPrinted.id === id ? billPrinted.at : 0)}"><div class="bl-paper">
+  return billMachine(`
     <button class="x bl-x" data-action="delete-bill" data-id="${id}" aria-label="Delete ${esc(b.place)}">${icon('close')}</button>
     <div class="bl-logo" aria-hidden="true">${[me, her].sort((x) => (kindOf(x) === 'arch' ? -1 : 1)).map((u) => `<span>${charFor(u, 'none')}</span>`).join('')}</div>
     <h3>${esc(b.place)}</h3>
@@ -3626,7 +3665,7 @@ function billReceipt(b) {
     <div class="bl-end"><b>${billSays(b)}</b>${billSettle(b)}</div>
     ${done ? `<button class="link bl-undo" data-action="bill-unsettle" data-id="${id}">Not settled after all</button>` : ''}
     <div class="bl-bye"><p>${BILL_BYES[seeded(id + 'bye', BILL_BYES.length)]}</p>${billBars(id)}<small>${String(id).replace(/\W/g, '').slice(0, 12).toUpperCase().split('').join(' ')}</small></div>
-  </div></div>`;
+    ${BILL_TAIL}`);
 }
 function billsSection(head = '') {
   const b = billShown(), open = billsOpen(), done = state.bills.filter((x) => x.settled_at), kind = state.billKind || 'food';
@@ -3639,7 +3678,7 @@ function billsSection(head = '') {
       <div class="pz-r"><label class="bl-amt">${BILL_CUR}<input name="total" data-keep="bl-total" inputmode="decimal" placeholder="Total" maxlength="9" autocomplete="off" required aria-label="Total paid"></label>${dateChip('bl-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
     </form>
     <div class="bl-cols ${state.bills.length > 1 ? '' : 'one'}">
-      ${b ? billReceipt(b) : '<div class="bl-rc"><div class="bl-paper none"><h3>La cuenta</h3><p>Add where you went and what it cost. You can put food, an activity and parking on the same bill, even if you each paid for some of it.</p></div></div>'}
+      ${b ? billReceipt(b) : `${billMachine(BILL_TAIL, 'none')}<p class="bl-how">Add where you went and what it cost, and it prints here. You can put food, an activity and parking on the same bill, even if you each paid for some of it.</p>`}
       <div class="bl-lists">${open.length > 1 || (open.length && b?.settled_at) ? `<div class="bl-list"><h3 class="bk-h">Not paid back yet</h3>${open.map(row).join('')}</div>` : ''}
         ${done.length ? `<details class="bl-list" data-open="bills" ${state.openLists.bills ? 'open' : ''}><summary>Settled · ${done.length}</summary>${done.map(row).join('')}</details>` : ''}</div>
     </div>
@@ -5539,7 +5578,9 @@ app.addEventListener('submit', async (ev) => {
         const { data: row, error } = await sb.from('bills').insert({ place: data.place.trim(), lines: [{ id: Date.now().toString(36), kind: state.billKind || 'food', amount: total, paid_by: state.user.id }], split: 'half', ate_on: data.date || dateKey() }).select().single();
         if (error && /bills/.test(error.message || '')) return flash('La cuenta needs its one database update first');
         if (error) throw error;
-        form.reset(); state.bills.unshift(row); state.billOpen = row.id; state.billKind = null; billPrinted = { id: row.id, at: Date.now() }; render();
+        form.reset(); state.bills.unshift(row); state.billOpen = row.id; state.billKind = null; billPrinted = { id: row.id, at: Date.now() };
+        document.activeElement?.blur();   // the keyboard goes away, so you can see it print
+        render();
         break;
       }
       case 'book-note': {
