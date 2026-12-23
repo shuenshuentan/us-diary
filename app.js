@@ -1643,34 +1643,33 @@ function scrawl(n) {
   if (n === 0) return markerHeart('scrawl-heart', 'Today');
   return String(n).split('').map((d, k) => `<i style="rotate:${SCRAWL[k % 4][0]}deg;translate:0 ${SCRAWL[k % 4][1]}px">${d}</i>`).join('');
 }
-// Home countdowns: the two of you walk toward each other along a dotted path. The closer the day, the closer
-// you are; on the day itself you meet in the middle, blushing, with hearts popping up around you.
+// Home countdowns: a boarding pass under a little airport gate sign, to go with the departures board on Our dates.
+// The two of you sit in the corner of the pass, a step closer each day; the tear-off stub holds the days in the
+// marker numbers, over a barcode. Gate, seats and flight are made up from the countdown, so they never change.
 function homeCountdown(c, i) {
   const n = cdDays(c), me = state.user.id, p = partnerId();
-  // How far along the countdown is: the day it was added they stand at opposite ends, and each day they come a
-  // step closer, until on the day itself they meet in the middle.
   const start = new Date(c.created_at || Date.now()); start.setHours(0, 0, 0, 0);
   const total = Math.max(n, Math.round((cdDate(c) - start) / 86400000));
   const near = total > 0 ? Math.min(1, Math.max(0, 1 - n / total)) : 1;
   const face = n === 0 ? 'loved' : n <= 3 ? 'excited' : 'happy';
-  const who = (id, side) => `<span class="nr-ch nr-${side}">${charFor(id, face)}</span>`;
-  return `
-      <button class="num ${i === 0 ? 'hot' : ''} ${n === 0 ? 'num-today' : ''}" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}">
-        <span>${esc(c.title)}</span><small>${n === 0 ? '¡Hoy! Today’s the day' : n === 1 ? 'day to go' : 'days to go'}</small><b class="scrawl scrawl-${String(n).length}" aria-label="${n}">${scrawl(n)}</b>
-        <span class="num-road" aria-hidden="true">
-          ${n === 0 ? '' : `<i class="nr-heart">${icon('heart')}</i>`}
-          ${n === 0 ? `<i class="nr-hearts">${Array.from({ length: 5 }, (_, k) => {
-            // Each heart pops up at its own spot around the two of you (above and to the sides), at its own
-            // unhurried pace, then drifts and fades: a soft cloud rather than a fountain.
-            // A slow trickle of hearts floating up from just above your heads, each swaying a little as it rises
-            // and fading out, like bubbles, evenly staggered so there are only ever a few at a time.
-            const r = (m, salt) => { const t = Math.sin(seeded(c.id + salt + k, 1e6) * 12.9898 + k * 78.233) * 43758.5453; return Math.floor((t - Math.floor(t)) * m); };
-            const d = 8 + r(30, 'hd') / 10;
-            return `<i style="--hx:${((r(81, 'hx') - 40) / 100).toFixed(2)};--s:${11 + r(8, 'hs')}px;--d:${d.toFixed(1)}s;--dl:${(-(k / 5) * d - r(8, 'hl') / 10).toFixed(1)}s;--sw:${(r(2, 'hw') ? 1 : -1) * (6 + r(7, 'hm'))}px;--u:${(.75 + r(26, 'hu') / 100).toFixed(2)}">${icon('heart')}</i>`;
-          }).join('')}</i>` : ''}
-          ${who(me, 'a')}${who(p, 'b')}
+  const gate = seeded(c.id, 38) + 2, seat = `${seeded(c.id + 's', 30) + 1}${'ABCDEF'[seeded(c.id + 'r', 6)]}`;
+  const flight = `US ${100 + seeded(c.id + 'f', 900)}`;
+  const when = cdDate(c).toLocaleDateString([], { day: 'numeric', month: 'short' });
+  let x = 0, bars = '';
+  for (let k = 0; x < 96; k++) { const w = 1 + seeded(c.id + 'bc' + k, 3); bars += `<rect x="${x}" width="${w}" height="24"/>`; x += w + 1 + seeded(c.id + 'bg' + k, 3); }
+  return `<div class="tkw ${n === 0 ? 'tk-today' : ''}">
+      <span class="tk-sign" aria-hidden="true"><i></i><i></i><span class="tk-board"><b>${gate}</b><span>${n === 0 ? 'Now boarding' : n === 1 ? 'Tomorrow' : `Departs ${when}`}</span><em>${n === 0 ? 'Boarding' : 'On time'}</em></span></span>
+      <button class="tk" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}" aria-label="${esc(c.title)}, ${n === 0 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'} to go`}">
+        <span class="tk-main">
+          <small class="tk-k">Boarding pass</small>
+          <span class="tk-to ${c.title.length > 16 || c.title.split(/\s+/).some((w) => w.length > 8) ? 'tk-long' : ''}">${esc(c.title)}</span>
+          <span class="tk-grid"><span class="tk-pax"><small>Passengers</small><b>${esc(nameOf(me))} & ${esc(nameOf(p))}</b></span>
+            <span><small>Date</small><b>${when}</b></span><span><small>Gate</small><b>${gate}</b></span><span class="tk-seat"><small>Seats</small><b>${seat}</b></span><span class="tk-fl"><small>Flight</small><b>${flight}</b></span></span>
+          <span class="tk-pic" aria-hidden="true"><span class="tk-ch tk-a">${charFor(me, face)}</span><span class="tk-ch tk-b">${charFor(p, face)}</span></span>
         </span>
-      </button>`;
+        <span class="tk-stub"><small>${n === 0 ? '¡Hoy!' : n === 1 ? 'day' : 'days'}</small><b class="scrawl scrawl-${String(n).length}">${scrawl(n)}</b><svg class="tk-bar" viewBox="0 0 96 24" preserveAspectRatio="none" aria-hidden="true">${bars}</svg></span>
+      </button>
+    </div>`;
 }
 function coverParts() {
   const me = state.user.id, p = partnerId();

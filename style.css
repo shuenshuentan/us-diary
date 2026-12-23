@@ -3421,3 +3421,74 @@ body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify
 .dep-rows + .sbar::before { background: rgba(255,246,234,.12); }
 .dep-rows + .sbar.on b, .dep-rows + .sbar.drag b { background: rgba(255,246,234,.75); }
 .dep-rows:has(+ .sbar:not(.none)) { padding-right: 14px; }
+
+/* Home countdowns: a boarding pass under a gate sign (see homeCountdown). Cream in both themes, slate blue details. */
+.tkw { position: relative; display: flex; flex-direction: column; min-width: 0; padding-top: 66px; }
+.tk-sign { position: absolute; z-index: 2; top: 0; left: 0; right: 0; height: 56px; pointer-events: none; }
+.tk-sign > i { position: absolute; top: 0; width: 3px; height: 18px; background: color-mix(in srgb, var(--ink) 40%, transparent); }
+.tk-sign > i:first-child { left: 18%; } .tk-sign > i:nth-child(2) { right: 18%; }
+.tk-board { position: absolute; top: 16px; left: 0; right: 0; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 12px;
+  background: #2B2724; color: #F2CF63; font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; box-shadow: 0 3px 0 rgba(0,0,0,.12); }
+.tk-board b { padding: 3px 7px; border-radius: 6px; background: #F2CF63; color: #2B2724; font-size: 13px; line-height: 1; }
+.tk-board b::before { content: "Gate "; }
+.tk-board span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tk-board em { font-style: normal; font-size: 12px; color: #FFF6EA; opacity: .75; }
+.tk-today .tk-board em { color: #F2CF63; opacity: 1; animation: dep-blink 1.2s steps(2) infinite; }
+.tk { --stub: 128px; --tk: #FBF4E8; --tk2: #F2E4D0; --ink-t: #3A302A; --slate: #3E5870;
+  flex: 1; width: 100%; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) var(--stub); text-align: left; color: var(--ink-t);
+  background: var(--tk); border-radius: var(--r); box-shadow: 0 1px 0 rgba(58,48,42,.06), 0 8px 18px -12px rgba(58,48,42,.35);
+  -webkit-mask: radial-gradient(circle 11px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 11px at calc(100% - var(--stub)) 0, #0000 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 11px at calc(100% - var(--stub)) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat; }
+:root[data-theme="dark"] .tk { --tk: #F3EBDD; --tk2: #E9D9C2; }
+.tk-main { position: relative; display: grid; align-content: start; gap: 4px; padding: 14px 16px; min-width: 0; }
+.tk small { display: block; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #9A8B7E; }
+.tk .tk-k { font-size: 11px; letter-spacing: .1em; color: var(--slate); }
+.tk-to { font-size: 21px; font-weight: 900; line-height: 1.05; padding-right: 84px; overflow-wrap: break-word; hyphens: none; }
+.tk-grid { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 6px 10px; margin-top: 8px; }
+.tk-grid b { display: block; font-size: 14px; font-weight: 800; line-height: 1.2; white-space: nowrap; }
+.tk-pax { grid-column: 1 / -1; } .tk-pax b { color: #5A7590; white-space: normal; }
+.tk-pic { position: absolute; top: 14px; right: 12px; width: 84px; height: 62px; }
+.tk-ch { position: absolute; bottom: -2px; width: 48px; height: 48px; transform-origin: 50% 100%; }
+.tk-ch .ch { width: 100%; height: 100%; display: block; }
+.tk-a { left: calc(var(--near) * 8px - 4px); animation: nr-bob-a 2.9s ease-in-out infinite; }
+.tk-b { right: calc(var(--near) * 8px - 4px); animation: nr-bob-b 3.4s ease-in-out infinite; }
+.tk-stub { display: grid; align-content: space-between; justify-items: center; gap: 2px; padding: 10px 0 12px; background: var(--tk2); border-left: 2px dashed #D9C6AE; }
+.tk-stub b { font-size: 128px; line-height: .85; color: var(--slate); rotate: -4deg; }
+.tk-stub b.scrawl-2 { font-size: 92px; } .tk-stub b.scrawl-3 { font-size: 64px; }
+.tk-stub .scrawl-heart { width: 86px; }
+.tk-bar { display: block; width: 84px; height: 22px; fill: var(--ink-t); opacity: .8; }
+/* Two side by side (iPhone): each is a tall pass shaped like the stub, torn along the bottom. */
+.nums:not(.nums-1) .tk { --sh: 116px; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr var(--sh);
+  -webkit-mask: radial-gradient(circle 11px at 0 calc(100% - var(--sh)), #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at 100% calc(100% - var(--sh)), #0000 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 11px at 0 calc(100% - var(--sh)), #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at 100% calc(100% - var(--sh)), #0000 98%, #000) right / 51% 100% no-repeat; }
+.nums:not(.nums-1) .tk-pic, .nums:not(.nums-1) .tk-seat, .nums:not(.nums-1) .tk-fl { display: none; }
+.nums:not(.nums-1) .tk-to { padding: 0; font-size: 18px; }
+.nums:not(.nums-1) .tk-grid { grid-template-columns: auto auto; }
+.nums:not(.nums-1) .tk-stub { height: var(--sh); grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; align-items: end; justify-items: start; padding: 8px 12px 10px; border-left: 0; border-top: 2px dashed #D9C6AE; }
+.nums:not(.nums-1) .tk-stub small { grid-column: 1; grid-row: 1; align-self: start; margin-top: 4px; }
+.nums:not(.nums-1) .tk-stub b { grid-column: 2; grid-row: 1 / -1; justify-self: end; font-size: 96px; }
+.nums:not(.nums-1) .tk-stub b.scrawl-2 { font-size: 84px; } .nums:not(.nums-1) .tk-stub b.scrawl-3 { font-size: 56px; }
+.nums:not(.nums-1) .tk-bar { grid-column: 1; grid-row: 2; width: 44px; height: 20px; }
+.nums:not(.nums-1) .tk-board em { display: none; }
+.nums:not(.nums-1) .tk-board b::before { content: ""; }
+/* iPad: the pass sits in a narrower column. */
+.pad .tk { --stub: 112px; } .pad .tk-to { font-size: 19px; } .pad .tk-stub b { font-size: 104px; } .pad .tk-stub b.scrawl-2 { font-size: 80px; }
+@media (prefers-reduced-motion: reduce) { .tk-ch, .tk-today .tk-board em { animation: none; } }
+/* iPad on its side: a slim pass under a shorter sign, so Home still fits on one screen */
+.pad-wide .hcol-b:has(.nums) .tkw { padding-top: 40px; }
+.pad-wide .hcol-b:has(.nums) .tk-sign { height: 34px; } .pad-wide .hcol-b:has(.nums) .tk-sign > i { height: 6px; }
+.pad-wide .hcol-b:has(.nums) .tk-board { top: 4px; height: 30px; border-radius: 9px; font-size: 13px; }
+.pad-wide .hcol-b:has(.nums) .tk { --stub: 96px; }
+.pad-wide .hcol-b:has(.nums) .tk-main { padding: 8px 14px; gap: 2px; }
+.pad-wide .hcol-b:has(.nums) .tk-to { font-size: 17px; padding-right: 64px; }
+.pad-wide .hcol-b:has(.nums) .tk-grid { margin-top: 2px; }
+.pad-wide .hcol-b:has(.nums) .tk-grid > :not(.tk-pax) { display: none; }
+.pad-wide .hcol-b:has(.nums) .tk-pic { top: 8px; width: 64px; height: 46px; } .pad-wide .hcol-b:has(.nums) .tk-ch { width: 36px; height: 36px; }
+.pad-wide .hcol-b:has(.nums) .tk-stub { padding: 6px 0 8px; } .pad-wide .hcol-b:has(.nums) .tk-stub small { display: none; }
+.pad-wide .hcol-b:has(.nums) .tk-stub b { font-size: 64px; } .pad-wide .hcol-b:has(.nums) .tk-stub b.scrawl-2 { font-size: 54px; } .pad-wide .hcol-b:has(.nums) .tk-stub b.scrawl-3 { font-size: 40px; }
+.pad-wide .hcol-b:has(.nums) .tk-stub .scrawl-heart { width: 48px; }
+.pad-wide .hcol-b:has(.nums) .tk-bar { width: 64px; height: 12px; }
+.pad-wide .hcol-b:has(.tkw) .sug-scroll { min-height: 56px; }
+.pad-wide .hcol-b:has(.nums) .tk-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tk-to.tk-long { font-size: 17px; }
+.nums:not(.nums-1) .tk-to.tk-long { font-size: 15px; }
