@@ -3406,3 +3406,18 @@ body:not(.pad) .bk-main { gap: 12px; }
 .pad .dep-head b { font-size: 19px; } .pad .dep-meta { font-size: 14px; }
 .pad-wide .ft { max-width: 30px; height: 34px; font-size: 19px; }
 .pad-wide .dep-days .ft { width: 34px; height: 44px; font-size: 30px; }
+
+/* The board stays clear of the round "next section" arrow on the right edge, and of the page's scroll bar that bends
+   round it (iPhone and iPad upright; on iPad on its side the arrow is far from the board). */
+body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify-self: start; align-self: start; }
+.pad:not(.pad-wide) .dep { width: calc(100% - 30px); margin-right: 30px; }
+/* Its own slim bar inside the board when there are more countdowns than fit, light on the dark board. */
+.dep-board { position: relative; }
+.dep-rows { scrollbar-width: none; }
+.dep-rows::-webkit-scrollbar { display: none; }
+.dep-rows + .sbar { display: block; position: absolute; z-index: 3; width: 16px; touch-action: none; }
+.dep-rows + .sbar.none { display: none; }
+.dep-rows + .sbar b { background: rgba(255,246,234,.5); }
+.dep-rows + .sbar::before { background: rgba(255,246,234,.12); }
+.dep-rows + .sbar.on b, .dep-rows + .sbar.drag b { background: rgba(255,246,234,.75); }
+.dep-rows:has(+ .sbar:not(.none)) { padding-right: 14px; }
