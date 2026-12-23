@@ -3586,3 +3586,13 @@ body:not(.pad) .bl-paper { padding-inline: 14px; } body:not(.pad) .bl-ln { gap: 
 body:not(.pad) .bl-ln.big label { font-size: 13px; } .bl-shares.big { grid-template-columns: 1fr; }
 @media (max-width: 380px) { body:not(.pad) .bl-ln:not(.big) label { font-size: 15px; } body:not(.pad) .bl-ln.big label { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .bl-rc.print, .bl-rc.print .bl-paper { animation: none; border: 0; } .bl-stamp { animation: none !important; } }
+/* The route at the top of the stub (single pass only). */
+.tk-route { display: flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--ink-t); }
+.tk .tk-stub .tk-route b { font-size: 15px; font-weight: 900; letter-spacing: .04em; line-height: 1; rotate: none; color: var(--ink-t); }
+.tk-route svg { width: 16px; height: 16px; fill: var(--slate); scale: -1 1; }
+.tk-stub > .tk-route + small { margin-top: 2px; }
+.nums:not(.nums-1) .tk-route { display: none; }
+.pad-wide .hcol-b:has(.nums) .tk-route { margin-top: 4px; }
+.pad-wide .hcol-b:has(.nums) .tk .tk-stub .tk-route b { font-size: 12px; } .pad-wide .hcol-b:has(.nums) .tk-route svg { width: 12px; height: 12px; }
+.pad-wide .hcol-b:has(.nums) .tk-bar { display: none; }
+.pad-wide .hcol-b:has(.nums) .tk-stub .scrawl-heart { width: 38px; height: auto; }

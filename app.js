@@ -1657,6 +1657,10 @@ function homeCountdown(c, i) {
   const face = n === 0 ? 'loved' : n <= 3 ? 'excited' : 'happy';
   const gate = seeded(c.id, 38) + 2, seat = `${seeded(c.id + 's', 30) + 1}${'ABCDEF'[seeded(c.id + 'r', 6)]}`;
   const flight = `HK ${100 + seeded(c.id + 'f', 900)}`;
+  // The route, like a real stub repeats it: you two always leave from Hong Kong, to a made-up airport code from the
+  // countdown's name (its first word that isn't "trip", "to" and so on: Lisbon is LIS).
+  const SKIP = new Set(['trip', 'to', 'a', 'the', 'date', 'night', 'our', 'go', 'visit', 'day', 'at', 'in', 'de', 'la', 'el']);
+  const code = (c.title.split(/[^a-záéíóúñü]+/i).find((w) => w.length > 2 && !SKIP.has(w.toLowerCase())) || 'LOV').slice(0, 3).toUpperCase();
   const when = cdDate(c).toLocaleDateString([], { day: 'numeric', month: 'short' });
   // A barcode drawn by hand in marker: strokes of uneven weight and length, each leaning a little, under the days on a
   // full pass (two passes side by side don't have one).
@@ -1673,7 +1677,7 @@ function homeCountdown(c, i) {
             <span><small>Date</small><b>${when}</b></span><span><small>Gate</small><b>${gate}</b></span><span class="tk-seat"><small>Seats</small><b>${seat}</b></span><span class="tk-fl"><small>Flight</small><b>${flight}</b></span></span>
           <span class="tk-pic" aria-hidden="true"><span class="tk-ch tk-a">${charFor(me, face)}</span><span class="tk-ch tk-b">${charFor(p, face)}</span></span>
         </span>
-        <span class="tk-stub"><small>${n === 0 ? '¡Hoy!' : n === 1 ? 'day' : 'days'}</small><b class="scrawl scrawl-${String(n).length}">${scrawl(n)}</b><svg class="tk-bar" viewBox="0 0 96 24" aria-hidden="true">${bars}</svg></span>
+        <span class="tk-stub"><span class="tk-route" aria-hidden="true"><b>HKG</b><svg viewBox="0 0 24 24"><path d="M2 13l8-1 5-8h2l-3 8 5-.5 2-2.5h1.5l-1 3.5 1 3.5H21l-2-2.5-5-.5 3 8h-2l-5-8-8-1z"/></svg><b>${esc(code)}</b></span><small>${n === 0 ? '¡Hoy!' : n === 1 ? 'day' : 'days'}</small><b class="scrawl scrawl-${String(n).length}">${scrawl(n)}</b><svg class="tk-bar" viewBox="0 0 96 24" aria-hidden="true">${bars}</svg></span>
       </button>
     </div>`;
 }
