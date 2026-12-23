@@ -3602,7 +3602,7 @@ let billPrinted = { id: null, at: 0 };   // a new bill prints out, once
 function billReceipt(b) {
   const me = state.user.id, her = partnerId(), p = esc(nameOf(her)), id = b.id, done = !!b.settled_at, dis = done ? 'disabled' : '', n = billNet(b), sum = billTotal(b);
   const shareOf = (u) => (b.split === 'treat' ? billPaid(b, u) : billPaid(b, u) - (u === me ? n : -n));
-  const line = (l, i) => { const k = BILL_KINDS[l.kind] || 'Other'; return `<div class="bl-ln"><span>${k}</span>
+  const line = (l, i) => { const k = BILL_KINDS[l.kind] || 'Other'; return `<div class="bl-ln ${l.amount >= 1e6 ? 'big' : ''}"><span>${k}</span>
       <label>${BILL_CUR}<input data-bill-amount="${i}" data-id="${id}" ${l.id === billTyping ? 'data-keep="bl-amount"' : ''} value="${l.amount ? plainMoney(l.amount) : ''}" placeholder="0" size="4" inputmode="decimal" maxlength="9" autocomplete="off" aria-label="${k} amount" ${dis}></label>
       <div class="bl-seg faces" role="group" aria-label="Who paid for ${k.toLowerCase()}">${[me, her].map((u) => `<button data-action="bill-paid" data-id="${id}" data-n="${i}" data-u="${u}" aria-pressed="${l.paid_by === u}" aria-label="${u === me ? 'You' : esc(nameOf(u))}" ${dis}>${mini(u, 'none')}</button>`).join('')}</div>
       ${done || b.lines.length < 2 ? '' : `<button class="x" data-action="bill-unline" data-id="${id}" data-n="${i}" aria-label="Remove ${k.toLowerCase()}">${icon('close')}</button>`}</div>`; };
@@ -3618,7 +3618,7 @@ function billReceipt(b) {
     <p class="bl-tip"><span>Propina</span><i></i><span>${BILL_TIPS[seeded(id + 'tip', BILL_TIPS.length)]}</span></p>
     <p class="bl-sum"><span>Total</span><b>${money(sum)}</b></p>
     <div class="bl-seg" role="group" aria-label="How to split it">${seg('half', 'Half and half')}${seg('treat', 'A treat')}</div>
-    <div class="bl-shares">${[me, her].map((u) => `<span>${mini(u, 'none')}<span><small>${u === me ? 'Your share' : `${p}’s share`}</small><b>${money(shareOf(u))}</b></span></span>`).join('')}</div>
+    <div class="bl-shares ${sum >= 2e6 ? 'big' : ''}">${[me, her].map((u) => `<span>${mini(u, 'none')}<span><small>${u === me ? 'Your share' : `${p}’s share`}</small><b>${money(shareOf(u))}</b></span></span>`).join('')}</div>
     <div class="bl-end"><b>${billSays(b)}</b>${billSettle(b)}</div>
     ${done ? `<button class="link bl-undo" data-action="bill-unsettle" data-id="${id}">Not settled after all</button>` : ''}
     <div class="bl-bye"><p>${BILL_BYES[seeded(id + 'bye', BILL_BYES.length)]}</p>${billBars(id)}<small>${String(id).replace(/\W/g, '').slice(0, 12).toUpperCase().split('').join(' ')}</small></div>

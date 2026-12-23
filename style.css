@@ -3520,7 +3520,7 @@ body:not(.pad-wide) .dep { width: calc(100% - 24px); margin-right: 24px; justify
 .bl-cols { grid-template-areas: "rc" "list"; } .bl-rc { grid-area: rc; } .bl-lists { grid-area: list; display: grid; gap: 16px; align-content: start; } .bl-lists:empty { display: none; }
 /* The paper keeps its own light colours in dark mode, like the pizza boxes and book covers. */
 .bl-rc { --ink: #1E1E1E; --mid: #6F695F; --card: #fff; --box: #F1EADC; --box2: #E3DACB; --on-ink: #fff; --dark: #1E1E1E; --line: rgba(30,30,30,.12); color: var(--ink); filter: drop-shadow(0 5px 9px rgba(60,45,20,.13)); align-self: start; }
-.bl-paper { --t: 7px; position: relative; display: grid; gap: 12px; padding: 24px 18px 28px; background: #FFFDF8;
+.bl-paper { --t: 3px; position: relative; display: grid; gap: 12px; padding: 24px 18px 28px; background: #FFFDF8;
   -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--t)) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--t)) var(--t) repeat-x; mask: linear-gradient(#000 0 0) top / 100% calc(100% - var(--t)) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--t)) var(--t) repeat-x; }
 :root[data-theme="dark"] .bl-paper { background: #EFE8DB; } :root[data-theme="dark"] .bl-rc { --box: #DFD6C5; --card: #FFFDF8; --mid: #655F55; }
 .bl-paper > h3 { text-align: center; font-size: 22px; font-weight: 900; letter-spacing: -.02em; line-height: 1.1; padding: 0 28px; overflow-wrap: anywhere; }
@@ -3563,6 +3563,8 @@ details.bl-list { display: block; }
 .pad-wide .bl-paper { padding-inline: 12px; } .pad-wide .bl-ln { gap: 5px; font-size: 14px; } .pad-wide .bl-ln label { font-size: 15px; } .pad-wide .bl-ln input { max-width: 66px; } .pad-wide .bl-seg.faces button { width: 32px; } .pad-wide .bl-seg.faces .mini { width: 26px; height: 26px; } .pad-wide .bl-ln .x { width: 18px; } .pad-wide .bl-by { width: 70px; } .pad-wide .bl-lines.more .bl-by { margin-right: 23px; }
 .pad-wide .bl-adds button { padding: 0 10px; font-size: 13px; } .pad-wide .bl-shares { grid-template-columns: 1fr; }
 .pad-wide .view-plans .plans-cols > section.bl { grid-auto-rows: max-content; }
+/* Upright, the arrow at the side and the scroll bar curving round it reach 38px in from the edge: stay clear of both. */
+body:not(.pad) .bl-cols { width: calc(100% - 48px); } .pad:not(.pad-wide) .bl-cols { width: calc(100% - 32px); }
 /* printed like a till would */
 .bl-paper { --till: ui-monospace, "SF Mono", Menlo, "Roboto Mono", monospace; padding-top: 28px; padding-bottom: 30px;
   -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(2 * var(--t)) var(--t) repeat-x, linear-gradient(#000 0 0) center / 100% calc(100% - 2 * var(--t) + 1px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(2 * var(--t)) var(--t) repeat-x;
@@ -3576,8 +3578,11 @@ details.bl-list { display: block; }
 .bl-sum { border-top: 5px double var(--ink); text-transform: uppercase; } .bl-sum b { font-weight: 700; letter-spacing: -.04em; } .bl-shares b { font-weight: 700; font-size: 17px; }
 .bl-bye { display: grid; justify-items: center; gap: 8px; border-top: 2px dashed var(--box2); padding-top: 14px; text-align: center; font-family: var(--till); } .bl-bye p { font-size: 14px; font-weight: 600; text-wrap: balance; }
 .bl-bars { width: 100%; max-width: 220px; height: 40px; fill: var(--ink); } .bl-bye small { margin-top: -5px; font-size: 12px; color: var(--mid); white-space: nowrap; }
-.bl-rc.print { overflow: hidden; margin: 0 -10px -14px; padding: 0 10px 14px; border-top: 4px solid #1E1E1E; border-radius: 4px; animation: bl-slot 1.4s step-end both; } .bl-rc.print .bl-paper { animation: bl-print 1.2s steps(14) both; animation-delay: inherit; }
+.bl-rc.print { overflow: hidden; margin: 0 -5px -14px; padding: 0 5px 14px; border-top: 4px solid #1E1E1E; border-radius: 4px; animation: bl-slot 1.4s step-end both; } .bl-rc.print .bl-paper { animation: bl-print 1.2s steps(14) both; animation-delay: inherit; }
 @keyframes bl-print { from { transform: translateY(-100%); } } @keyframes bl-slot { to { border-top-color: transparent; } }
 .bl-meta span:nth-child(even) { text-align: right; } .pad-wide .bl-meta { font-size: 12px; } .pad-wide .bl-ln > span { font-size: 13px; } .pad-wide .bl-ln label { font-size: 14px; } .pad-wide .bl-tip { font-size: 13px; } .pad-wide .bl-sum b { font-size: 20px; }
-@media (max-width: 380px) { .bl-shares b { font-size: 14px; } .bl-ln label { font-size: 16px; } }
+body:not(.pad) .bl-paper { padding-inline: 14px; } body:not(.pad) .bl-ln { gap: 6px; } body:not(.pad) .bl-ln label { font-size: 16px; } body:not(.pad) .bl-ln > span { font-size: 14px; } body:not(.pad) .bl-lines.more .bl-by { margin-right: 30px; } body:not(.pad) .bl-meta { font-size: 12px; } body:not(.pad) .bl-seg:not(.faces) button { padding-inline: 8px; } body:not(.pad) .bl-shares { gap: 6px; } body:not(.pad) .bl-shares > span { gap: 6px; } body:not(.pad) .bl-shares .mini { width: 32px; height: 32px; } body:not(.pad) .bl-shares b { font-size: 15px; } body:not(.pad) .bl-end b { font-size: 20px; } body:not(.pad) .bl-adds button { padding: 0 11px; }
+/* five figures: smaller amounts, and the shares one under the other */
+body:not(.pad) .bl-ln.big label { font-size: 13px; } .bl-shares.big { grid-template-columns: 1fr; }
+@media (max-width: 380px) { body:not(.pad) .bl-ln:not(.big) label { font-size: 15px; } body:not(.pad) .bl-ln.big label { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .bl-rc.print, .bl-rc.print .bl-paper { animation: none; border: 0; } .bl-stamp { animation: none !important; } }
