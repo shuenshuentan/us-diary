@@ -53,7 +53,7 @@
       let reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         // (not mid pull-to-refresh: that reloads by itself once its heart has landed, picking up the new version)
-        if (reloaded || window.__ptr || document.querySelector('.compose, .mood-sheet, .idea-edit, .hands')) return;
+        if (reloaded || window.__ptr || document.querySelector('.compose, .mood-sheet, .idea-edit, .hands, .recap')) return;
         reloaded = true; location.reload();
       });
     }

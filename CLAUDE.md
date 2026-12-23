@@ -11,3 +11,4 @@
   stand-in data from tools/smoke/fake-supabase.js): it loads every tab on each device and theme, fails on any
   page error, and saves screenshots to look over. Also exercise the specific thing you changed.
 - Things you two do live: `?live` lets two pages (one with `&as=her`) hear each other. `tools/smoke/hands.py` tests Dame la mano that way.
+- Nuestro 2026 (recap.js, recap.css): the year's recap. Its Home card shows Dec 31, 2026 to Jan 7, 2027 only; `?recap` shows it any time. `tools/smoke/recap.py` tests it.

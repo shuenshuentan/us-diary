@@ -53,7 +53,9 @@ const DOODLES = [
   [/tapas|lamma/i, bg('#C5D8E8', `<ellipse cx="85" cy="102" rx="68" ry="32" fill="#FFFBF5"/><path d="M44 106C36 92 44 80 58 82 74 80 76 98 66 108 58 114 48 112 44 106Z" fill="#F4A97E"/><path d="M52 88c8 4 8 12 2 18" stroke="#E0744A" stroke-width="4" fill="none"/><path d="M116 106 98 24" stroke="#A8703C" stroke-width="4" stroke-linecap="round"/><ellipse cx="104" cy="50" rx="13" ry="11" fill="#8E9C4C"/><ellipse cx="109" cy="72" rx="13" ry="11" fill="#E0482F"/><ellipse cx="114" cy="94" rx="13" ry="11" fill="#8E9C4C"/>`)],
 ];
 const doodle = (title, i) => (DOODLES.find(([re]) => re.test(title)) || [0, bg(['#FCD6EC', '#C5D8E8', '#FBEFC4'][i % 3], `<g transform="translate(85 78) scale(3.4)"><path d="${HEART}" fill="${['#F98DCB', '#8FA8BE', '#F2B84B'][i % 3]}"/></g>`)])[1];
-function caption(title) {
+function caption(full) {
+  let title = full.replace(/\s*\([^)]*\)?/g, ' ').replace(/[^\p{L}\p{N}\p{P} ]/gu, '').replace(/\s+/g, ' ').trim() || full;   // no asides or emoji
+  title = title[0].toUpperCase() + title.slice(1);
   const lines = ['', ''];
   let k = 0;
   for (const w of title.split(' ')) { if (k < 1 && (lines[0] + ' ' + w).trim().length > 21) k = 1; if ((lines[k] + ' ' + w).trim().length > 21 && k) { lines[1] += '…'; break; } lines[k] = (lines[k] + ' ' + w).trim(); }
@@ -82,9 +84,9 @@ function pagesOf(d) {
   const jail = topList?.some((x) => /jail/i.test(x.title));
   const first = d.dates.map((x) => x.on).sort()[0];
   const k = d.besitos, kt = k.arch + k.cloud, kw = k.arch === k.cloud ? null : k.arch > k.cloud ? 'arch' : 'cloud';
-  const g = d.grumpy, gw = g.arch === g.cloud ? null : g.arch > g.cloud ? 'arch' : 'cloud';
+  const g = d.grumpy, gw = !g || g.arch === g.cloud ? null : g.arch > g.cloud ? 'arch' : 'cloud';
   const [best] = d.pizza, worst = d.pizza.length > 1 ? d.pizza[d.pizza.length - 1] : null;
-  const tower = (kind, x, base) => { const n = Math.max(1, Math.round(k[kind] / Math.max(k.arch, k.cloud, 1) * 6));
+  const tower = (kind, x, base) => { const n = k[kind] ? Math.max(1, Math.round(k[kind] / Math.max(k.arch, k.cloud) * 6)) : 0;
     return `<g class="tower" data-t="${kind}" style="transform-origin:${x}px ${base}px">${Array.from({ length: n }, (_, i) => `<g transform="translate(${x + [0, 4, -4, 3, -2, 1][i]} ${base - 15 - i * 29}) rotate(${[-6, 9, -11, 7, -5, 8][i]}) scale(1.5)"><path d="${HEART}" fill="${['#E46A72', '#FF6FA8', '#F07C86'][(i + (kind === 'arch' ? 0 : 1)) % 3]}"/></g>`).join('')}
       <text class="mk" text-anchor="middle" x="${x}" y="${base - 15 - n * 29}" font-size="42">${k[kind]}</text></g>`; };
   const list = [];
@@ -95,16 +97,16 @@ function pagesOf(d) {
     tip: 'Tap the photos', label: 'Next photo',
     art: `${who('arch', 'peekup', -12, .98)}${who('cloud', 'peekup', 206, .98)}<g class="pile" transform="translate(200 142)"><g transform="rotate(8)"><path d="M-101-118 101-119 102 121-102 119Z" fill="#F1E9DA"/></g><g transform="rotate(-6)"><path d="M-101-118 101-119 102 121-102 119Z" fill="#FAF4E8"/></g><g class="under"></g><g class="shot"></g></g>` });
   if (best) list.push({ id: 'pizza', c: 'peach', h: best.name, kick: 'Best pizza of the year', sample: d.sample,
-    p: `${best.score} out of 5 slices.${worst ? ` ${worst.name} came last with ${worst.score}, and we don’t talk about it.` : ''}`, tip: 'Take a slice', label: 'Take a slice of pizza',
+    p: `${best.score} out of 5 slices.${!worst || Number(worst.score) >= Number(best.score) ? '' : Number(worst.score) < 3.5 ? ` ${worst.name} came last with ${worst.score}, and we don’t talk about it.` : ` Even last place, ${worst.name}, got ${worst.score}.`}`, tip: 'Take a slice', label: 'Take a slice of pizza',
     art: `${who('arch', 'hungry-r', -12, .98)}${who('cloud', 'hungry-l', 206, .98)}<g transform="translate(200 142)"><path d="M0-122C70-124 124-66 123 2 122 70 66 122-2 122-70 122-124 66-123-2-122-68-68-120 0-122Z" fill="#FFFBF5"/><path d="M0-108C62-109 109-60 108 1 108 62 60 108-1 108-62 108-109 60-108-1-108-60-60-107 0-108Z" fill="#F3E6D2"/>
       ${[0, 1, 2, 3, 4].map((i) => `<clipPath id="rw${i}"><path d="${wedge(i, 130)}"/></clipPath><g class="slice" data-i="${i}"><g clip-path="url(#rw${i})">${pieArt}</g><path d="${wedge(i, 96)}" fill="none" stroke="#C98E52" stroke-width="2.5"/></g>`).join('')}</g><g transform="translate(300 58) rotate(10)">${rosette(1.15)}</g>` });
   if (kt) list.push({ id: 'besitos', c: 'pink', big: kt, count: kt, sample: d.sample, h: 'besitos sent',
     p: `Since ${niceDay(d.since)}. ${kw ? `${NAMES[kw]} is ahead by ${Math.abs(k.arch - k.cloud)}. Rematch in 2027?` : 'A perfect tie. Suspicious.'}`, tip: 'Tap for one more', label: 'Give each other a besito',
     art: `${tower('arch', 86, 276)}${tower('cloud', 283, 304)}${who('arch', 'lookr', -14, 1)}${who('cloud', 'lookl', 203, 1)}<g class="burst"></g>` });
-  if (gw) list.push({ id: 'grumpy', c: 'grey', h: 'Who was the grumpiest?', p: 'The storm cloud knows.', sample: d.sample, tip: 'Tap the cloud', label: 'Reveal who was grumpiest', g, gw,
-    art: `${who('arch', 'neutral', -12, 1.08, gw === 'arch' ? `<g class="medal" transform="translate(100 172)">${rosette(.62)}</g>` : '')}${who('cloud', 'neutral', 194, 1.05, gw === 'cloud' ? `<g class="medal" transform="translate(102 184)">${rosette(.5)}</g>` : '')}<g class="storm"><g transform="scale(1.2)">${bolt}${storm}</g></g>` });
+  if (g) list.push({ id: 'grumpy', c: 'grey', h: 'Who was the grumpiest?', p: 'The storm cloud knows.', sample: d.sample, tip: 'Tap the cloud', label: 'Reveal who was grumpiest', g, gw,
+    art: `${who('arch', 'neutral', -12, 1.08, gw === 'arch' ? `<g class="medal" transform="translate(100 172)">${rosette(.62)}</g>` : '')}${who('cloud', 'neutral', 194, 1.05, gw === 'cloud' ? `<g class="medal" transform="translate(102 178)">${rosette(.5)}</g>` : '')}<g class="storm"><g transform="scale(1.2)">${bolt}${storm}</g></g>` });
   const spots = [[-75, 0], [-25, 2], [25, -1], [75, 1], [-50, 44], [0, 46], [50, 43], [-26, 89], [25, 90], [-1, 133], [-74, 42], [74, 43]];
-  list.push({ id: 'uvas', c: 'lilac', big: 12, h: 'uvas for good luck', p: 'One for each month of 2027. No cheating before midnight.', tip: 'Eat them one by one', label: 'Eat a grape',
+  list.push({ id: 'uvas', c: 'lilac', big: 12, h: 'uvas for good luck', p: `One for each month of 2027.${new Date().getFullYear() < 2027 ? ' No cheating before midnight.' : ''}`, tip: 'Eat them one by one', label: 'Eat a grape',
     art: `${confetti(34, 260)}<g transform="translate(200 74)"><g class="stem"><path d="M2-30C0-46 6-56 2-72" stroke="#7A5B34" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M4-42C22-72 58-70 74-52 58-28 28-22 4-42Z" fill="#6E8C3F"/><path d="M8-43C28-50 46-54 66-52" stroke="#93AE5C" stroke-width="4" fill="none" stroke-linecap="round"/></g>
       ${[10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<g transform="translate(${spots[i][0]} ${spots[i][1]})"><g class="grape" data-i="${i}"><path d="M0-27C16-28 27-14 26 2 25 18 14 28-1 27-17 27-27 15-26-1-26-16-16-27 0-27Z" fill="${['#A9C15A', '#B7CC6A', '#9DB44E'][i % 3]}"/><path d="M-13-8C-11-14-8-17-3-18" stroke="#E4EFB4" stroke-width="5" fill="none" stroke-linecap="round"/></g></g>`).join('')}</g>${who('arch', 'peekup', -14, 1)}${who('cloud', 'peekup', 203, 1)}<g class="burst"></g>` });
   return list;
@@ -188,11 +190,18 @@ export function mountRecap(root, data, { close } = {}) {
   }
   // grumpy: the cloud wanders until you tap it, then parks over the winner. Poking the winner makes it worse.
   if (sec('grumpy')) {
-    const s = sec('grumpy'), p = pages.find((x) => x.id === 'grumpy'), lose = p.gw === 'arch' ? 'cloud' : 'arch', h = s.querySelector('h2'), sub = s.querySelector('.rc-p'); let step = 0;
-    s.classList.add(`gw-${p.gw}`);
+    const s = sec('grumpy'), p = pages.find((x) => x.id === 'grumpy'), lose = p.gw === 'arch' ? 'cloud' : 'arch', both = ['arch', 'cloud'], h = s.querySelector('h2'), sub = s.querySelector('.rc-p'); let step = 0;
+    s.classList.add(`gw-${p.gw || (p.g.arch ? 'tie' : 'none')}`);
     const words = ['Hmpf.', 'I am NOT grumpy.', 'Grrrrrr.'];
     reset.grumpy = () => { step = 0; s.classList.remove('told'); h.textContent = p.h; sub.textContent = p.p; tip('grumpy', p.tip); setMood(s, 'arch', 'neutral'); setMood(s, 'cloud', 'neutral'); };
-    tapOn('grumpy', () => {
+    // A tie (the cloud stays between you), or nobody at all (the cloud leaves with nothing to do).
+    if (!p.gw) tapOn('grumpy', () => {
+      const tie = p.g.arch;
+      if (!step) { h.textContent = tie ? 'It’s a tie' : 'Nobody. Not once'; sub.textContent = tie ? `Grumpy ${plural(tie, 'time')} each. The cloud can’t choose.` : 'The storm cloud is out of a job.'; s.classList.add('told'); }
+      both.forEach((k) => { setMood(s, k, !tie ? 'happy' : ['meh', 'grumpy', 'cross'][Math.min(step, 2)]); if (tie) nudge(s.querySelector(`[data-who="${k}"]`), 'rc-shook', 500); });
+      step++; tip('grumpy', !tie ? 'Very suspicious' : step === 1 ? 'Now poke them' : words[Math.min(step - 2, 2)]);
+    });
+    else tapOn('grumpy', () => {
       if (!step) { step = 1; s.classList.add('told'); h.textContent = `${NAMES[p.gw]}, of course`; sub.textContent = `Grumpy ${plural(p.g[p.gw], 'time')}. ${NAMES[lose]} managed ${p.g[lose] ? `only ${p.g[lose]}` : 'zero'}.`;
         setTimeout(() => { if (step) { setMood(s, p.gw, 'meh'); setMood(s, lose, 'happy'); nudge(s.querySelector(`[data-who="${p.gw}"]`), 'rc-shook', 500); } }, 650); tip('grumpy', `Now poke ${NAMES[p.gw]}`); return; }
       setMood(s, p.gw, step === 1 ? 'grumpy' : 'cross'); nudge(s.querySelector(`[data-who="${p.gw}"]`), 'rc-shook', 500); nudge(s.querySelector('.storm'), 'zap', 500); tip('grumpy', words[Math.min(step - 1, 2)]); step++; });

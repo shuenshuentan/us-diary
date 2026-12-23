@@ -1884,14 +1884,47 @@ function olderButton(n) {
   return `<button class="older-btn" data-action="tab" data-tab="pages"><span>Older pages</span>${n ? `<small>${n}</small>` : ''}${icon('back')}</button>`;
 }
 
-// Nuestro 2026: the year's recap. Its card sits on Home from New Year's Eve for a week.
-const RECAP_SHOW = [new Date(2026, 11, 31), new Date(2027, 0, 8)];
-const recapOn = () => (Date.now() >= RECAP_SHOW[0] && Date.now() < RECAP_SHOW[1]) || !!window.__RECAP;
+// Nuestro 2026: the year's recap. Its card sits on Home from New Year's Eve for a week (?recap shows it any time).
+const RECAP_YEAR = 2026, RECAP_SHOW = [new Date(2026, 11, 31), new Date(2027, 0, 8)];
+const recapOn = () => (Date.now() >= RECAP_SHOW[0] && Date.now() < RECAP_SHOW[1]) || new URLSearchParams(location.search).has('recap');
 const recapCard = (cls) => (recapOn() ? recapTile(cls) : '');
-function openRecap() {
-  if (document.querySelector('.recap')) return;
-  const el = document.body.appendChild(document.createElement('div'));
-  mountRecap(el, window.__RECAP, { close: () => el.remove() });
+// Every row of a table from this year. Supabase hands back 1000 rows at most, so ask page by page.
+async function yearRows(table, cols, at) {
+  const from = new Date(RECAP_YEAR, 0, 1), to = new Date(RECAP_YEAR + 1, 0, 1), rows = [];
+  for (let i = 0; ; i += 1000) {
+    const { data, error } = await sb.from(table).select(cols).gte(at, from.toISOString()).lt(at, to.toISOString()).order(at, { ascending: true }).range(i, i + 999);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < 1000) break;
+  }
+  return rows.filter((r) => new Date(r[at]) >= from && new Date(r[at]) < to).sort((x, y) => new Date(x[at]) - new Date(y[at]));
+}
+async function recapData() {
+  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at', 'created_at'), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
+  const ids = Object.fromEntries(Object.keys(state.profiles).map((id) => [kindOf(id), id]));
+  const each = (f) => ({ arch: f(ids.arch), cloud: f(ids.cloud) });
+  // Counted like Our moods: a mood changed again within 10 minutes doesn't count.
+  const grumps = (id) => { const mine = moods.filter((m) => m.user_id === id);
+    return mine.filter((m, i) => m.mood === 'grumpy' && !(mine[i + 1] && new Date(mine[i + 1].at) - new Date(m.at) < 10 * 60e3)).length; };
+  return {
+    dates: state.ideas.filter((i) => i.done_at && new Date(i.done_at).getFullYear() === RECAP_YEAR).map((i) => ({ title: i.title, on: dateKey(new Date(i.done_at)) })),
+    pizza: pizzaRanked().filter((p) => (p.ate_on ? Number(p.ate_on.slice(0, 4)) : new Date(p.created_at).getFullYear()) === RECAP_YEAR).map((p) => ({ name: p.name, score: pzFmt(pzAvg(p)) })),
+    besitos: each((id) => kisses.filter((k) => k.author === id).length), since: kisses[0] && dateKey(new Date(kisses[0].created_at)),
+    grumpy: moods?.length ? each(grumps) : null,
+  };
+}
+let recapBusy = false;
+async function openRecap(card) {
+  if (recapBusy || document.querySelector('.recap')) return;
+  recapBusy = true; card.classList.add('opening');
+  try {
+    const data = await recapData();
+    const el = document.body.appendChild(document.createElement('div'));
+    // The app's own pull-to-refresh and swipes listen on the whole page, so touches stay in here.
+    for (const t of ['touchstart', 'touchmove', 'touchend', 'pointerdown']) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
+    mountRecap(el, data, { close: () => el.remove() });
+  } catch { flash('Couldn’t open it. Check your signal and try again.'); }
+  finally { recapBusy = false; app.querySelector('.rcard.opening')?.classList.remove('opening'); }
 }
 function diaryView() {
   const all = feedItems();
@@ -4857,7 +4890,7 @@ app.addEventListener('click', async (ev) => {
         render();
         break;
       }
-      case 'open-recap': openRecap(); break;
+      case 'open-recap': openRecap(el); break;
       case 'open-ruleta': state.tab = 'ruleta'; history.replaceState(null, '', '#ruleta'); render(); window.scrollTo(0, 0); break;
       case 'ruleta-mode': if (!state.ruleta.spinning) { state.ruleta.mode = el.dataset.mode; render(); } break;
       case 'ruleta-spin': ruletaSpin(); break;

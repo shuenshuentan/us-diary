@@ -170,6 +170,15 @@ if (new URLSearchParams(location.search).has('nopizza')) db.pizza_places = [];
   if (n) { const ms = ['happy', 'tired', 'neutral', 'excited', 'stressed', 'sad', 'grumpy', 'horny', 'space', 'disconnected', 'missing', 'cuddly', 'hangry', 'hungry', 'busy', 'sick'];
     db.mood_log = [ME, YOU].flatMap((u, k) => [...Array(n)].map((_, i) => ({ user_id: u, mood: ms[(i * (k + 2) + (i % 4)) % ms.length], at: iso(now - (i % 18) * d - i * 3 * h) }))); } }
 
+// ?recap (Nuestro 2026) with &went: past dates to put in the album; &kisses=a,b and &grumps=a,b: how many each of you sent / was grumpy.
+{ const u = new URLSearchParams(location.search), two = (k) => (u.get(k) || '').split(',').map(Number);
+  const each = (k, f) => { if (u.has(k)) return two(k).flatMap((n, w) => [...Array(n)].map((_, i) => f(w ? YOU : ME, i))); };
+  if (u.has('went')) db.date_ideas = [...db.date_ideas, ...[['08-30', 'Share an ice cream together'], ['09-07', 'wanchai pizza 🍕 place!'], ['09-21', 'Have a picnic'], ['09-21', 'jail'], ['09-21', 'Have cocktails and 200 cups of water in a very very dark pub'],
+    ['11-04', 'Have a bath together (soaking tiiimeeeee 🌸 with candles ) 🫠'], ['11-05', 'Botanical garden in central'], ['12-24', 'Something nobody drew']].map(([on, title], i) => ({ id: `went${i}`, added_by: ME, title, done_at: `2026-${on}T12:00:00`, created_at: `2026-${on}T12:00:00` }))];
+  db.nudges = each('kisses', (author, i) => ({ id: `k${author}${i}`, author, created_at: iso(new Date(2026, 11, 18, 9).getTime() + i * 60e3) })) || db.nudges;
+  db.mood_log = each('grumps', (user_id, i) => ({ user_id, mood: 'grumpy', at: iso(new Date(2026, 11, 19, 9).getTime() + i * h) })) || db.mood_log;
+  if (u.has('grumps')) db.mood_log.push({ user_id: ME, mood: 'happy', at: iso(new Date(2026, 11, 28)) }); }
+
 // window.__fakeIn('nudges', { message: null }) plays a row arriving from the other person, as the realtime feed would.
 const ON = [];
 window.__fakeIn = (table, row) => { const r = { id: `in-${Date.now()}`, author: YOU, created_at: iso(Date.now()), ...row }; ON.filter(([t]) => t === table).forEach(([, cb]) => cb({ new: r })); };
@@ -179,6 +188,7 @@ function q(table) {
   let added = null;   // an insert hands back the new row, like the real thing
   const b = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad)
     : k === 'insert' || k === 'upsert' ? (row) => { added = { id: `new-${Date.now()}`, author: ME, created_at: iso(Date.now()), ...(Array.isArray(row) ? row[0] : row) }; return b; }
+    : k === 'range' ? (a, z) => { res.data = res.data.slice(a, z + 1); return b; }
     : k === 'single' || k === 'maybeSingle' ? () => Promise.resolve({ data: added ?? res.data[0] ?? null, error: null }) : () => b });
   return b;
 }
