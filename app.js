@@ -3698,6 +3698,7 @@ const saveBillLine = (id, n, change) => { const b = state.bills.find((x) => x.id
 async function settleBill(id) {
   state.billOpen = id; flash('Settled. You’re even!');   // stays open, so you see it land
   await saveBill(id, { settled_at: new Date().toISOString() });
+  notify('paid', id);
 }
 // Typing an amount: it saves when you leave the box. The redraw waits a moment, so a tap that ended the typing (say on a
 // face) still lands, and the box you moved on to keeps the cursor.

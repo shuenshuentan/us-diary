@@ -188,16 +188,24 @@ Deno.serve(async (req) => {
         url = './#plans/watch';
         break;
       }
-      case 'bill': {   // La cuenta: what the other person owes for it, or that it's a treat
-        const { data: b } = await admin.from('bills').select('place,lines,split').eq('id', id).maybeSingle();
+      case 'bill':     // La cuenta: what the other person owes for it, or that it's a treat
+      case 'paid': {   // and when it's marked paid back
+        const { data: b } = await admin.from('bills').select('place,lines,split,settled_at').eq('id', id).maybeSingle();
         const lines = (b?.lines || []) as { amount: number; paid_by: string }[];
         const paid = lines.reduce((n, l) => n + (l.paid_by === user.id ? l.amount : 0), 0);
         const total = lines.reduce((n, l) => n + l.amount, 0);
         const owe = Math.trunc((2 * paid - total) / 2);   // cents, worked out the same way as billNet in app.js
         const money = (c: number) => `HK$${(Math.abs(c) / 100).toLocaleString('en', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+        url = './#plans/bills';
+        if (kind === 'paid') {
+          if (!b?.settled_at) return json({ ok: true, sent: 0 });   // undone straight away
+          body = owe > 0 && b.split !== 'treat' ? `got your ${money(owe)} for ${b.place}. You’re even 💸`
+            : owe < 0 && b.split !== 'treat' ? `paid you back ${money(owe)} for ${b.place}. You’re even 💸`
+            : `put away the bill for ${b.place}. You’re even 🧾`;
+          break;
+        }
         const says = !b ? '' : b.split === 'treat' ? '. It’s a treat' : owe > 0 ? `. You owe ${money(owe)}` : owe < 0 ? `. You’re owed ${money(owe)}` : '. You’re even';
         body = `added a bill${b ? `: ${b.place}` : ''}${says} 🧾`;
-        url = './#plans/bills';
         break;
       }
       case 'suggest': {
