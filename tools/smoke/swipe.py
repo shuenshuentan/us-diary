@@ -7,9 +7,9 @@ from playwright.async_api import async_playwright
 HERE=Path(__file__).resolve().parent
 src=(HERE/'smoke.py').read_text().rsplit('async def main',1)[0].replace("Path(__file__).parent",f"Path('{HERE}')").replace("OUT=Path(sys.argv[2]); OUT.mkdir(parents=True,exist_ok=True)","").replace("TABS=sys.argv[3:]","TABS=[]")
 exec(src)
-SEGS=['coming','been','pizza','watch','books','bills']
+SEGS=['bills','coming','been','pizza','watch','books']
 # heights of everything in the section with this data-order, by its place in the tree
-JS="""()=>{const y=(root)=>root?[...root.querySelectorAll('*')].filter(e=>!e.closest('.pop-art')&&(!e.closest('svg')||e.matches('svg'))).map(e=>[(e.className.baseVal??e.className)+'|'+e.tagName,e.getBoundingClientRect().top+scrollY,e.getBoundingClientRect().height]):null;
+JS="""()=>{const y=(root)=>root?[...root.querySelectorAll('*')].filter(e=>!e.closest('.pop-art, .ft, .sbar')&&(!e.closest('svg')||e.matches('svg'))).map(e=>[(e.className.baseVal??e.className)+'|'+e.tagName,e.getBoundingClientRect().top+scrollY,e.getBoundingClientRect().height]):null;
  window.__g=[];window.__o=[];const t=()=>{const g=document.querySelector('.dt-ghost > section');if(g)__g.push(y(g));const c=document.querySelector('.dt-page > section');if(g&&c)__o.push(y(c));requestAnimationFrame(t)};t();window.__y=()=>y(document.querySelector('.dt-page > section'))}"""
 # where the heading, tabs and incoming section are on screen, frame by frame
 SJS="""()=>{const at=(land)=>{const g=document.querySelector('.dt-ghost');if(!land&&!g)return null;const deep=g?.matches('.dt-top'),r=(e)=>{const b=e.getBoundingClientRect();return [b.left,b.top,b.width,b.height].map(Math.round)};
@@ -53,7 +53,7 @@ async def one(b,dn,theme,q):
         f=APP/path
         if not f.exists(): return await route.fulfill(status=404,body='')
         await route.fulfill(body=f.read_bytes(),content_type=TYPES.get(f.suffix,'application/octet-stream'))
-    await pg.route('**/*',h); await pg.goto(f'http://app.test/{q}#plans/coming'); await pg.wait_for_timeout(5000); await pg.evaluate('('+JS+')()')
+    await pg.route('**/*',h); await pg.goto(f'http://app.test/{q}#plans/{SEGS[0]}'); await pg.wait_for_timeout(5000); await pg.evaluate('('+JS+')()')
     c=await ctx.new_cdp_session(pg); W=DEV[dn]['viewport']['width']; Y=DEV[dn]['viewport']['height']*.62
     async def T(k,x): await c.send('Input.dispatchTouchEvent',{'type':k,'touchPoints':[] if k=='touchEnd' else [{'x':x,'y':Y}]})
     for a,z in [(i,i+1) for i in range(len(SEGS)-1)]+[(i,i-1) for i in range(len(SEGS)-1,0,-1)]:

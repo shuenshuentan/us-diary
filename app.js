@@ -55,11 +55,11 @@ const sb = configured
   : null;
 
 const [initialTab, initialSeg] = location.hash.slice(1).split('/');
-const PLAN_SEGS = ['coming', 'been', 'pizza', 'watch', 'books', 'bills'];
+const PLAN_SEGS = ['bills', 'coming', 'been', 'pizza', 'watch', 'books'];
 const state = {
   user: null,
   tab: TABS.includes(initialTab) ? initialTab : 'diary',
-  seg: PLAN_SEGS.includes(initialSeg) ? initialSeg : 'coming',
+  seg: PLAN_SEGS.includes(initialSeg) ? initialSeg : PLAN_SEGS[0],
   profiles: {},
   entries: [],
   replies: {},
@@ -3673,7 +3673,7 @@ app.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && ev.target.ma
 // Our dates has a row of tabs that scrolls sideways, so more sections can join later. On iPhone (and iPad upright)
 // you tap a tab or swipe the page left and right; on iPad on its side the sections sit side by side as cards,
 // three on screen with the next peeking in, and you swipe the row along (a tab scrolls to its card).
-const DATE_TABS = [['coming', 'Countdowns', '🗓️'], ['been', 'Been on', '📸'], ['pizza', 'Pizza', '🍕'], ['watch', 'Watch list', '🍿'], ['books', 'Book club', '📚'], ['bills', 'La cuenta', '🧾']];
+const DATE_TABS = [['bills', 'La cuenta', '🧾'], ['coming', 'Countdowns', '🗓️'], ['been', 'Been on', '📸'], ['pizza', 'Pizza', '🍕'], ['watch', 'Watch list', '🍿'], ['books', 'Book club', '📚']];
 function goSeg(seg, dir) {
   state.seg = seg; state.slideDir = dir; state.message = '';
   history.replaceState(null, '', `#plans/${seg}`);
