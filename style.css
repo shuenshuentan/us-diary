@@ -3659,3 +3659,49 @@ body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 .pad-wide .hcol-c .hcol-feed > .sbar { top: 34px; }
 .pad-wide .hcol-c:has(> .nums) .tk-stub { padding-top: 0; }
 .nums-1 .tk .tk-k, .hcol .tk .tk-k { min-height: var(--band); flex: none; }
+/* Our dates on upright iPad: laid out across the width so the pages fit the screen without scrolling. */
+/* La cuenta: the receipt prints down the left from the top; the add form and the lists sit on the right */
+.pad:not(.pad-wide) .view-plans .dt-page > section.bl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); column-gap: 28px; align-items: start; grid-template-rows: auto 1fr; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bl > .bl-cols { display: contents; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bl > .bl-add { grid-column: 2; grid-row: 1; width: 100%; max-width: none; margin: 0 0 18px; box-sizing: border-box; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bl .bl-rc { grid-column: 1; grid-row: 1 / 3; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bl .bl-lists { grid-column: 2; grid-row: 2; }
+/* Book club: the book, its progress and your shelf on the left; notes and what's up next on the right */
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; align-items: start; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-cols { display: contents; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-add { grid-column: 1 / -1; grid-row: 1; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk .bk-main { grid-column: 1; grid-row: 2 / 4; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk .bk-notes { grid-column: 2; grid-row: 2; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-h { grid-column: 2; margin-top: 14px; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-next { grid-column: 2; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-h:has(+ .bk-shelf) { grid-column: 1; grid-row: 4; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-shelf { grid-column: 1; grid-row: 5; }
+/* Pizza: the open box is bigger, on the left, with its scores beside it on the right */
+.pad:not(.pad-wide) .view-plans .dt-page > section.pz > .pz-open { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 24px; align-items: center; width: 100%; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.pz > .pz-open > .pz-hw { width: min(330px, 100%); margin: 0 0 0 auto; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.pz > .pz-open > :is(.pz-crown, .pz-empty) { justify-self: start; text-align: left; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-h:not(:has(+ .bk-shelf)) { grid-row: 3; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-next { grid-row: 4 / 6; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk .bk-main { grid-row: 2 / 4; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-h:has(+ .bk-shelf) { margin-top: 18px; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bl .bl-rc { zoom: .87; }
+/* iPad on its side: La cuenta and Book club use the same two-column arrangement inside their boxes */
+.pad-wide .view-plans .plans-cols > section.bl { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; align-items: start; align-content: start; }
+.pad-wide .view-plans .plans-cols > section.bl > .pc-h { grid-column: 1 / -1; }
+.pad-wide .view-plans .plans-cols > section.bl > .bl-cols { display: contents; }
+.pad-wide .view-plans .plans-cols > section.bl > .bl-add { grid-column: 2; grid-row: 2; width: 100%; max-width: none; margin: 0 0 14px; box-sizing: border-box; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-rc { grid-column: 1; grid-row: 2 / 4; zoom: .8; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-lists { grid-column: 2; grid-row: 3; }
+.pad-wide .view-plans .plans-cols > section.bk { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; align-items: start; align-content: start; }
+.pad-wide .view-plans .plans-cols > section.bk > :is(.pc-h, .bk-add) { grid-column: 1 / -1; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-cols { display: contents; }
+.pad-wide .view-plans .plans-cols > section.bk .bk-main { grid-column: 1; grid-row: 3 / 5; zoom: .78; }
+.pad-wide .view-plans .plans-cols > section.bk .bk-notes { grid-column: 2; grid-row: 3; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-h:not(:has(+ .bk-shelf)) { grid-column: 2; grid-row: 4; margin-top: 12px; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-next { grid-column: 2; grid-row: 5 / 7; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-h:has(+ .bk-shelf) { grid-column: 1; grid-row: 5; margin-top: 12px; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-shelf { grid-column: 1; grid-row: 6; zoom: .8; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-h:not(:has(+ .bk-shelf)) { align-self: end; margin-bottom: 4px; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-h:not(:has(+ .bk-shelf)) { align-self: end; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-add .pz-r { flex-wrap: wrap; row-gap: 6px; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-add .bl-amt { flex: 1 1 100%; }
