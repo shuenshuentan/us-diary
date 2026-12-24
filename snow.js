@@ -1,7 +1,9 @@
 // Snow for Christmas: soft flakes drifting down in front of every page, from Dec 1 to Reyes (Jan 6), each year.
 // ?snow shows it any time. It lives outside #app, so redraws never restart it, and taps go straight through.
-// Each flake is two CSS transforms (falling, swaying), so it stays smooth while the app is busy.
-const FLAKE = '<svg viewBox="-12 -12 24 24">' + [0, 60, 120, 180, 240, 300].map((a) => `<path transform="rotate(${a})" d="M0 0V-10M-3.2-8.6 0-5.8 3-8.8"/>`).join('') + '</svg>';
+// Every flake is the same small six-pointed star, white with a thin blue edge so it shows on the cream page. Each is
+// one element with two CSS animations (falling, swaying), so it stays smooth while the app is busy.
+const STAR = 'M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5';
+const FLAKE = `<svg viewBox="-12 -12 24 24"><path class="fl-edge" d="${STAR}"/><path d="${STAR}"/></svg>`;
 const forced = new URLSearchParams(location.search).has('snow');
 const inSeason = (d = new Date()) => forced || d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
 const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -9,20 +11,19 @@ const big = matchMedia('(min-width: 700px) and (min-height: 600px)');   // iPad
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 function flake(i, n) {
-  const drawn = i % 5 === 0;   // one in five is a hand-drawn snowflake, the rest are soft dots
   const near = Math.random();   // nearer flakes are bigger, faster and clearer
-  const size = (drawn ? 11 + near * 7 : 3 + near * 5) * (big.matches ? 1.2 : 1);
+  const size = (7 + near * 5) * (big.matches ? 1.15 : 1);
   const fall = 19 - near * 8 + rnd(-1, 1), sway = rnd(3, 5.5);
   const f = document.createElement('i');
-  f.className = drawn ? 'fl fl-drawn' : 'fl';
+  f.className = 'fl';
   // spread evenly across, and already part-way down, so it's snowing from the first moment
-  f.style.cssText = `left:${((i * .618 % 1) * 100 + rnd(-50, 50) / n).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;opacity:${(.5 + near * .4).toFixed(2)};animation-duration:${fall.toFixed(1)}s;animation-delay:${(-rnd(0, fall)).toFixed(1)}s`;
-  f.innerHTML = `<b style="--sway:${rnd(8, 22).toFixed(0)}px;animation-duration:${sway.toFixed(1)}s;animation-delay:${(-rnd(0, sway * 2)).toFixed(1)}s">${drawn ? FLAKE : ''}</b>`;
+  f.style.cssText = `left:${((i * .618 % 1) * 100 + rnd(-50, 50) / n).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;opacity:${(.7 + near * .3).toFixed(2)};--sway:${rnd(8, 22).toFixed(0)}px;animation-duration:${fall.toFixed(1)}s,${sway.toFixed(1)}s;animation-delay:${(-rnd(0, fall)).toFixed(1)}s,${(-rnd(0, sway * 2)).toFixed(1)}s`;
+  f.innerHTML = FLAKE;
   return f;
 }
 export function setupSnow() {
   const sync = () => {
-    const on = inSeason() && !still.matches, was = document.querySelector('.snow'), n = big.matches ? 46 : 26;
+    const on = inSeason() && !still.matches, was = document.querySelector('.snow'), n = big.matches ? 95 : 50;
     if (was && on && was.childElementCount === n) return;
     was?.remove();
     if (!on) return;
