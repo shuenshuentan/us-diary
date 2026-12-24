@@ -3767,7 +3767,7 @@ body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 /* iPad portrait La cuenta: the iPhone's order (the form, the receipt, then the lists), sized for the iPad */
 .pad:not(.pad-wide) .view-plans .dt-page > section.bl > .bl-add { width: min(100%, 560px); max-width: none; margin-inline: auto; box-sizing: border-box; }
 .pad:not(.pad-wide) .view-plans .dt-page > section.bl > .bl-cols { width: min(100%, 520px) !important; max-width: none !important; margin-inline: auto; }
-.pad:not(.pad-wide) .view-plans .dt-page > section.bl > .bl-cols { display: grid !important; grid-template: "rc" auto "list" auto / minmax(0, 1fr) !important; row-gap: 18px; }
+.pad:not(.pad-wide) .view-plans .dt-page > section.bl > .bl-cols { display: grid !important; grid-template: "rc" auto "how" auto "list" auto / minmax(0, 1fr) !important; row-gap: 18px; }
 .pad:not(.pad-wide) .view-plans .dt-page > section.bl .bl-rc { zoom: 1; }
 /* ...and as on the iPhone, with the lists closed the bucket stands at the bottom of the box behind the add box, so
    it's always in sight */
@@ -3784,3 +3784,19 @@ body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(details[open])) > .pop-art { bottom: 0; }
 body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* the receipt keeps its width inside the roomier page */
 .pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(calc(290px * var(--z, 1)), 72%); }   /* the open box, bigger */
+/* Watch list on iPad on its side: the popcorn bucket stands whole, with the count and Pick one for us beside it,
+   between Watching now and the add box (the iPhone's order, with nothing on top of the bucket) */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto auto 1fr; column-gap: 16px; align-content: start; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over { display: contents !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .pc-h { grid-column: 1 / -1; grid-row: 1; margin-bottom: 10px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .tv-shelf { grid-column: 1 / -1; grid-row: 2; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-art { grid-column: 1; grid-row: 3 / 5; position: relative !important; left: auto !important; bottom: auto !important; transform: none !important; z-index: 0;
+  width: 100% !important; max-width: calc(230px * var(--z, 1)); height: auto; justify-self: center; align-self: center; margin: 14px 0 6px !important; overflow: visible; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .jar-n { grid-column: 2; grid-row: 3; align-self: end; justify-self: center; margin-top: 14px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .btn { grid-column: 2; grid-row: 4; align-self: start; justify-self: center; margin-top: 10px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .watch-add { grid-column: 1 / -1; grid-row: 5; margin-top: 6px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .pop-lists { grid-column: 1 / -1; grid-row: 6; margin-top: 10px !important; justify-self: stretch; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) .pop-lists > details > summary { background: none !important; padding: 4px 0 !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .jar-n { flex-direction: column; align-items: center; gap: 0; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .jar-n b { font-size: 56px; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) { overflow-y: auto !important; }
