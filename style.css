@@ -3705,3 +3705,28 @@ body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 .pad-wide .view-plans .plans-cols > section.bk > .bk-h:not(:has(+ .bk-shelf)) { align-self: end; }
 .pad-wide .view-plans .plans-cols > section.bl .bl-add .pz-r { flex-wrap: wrap; row-gap: 6px; }
 .pad-wide .view-plans .plans-cols > section.bl .bl-add .bl-amt { flex: 1 1 100%; }
+/* iPad on its side: La cuenta and Book club each take the whole width (both halves), in three columns, so they fit
+   without scrolling. */
+.pad-wide .view-plans .plans-cols > section:is(.bl, .bk) { grid-column: span 2; }
+/* La cuenta: the receipt laid across two columns (left: what you had; right: the split and who owes), then the form
+   and the lists in a third */
+.pad-wide .view-plans .plans-cols > section.bl { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: 24px; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-rc { zoom: calc(.8 * var(--z)); grid-row: 2 / 4; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-paper { display: block; column-count: 2; column-gap: 28px; column-rule: 1.5px dashed rgba(60,50,35,.22); }
+.pad-wide .view-plans .plans-cols > section.bl .bl-paper > * { break-inside: avoid; margin-bottom: 10px; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-paper > .bl-seg:not(.bl-ln .bl-seg) { break-before: column; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-paper > h3 { break-before: avoid; }
+/* Book club: the book and its progress | the form and notes | up next and the shelf */
+.pad-wide .view-plans .plans-cols > section.bk { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 24px; grid-template-rows: auto auto auto auto 1fr; }
+.pad-wide .view-plans .plans-cols > section.bk > .pc-h { grid-column: 1 / -1; grid-row: 1; }
+.pad-wide .view-plans .plans-cols > section.bk .bk-main { grid-column: 1; grid-row: 2 / 6; zoom: calc(.84 * var(--z)); }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-add { grid-column: 2; grid-row: 2; width: 100%; max-width: none; margin: 0 0 14px; box-sizing: border-box; }
+.pad-wide .view-plans .plans-cols > section.bk .bk-notes { grid-column: 2; grid-row: 3 / 6; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-h:not(:has(+ .bk-shelf)) { grid-column: 3; grid-row: 2; margin-top: 0; align-self: start; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-next { grid-column: 3; grid-row: 2 / 4; margin-top: 40px; align-self: start; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-h:has(+ .bk-shelf) { grid-column: 3; grid-row: 4; margin-top: 12px; }
+.pad-wide .view-plans .plans-cols > section.bk > .bk-shelf { grid-column: 3; grid-row: 5; zoom: .85; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-paper { padding-bottom: 14px; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-lists { align-self: start; margin-top: 18px; }
+/* no stop that would leave half of a full-width box on screen */
+.pad-wide .view-plans .plans-cols > section:is(:has(+ section:is(.bl, .bk)), :has(+ .sbar + section:is(.bl, .bk))):not(:first-child) { scroll-snap-align: none; }

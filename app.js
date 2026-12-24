@@ -642,7 +642,7 @@ async function boot() {
     if (TABS.includes(t) && (t !== state.tab || (moved && t === 'plans'))) { state.tab = t; state.reactFor = null; render(); window.scrollTo(0, 0); }
     // iPad on its side shows them side by side, so slide to the one it names.
     const row = here && isWide() && app.querySelector('.plans-cols'), box = row && row.querySelectorAll(':scope > section')[PLAN_SEGS.indexOf(seg)];
-    if (box) row.scrollTo({ left: box.offsetLeft - row.firstElementChild.offsetLeft, behavior: 'smooth' });
+    if (box) row.scrollTo({ left: wideStopFor(row, PLAN_SEGS.indexOf(seg)), behavior: 'smooth' });
     openDeepLink();
   });
 }
@@ -3669,6 +3669,7 @@ const FEED_LINE = 14, FEED_MS = 34, FEED_REST = 90, FEED_WAIT = 320;
 function billFeed() {
   const rc = app.querySelector('.bl-rc'), at = billPrinted.at, gone = Date.now() - at;
   if (!rc || !at || billShown()?.id !== billPrinted.id || gone > 9000 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (isWide()) return;   // iPad on its side lays the receipt across two columns, which the line-by-line feed can't follow
   const paper = rc.querySelector('.bl-paper'), feed = rc.querySelector('.bl-feed'), box = rc.querySelector('.bl-machine');
   const start = paper.querySelector('.bl-tail').offsetTop;   // this much is still inside
   const stops = [...paper.children].map((el) => el.offsetTop).filter((y) => y > 0 && y < start).concat(0).sort((x, y) => y - x);
@@ -3783,7 +3784,7 @@ function setupDateTabs(prev) {
   const row = app.querySelector('.plans-cols');
   if (row && prev.row != null) row.scrollLeft = prev.row;
   // Opened fresh on iPad on its side (say from a link to the Book club): start at the box you asked for.
-  else if (row && isWide()) { const c = row.querySelectorAll(':scope > section')[PLAN_SEGS.indexOf(state.seg)]; if (c) { row.style.scrollBehavior = 'auto'; row.scrollLeft = c.offsetLeft - row.firstElementChild.offsetLeft; } }
+  else if (row && isWide()) { const c = row.querySelectorAll(':scope > section')[PLAN_SEGS.indexOf(state.seg)]; if (c) { row.style.scrollBehavior = 'auto'; row.scrollLeft = wideStopFor(row, PLAN_SEGS.indexOf(state.seg)); } }
   // The lighter bubble behind the open section slides over from where it was.
   const hi = strip.querySelector('.dt-hi');
   const place = (b, anim) => { if (!b || !hi) return; hi.style.transition = anim ? '' : 'none';
@@ -3825,6 +3826,20 @@ function setupDateTabs(prev) {
 // iPad on its side: two boxes side by side under one long tab bar (the iPhone's pill, stretched across both). The
 // bubble covers the tabs of the two boxes on screen and slides along as the row scrolls; the arrows at the pill's
 // ends step the row over by one. The page itself doesn't scroll: the boxes fill the screen and scroll inside.
+// iPad on its side: where the row of Our dates boxes can rest. Never with half a full-width box (La cuenta, Book club)
+// cut off at the right edge of the screen.
+function wideStops(row) {
+  const cards = [...row.querySelectorAll(':scope > section')], base = cards[0].offsetLeft, W = row.clientWidth, max = row.scrollWidth - W;
+  const rights = cards.map((c) => c.offsetLeft - base + c.offsetWidth);
+  return cards.map((c) => Math.min(c.offsetLeft - base, max)).filter((v) => v >= max - 4 || rights.some((r) => Math.abs(r - v - W) < 6));
+}
+// the resting place that shows box i whole
+function wideStopFor(row, i) {
+  const c = row.querySelectorAll(':scope > section')[i]; if (!c) return 0;
+  const l = c.offsetLeft - row.firstElementChild.offsetLeft, r = l + c.offsetWidth;
+  const stops = wideStops(row), fit = stops.filter((v) => v <= l + 4 && v + row.clientWidth >= r - 4);
+  return fit.length ? fit[fit.length - 1] : stops.reduce((a, v) => (Math.abs(v - l) < Math.abs(a - l) ? v : a), stops[0]);
+}
 function wideDates(row, strip, hi) {
   const cards = [...row.querySelectorAll(':scope > section')], tabs = [...strip.querySelectorAll('button')];
   cards.forEach((c, i) => { c.dataset.seg = PLAN_SEGS[i]; });
@@ -3833,19 +3848,25 @@ function wideDates(row, strip, hi) {
     row.style.height = `${h}px`; row.style.setProperty('--z', Math.min(1.5, Math.max(.8, h / 546)).toFixed(3)); };
   fit();
   const arrows = app.querySelectorAll('.dt-wrap .dt-arrow');
+  // Boxes can be one or two screen-halves wide (La cuenta and Book club take the whole width), so the bubble follows
+  // the actual boxes: its left end tracks the box at the left edge of the screen, its right end the one at the right.
   const span = (anim) => {
-    const step = cards[0].offsetWidth + parseFloat(getComputedStyle(row).columnGap || 0);
-    const max = Math.max(0, cards.length - 2), p = Math.min(max, Math.max(0, row.scrollLeft / Math.max(1, step)));
-    const i = Math.min(max, Math.floor(p)), f = p - i, j = Math.min(tabs.length - 1, i + 1);
-    const lerp = (a, b) => a + (b - a) * f;
-    const left = lerp(tabs[i].offsetLeft, tabs[Math.min(max, i + 1)].offsetLeft);
-    const right = lerp(tabs[j].offsetLeft + tabs[j].offsetWidth, tabs[Math.min(tabs.length - 1, j + 1)].offsetLeft + tabs[Math.min(tabs.length - 1, j + 1)].offsetWidth);
+    const x = row.scrollLeft, W = row.clientWidth, max = Math.max(0, row.scrollWidth - W), base = cards[0].offsetLeft;
+    const L = cards.map((c) => c.offsetLeft - base), R = cards.map((c, n) => L[n] + c.offsetWidth);
+    const at = (edges, v) => { let i = 0; while (i < edges.length - 2 && edges[i + 1] <= v) i++; const f = Math.min(1, Math.max(0, (v - edges[i]) / Math.max(1, edges[i + 1] - edges[i]))); return [i, f]; };
+    const [i, fi] = at(L, x), [j, fj] = at(R, x + W);
+    const tl = (n) => tabs[n].offsetLeft, tr = (n) => tabs[n].offsetLeft + tabs[n].offsetWidth;
+    const left = tl(i) + (tl(Math.min(tabs.length - 1, i + 1)) - tl(i)) * fi;
+    const right = tr(j) + (tr(Math.min(tabs.length - 1, j + 1)) - tr(j)) * fj;
     if (hi) { hi.style.transition = anim ? '' : 'none'; hi.style.width = `${right - left}px`; hi.style.transform = `translateX(${left}px)`; }
-    const k = Math.round(p);
-    tabs.forEach((b, n) => { const on = n === k || n === k + 1; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    arrows[0]?.toggleAttribute('hidden', p < .02); arrows[1]?.toggleAttribute('hidden', p > max - .02);
-    app.querySelector('.dt-edge.l')?.toggleAttribute('hidden', p < .02); app.querySelector('.dt-edge.r')?.toggleAttribute('hidden', p > max - .02);
-    const seg = PLAN_SEGS[k]; if (seg && seg !== state.seg) { state.seg = seg; history.replaceState(null, '', `#plans/${seg}`); }
+    // lit: the boxes that are mostly on screen
+    const seen = cards.map((c, n) => Math.min(R[n], x + W) - Math.max(L[n], x) > c.offsetWidth * .5);
+    tabs.forEach((t, n) => { const on = !!seen[n]; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
+    const startEnd = x < 4, endEnd = x > max - 4;
+    arrows[0]?.toggleAttribute('hidden', startEnd); arrows[1]?.toggleAttribute('hidden', endEnd);
+    app.querySelector('.dt-edge.l')?.toggleAttribute('hidden', startEnd); app.querySelector('.dt-edge.r')?.toggleAttribute('hidden', endEnd);
+    const k = Math.max(0, seen.indexOf(true)), seg = PLAN_SEGS[k];
+    if (seg && seg !== state.seg) { state.seg = seg; history.replaceState(null, '', `#plans/${seg}`); }
   };
   span(false);
   row.addEventListener('scroll', () => { cancelAnimationFrame(row._raf); row._raf = requestAnimationFrame(() => span(false)); }, { passive: true });
@@ -5127,8 +5148,11 @@ app.addEventListener('click', async (ev) => {
       case 'dt-step': {
         // iPad on its side: step the row of boxes over by one.
         const row = isWide() && app.querySelector('.plans-cols');
-        if (row) { const c = row.firstElementChild, w = c.offsetWidth + parseFloat(getComputedStyle(row).columnGap || 0);
-          row.scrollTo({ left: Math.round(row.scrollLeft / w + Number(el.dataset.n)) * w, behavior: 'smooth' }); break; }
+        if (row) { const x = row.scrollLeft;
+          const lefts = wideStops(row);
+          const cur = lefts.reduce((a, v, n) => (Math.abs(v - x) < Math.abs(lefts[a] - x) ? n : a), 0);
+          let n = cur + Number(el.dataset.n);
+          row.scrollTo({ left: lefts[Math.max(0, Math.min(lefts.length - 1, n))], behavior: 'smooth' }); break; }
         dtGo(PLAN_SEGS.indexOf(state.seg) + Number(el.dataset.n)); break;
       }
       case 'dt-jump': {
@@ -5136,7 +5160,7 @@ app.addEventListener('click', async (ev) => {
         if (!card) break;
         state.seg = k; history.replaceState(null, '', `#plans/${k}`); row._mark?.(k);
         row._jumpUntil = Date.now() + 700;
-        row.scrollTo({ left: card.offsetLeft - row.firstElementChild.offsetLeft, behavior: 'smooth' });
+        row.scrollTo({ left: wideStopFor(row, PLAN_SEGS.indexOf(k)), behavior: 'smooth' });
         break;
       }
       case 'go': {
