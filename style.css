@@ -3813,3 +3813,14 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { width: min(46%, calc(215px * var(--z, 1))) !important; margin-top: 4px !important; }
 @media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { width: min(36%, calc(160px * var(--z, 1))) !important; } }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .pop-lists { margin-top: 4px !important; }
+/* v463: the bucket fills the room under See all, as big as on the phone, and stands flush on the box's bottom edge */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) { grid-template-rows: auto auto auto auto auto minmax(0, 1fr); padding-bottom: 0 !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-over > .pop-lists { position: relative; z-index: 1; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { height: 100% !important; width: auto !important; max-width: 100%; min-height: 0; align-self: end; margin: -6px 0 0 !important; }
+/* ...wide as on the phone: nearly the box's width, its bottom tucked under the box's edge; See all moves up under the
+   add box to give it the room */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) { overflow: hidden !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-over > .watch-add { grid-row: 3 / 4; align-self: end; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-over > .pop-lists { grid-column: 1; grid-row: 4; align-self: center; margin-top: 4px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { grid-row: 5 / 7; height: auto !important; width: 94% !important; max-width: none; align-self: start; margin: 14px 0 0 !important; }
+@media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: 2px !important; width: 86% !important; } }
