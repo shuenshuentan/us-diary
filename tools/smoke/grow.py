@@ -1,6 +1,7 @@
 # The reply box on Home and the question of the day box grow with the text, on iPhone and iPad, light and dark.
 # Usage: python3 grow.py APP_DIR OUT_DIR
 import sys, asyncio
+from datetime import datetime, timezone
 from pathlib import Path
 from playwright.async_api import async_playwright
 APP=Path(sys.argv[1]); OUT=Path(sys.argv[2]); OUT.mkdir(parents=True,exist_ok=True)
@@ -8,6 +9,8 @@ FAKE=(Path(__file__).parent/'fake-supabase.js').read_text()
 CFG=(APP/'config.js').read_text().replace("zljzixcpmunngwkylgdf.supabase.co","demo.supabase.co")
 TYPES={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
 DEV={'iphone':(390,844),'ipad':(820,1180),'ipad-wide':(1180,820)}
+# The stand-in pages are from "a few hours ago", so run in a timezone where it's mid-afternoon: just after midnight they'd land on yesterday.
+off=min(14,15-datetime.now(timezone.utc).hour); TZ=f'Etc/GMT{-off:+d}'
 LONG="Especially when we're talking about more serious stuff, when we're feeling disconnected, or I don't know if fighting is the right word but you know those moments. "*3+'gypq'
 # Room above the first line and below the last one, whether anything is cut off, and whether the box is on screen and clear of the next card.
 MEASURE='''(ta)=>{const c=getComputedStyle(ta),r=ta.getBoundingClientRect(),card=ta.closest('article,.answer'),k=card.getBoundingClientRect();
@@ -18,7 +21,7 @@ async def main():
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); bad=0
     async def run(dn,w,h_,theme):
         nonlocal bad
-        ctx=await b.new_context(viewport={'width':w,'height':h_},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',color_scheme=theme)
+        ctx=await b.new_context(viewport={'width':w,'height':h_},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',color_scheme=theme,timezone_id=TZ)
         pg=await ctx.new_page(); errs=[]
         pg.on('pageerror',lambda e:errs.append(str(e)))
         async def h(route):

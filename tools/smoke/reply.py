@@ -1,6 +1,7 @@
 # Her replies show as a line under Today on Home, and tapping one goes to the page it's on (today, yesterday or older).
 # Usage: python3 reply.py APP_DIR OUT_DIR
 import sys, asyncio
+from datetime import datetime, timezone
 from pathlib import Path
 from playwright.async_api import async_playwright
 APP=Path(sys.argv[1]); OUT=Path(sys.argv[2]); OUT.mkdir(parents=True,exist_ok=True)
@@ -16,12 +17,14 @@ db.replies = new URLSearchParams(location.search).has('pile')
 CFG=(APP/'config.js').read_text().replace("zljzixcpmunngwkylgdf.supabase.co","demo.supabase.co")
 TYPES={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
 DEV={'iphone':(390,844),'ipad':(820,1180),'ipad-wide':(1180,820)}
+# The stand-in pages are from "a few hours ago", so run in a timezone where it's mid-afternoon: just after midnight they'd land on yesterday.
+off=min(14,15-datetime.now(timezone.utc).hour); TZ=f'Etc/GMT{-off:+d}'
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); bad=0
     async def run(dn,w,h_,theme):
         nonlocal bad
-        ctx=await b.new_context(viewport={'width':w,'height':h_},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',color_scheme=theme)
+        ctx=await b.new_context(viewport={'width':w,'height':h_},device_scale_factor=1,is_mobile=True,has_touch=True,service_workers='block',color_scheme=theme,timezone_id=TZ)
         pg=await ctx.new_page(); errs=[]
         pg.on('pageerror',lambda e:errs.append(str(e)))
         async def h(route):
