@@ -3800,3 +3800,16 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .jar-n { flex-direction: column; align-items: center; gap: 0; }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .jar-n b { font-size: 56px; }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) { overflow-y: auto !important; }
+/* ...v462: the add box takes that place beside the count, and the bucket stands whole at the bottom, as on iPhone */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .watch-add { grid-column: 1; grid-row: 3 / 5; align-self: center; margin-top: 12px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .pop-lists { grid-row: 5; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-art { grid-column: 1 / -1; grid-row: 6 / 8; align-self: end; justify-self: center; width: min(62%, calc(300px * var(--z, 1))) !important; max-width: none; min-height: 110px; margin: 8px 0 0 !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) { grid-template-rows: auto auto auto auto auto 1fr; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art,
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):has(details[open]) > .pop-art { grid-column: 1 / -1; grid-row: 6; align-self: end; justify-self: center; position: relative !important; left: auto !important; bottom: auto !important; transform: none !important;
+  width: min(52%, calc(260px * var(--z, 1))) !important; max-width: none; min-height: 0; margin: 10px 0 0 !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) { grid-template-rows: auto auto auto auto auto minmax(max-content, 1fr); }
+@media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { width: min(44%, calc(230px * var(--z, 1))) !important; } }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { width: min(46%, calc(215px * var(--z, 1))) !important; margin-top: 4px !important; }
+@media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { width: min(36%, calc(160px * var(--z, 1))) !important; } }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .pop-lists { margin-top: 4px !important; }
