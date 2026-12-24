@@ -3730,3 +3730,43 @@ body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 .pad-wide .view-plans .plans-cols > section.bl .bl-lists { align-self: start; margin-top: 18px; }
 /* no stop that would leave half of a full-width box on screen */
 .pad-wide .view-plans .plans-cols > section:is(:has(+ section:is(.bl, .bk)), :has(+ .sbar + section:is(.bl, .bk))):not(:first-child) { scroll-snap-align: none; }
+/* iPad on its side, round 3 */
+/* La cuenta: the machine and receipt take the whole left part, with or without a bill open; with none, the how-to
+   sits under it. The Food / Activity / Parking switch gets room for its words. */
+.pad-wide .view-plans .plans-cols > section.bl .bl-rc { width: 100%; max-width: none; justify-self: stretch; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-rc.none { zoom: var(--z); grid-row: 2; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-rc.none .bl-paper { min-height: 150px; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-how { grid-column: 1; grid-row: 3; max-width: 380px; margin: 22px auto 0; align-self: start; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-kind button { padding-inline: 4px; min-width: 0; }
+/* Countdowns: the calendar link goes up beside the heading, so the board starts higher */
+.pad-wide .view-plans .plans-cols > section[data-seg="coming"] { position: relative; }
+.pad-wide .view-plans .plans-cols > section[data-seg="coming"] .cal-link { position: absolute; top: 22px; right: 22px; margin: 0; }
+.pad-wide .view-plans .plans-cols > section[data-seg="coming"] .dep { margin-top: 64px; }
+/* Pizza: the open box big on the left; on the right its rating with the other boxes under it */
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: auto auto auto auto 1fr; column-gap: 16px; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"]:has(.pz-stack) > .pz-open { display: contents; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"]:has(.pz-stack) > .pz-add { grid-column: 1; grid-row: 2; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"]:has(.pz-stack) .pz-hw { grid-column: 1; grid-row: 3 / 6; width: min(calc(190px * var(--z, 1)), 90%); margin: 16px auto 0; align-self: start; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"]:has(.pz-stack) .pz-crown { grid-column: 2; grid-row: 2 / 4; align-self: start; margin-top: 0; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"]:has(.pz-stack) > .pz-hint { grid-column: 2; grid-row: 4; margin-top: 10px; }
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"]:has(.pz-stack) > .pz-stack { grid-column: 2; grid-row: 5; margin-top: 4px; }
+/* Watch list: the popcorn bucket stands whole at the top of the right side, with the count and Pick one for us
+   under it; the shows, the add box and the list run down the left. */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) { display: grid !important; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; column-gap: 14px; align-content: start; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over { display: contents; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > * { margin: 0 !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .pc-h { grid-column: 1 / -1; grid-row: 1; margin-bottom: 10px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .tv-shelf { grid-column: 1; grid-row: 2 / 4; align-self: start; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .watch-add { grid-column: 1; grid-row: 4; margin-top: 10px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .pop-lists { grid-column: 1; grid-row: 5; margin-top: 8px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-art { grid-column: 2; grid-row: 2; position: static; width: 100% !important; height: auto; max-height: none; min-height: 0; margin: 26px 0 0 !important; overflow: visible; flex: none; align-self: end; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .jar-n { grid-column: 2; grid-row: 3; justify-self: center; margin-top: 6px !important; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) > .pop-over > .btn { grid-column: 2; grid-row: 4; justify-self: center; align-self: start; margin-top: 10px !important; }
+/* Book club: a bigger book */
+.pad-wide .view-plans .plans-cols > section.bk .bk-main { zoom: 1; gap: 10px; }
+.pad-wide .view-plans .plans-cols > section.bk .bk-cover { width: min(calc(196px * var(--z)), 90%); margin-bottom: 12px; }
+.pad-wide .view-plans .plans-cols > section.bl .bl-rc.none .bl-tail { text-align: center; }
+/* Watch list with a pick showing: its two buttons sit side by side under the card, across the whole width */
+.pad-wide .view-plans .plans-cols > section.pop-page:has(.pick-card) > .pop-over > :is(.jar-btns, .ep-done) { grid-column: 1 / -1; justify-self: center; }
+.pad-wide .view-plans .plans-cols > section.pop-page:has(.pick-card) > .pop-over > .jar-btns { display: flex; gap: 10px; }
+.pad-wide .view-plans .plans-cols > section.pop-page:has(.pick-card) > .pop-over > .jar-btns .btn { white-space: nowrap; }
