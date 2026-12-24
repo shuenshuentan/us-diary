@@ -2014,8 +2014,8 @@ function diaryView() {
     return `${topbar()}${c.hl}
       <div class="home-grid">
         <div class="hcol hcol-a">${piropo()}${c.panel}${lovedTile()}</div>
-        <div class="hcol hcol-b">${places()}${c.nums}${suggestionBox()}</div>
-        <div class="hcol hcol-c">${recapCard()}<div class="feed feed-box">${feed || empty}</div></div>
+        <div class="hcol hcol-b">${places()}${suggestionBox()}</div>
+        <div class="hcol hcol-c">${recapCard()}${c.nums ? `${c.nums}<div class="hcol-feed"><div class="feed feed-box">${feed || empty}</div></div>` : `<div class="feed feed-box">${feed || empty}</div>`}</div>
       </div>`;
   }
   if (isPhoneWide()) {

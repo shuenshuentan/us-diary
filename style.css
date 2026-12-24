@@ -3476,21 +3476,21 @@ body:not(.pad-wide) .dep { width: calc(100% - 48px); margin-left: 24px; margin-r
 .pad .tk { --stub: 112px; } .pad .tk-to { font-size: 19px; } .pad .tk-stub b { font-size: 104px; } .pad .tk-stub b.scrawl-2 { font-size: 80px; }
 @media (prefers-reduced-motion: reduce) { .tk-ch, .tk-today .tk-board em { animation: none; } }
 /* iPad on its side: a slim pass under a shorter sign, so Home still fits on one screen */
-.pad-wide .hcol-b:has(.nums) .tkw { padding-top: 40px; }
-.pad-wide .hcol-b:has(.nums) .tk-sign { height: 34px; } .pad-wide .hcol-b:has(.nums) .tk-sign > i { height: 6px; }
-.pad-wide .hcol-b:has(.nums) .tk-board { top: 4px; height: 30px; border-radius: 9px; font-size: 13px; }
-.pad-wide .hcol-b:has(.nums) .tk { --stub: 96px; }
-.pad-wide .hcol-b:has(.nums) .tk-main { padding: 8px 14px; gap: 2px; }
-.pad-wide .hcol-b:has(.nums) .tk-to { font-size: 17px; padding-right: 64px; }
-.pad-wide .hcol-b:has(.nums) .tk-grid { margin-top: 2px; }
-.pad-wide .hcol-b:has(.nums) .tk-grid > :not(.tk-pax) { display: none; }
-.pad-wide .hcol-b:has(.nums) .tk-pic { top: 8px; width: 64px; height: 46px; } .pad-wide .hcol-b:has(.nums) .tk-ch { width: 36px; height: 36px; }
-.pad-wide .hcol-b:has(.nums) .tk-stub { padding: 6px 0 8px; } .pad-wide .hcol-b:has(.nums) .tk-stub small { display: none; }
-.pad-wide .hcol-b:has(.nums) .tk-stub b { font-size: 64px; } .pad-wide .hcol-b:has(.nums) .tk-stub b.scrawl-2 { font-size: 54px; } .pad-wide .hcol-b:has(.nums) .tk-stub b.scrawl-3 { font-size: 40px; }
-.pad-wide .hcol-b:has(.nums) .tk-stub .scrawl-heart { width: 48px; }
-.pad-wide .hcol-b:has(.nums) .tk-bar { width: 64px; height: 12px; }
-.pad-wide .hcol-b:has(.tkw) .sug-scroll { min-height: 56px; }
-.pad-wide .hcol-b:has(.nums) .tk-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pad-wide .hcol-c:has(> .nums) .tkw { padding-top: 40px; }
+.pad-wide .hcol-c:has(> .nums) .tk-sign { height: 34px; } .pad-wide .hcol-c:has(> .nums) .tk-sign > i { height: 6px; }
+.pad-wide .hcol-c:has(> .nums) .tk-board { top: 4px; height: 30px; border-radius: 9px; font-size: 13px; }
+.pad-wide .hcol-c:has(> .nums) .tk { --stub: 96px; }
+.pad-wide .hcol-c:has(> .nums) .tk-main { padding: 8px 14px; gap: 2px; }
+.pad-wide .hcol-c:has(> .nums) .tk-to { font-size: 17px; padding-right: 64px; }
+.pad-wide .hcol-c:has(> .nums) .tk-grid { margin-top: 2px; }
+.pad-wide .hcol-c:has(> .nums) .tk-grid > :not(.tk-pax) { display: none; }
+.pad-wide .hcol-c:has(> .nums) .tk-pic { top: 8px; width: 64px; height: 46px; } .pad-wide .hcol-c:has(> .nums) .tk-ch { width: 36px; height: 36px; }
+.pad-wide .hcol-c:has(> .nums) .tk-stub { padding: 6px 0 8px; } .pad-wide .hcol-c:has(> .nums) .tk-stub small { display: none; }
+.pad-wide .hcol-c:has(> .nums) .tk-stub b { font-size: 64px; } .pad-wide .hcol-c:has(> .nums) .tk-stub b.scrawl-2 { font-size: 54px; } .pad-wide .hcol-c:has(> .nums) .tk-stub b.scrawl-3 { font-size: 40px; }
+.pad-wide .hcol-c:has(> .nums) .tk-stub .scrawl-heart { width: 48px; }
+.pad-wide .hcol-c:has(> .nums) .tk-bar { width: 64px; height: 12px; }
+.pad-wide .hcol-c:has(> .tkw) .sug-scroll { min-height: 56px; }
+.pad-wide .hcol-c:has(> .nums) .tk-to { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tk-to.tk-long { font-size: 17px; }
 .nums:not(.nums-1) .tk-to.tk-long { font-size: 15px; }
 /* The pass's own shadow: the ticket is cut out with a mask, which would clip a box-shadow, so the shadow follows
@@ -3498,7 +3498,7 @@ body:not(.pad-wide) .dep { width: calc(100% - 48px); margin-left: 24px; margin-r
 /* The pass's shadow is a soft blurred layer behind it, not a drop-shadow filter: iPhone Safari drops the filter's
    shadow around the masked (notched) ticket, so it never showed there. */
 .tkw { --tkt: 66px; isolation: isolate; }
-.pad-wide .hcol-b:has(.nums) .tkw { --tkt: 40px; }
+.pad-wide .hcol-c:has(> .nums) .tkw { --tkt: 40px; }
 .tkw::after { content: ""; position: absolute; z-index: -1; top: calc(var(--tkt) + 18px); left: 8px; right: 8px; bottom: -9px; border-radius: 26px;
   background: rgba(58,48,42,.34); filter: blur(10px); -webkit-filter: blur(10px); pointer-events: none; }
 :root[data-theme="dark"] .tkw::after { background: rgba(0,0,0,.75); }
@@ -3523,9 +3523,9 @@ body:not(.pad-wide) .dep { width: calc(100% - 48px); margin-left: 24px; margin-r
 .nums-1 .tk-stub, .hcol .tk-stub { padding-top: 0; }
 .nums-1 .tk-stub::before, .hcol .tk-stub::before { content: ""; align-self: start; width: 100%; height: 30px; background: var(--slate); }
 .nums-1 .tk-pic, .hcol .tk-pic { top: 40px; }
-.pad-wide .hcol-b:has(.nums) .tk .tk-k { margin: 0 -14px 4px; padding: 6px 14px 5px; }
-.pad-wide .hcol-b:has(.nums) .tk-stub::before { height: 23px; }
-.pad-wide .hcol-b:has(.nums) .tk-pic { top: 30px; }
+.pad-wide .hcol-c:has(> .nums) .tk .tk-k { margin: 0 -14px 4px; padding: 6px 14px 5px; }
+.pad-wide .hcol-c:has(> .nums) .tk-stub::before { height: 23px; }
+.pad-wide .hcol-c:has(> .nums) .tk-pic { top: 30px; }
 
 /* La cuenta: a paper receipt you split together (Our dates) */
 .bl-amt { flex: 1; display: flex; align-items: center; gap: 3px; min-height: 40px; font-weight: 700; font-size: 16px; }
@@ -3618,10 +3618,10 @@ body:not(.pad) .bl-ln.big label { font-size: 13px; } .bl-shares.big { grid-templ
 .tk-route svg { width: 16px; height: 16px; fill: var(--slate); scale: -1 1; }
 .tk-stub > .tk-route + small { margin-top: 2px; }
 .nums:not(.nums-1) .tk-route { display: none; }
-.pad-wide .hcol-b:has(.nums) .tk-route { margin-top: 4px; }
-.pad-wide .hcol-b:has(.nums) .tk .tk-stub .tk-route b { font-size: 12px; } .pad-wide .hcol-b:has(.nums) .tk-route svg { width: 12px; height: 12px; }
-.pad-wide .hcol-b:has(.nums) .tk-bar { display: none; }
-.pad-wide .hcol-b:has(.nums) .tk-stub .scrawl-heart { width: 38px; height: auto; }
+.pad-wide .hcol-c:has(> .nums) .tk-route { margin-top: 4px; }
+.pad-wide .hcol-c:has(> .nums) .tk .tk-stub .tk-route b { font-size: 12px; } .pad-wide .hcol-c:has(> .nums) .tk-route svg { width: 12px; height: 12px; }
+.pad-wide .hcol-c:has(> .nums) .tk-bar { display: none; }
+.pad-wide .hcol-c:has(> .nums) .tk-stub .scrawl-heart { width: 38px; height: auto; }
 body:not(.pad) .bl-ln.big > span { letter-spacing: -.02em; } @media (max-width: 380px) { body:not(.pad) .bl-ln.big > span { font-size: 11.5px; } }
 
 /* The board grows with its countdowns (the page scrolls, with its own bar), and today's heart and "¡Hoy! Boarding"
@@ -3634,10 +3634,10 @@ body:not(.pad) .bl-ln.big > span { letter-spacing: -.02em; } @media (max-width: 
 .pad-wide .plans-cols > section[data-seg="coming"] .dep, .pad-wide .plans-cols > section[data-seg="coming"] .dep-board { flex: 1 0 auto; }
 /* The slate band is one height on the main part and the stub, so its bottom edge lines up across the tear. */
 .nums-1 .tk, .hcol .tk { --band: 32px; }
-.pad-wide .hcol-b:has(.nums) .tk { --band: 26px; }
+.pad-wide .hcol-c:has(> .nums) .tk { --band: 26px; }
 .nums-1 .tk .tk-k, .hcol .tk .tk-k { box-sizing: border-box; height: var(--band); padding-top: 0; padding-bottom: 0; display: flex; align-items: center; line-height: 1; }
-.nums-1 .tk-stub::before, .hcol .tk-stub::before, .pad-wide .hcol-b:has(.nums) .tk-stub::before { height: var(--band); }
-.pad-wide .hcol-b:has(.nums) .tk-main { padding-top: 0; }
+.nums-1 .tk-stub::before, .hcol .tk-stub::before, .pad-wide .hcol-c:has(> .nums) .tk-stub::before { height: var(--band); }
+.pad-wide .hcol-c:has(> .nums) .tk-main { padding-top: 0; }
 
 /* Christmas snow (snow.js): in front of the page, behind the bottom bar, menus and anything you're writing in */
 .snow { --flake: #CDD5DC; position: fixed; inset: 0; z-index: 14; overflow: hidden; pointer-events: none; contain: strict; }
@@ -3648,3 +3648,14 @@ body:not(.pad) .bl-ln.big > span { letter-spacing: -.02em; } @media (max-width: 
 @keyframes snow-sway { from { transform: translateX(calc(var(--sway) * -1)) rotate(-50deg); } to { transform: translateX(var(--sway)) rotate(50deg); } }
 body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 @media print { .snow { display: none; } }
+/* iPad landscape: the countdown sits on top of the right column, above Today, and the pages scroll under it. */
+.pad-wide .hcol-c:has(> .nums) { display: flex; flex-direction: column; min-height: 0; }
+.pad-wide .hcol-c > .nums { flex: none; grid-template-columns: minmax(0, 1fr); margin: 0 0 14px; }
+.pad-wide .hcol-c > .rcard { margin-bottom: 12px; }
+.pad-wide .hcol-c > .hcol-feed { position: relative; flex: 1 1 0; min-height: 0; }
+.pad-wide .hcol-c .hcol-feed > .feed-box { position: absolute; inset: 0; top: 0 !important; }
+.pad-wide .hcol-c .hcol-feed > .sbar { top: 34px !important; }
+.pad-wide .hcol-c:has(> .nums) .tk-to { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+.pad-wide .hcol-c .hcol-feed > .sbar { top: 34px; }
+.pad-wide .hcol-c:has(> .nums) .tk-stub { padding-top: 0; }
+.nums-1 .tk .tk-k, .hcol .tk .tk-k { min-height: var(--band); flex: none; }
