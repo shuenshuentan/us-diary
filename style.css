@@ -3634,3 +3634,15 @@ body:not(.pad) .bl-ln.big > span { letter-spacing: -.02em; } @media (max-width: 
 .nums-1 .tk .tk-k, .hcol .tk .tk-k { box-sizing: border-box; height: var(--band); padding-top: 0; padding-bottom: 0; display: flex; align-items: center; line-height: 1; }
 .nums-1 .tk-stub::before, .hcol .tk-stub::before, .pad-wide .hcol-b:has(.nums) .tk-stub::before { height: var(--band); }
 .pad-wide .hcol-b:has(.nums) .tk-main { padding-top: 0; }
+
+/* Christmas snow (snow.js): in front of the page, behind the bottom bar, menus and anything you're writing in */
+.snow { --flake: #9DB6CC; position: fixed; inset: 0; z-index: 14; overflow: hidden; pointer-events: none; contain: strict; }
+:root[data-theme="dark"] .snow { --flake: #fff; }
+.fl { position: absolute; top: -24px; animation: snow-fall linear infinite; }
+.fl b { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--flake); animation: snow-sway ease-in-out infinite alternate; }
+.fl-drawn b { background: none; }
+.fl svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--flake); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes snow-fall { to { transform: translateY(calc(100vh + 48px)); } }
+@keyframes snow-sway { from { transform: translateX(calc(var(--sway) * -1)) rotate(-50deg); } to { transform: translateX(var(--sway)) rotate(50deg); } }
+body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
+@media print { .snow { display: none; } }

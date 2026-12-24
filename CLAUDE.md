@@ -14,3 +14,4 @@
 - Things you two do live: `?live` lets two pages (one with `&as=her`) hear each other. `tools/smoke/hands.py` tests Dame la mano that way.
 - Her replies on Home (a line under Today that opens the page): `tools/smoke/reply.py` tests them.
 - Nuestro 2026 (recap.js, recap.css): the year's recap. Its Home card shows Dec 31, 2026 to Jan 7, 2027 only; `?recap` shows it any time. `tools/smoke/recap.py` tests it.
+- Christmas snow (snow.js) falls on every page from Dec 1 to Jan 6 each year; `?snow` shows it any time.

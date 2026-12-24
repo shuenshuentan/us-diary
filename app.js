@@ -5,6 +5,7 @@ import { dateKey, questionFor } from './questions.js';
 import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, placeAsk, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 import { mountRecap, recapTile } from './recap.js';
+import { setupSnow } from './snow.js';
 import { openHands, handsMsg, handsLost, handsOpen, handWaiting, setupHands } from './hands.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta'];
@@ -729,6 +730,7 @@ function applyTheme() {
   document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
 }
 applyTheme();
+setupSnow();
 darkQuery.addEventListener?.('change', () => { applyTheme(); render(); });
 
 let lastPicked = null, lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '', lastReactFor = null;
