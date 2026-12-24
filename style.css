@@ -3783,3 +3783,4 @@ body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(details[open])) { overflow-y: auto !important; }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(details[open])) > .pop-art { bottom: 0; }
 body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* the receipt keeps its width inside the roomier page */
+.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(calc(290px * var(--z, 1)), 72%); }   /* the open box, bigger */
