@@ -1373,14 +1373,18 @@ body:not(.pad) .suggest .add-line input { min-height: 46px; }
 
 /* iPad Question: the two of you, giant, peeking in from the bottom corners */
 .q-corners { position: fixed; inset: auto 0 0 0; height: 0; z-index: 0; pointer-events: none; }
-.qc { position: absolute; bottom: 0; width: min(480px, 42vw, 52dvh); pointer-events: auto; cursor: pointer; }
+.qc { position: absolute; bottom: 0; width: var(--qc); pointer-events: auto; cursor: pointer; }
 /* They sink as far as the cards would cover them, following the scroll (see duckCorners); the end of the page leaves room for them */
 .qc.duck { pointer-events: none; }
-.pad .view-question { padding-bottom: 270px !important; }
+.pad .view-question { --qc: min(480px, 42vw, 52dvh); padding-bottom: 270px !important; }
+/* iPad on its side: Earlier runs down the middle, between the two of them (.78 is how far her cloud reaches in),
+   so they stay put while it scrolls. */
+.pad-wide .view-question { --qc: min(400px, 36vw, 46dvh); --mid-col: min(760px, 100vw - 2 * (var(--qc) * .78 + 20px)); padding-bottom: 60px !important; }
+.pad-wide .view-question > .sec, .pad-wide .view-question > .past { width: var(--mid-col); max-width: none; margin-left: auto; margin-right: auto; }
 .qc .ch { width: 100%; }
-.qc-l { left: calc(min(480px, 42vw, 52dvh) * -.18); }
+.qc-l { left: calc(var(--qc) * -.18); }
 .qc-l .ch { transform: scaleX(-1); }
-.qc-r { right: calc(min(480px, 42vw, 52dvh) * -.18); }
+.qc-r { right: calc(var(--qc) * -.18); }
 .qc .ch-arch { margin-bottom: -30%; }
 .qc .ch-cloud { margin-bottom: -10%; }
 .pad .view-question > :not(.q-corners):not(.top):not(.toast):not(.side-peek):not(.qa-preview) { position: relative; z-index: 1; }

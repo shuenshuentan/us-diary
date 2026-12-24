@@ -224,12 +224,13 @@ function duckCorners(settled = false) {
   if (!qcs.length) return;
   const boxes = [...document.querySelectorAll('.view-question > section, .view-question > .sec > *, .view-question > .hl, .view-question > :not(section):not(.sec):not(.q-corners):not(.top):not(.toast)')]
     .map((el) => el.getBoundingClientRect()).filter((r) => r.height);
+  const near = isWide() ? 12 : 40;   // on its side the cards end closer to their heads, with nothing below to cover them
   qcs.forEach((qc) => {
     const head = qc.querySelector('path')?.getBoundingClientRect();
     if (!head) return;
     // where her head is when she's standing up, whatever she's doing right now
     const top = innerHeight - qc.offsetHeight + (head.top - qc.getBoundingClientRect().top);
-    const covered = boxes.some((r) => r.right > head.left + 8 && r.left < head.right - 8 && r.bottom + 40 > top && r.top < innerHeight);
+    const covered = boxes.some((r) => r.right > head.left + 8 && r.left < head.right - 8 && r.bottom + near > top && r.top < innerHeight);
     if (covered) qc.classList.add('duck');
     else if (settled) qc.classList.remove('duck');
   });
