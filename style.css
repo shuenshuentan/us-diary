@@ -3853,3 +3853,9 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 /* the rest of the news (a page, an answer, a countdown…): the same card with the emoji it has under Today */
 .tc-text.tc-note span { -webkit-line-clamp: 12; }   /* a notita (200 letters at most) always shows whole */
 .tc-emo { flex: none; font-size: 28px; line-height: 1; }
+/* Watch list on iPad on its side: the bucket is sized by the room under the buttons, so about two thirds of it (the
+   popcorn, the rim and most of the stripes) always shows above the box's bottom edge, wherever that edge lands */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { height: 150% !important; width: auto !important; max-width: 94%; min-height: 0; align-self: start; margin: 10px 0 0 !important; }
+/* Book club on iPad on its side: clear room under +1 chapter; on shorter screens (iPad mini) the book is a bit smaller */
+.pad-wide .view-plans .plans-cols > section.bk .bk-main { padding-bottom: 16px; }
+@media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.bk .bk-cover { width: min(calc(160px * var(--z)), 90%); } }
