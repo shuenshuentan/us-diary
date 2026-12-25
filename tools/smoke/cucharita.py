@@ -1,5 +1,5 @@
 # Cucharita: holding the moon to get into bed, the other one joining, the late night, the morning kiss, getting up, and the ways it should stay out of the way.
-# Usage: python3 cucharita.py APP_DIR OUT_DIR [devices...] [+night +second +morning +woken +edges]
+# Usage: python3 cucharita.py APP_DIR OUT_DIR [devices...] [+night +second +morning +woken +live +edges]
 import sys, asyncio
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -71,9 +71,14 @@ async def run(b,dn,theme,me):
     await p.locator('[data-kiss]').tap(); await p.wait_for_timeout(650); await shot(p,'11-kiss'); ok(await sent(p)==[KISS],'kiss sent',await sent(p)); await p.wait_for_timeout(1800); await shot(p,'12-kissed')
     ok(await n(p,'.cu-lips')==1 and await n(p,'[data-up]')==1 and not await n(p,'[data-kiss]'),'one mark, one button'); await p.locator('[data-up]').tap(); await p.wait_for_timeout(400); ok(not await n(p,'.cu') and await n(p,'.panel-char')>=1,'back to Home'); await shot(p,'13-up')
   async def woken():
-    p,c=await page('bed=me:500,you:480,kiss-you:5,up-you:4',M); await p.wait_for_timeout(1000); ok(await sub(p)==f'{her} left you a kiss','found the kiss',await sub(p)); await shot(p,'14-found'); await p.locator('[data-up]').tap(); await p.wait_for_timeout(400); ok(await sent(p)==[UP] and not await n(p,'.cu'),'up')
+    p,c=await page('bed=me:500,you:480,kiss-you:5,up-you:4',M); ok(await n(p,'.cu-can')==1,'no mark before the kiss'); ok(await sub(p)==f'{her} left you a kiss','found the kiss',await sub(p)); await p.wait_for_selector('.cu-kissing',timeout=6000); await p.wait_for_timeout(450); await shot(p,'14-kissing'); await p.wait_for_timeout(2000)
+    ok(not await n(p,'.cu-can,.cu-kissing') and await n(p,'.cu-lips')==1 and await n(p,'[data-up]')==1,'the kiss lands'); await shot(p,'14-found')
+    await p.reload(); await p.wait_for_selector('.panel-top.cu'); await p.wait_for_function("!document.querySelector('#splash')"); await p.wait_for_timeout(400); ok(not await n(p,'.cu-can'),'plays once'); await p.locator('[data-up]').tap(); await p.wait_for_timeout(400); ok(await sent(p)==[UP] and not await n(p,'.cu'),'up')
     p,c=await page('bed=me:500,you:480,up-you:4',M); await p.wait_for_timeout(1000); ok(await sub(p)==f'{her} is already up','no kiss',await sub(p)); await shot(p,'15-already-up')
     p,c=await page('bed=',E,'jar'); await p.wait_for_timeout(500); await arrive(p,BED); await p.wait_for_timeout(500); ok(await p.locator('.toast-card .tc-text span').inner_text()=='se fue a la camita','a card on other pages'); await shot(p,'16-card'); await arrive(p,UP); await p.wait_for_timeout(300); ok('levant' not in await p.locator('.toast').inner_text(),'getting up is quiet')
+  async def live():   # you're both up, and the kiss lands while you're looking
+    p,c=await page('bed=me:500,you:480',M); await p.wait_for_timeout(600); await arrive(p,KISS); await p.wait_for_selector('.cu-kissing',timeout=6000); await arrive(p,None); await p.wait_for_timeout(2500)
+    ok(not await n(p,'.cu-can,.cu-kissing') and await n(p,'.cu-lips')==1,'seen live, through a redraw'); ok(await sub(p)==f'{her} left you a kiss','says who')
   async def edges():
     p,c=await page('bed=&nosend',E); await hold(p,c,'.cu-moon svg',1400); await p.wait_for_selector('.toast'); ok('didn’t send' in await p.locator('.toast').inner_text(),'owns up'); ok(not await n(p,'.cu') and await n(p,'.cu-moon')==1 and await dark(p)==theme,'and undoes it')
     p,c=await page('bed=me:900,you:890','2026-12-21T15:00:00+08:00'); ok(not await n(p,'.cu,.cu-moon'),'nothing in the afternoon')
@@ -82,7 +87,7 @@ async def run(b,dn,theme,me):
       p,c=await page(f'bed=&her={m}',E); await p.wait_for_timeout(300); await p.locator('.panel').first.screenshot(path=str(OUT/f'{tag}-mood-{m}.png'))
       hit=await p.evaluate("(()=>{const r=document.querySelector('.cu-moon svg').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.cu-moon')})()"); ok(hit,'the moon can be reached with mood '+m)
     ok(await p.evaluate("document.documentElement.scrollWidth<=innerWidth"),'no overflow')
-  for f in (night,second,morning,woken,edges):
+  for f in (night,second,morning,woken,live,edges):
     if PARTS and f.__name__ not in PARTS: continue
     try: await f()
     except Exception as e: ok(False,f.__name__,str(e)[:300])

@@ -166,7 +166,7 @@ const RISE = '<button type="button" class="cu-pill" data-up>¡Arriba!</button>',
 const OFF = { step: null, inn: {}, big: 'cloud', kiss: null, up: null };
 let S = OFF, me = 'arch', node = null, sig = '', was = null, clock = null;
 const inBed = () => S.step >= 1 && S.step <= 3 && S.inn[me];
-const seen = { get: () => { try { return localStorage.getItem('us-cu-seen') || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem('us-cu-seen', v); } catch {} } };
+const seen = { get: (k = '') => { try { return localStorage.getItem('us-cu-seen' + k) || ''; } catch { return ''; } }, set: (v, k = '') => { try { localStorage.setItem('us-cu-seen' + k, v); } catch {} } };
 const rowsNow = () => { const own = new Set(sent.map((r) => r.id)); return [...app.rows().filter((r) => !own.has(r.id)), ...sent]; };
 // Where every animation in the bed had got to, so a redraw of Home (which takes the bed out and puts it back) carries on from there.
 const anims = () => (node?.isConnected && node.getAnimations ? node.getAnimations({ subtree: true }) : []);
@@ -200,12 +200,26 @@ export const cu = {
         else if (fresh && S.inn[other(me)] && id && Date.now() - id.t < 10 * 6e4 && seen.get() !== id.id && (S.step === 1 || S.big !== me)) enter = other(me);
         if (id) seen.set(id.id);
         node = draw(enter); sig = now; was = { ...S.inn }; clock = null;
+        const kiss = S.step === 4 && S.kiss && S.kiss !== me && app.rows().find((r) => r.k !== me && r.message === NIGHT.KISS);
+        if (kiss && seen.get('-kiss') !== kiss.id) replay(node, kiss.id);
       }
     }
     slot.replaceWith(node);
     if (clock?.size) for (const a of anims()) { const t = clock.get(a.effect.target)?.[a.animationName]; if (t != null) a.currentTime = t; }
   },
 };
+// They left you a kiss while you slept: the first time you look, you see them lean over and give it to you.
+function replay(el, id) {
+  el.classList.add('cu-can'); let ready = 0;
+  const wait = setInterval(() => {
+    if (node !== el) return clearInterval(wait);
+    if (!el.isConnected || document.hidden || document.querySelector('#splash')) return void (ready = 0);
+    if (++ready < 9) return; clearInterval(wait); seen.set(id, '-kiss');   // about a second to take in the scene first
+    el.classList.add('cu-kissing');
+    setTimeout(() => { el.classList.remove('cu-can'); navigator.vibrate?.(15); hearts(el, 3); }, TOUCH);
+    setTimeout(() => el.classList.remove('cu-kissing'), 1250);
+  }, 120);
+}
 function draw(enter = null) {
   const el = document.createElement('div'), you = other(me), both = S.inn.arch && S.inn.cloud, day = S.step === 4, name = (k) => app.name(k);
   let title, sub, act = '';
