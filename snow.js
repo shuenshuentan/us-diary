@@ -1,11 +1,11 @@
-// Snow for Christmas: soft flakes drifting down in front of every page, from Dec 1 to Reyes (Jan 6), each year.
+// Snow for Christmas: soft flakes drifting down in front of every page, all through December (it stops at midnight as Jan 1 begins), each year.
 // ?snow shows it any time. It lives outside #app, so redraws never restart it, and taps go straight through.
 // Every flake is the same small six-pointed star in one flat colour, no outline: white in dark mode, just off white in light so it shows on the cream page. Each is
 // one element with two CSS animations (falling, swaying), so it stays smooth while the app is busy.
 const STAR = 'M0-9V9M-7.8-4.5 7.8 4.5M-7.8 4.5 7.8-4.5';
 const FLAKE = `<svg viewBox="-12 -12 24 24"><path d="${STAR}"/></svg>`;
 const forced = new URLSearchParams(location.search).has('snow');
-const inSeason = (d = new Date()) => forced || d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+const inSeason = (d = new Date()) => forced || d.getMonth() === 11;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const big = matchMedia('(min-width: 700px) and (min-height: 600px)');   // iPad
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -35,4 +35,5 @@ export function setupSnow() {
   sync();
   still.addEventListener('change', sync); big.addEventListener('change', sync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });   // the season can start or end while it's open
+  setInterval(sync, 30000);   // and right on New Year's midnight if you're both looking at it
 }
