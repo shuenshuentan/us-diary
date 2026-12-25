@@ -343,6 +343,23 @@ export function careFrom(panel, ch, type, kind) {
   }
 }
 
+// Tapping her bubble is a hint, not a send: she leans in towards you (her arms opening wide, for a hug)
+// while the bubble says to hold her. Holding her is what sends it.
+export function careHint(panel, ch, type, kind) {
+  if (!panel || !ch) return;
+  ch.classList.remove('mz-askme'); void ch.offsetWidth; ch.classList.add('mz-askme');
+  ch.addEventListener('animationend', () => ch.classList.remove('mz-askme'), { once: true });
+  if (type !== 'hug') return;
+  const pb = panel.getBoundingClientRect(), r = ch.getBoundingClientRect();
+  const box = document.createElement('div'); box.className = 'mz-stage';
+  box.style.cssText = `left:${pb.left + scrollX}px;top:${pb.top + scrollY}px;width:${pb.width}px;height:${pb.height}px`;
+  document.body.append(box); setTimeout(() => box.remove(), 1800);
+  const b = box.getBoundingClientRect(), a = document.createElement('div'); a.className = 'mz-arms mz-arms-open';
+  a.style.cssText = `left:${r.left - b.left + r.width * .05}px;width:${r.width * .9}px;bottom:${b.bottom - r.bottom + r.height * .02}px`;
+  a.innerHTML = arms(shade(COLORS[kind] || COLORS.cloud));
+  box.append(a);
+}
+
 // Her "¿Un abrazo?" / "¿Un snack?" bubble sits on top of her head with its tail pointing down into her,
 // wherever she stands (alone or in a pair, iPhone or iPad), so it reads as her asking.
 export function placeAsk(root) {

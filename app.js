@@ -2,7 +2,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
 import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark, EYES } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
-import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, placeAsk, HUG, SNACK, SCENE_MOODS } from './moods.js';
+import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, careHint, keepFace, placeAsk, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 import { mountRecap, recapTile } from './recap.js';
 import { setupSnow } from './snow.js';
@@ -1652,10 +1652,12 @@ function moodChars(p) {
   return `<span class="panel-char ${kissed}" ${ks} data-action="poke" data-kind="${kindOf(p)}" data-mood="${her}" role="button" aria-label="Poke ${esc(nameOf(p))}">${dressed(kindOf(p), her, state.kissed ? 'loved' : her, nameOf(p))}</span>`;
 }
 // Sad gets a hug, Grumpy gets a snack: on those days her speech bubble asks for one, in place of the piropo.
+let careHintUntil = 0, careHintT = 0;   // a tap on her bubble shows how to send it, for a moment
 function careAsk(p) {
   const her = p && todayMood(p), type = her === 'sad' ? 'hug' : her === 'grumpy' || her === 'hungry' ? 'snack' : '';
   if (!type) return '';
-  return `<p class="mz-ask" data-care="${type}" data-kind="${kindOf(p)}" title="Press and hold ${esc(nameOf(p))} to send a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</p>`;   // just her asking: you hold her to send it
+  const hint = Date.now() < careHintUntil;   // just tapped: the bubble says how
+  return `<p class="mz-ask ${hint ? 'mz-hinting' : ''}" data-action="care-hint" data-care="${type}" data-kind="${kindOf(p)}" aria-label="Press and hold ${esc(nameOf(p))} to send a ${type}">${hint ? (type === 'hug' ? '¡Abrázame!' : 'Mantén pulsado 🍪') : type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</p>`;   // her asking; holding her sends it
 }
 // The heart for the big day, in the same chunky marker as the numbers: one thick stroke (gone over twice at a
 // slight offset, like a chisel tip), blobby edges, and the end running a little past where it started.
@@ -4513,7 +4515,7 @@ let careHold = null, careHeldAt = 0;
 const CARE_HOLD_MS = 550;
 app.addEventListener('pointerdown', (ev) => {
   const ask = app.querySelector('.panel-top .mz-ask');
-  const ch = ev.target.closest?.('.panel-top .panel-char');
+  const ch = ev.target.closest?.('.panel-top .mz-ask') ? ask?.closest('.panel-top').querySelector(`.panel-char[data-kind="${ask.dataset.kind}"]`) : ev.target.closest?.('.panel-top .panel-char');   // holding the bubble on her head counts as holding her
   if (!ask || !ch || ch.dataset.kind !== ask.dataset.kind) return;
   ch.classList.add('care-holding');
   careHold = { ch, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
@@ -5108,6 +5110,15 @@ app.addEventListener('click', async (ev) => {
   if (action === 'poke' && ev.target.closest('form, .thing, input, textarea, .being-empty')) return;
   if (action === 'poke' && el.closest('.mz-pair') && Date.now() < crossUntil) return;   // both just got cross: let that play
   if (action === 'poke' && Date.now() - careHeldAt < 600) return;   // that was a hold that sent her a hug or snack, not a tap
+  if (action === 'care-hint') {   // a tap on her bubble only shows how: hold her (it never sends, and doesn't count as poking her)
+    if (Date.now() - careHeldAt < 600) return;
+    const { care, kind } = el.dataset;
+    careHintUntil = Date.now() + 1800; render();
+    const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kind}"]`);
+    careHint(ch?.closest('.panel-top'), ch, care, kind);
+    clearTimeout(careHintT); careHintT = setTimeout(() => { careHintUntil = 0; render(); }, 1850);
+    return;
+  }
   const ch = action === 'poke' ? (el.closest('.being') || el) : null;
   if (ch) {
     // A different little reaction each time: a big boing or a giggly wiggle, plus a pop of hearts.

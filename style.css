@@ -3832,4 +3832,11 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 .t-tear { animation: t-tear 2.6s ease-in infinite; }
 @keyframes t-tear { 0% { translate: 0 -4px; opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { translate: 0 22px; opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .t-tear { animation: none; } }
-.mz-ask { pointer-events: none; margin: 0; }   /* only her asking: holding her sends it, so a press on the bubble reaches her */
+.mz-ask { margin: 0; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* her asking: a tap shows the hint, holding her (or the bubble on her) sends it */
+.mz-ask.mz-hinting { color: #E0488A; }
+:root[data-theme="dark"] .mz-ask.mz-hinting { color: #FF8FC0; }
+/* the hint: she leans in towards you, arms open for a hug */
+.panel-char.mz-askme > svg { animation: mz-askme 1.4s cubic-bezier(.3,1.4,.5,1) !important; transform-origin: 50% 100%; }
+@keyframes mz-askme { 0%,100% { scale: 1 1; translate: 0 0; } 25% { scale: 1.07 1.05; translate: -6px -8px; } 60% { scale: 1.06 1.04; translate: -5px -6px; } }
+.mz-arms-open { animation-name: mz-armsopen; animation-duration: 1.6s; }
+@keyframes mz-armsopen { 0% { opacity: 0; transform: scaleX(1.1) translateY(18px); } 25%,70% { opacity: 1; transform: scaleX(1.55) translateY(0); } 100% { opacity: 0; transform: scaleX(1.5) translateY(16px); } }
