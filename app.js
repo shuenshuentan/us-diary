@@ -3952,7 +3952,7 @@ function dtArrows(left, right) {
     let moving = false;
     for (const k of ['l', 'r']) {
       const e = dtEnds[k], v = at(e, t); moving ||= e.from !== e.to && t - e.t0 < 700;
-      app.querySelectorAll(`.dt-edges .dt-edge.${k}, .view-plans > .dt-wrap .dt-arrow.${k}`).forEach((el) => { el.style.setProperty('--v', Math.max(0, v).toFixed(3)); el.toggleAttribute('hidden', !e.to); });
+      app.querySelectorAll(`.dt-edges .dt-edge.${k}, .view-plans .dt-wrap .dt-arrow.${k}`).forEach((el) => { el.style.setProperty('--v', Math.max(0, v).toFixed(3)); el.toggleAttribute('hidden', !e.to); });
     }
     cancelAnimationFrame(dtEnds.raf);
     if (moving) dtEnds.raf = requestAnimationFrame(draw);
@@ -4031,6 +4031,7 @@ function wideDates(row, strip, hi) {
   fit();
   // Boxes can be one or two screen-halves wide (La cuenta and Book club take the whole width), so the bubble follows
   // the actual boxes: its left end tracks the box at the left edge of the screen, its right end the one at the right.
+  let lastX = null, ends = null;
   const span = (anim) => {
     const x = row.scrollLeft, W = row.clientWidth, max = Math.max(0, row.scrollWidth - W), base = cards[0].offsetLeft;
     const L = cards.map((c) => c.offsetLeft - base), R = cards.map((c, n) => L[n] + c.offsetWidth);
@@ -4043,8 +4044,10 @@ function wideDates(row, strip, hi) {
     // lit: the boxes that are mostly on screen
     const seen = cards.map((c, n) => Math.min(R[n], x + W) - Math.max(L[n], x) > c.offsetWidth * .5);
     tabs.forEach((t, n) => { const on = !!seen[n]; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
-    const startEnd = x < 4, endEnd = x > max - 4;
-    dtArrows(!startEnd, !endEnd);
+    // An arrow tucks away as the row sets off on its last step to that end, and is back as soon as it leaves.
+    const dx = lastX == null ? 0 : x - lastX, stops = wideStops(row), toL = .85 * stops[1], toR = .85 * (stops.at(-1) - stops.at(-2)); lastX = x;
+    ends = [dx < 0 ? x < toL : dx > 0 ? x < 8 : x < 4 || (ends?.[0] && x < toL), dx > 0 ? max - x < toR : dx < 0 ? max - x < 8 : max - x < 4 || (ends?.[1] && max - x < toR)];
+    dtArrows(!ends[0], !ends[1]);
     const k = Math.max(0, seen.indexOf(true)), seg = PLAN_SEGS[k];
     if (seg && seg !== state.seg) { state.seg = seg; history.replaceState(null, '', `#plans/${seg}`); }
   };
@@ -4082,7 +4085,7 @@ function dtGhostHead(g, page, j) {
     c.style.cssText += `;position:absolute;box-sizing:border-box;margin:0;right:auto;bottom:auto;padding:${cs.padding};width:${el.offsetWidth}px;height:${el.offsetHeight}px;left:${el.offsetLeft - page.offsetLeft}px;top:${el.offsetTop - page.offsetTop}px`;
     g.appendChild(c);
     if (!el.matches('.dt-wrap')) return;
-    // Its tabs already show the section you're going to (its arrows stay as they are, and spring in or out on landing).
+    // Its tabs already show the section you're going to (dtArrows springs its arrows along with the real ones).
     const strip = c.querySelector('.dtabs'), hi = c.querySelector('.dt-hi'), b = strip.querySelector(`[data-go="plans/${PLAN_SEGS[j]}"]`);
     strip.querySelectorAll('button').forEach((t) => { t.style.transition = 'none'; t.classList.toggle('on', t === b); });
     hi.style.transition = 'none'; hi.style.width = `${b.offsetWidth}px`; hi.style.transform = `translateX(${b.offsetLeft}px)`;
@@ -4146,6 +4149,9 @@ function dtGlide(d, j, ms = 340) {
   const w = d.page.offsetWidth + DT_GAP;
   const ease = `${ms}ms cubic-bezier(.2,.75,.25,1)`, g = d.page.querySelector('.dt-ghost');
   navigator.vibrate?.(8);
+  // The arrows (and the scroll bar's bend round the right one) set off with the glide, not once it's landed.
+  dtArrows(j > 0, j < PLAN_SEGS.length - 1);
+  const bar = document.querySelector('.page-bar'); if (bar) pageBarBend(bar);
   if (scrollY > 0) {
     if (!g?.matches('.dt-top')) { d.up = scrollY; dtHead(d.page).forEach((el) => { el.style.transition = `transform ${ease}`; el.style.transform = `translateY(${d.up}px)`; }); }
     const now = d.page.querySelector(':scope > section'), next = g?.querySelector(':scope > section');
@@ -5069,33 +5075,10 @@ function pageBarHome(dh, ms) {
     if (k < 1) bar._home = requestAnimationFrame(step); };
   bar._home = requestAnimationFrame(step);
 }
-function pageBar() {
-  let bar = document.querySelector('.page-bar');
-  const want = state.user && state.tab === 'plans' && !isWide();
-  if (!want) { bar?.remove(); return; }
-  if (!bar) {
-    bar = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'page-bar',
-      innerHTML: '<svg aria-hidden="true"><path class="pb-track"/><path class="pb-thumb"/><path class="pb-hit"/></svg>' }));
-    bar.addEventListener('pointerdown', (ev) => {
-      if (!ev.target.closest('.pb-hit')) return;
-      ev.preventDefault();
-      // Where you touch along the bar (by height, which follows the curve too) is where the pill's middle goes.
-      const at = (y) => { const tb = bar._ys; if (!tb) return 0; const top = bar.getBoundingClientRect().top; let i = 0;
-        while (i < tb.length - 1 && tb[i + 1][1] < y - top) i++; return tb[i][0]; };
-      bar.classList.add('drag');
-      const move = (e) => { const g = bar._g; if (!g) return;
-        const f = Math.min(1, Math.max(0, (at(e.clientY) - g.th / 2) / Math.max(1, g.len - g.th)));
-        scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)); };
-      move(ev);
-      const up = () => { bar.classList.remove('drag'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
-      addEventListener('pointermove', move); addEventListener('pointerup', up);
-    });
-  }
-  if (bar._homing) return;
-  const h = document.documentElement.scrollHeight, c = innerHeight, t = scrollY;
-  bar.classList.toggle('none', h <= c + 2);
+// Bend the bar round the right-hand arrow, or let it spring straight when there's none. Returns the x of its line.
+function pageBarBend(bar) {
   const box = bar.getBoundingClientRect(), w = Math.round(box.width), hgt = Math.round(box.height);
-  if (!w || !hgt) return;
+  if (!w || !hgt) return 0;
   const ar = document.querySelector('.dt-edge.r:not([hidden])');
   // Its round end is a 20px circle 6px in from the screen edge, halfway down the screen. Worked out from the screen
   // rather than read off the arrow, which is thrown off while the page gives its little sideways nudge.
@@ -5132,6 +5115,36 @@ function pageBar() {
     };
     bar._spring = requestAnimationFrame(step);
   }
+  return L;
+}
+function pageBar() {
+  let bar = document.querySelector('.page-bar');
+  const want = state.user && state.tab === 'plans' && !isWide();
+  if (!want) { bar?.remove(); return; }
+  if (!bar) {
+    bar = document.body.appendChild(Object.assign(document.createElement('i'), { className: 'page-bar',
+      innerHTML: '<svg aria-hidden="true"><path class="pb-track"/><path class="pb-thumb"/><path class="pb-hit"/></svg>' }));
+    bar.addEventListener('pointerdown', (ev) => {
+      if (!ev.target.closest('.pb-hit')) return;
+      ev.preventDefault();
+      // Where you touch along the bar (by height, which follows the curve too) is where the pill's middle goes.
+      const at = (y) => { const tb = bar._ys; if (!tb) return 0; const top = bar.getBoundingClientRect().top; let i = 0;
+        while (i < tb.length - 1 && tb[i + 1][1] < y - top) i++; return tb[i][0]; };
+      bar.classList.add('drag');
+      const move = (e) => { const g = bar._g; if (!g) return;
+        const f = Math.min(1, Math.max(0, (at(e.clientY) - g.th / 2) / Math.max(1, g.len - g.th)));
+        scrollTo(0, f * (document.documentElement.scrollHeight - innerHeight)); };
+      move(ev);
+      const up = () => { bar.classList.remove('drag'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    });
+  }
+  if (bar._homing) return;
+  const h = document.documentElement.scrollHeight, c = innerHeight, t = scrollY;
+  bar.classList.toggle('none', h <= c + 2);
+  const box = bar.getBoundingClientRect(), w = Math.round(box.width), hgt = Math.round(box.height);
+  if (!w || !hgt) return;
+  const L = pageBarBend(bar);
   bar._geo = { L, hgt, h, c, t };
   drawBar(bar);
 }

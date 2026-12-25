@@ -27,26 +27,31 @@ async def one(b,dn,theme):
     await pg.route('**/*',h); await pg.goto('http://app.test/#plans/bills'); await pg.wait_for_timeout(3500)
     def check(what,ok,more=''):
         nonlocal bad; bad+=not ok; print(dn,theme,what,'ok' if ok else ('BAD',more))
+    # it sets off with the move, not once the section has landed (the glide alone takes 380ms)
+    async def prompt(what,f,key,gone):
+        c=await pg.evaluate('__c'); t=next((round(x['t']-c) for x in f if (x[key]<.5 if gone else x[key]>.5)),9999)
+        check(what+' starts right away',t<250,f'{t}ms'); print('   ',dn,what,f'{t}ms')
     async def rest(what,l,r):
         v=await pg.evaluate('__v()'); has=dn!='ipad'   # upright iPad has no arrows in the tab bar
         check(what,v['el']==l and v['er']==r and (not has or (v['al']==l and v['ar']==r)) and (v['bend'] in (None,r)),v)
     await pg.evaluate('('+REC+')()'); await rest('opens on the first section',0,1)
     async def step(what,q,key,l,r):
-        await pg.evaluate('__r=[]'); await pg.evaluate(f"document.querySelector('{q}').click()")
+        await pg.evaluate(f"__r=[];__c=performance.now();document.querySelector('{q}').click()")
         if SHOTS:
             for _ in range(80):
                 if await pg.evaluate(f"(()=>{{const x=__v().{key};return x>0.02&&x<0.98}})()"): break
                 await pg.wait_for_timeout(8)
             await pg.screenshot(path=f"{SHOTS}/arrows-{dn}-{theme}-{what.replace(' ','-')}.png")
         await pg.wait_for_timeout(1900); f=await pg.evaluate('__r'); vs=[x[key] for x in f]
+        await prompt(what,f,key,False)
         check(what+' eases',any(.05<v<.95 for v in vs),[round(v,2) for v in vs if v not in (0,1)])
         if all(x['bend'] is not None for x in f) and key=='er': check(what+' with the scroll bar',max(abs(x['er']-max(0,x['bend'])) for x in f)<.35,[(x['er'],round(x['bend'],2)) for x in f if x['er'] not in (0,1)])
         await rest(what+' settles',l,r)
     await step('leave the first','.dt-edge.r','el',1,1)
     n=0
     while n<8 and await pg.evaluate("!document.querySelector('.dt-edge.r').hidden"):
-        n+=1; await pg.evaluate("__r=[];document.querySelector('.dt-edge.r').click()"); await pg.wait_for_timeout(1500)
-    f=await pg.evaluate('__r'); vs=[x['er'] for x in f]; check('reach the last eases',any(.05<v<.95 for v in vs),vs[-5:]); await rest('reach the last settles',1,0)
+        n+=1; await pg.evaluate("__r=[];__c=performance.now();document.querySelector('.dt-edge.r').click()"); await pg.wait_for_timeout(1500)
+    f=await pg.evaluate('__r'); vs=[x['er'] for x in f]; check('reach the last eases',any(.05<v<.95 for v in vs),vs[-5:]); await prompt('reach the last',f,'er',True); await rest('reach the last settles',1,0)
     if SHOTS: await pg.screenshot(path=f'{SHOTS}/arrows-{dn}-{theme}-last.png')
     # tapping where the hidden arrow was does nothing, and a redraw doesn't bring it back
     seg=await pg.evaluate('location.hash'); vp=DEV[dn]['viewport']; await pg.touchscreen.tap(vp['width']-8,vp['height']/2); await pg.wait_for_timeout(900)
