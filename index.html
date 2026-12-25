@@ -20,6 +20,7 @@
   <link rel="preload" href="fonts/schoolbell.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="recap.css">
+  <link rel="stylesheet" href="glass.css">
   <script>
     // Pick light or dark before anything paints, so a dark phone never flashes white.
     try { var t = localStorage.getItem('us-theme') || 'auto'; document.documentElement.dataset.theme = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch (e) {}
@@ -53,7 +54,7 @@
       let reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         // (not mid pull-to-refresh: that reloads by itself once its heart has landed, picking up the new version)
-        if (reloaded || window.__ptr || document.querySelector('.compose, .mood-sheet, .idea-edit, .hands, .recap')) return;
+        if (reloaded || window.__ptr || document.querySelector('.compose, .mood-sheet, .idea-edit, .hands, .recap, .ng')) return;
         reloaded = true; location.reload();
       });
     }

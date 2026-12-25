@@ -6,6 +6,7 @@ import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, care
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 import { mountRecap, recapTile } from './recap.js';
 import { setupSnow } from './snow.js';
+import { setupGlass, showGlass, dropGlass, readyGlass, glassHint, unhint, glassBusy } from './glass.js';
 import { openHands, handsMsg, handsLost, handsOpen, handWaiting, setupHands } from './hands.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta'];
@@ -280,6 +281,12 @@ function besitoIn(n) {
     requestAnimationFrame(() => { const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(n.author)}"]`) || app.querySelector('.panel-top .panel-char'); careFrom(ch?.closest('.panel-top'), ch, type, kindOf(n.author)); });
     return;
   }
+  if (MISS[n.message]) {   // on Home they just press up against the screen; anywhere else a card says so, and they're waiting on Home
+    if (state.tab === 'diary') return void glassSoon();
+    navigator.vibrate?.(20);
+    return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: n.message.replace(' 🥺', ''), art: 'besito', go: 'diary' });
+  }
+  if (n.message === PULLED) return void pulledIn(n);
   besitoRun = Date.now() - besitoRunT < 4000 ? besitoRun + 1 : 1; besitoRunT = Date.now();
   const who = nameOf(n.author);
   const line = n.message || (besitoRun > 1 ? `te mandó ${besitoRun} besitos` : 'te mandó un besito');
@@ -326,6 +333,62 @@ function newsIn(table, ev) {
   navigator.vibrate?.(20);
   flash(`${nameOf(from)} ${line}`, false, { from, line, ic, go, ...more });
 }
+// ── nose on the glass: hold your own character in "My mood" to say "I miss you" (the moving parts are in glass.js) ──
+// It travels as a nudge, so the push, the live feed and Today all work as they do for a besito. Whoever gets it finds
+// that character squished on their screen next time they're on Home, until they pull them in (which is a nudge back).
+const MISS = { 'te extraña 🥺': 'Te extraño', 'te echa de menos 🥺': 'Te echo de menos' }, PULLED = 'pulled you in for a hug 🤗';
+const hugged = new Set();   // pulled in on this device already, in case the answer hasn't come back round yet
+const newest = (mine, is) => state.nudges.filter((n) => isMe(n.author) === mine && is(n.message)).sort((a, b) => new Date(b.created_at) - new Date(a.created_at))[0];
+function missWaiting() {
+  const n = newest(false, (m) => MISS[m]), back = n && newest(true, (m) => m === PULLED);
+  return n && !hugged.has(n.id) && !(back && new Date(back.created_at) > new Date(n.created_at)) ? n : null;
+}
+async function sendNudge(message) {
+  const { data: row, error } = await sb.from('nudges').insert({ message }).select().single();
+  if (error) throw error;
+  if (!state.nudges.some((n) => n.id === row.id)) state.nudges.unshift(row);
+  notify('nudge', row.id);
+}
+setupGlass({
+  me: () => kindOf(state.user.id),
+  name: (kind) => nameOf([state.user.id, partnerId()].find((id) => kindOf(id) === kind)),
+  can: () => !!(state.user && partnerId() && state.tab === 'diary' && !state.moodSheet && !state.composing),
+  words: () => (MISS[newest(true, (m) => MISS[m])?.message] === 'Te extraño' ? 'Te echo de menos' : 'Te extraño'),   // they take turns
+  send: (words) => sendNudge(Object.keys(MISS).find((m) => MISS[m] === words)).then(() => true, (err) => { console.error(err); return false; }),
+  sent: async (going) => {
+    if (!await going) return flash('That didn’t send. Hold to try again');
+    flash(`${nameOf(partnerId())} will find you on the glass 🥺`); findSecret('glass'); readyGlass();
+  },
+});
+// She pulled you in: said once on each device, the moment it happens or next time you're on Home.
+const pulledSeen = () => { try { return Number(localStorage.getItem('us-pulled') || 0); } catch { return 0; } };
+function pulledIn(n) {
+  try { localStorage.setItem('us-pulled', String(+new Date(n.created_at))); } catch {}
+  navigator.vibrate?.(20);
+  flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: 'pulled you in for a hug', art: 'hug' });
+}
+// Only on a quiet Home: nothing open over it, nothing being typed, touched or said at the top.
+let touching = false;
+addEventListener('pointerdown', () => { touching = true; }, true);
+for (const up of ['pointerup', 'pointercancel', 'blur']) addEventListener(up, () => { touching = false; }, true);
+const homeIsQuiet = () => state.user && state.tab === 'diary' && !document.hidden && !leaving && !touching && !glassBusy() && !state.composing && !state.moodSheet && !state.reactFor
+  && !document.body.matches('.dpad-open, .wg-open') && !document.activeElement?.matches('input, textarea')
+  && !document.querySelector('#splash, .toast, .secret-pop, .hands, .recap, .webgame, .ask, .ask-sheet-wrap, .ptr, .ptr-veil, .slip-post, .mz-stage');
+let glassT = 0, hintedAt = '';
+function glassSoon() { clearTimeout(glassT); glassT = setTimeout(glassCheck, 500); }
+function glassCheck() {
+  if (!state.user || document.hidden) return;
+  const n = missWaiting(); if (!n) dropGlass();
+  const back = newest(false, (m) => m === PULLED), news = back && +new Date(back.created_at) > pulledSeen() && Date.now() - new Date(back.created_at) < 3 * 864e5;
+  if (state.tab !== 'diary') { hintedAt = ''; unhint(); return; }
+  const first = !secretsFound().has('glass');
+  if (!n && !news && hintedAt === 'diary') return;
+  if (!homeIsQuiet()) return glassSoon();
+  if (n) return void showGlass(kindOf(n.author), MISS[n.message], () => { hugged.add(n.id); sendNudge(PULLED).catch(console.error); });
+  if (news) return pulledIn(back);
+  hintedAt = 'diary'; readyGlass(); if (first && partnerId()) glassHint();
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hintedAt = ''; unhint(); } else glassSoon(); });
 let channel;
 function subscribe() {
   if (channel) return;
@@ -913,6 +976,8 @@ function render() {
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
+  if (state.moodSheet) unhint();
+  glassSoon();
   // preventScroll: iOS otherwise nudges the page to show the box, and the sheet jumps up and down as it settles
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus({ preventScroll: true });
 }
@@ -1304,6 +1369,7 @@ const SECRETS = [
   { key: 'matching', name: 'Two of a kind', how: 'Pick the same mood as each other on the same day.' },
   { key: 'bothcross', name: 'Double trouble', how: 'When you match moods, tap both characters at once, one finger on each.' },
   { key: 'carehold', name: 'Hold me', how: 'When she asks for a hug or a snack, press and hold her to send it.' },
+  { key: 'glass', name: 'Nose on the glass', how: 'Miss them? Press and hold your own character in My mood until it sticks.' },
   { key: 'moodpie', name: 'Mood pie', how: 'On the mood screen, look where your character is looking.' },
 ];
 const localSecretsKey = () => `us-secrets-${state.user?.id}`;
@@ -2024,7 +2090,7 @@ async function yearRows(table, cols, at) {
   return rows.filter((r) => new Date(r[at]) >= from && new Date(r[at]) < to).sort((x, y) => new Date(x[at]) - new Date(y[at]));
 }
 async function recapData() {
-  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at', 'created_at'), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
+  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at,message', 'created_at').then((ns) => ns.filter((n) => !MISS[n.message] && n.message !== PULLED)), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
   const ids = Object.fromEntries(Object.keys(state.profiles).map((id) => [kindOf(id), id]));
   const each = (f) => ({ arch: f(ids.arch), cloud: f(ids.cloud) });
   // Counted like Our moods: a mood changed again within 10 minutes doesn't count.
@@ -2179,6 +2245,11 @@ function suggestionBox() {
 }
 
 function nudgeRow(n) {
+  if (MISS[n.message] || n.message === PULLED) {
+    const her = esc(nameOf(partnerId())), text = n.message === PULLED ? (isMe(n.author) ? `You pulled ${her} in for a hug 🤗` : `${esc(nameOf(n.author))} ${PULLED}`)
+      : isMe(n.author) ? `You told ${her} “${MISS[n.message]}” 🥺` : `${esc(nameOf(n.author))} ${n.message}`;
+    return `<div class="nudge-row">${mini(n.author, 'loved')}<span>${text}</span>${tag(hhmm(n.created_at))}</div>`;
+  }
   if (n.message === HUG || n.message === SNACK) {
     const what = n.message === HUG ? 'a hug 🤗' : 'a snack 🍪';
     const text = isMe(n.author) ? `You sent ${esc(nameOf(partnerId()))} ${what}` : `${esc(nameOf(n.author))} sent you ${what}`;
@@ -4758,6 +4829,7 @@ function leafFall(el, landed, target) {
     // Once a refresh has started, nothing else moves (no second pull, no scrolling) until it reloads.
     if (refreshing) { if (e.cancelable) e.preventDefault(); return; }
     if (y0 == null) return;
+    if (glassBusy()) return (y0 = null);   // that finger is holding your character on the glass
     const t = e.touches[0];
     dy = t.clientY - y0;
     // Pulling down at the top: hold the page still so iPhone/iPad don't stretch it and flash their own

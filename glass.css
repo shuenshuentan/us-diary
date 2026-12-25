@@ -1,0 +1,50 @@
+/* Nose on the glass (glass.js): your own character pressed against their screen, to say "I miss you" */
+.t-mood { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.t-mood .t-char { transition: translate .28s cubic-bezier(.4,0,.6,1), transform .4s cubic-bezier(.3,1.8,.5,1); } .ng-out .t-mood .t-char { translate: 0 130%; }
+.ng { --w: min(108vw, 60vh); position: fixed; inset: 0; z-index: 200; overflow: hidden; cursor: pointer; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ng-cloud { --w: min(92vw, 60vh); }
+.ng-pane { position: absolute; inset: 0; background: rgba(236,232,226,.45); opacity: 0; }
+/* the page only blurs once a face is on the glass, and holds still behind it: blurring it while something moves is what makes a phone stutter */
+.ng-blur { position: absolute; inset: 0; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); opacity: 0; transition: opacity .3s; } .ng:is(.ng-stuck, .ng-pop) .ng-blur { opacity: 1; } .ng-bye .ng-blur { opacity: 0 !important; }
+.ng-on > :not(.ng) :is(*, *::before, *::after) { animation-play-state: paused !important; }
+:root[data-theme="dark"] .ng-pane { background: rgba(16,17,24,.5); }
+.ng-arrive .ng-pane { opacity: 1; animation: ng-tint .7s ease-out; } @keyframes ng-tint { from { opacity: 0; } }
+.ng-ch { position: absolute; left: calc(50% - var(--w) / 2); top: calc(100% - var(--w) * 1.1); width: var(--w); height: var(--w); transform-origin: 0 0; will-change: transform; }
+.ng-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* squish: rushes up, flattens against the glass, then keeps leaning on it */
+.ng-squish { transition: transform .35s cubic-bezier(.3,1.7,.5,1); } .ng-stuck .ng-squish { transform: scale(1.09,.95); animation: ng-splat .55s cubic-bezier(.3,1.5,.5,1), ng-lean 5.6s ease-in-out .55s infinite; }
+@keyframes ng-splat { 0% { transform: scale(.98,1.02); } 35% { transform: scale(1.2,.86); } 65% { transform: scale(1.05,.98); } 100% { transform: scale(1.09,.95); } }
+@keyframes ng-lean { 0%,100% { transform: scale(1.09,.95); } 22%,40% { transform: translateX(-5px) scale(1.1,.94) rotate(-2.5deg); } 58%,74% { transform: translateX(6px) scale(1.1,.94) rotate(3deg); } 86% { transform: scale(1.14,.91); } }
+.ng-patch { transform: scale(0); opacity: 0; transition: transform .3s, opacity .2s; } .ng-stuck .ng-patch { transform: none; opacity: 1; transition: transform .45s cubic-bezier(.2,.9,.3,1), opacity .15s; }
+.ng-hand { transform: scale(0); transition: transform .25s; } .ng-stuck .ng-hand { transform: none; transition: transform .35s cubic-bezier(.3,1.8,.5,1) .12s; } .ng-stuck .ng-hand.r { transition-delay: .24s; }
+.ng-stuck .ng-hand.l { animation: ng-pat 5.6s ease-in-out 1s infinite; } .ng-stuck .ng-hand.r { animation: ng-pat 5.6s ease-in-out 1.25s infinite; } @keyframes ng-pat { 0%,76%,100% { transform: none; } 80% { transform: translateY(-5px) scale(.88); } 84% { transform: none; } 88% { transform: translateY(-5px) scale(.88); } 92% { transform: none; } }
+/* eyes: left, right, up… and there you are */
+.ng-pup { transition: transform .25s; } .ng-stuck .ng-pup { animation: ng-look 5.6s cubic-bezier(.5,0,.2,1) .3s infinite; }
+@keyframes ng-look { 0%,8% { transform: none; } 14%,34% { transform: translate(-6.5px,1px); } 42%,62% { transform: translate(6.5px,1px); } 68%,74% { transform: translate(0,-6px); } 82%,100% { transform: none; } }
+.ng-stuck .ng-eye { animation: ng-blink 5.6s linear .3s infinite; } @keyframes ng-blink { 0%,36% { transform: none; } 38% { transform: scaleY(.08); } 40%,78% { transform: none; } 80% { transform: scaleY(.08); } 83%,100% { transform: scale(1.1); } }
+/* breath on the glass; the writing in it is painted by glass.js */
+.ng-fog { position: absolute; opacity: 0; transform: scale(.3); transform-origin: 50% 35%; transition: opacity .25s, transform .3s; } .ng-stuck .ng-fog { opacity: 1; transform: none; transition: opacity .8s .3s, transform .9s cubic-bezier(.2,.8,.3,1) .3s; } .ng-front { position: absolute; inset: 0; }
+.ng-arrive .ng-ch { animation: ng-rise .95s cubic-bezier(.25,1.12,.4,1) backwards; } @keyframes ng-rise { from { transform: translateY(92%); } }   /* up from the bottom in one go */
+.ng-tip { position: absolute; left: 50%; bottom: calc(var(--w) * .91 + 22px); transform: translateX(-50%); margin: 0; padding: 12px 20px; border-radius: 99px; background: #1E1E1E; color: #fff; font-size: 16px; font-weight: 700; white-space: nowrap; opacity: 0; } .ng-stuck .ng-tip { opacity: 1; transition: opacity .4s 1.7s; }
+.ng-bye .ng-pane { opacity: 0; transition: opacity .6s; }
+/* pulled in for a hug */
+.ng-pop .ng-ch { animation: ng-pop .48s cubic-bezier(.5,0,.8,.5) forwards; } @keyframes ng-pop { 25% { transform: translateY(-3%); } 100% { transform: translateY(95%); } }
+.ng-hugging .ng-ch { display: none; }
+.ng-hug { position: absolute; left: 50%; bottom: 0; width: min(92vw, 60vh); transform: translateX(-50%); overflow: visible; will-change: transform; } .ng-bye .ng-hug { animation: ng-sink .74s cubic-bezier(.5,-.25,.75,.5) forwards; } @keyframes ng-sink { from { transform: translateX(-50%); } to { transform: translate(-50%, 105%); } }
+.ng-ha { animation: ng-ina .6s cubic-bezier(.3,1.3,.5,1) backwards; } @keyframes ng-ina { from { transform: translate(-90px,320px); } } .ng-hc { animation: ng-inc .6s cubic-bezier(.3,1.3,.5,1) .08s backwards; } @keyframes ng-inc { from { transform: translate(90px,320px); } }
+.ng-ha .ng-hc-in { transform-origin: 120px 320px; animation: ng-la .5s cubic-bezier(.3,1.5,.5,1) .55s both; } .ng-hc .ng-hc-in { transform-origin: 266px 320px; animation: ng-lc .5s cubic-bezier(.3,1.5,.5,1) .55s both; } @keyframes ng-la { to { transform: translateX(10px) rotate(6deg); } } @keyframes ng-lc { to { transform: translateX(-10px) rotate(-3.5deg); } }
+.ng-pair { transform-origin: 186px 300px; animation: ng-squeeze .8s ease-in-out 1s, ng-sway 1.7s ease-in-out 1.8s; } @keyframes ng-squeeze { 50% { transform: scale(.955,1.03); } } @keyframes ng-sway { 25% { transform: rotate(-1.8deg); } 72% { transform: rotate(1.8deg); } }
+.ng-heart { position: absolute; left: 50%; bottom: min(40vw, 27vh); width: var(--s); margin-left: calc(var(--s) / -2); animation: ng-heart 1.6s cubic-bezier(.2,.7,.4,1) both; } @keyframes ng-heart { 0% { opacity: 0; transform: scale(.2); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.15); } }
+@media (prefers-reduced-motion: reduce) { .ng *, .ng .ng-ch { animation: none !important; } .ng-bye .ng-hug { opacity: 0; transition: opacity .5s; } }
+.ng-cloud .ng-ch { top: calc(100% - var(--w) * .98); } .ng-cloud .ng-tip { bottom: calc(var(--w) * .66 + 22px); }
+.ng-cloud.ng-stuck .ng-squish { transform: scale(1.03,.985); animation-name: ng-splat-c, ng-lean-c; }   /* only a light squish, so she keeps her shape */
+@keyframes ng-splat-c { 0% { transform: scale(.98,1.02); } 35% { transform: scale(1.1,.92); } 65% { transform: scale(1.01,1); } 100% { transform: scale(1.03,.985); } }
+@keyframes ng-lean-c { 0%,100% { transform: scale(1.03,.985); } 22%,40% { transform: translateX(-3px) scale(1.035,.98) rotate(-1.4deg); } 58%,74% { transform: translateX(3px) scale(1.035,.98) rotate(1.4deg); } 86% { transform: scale(1.05,.965); } }
+:root[data-theme="dark"] .ng-tip { background: #F3EEE6; color: #1E1E1E; }
+@font-face { font-family: "Gloria Hallelujah"; src: url("fonts/gloria-hallelujah.woff2") format("woff2"); font-display: block; }
+/* the hint: a little bubble over your own head in "My mood", in place of the words there while it shows */
+.t-mood::after { content: var(--ng-hint, ""); position: absolute; left: 50%; top: 10px; z-index: 2; width: max-content; max-width: calc(100% - 12px); padding: 8px 14px; border-radius: 18px; background: #fff; color: #1E1E1E; font-size: 14px; font-weight: 800; line-height: 1.2; letter-spacing: -.01em; white-space: pre; text-align: center; box-shadow: 0 3px 12px rgba(0,0,0,.1); }
+.t-mood::before { content: ""; position: absolute; left: 50%; top: 53px; z-index: 3; width: 14px; height: 9px; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.t-mood::after, .t-mood::before { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(10px) scale(.6); transform-origin: 50% 100%; transition: opacity .2s, transform .35s cubic-bezier(.3,1.5,.5,1); }
+.ng-tell .t-mood::after, .ng-tell .t-mood::before { opacity: 1; transform: translateX(-50%); } .t-mood > :is(small, b) { transition: opacity .2s; } .ng-tell .t-mood > :is(small, b) { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .t-mood::after, .t-mood::before { transform: translateX(-50%); transition: opacity .2s; } }

@@ -183,6 +183,13 @@ if (new URLSearchParams(location.search).has('nopizza')) db.pizza_places = [];
   db.mood_log = each('grumps', (user_id, i) => ({ user_id, mood: 'grumpy', at: iso(new Date(2026, 11, 19, 9).getTime() + i * h) })) || db.mood_log;
   if (u.has('grumps')) db.mood_log.push({ user_id: ME, mood: 'happy', at: iso(new Date(2026, 11, 28)) }); }
 
+// ?miss leaves the other one on your screen (Nose on the glass), sent 5 minutes ago; ?pulled (or ?pulled=when, in ms) says they've just pulled you in. &as=her works too.
+// ?nosend makes every insert fail. window.__sent lists what was sent.
+{ const u = new URLSearchParams(location.search), you = u.get('as') === 'her' ? ME : YOU;
+  if (u.has('miss')) db.nudges.unshift({ id: 'miss1', author: you, message: u.get('miss') || 'te extraña 🥺', created_at: iso(now - 3e5) });
+  if (u.has('pulled')) db.nudges.unshift({ id: 'pull1', author: you, message: 'pulled you in for a hug 🤗', created_at: iso(Number(u.get('pulled')) || now - 6e4) }); }
+window.__sent = [];
+
 // window.__fakeIn('nudges', { message: null }) plays a row arriving from the other person, as the realtime feed would.
 const ON = [];
 window.__fakeIn = (table, row) => { const r = { id: `in-${Date.now()}`, author: YOU, created_at: iso(Date.now()), ...row }; ON.filter(([t]) => t === table).forEach(([, cb]) => cb({ new: r })); };
@@ -191,9 +198,9 @@ function q(table) {
   const res = { data: db[table] ?? [], error: null };
   let added = null;   // an insert hands back the new row, like the real thing
   const b = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad)
-    : k === 'insert' || k === 'upsert' ? (row) => { added = { id: `new-${Date.now()}`, author: ME, created_at: iso(Date.now()), ...(Array.isArray(row) ? row[0] : row) }; return b; }
+    : k === 'insert' || k === 'upsert' ? (row) => { added = { id: `new-${Date.now()}`, author: new URLSearchParams(location.search).get('as') === 'her' ? YOU : ME, created_at: iso(Date.now()), ...(Array.isArray(row) ? row[0] : row) }; window.__sent.push([table, added]); if (new URLSearchParams(location.search).has('nosend')) res.error = { message: 'offline' }; return b; }
     : k === 'range' ? (a, z) => { res.data = res.data.slice(a, z + 1); return b; }
-    : k === 'single' || k === 'maybeSingle' ? () => Promise.resolve({ data: added ?? res.data[0] ?? null, error: null }) : () => b });
+    : k === 'single' || k === 'maybeSingle' ? () => Promise.resolve({ data: added ?? res.data[0] ?? null, error: res.error }) : () => b });
   return b;
 }
 
