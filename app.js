@@ -276,13 +276,14 @@ function besitoIn(n) {
   if (n.message === HUG || n.message === SNACK) {
     const type = n.message === HUG ? 'hug' : 'snack';
     navigator.vibrate?.(20);
-    flash(`${nameOf(n.author)} ${n.message}`);
+    flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: type === 'hug' ? 'sent you a hug' : 'sent you a snack', art: type });
     requestAnimationFrame(() => { const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(n.author)}"]`) || app.querySelector('.panel-top .panel-char'); careFrom(ch?.closest('.panel-top'), ch, type, kindOf(n.author)); });
     return;
   }
   besitoRun = Date.now() - besitoRunT < 4000 ? besitoRun + 1 : 1; besitoRunT = Date.now();
   const who = nameOf(n.author);
-  flash(n.message ? `${who}: ${n.message}` : besitoRun > 1 ? `${who} te mandó ${besitoRun} besitos 💋` : `${who} te mandó un besito 💋`, besitoRun > 1);
+  const line = n.message || (besitoRun > 1 ? `te mandó ${besitoRun} besitos` : 'te mandó un besito');
+  flash(n.message ? `${who}: ${line}` : `${who} ${line}`, besitoRun > 1, { from: n.author, line, art: n.message ? '' : 'besito' });
   navigator.vibrate?.(20);
   requestAnimationFrame(() => { const ch = charOf(n.author); if (ch) popHearts(ch, 3); });
 }
@@ -835,7 +836,7 @@ function render() {
   if (state.message && state.message !== lastToast && !(toastStays && lastToast)) toastAt = Date.now();
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
-      ${state.message ? `<div class="toast ${Date.now() - toastAt < 350 ? 'enter' : ''}" style="${playedFor(toastAt)}" data-action="dismiss">${esc(state.message)}</div>` : ''}
+      ${state.message ? `<div class="toast ${state.card ? 'toast-card' : ''} ${Date.now() - toastAt < 350 ? 'enter' : ''}" style="${playedFor(toastAt)}" data-action="dismiss">${state.card ? sentCard(state.card) : esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
     ${state.composing || state.moodSheet ? '' : nav()}
@@ -1314,8 +1315,22 @@ function findSecret(key) {
   setTimeout(show, 250);
 }
 
-function flash(msg, stays = false) {
-  state.message = msg; toastStays = stays; render();
+// The little pictures on the cards for what she sent you.
+const SENT_HEART = 'M50 88C20 66 8 50 8 33A22 22 0 0 1 50 22A22 22 0 0 1 92 33C92 50 80 66 50 88Z';
+const SENT_ART = {
+  besito: `<path d="${SENT_HEART}" fill="#E0482F"/>`,
+  hug: `<path d="${SENT_HEART}" fill="#F0503C"/><g fill="none" stroke="#1E1E1E" stroke-width="4.5" stroke-linecap="round"><path d="M31 36q5-6 10 0M59 36q5-6 10 0M45 43q5 5 10 0"/></g><g fill="none" stroke="#C93522" stroke-width="9" stroke-linecap="round"><path d="M13 47Q30 66 56 60"/><path d="M87 47Q70 68 44 63"/></g>`,
+  snack: '<circle cx="50" cy="50" r="44" fill="#C98F4E"/><circle cx="50" cy="48" r="39" fill="#E0AE6C"/><g fill="#6B4226"><circle cx="34" cy="34" r="8"/><circle cx="66" cy="32" r="7"/><circle cx="68" cy="61" r="8"/><circle cx="39" cy="64" r="8"/></g>',
+};
+function sentCard({ from, line, art }) {
+  const kind = kindOf(from);
+  return `<span class="tc-face tc-${kind}">${character(kind, art === 'besito' ? 'loved' : art ? 'happy' : 'neutral')}</span>
+    <span class="tc-text"><b>${esc(nameOf(from))}</b><span>${esc(line)}</span></span>
+    ${SENT_ART[art] ? `<svg class="tc-art" viewBox="0 0 100 100" aria-hidden="true">${SENT_ART[art]}</svg>` : ''}`;
+}
+// card: something she sent you ({ from, line, art }) shows as a card with her face; everything else is the plain pill.
+function flash(msg, stays = false, card = null) {
+  state.message = msg; state.card = card; toastStays = stays; render();
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, 2600);
 }

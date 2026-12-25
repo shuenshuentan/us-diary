@@ -3840,3 +3840,19 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 @keyframes mz-askme { 0%,100% { scale: 1 1; translate: 0 0; } 25% { scale: 1.07 1.05; translate: -6px -8px; } 60% { scale: 1.06 1.04; translate: -5px -6px; } }
 .mz-arms-open { animation-name: mz-armsopen; animation-duration: 1.6s; }
 @keyframes mz-armsopen { 0% { opacity: 0; transform: scaleX(1.1) translateY(18px); } 25%,70% { opacity: 1; transform: scaleX(1.55) translateY(0); } 100% { opacity: 0; transform: scaleX(1.5) translateY(16px); } }
+
+/* What she sent you (besito, hug, snack, notita): a card with her face, over the plain toast pill */
+.toast-card { display: flex; align-items: center; gap: 12px; width: min(330px, calc(100% - 40px)); max-width: none; padding: 9px 16px 9px 9px; border-radius: 22px; background: var(--card); text-align: left; box-shadow: 0 10px 24px -12px rgba(0,0,0,.35); }
+.pad-wide .toast-card { width: 330px; max-width: none; }
+.tc-face { position: relative; flex: none; width: 50px; height: 50px; border-radius: 15px; overflow: hidden; }
+.tc-cloud { background: #FCD3EA; }
+.tc-arch { background: #DFE6BD; }
+.tc-face svg { position: absolute; left: 50%; bottom: 0; width: 52px; height: 52px; transform: translateX(-50%); }
+.tc-arch svg { width: 56px; height: 56px; }
+.tc-text { flex: 1; min-width: 0; line-height: 1.25; }
+.tc-text b { display: block; font-size: 15px; font-weight: 800; }
+.tc-text span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; font-weight: 700; color: var(--mid); }
+:root[data-theme="dark"] .tc-text span { color: #C9C9CE; }
+.tc-art { flex: none; width: 32px; height: 32px; }
+/* iPad: under the tabs, so they stay readable and tappable */
+.pad .toast-card { top: calc(env(safe-area-inset-top) + 108px); }
