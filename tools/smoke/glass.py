@@ -43,7 +43,7 @@ async def run(b,dn,theme,me):
   await touch(c,'touchStart',x,y); await p.wait_for_selector('.ng-stuck',timeout=4000); await touch(c,'touchMove',x,y+120); await p.wait_for_timeout(300)
   ok(await sent(p)==['te extraña 🥺'],'sent once',await sent(p)); ok(not await n(p,'.ptr'),'no pull to refresh'); await touch(c,'touchEnd')
   await p.wait_for_timeout(3900); await shot(p,'2-sending'); await p.wait_for_selector('.toast',timeout=5000)
-  ok(await p.locator('.toast').inner_text()==f'{her} will find you on the glass 🥺','says it went'); ok(not await n(p,'.ng') and not await n(p,'.mood-sheet'),'cleared away')
+  ok(' '.join((await p.locator('.toast-card').inner_text()).split())==f'{her} will find you on the glass 🥺','says it went, on a card'); await p.wait_for_timeout(350); await shot(p,'2-went'); ok(not await n(p,'.ng') and not await n(p,'.mood-sheet'),'cleared away')
   await p.wait_for_selector('.secret-pop',timeout=6000); ok('Nose on the glass' in await p.locator('.secret-pop').inner_text(),'secret'); await p.wait_for_timeout(4000)
   await p.locator('.t-mood').tap(); await p.wait_for_timeout(300); ok(await n(p,'.mood-sheet')==1,'a tap still opens moods')
   await p.evaluate("([a])=>window.__fakeIn('nudges',{id:'z1',author:a,message:'te extraña 🥺'})",['u-me' if me else 'u-you']); await p.wait_for_timeout(1500)

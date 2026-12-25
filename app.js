@@ -366,7 +366,7 @@ setupGlass({
   send: (words) => sendNudge(Object.keys(MISS).find((m) => MISS[m] === words)).then(() => true, (err) => { console.error(err); return false; }),
   sent: async (going) => {
     if (!await going) return flash('That didn’t send. Hold to try again');
-    flash(`${nameOf(partnerId())} will find you on the glass 🥺`); findSecret('glass'); readyGlass();
+    flash(`${nameOf(partnerId())} will find you on the glass 🥺`, false, { from: partnerId(), line: 'will find you on the glass', emo: '🥺' }); findSecret('glass'); readyGlass();
   },
 });
 // ── Cucharita: hold the moon on Home to go to bed together (the bed and the rules of the night are in cucharita.js) ──
@@ -1451,13 +1451,15 @@ function findSecret(key) {
 }
 
 // The emoji is the one it gets under Today, or when you send one. Moods have none: her face shows the mood.
-function sentCard({ from, line, art, emo, mood }) {
+// Something you sent: the same card with your own face, saying what went.
+const iSent = (title, line, emo) => ({ from: state.user.id, title, line, emo, art: 'sent' });
+function sentCard({ from, title, line, art, emo, mood }) {
   const kind = kindOf(from);
   return `<span class="tc-face tc-${kind}">${character(kind, mood || (art === 'besito' ? 'loved' : art ? 'happy' : 'neutral'))}</span>
-    <span class="tc-text ${emo === '✉️' ? 'tc-note' : ''}"><b>${esc(nameOf(from))}</b><span>${esc(line)}</span></span>
+    <span class="tc-text ${emo === '✉️' ? 'tc-note' : ''}"><b>${esc(title || nameOf(from))}</b><span>${esc(line)}</span></span>
     ${emo ? `<span class="tc-emo">${esc(emo)}</span>` : ''}`;
 }
-// card: something she sent you ({ from, line, art }) shows as a card with her face; everything else is the plain pill.
+// card: something one of you sent ({ from, line, emo, … }) shows as a card with a face; everything else is the plain pill.
 function flash(msg, stays = false, card = null) {
   state.message = msg; state.card = card; toastStays = stays; render();
   clearTimeout(flashTimer);
@@ -4458,7 +4460,7 @@ function drawNotePad() {
       if (error) return ctl.setSub(esc(error.message));
       ctl.clearDraft(); ctl.close();
       state.doodles.unshift(row);
-      flash(`Dibujito enviado a ${p} ✏️`);
+      flash(`Dibujito enviado a ${p} ✏️`, false, iSent('Dibujito enviado', `a ${p}`, '✏️'));
       notify('doodle', row.id);
     },
   });
@@ -4701,7 +4703,7 @@ async function sendCare(type) {
   if (error) throw error;
   notify('nudge', row.id);
   state.nudges.unshift(row);
-  flash(type === 'hug' ? `Hug sent to ${nameOf(p)} 🤗` : `Snack sent to ${nameOf(p)} 🍪`);
+  flash(type === 'hug' ? `Hug sent to ${nameOf(p)} 🤗` : `Snack sent to ${nameOf(p)} 🍪`, false, iSent(type === 'hug' ? 'Hug sent' : 'Snack sent', `to ${nameOf(p)}`, type === 'hug' ? '🤗' : '🍪'));
   const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(p)}"]`);
   playCare(ch?.closest('.panel-top'), ch, type, kindOf(state.user.id), kindOf(p));
 }
@@ -5676,7 +5678,7 @@ app.addEventListener('click', async (ev) => {
         besitoPush(row.id);   // the buzz goes out first, then the screen catches up
         if (!state.nudges.some((n) => n.id === row.id)) state.nudges.unshift(row);   // the live feed may have brought it already
         kissRun = Date.now() - kissRunT < 4000 ? kissRun + 1 : 1; kissRunT = Date.now();
-        flash(kissRun > 1 ? `${kissRun} besitos enviados a ${nameOf(partnerId())} 💋` : `Besito enviado a ${nameOf(partnerId())} 💋`, kissRun > 1);
+        flash(kissRun > 1 ? `${kissRun} besitos enviados a ${nameOf(partnerId())} 💋` : `Besito enviado a ${nameOf(partnerId())} 💋`, kissRun > 1, iSent(kissRun > 1 ? `${kissRun} besitos enviados` : 'Besito enviado', `a ${nameOf(partnerId())}`, '💋'));
         break;
       }
       case 'signout': await sb.auth.signOut(); state.profiles = {}; state.entries = []; render(); break;
@@ -5838,7 +5840,7 @@ app.addEventListener('submit', async (ev) => {
         const { data: row, error } = await sb.from('nudges').insert({ message }).select().single();
         if (error) throw error;
         form.reset(); state.nudges.unshift(row);
-        flash(`Notita enviada a ${nameOf(partnerId())} ✉️`);
+        flash(`Notita enviada a ${nameOf(partnerId())} ✉️`, false, iSent('Notita enviada', `a ${nameOf(partnerId())}`, '✉️'));
         notify('nudge', row.id);
         break;
       }

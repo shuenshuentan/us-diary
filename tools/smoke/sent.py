@@ -70,7 +70,7 @@ async def main():
             f=APP/path
             if not f.exists(): return await route.fulfill(status=404,body='')
             body=f.read_bytes()
-            if path=='app.js': body+=b'\nwindow.__in = (id, message) => besitoIn({ id, message, author: partnerId(), created_at: new Date().toISOString() }); window.__flash = flash; window.__news = newsIn; window.__st = state; window.__her = () => partnerId(); window.__day = dateKey; window.__ask = ASK_MARK;'
+            if path=='app.js': body+=b'\nwindow.__in = (id, message) => besitoIn({ id, message, author: partnerId(), created_at: new Date().toISOString() }); window.__flash = flash; window.__care = sendCare; window.__news = newsIn; window.__st = state; window.__her = () => partnerId(); window.__day = dateKey; window.__ask = ASK_MARK;'
             await route.fulfill(body=body,content_type=TYPES.get(f.suffix,'application/octet-stream'))
           await pg.route('**/*',h)
           def check(name,ok,info=''):
@@ -92,6 +92,15 @@ async def main():
               if name=='hug': check('who',r['kind']==('tc-face tc-arch' if me else 'tc-face tc-cloud'),r); print(dn,theme,r['who'],r['nav'],r['t'])
             if name=='long': check('a long note shows whole',await pg.evaluate('(()=>{const e=document.querySelector(".tc-text span");return e.scrollHeight<=e.clientHeight+1})()'))
             await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{me[-3:]}-{name}.png'))
+          # what you send yourself: the same card with your own face. The besito button and the note box, tapped for real; the rest through the code they call
+          mine='tc-cloud' if me else 'tc-arch'; to='Shuen' if me else 'Claudia'
+          async def own(name,title,line,emo,face=mine):
+            await pg.wait_for_timeout(450); r=await pg.evaluate('''()=>{const t=document.querySelector('.toast-card');if(!t)return null;const b=t.getBoundingClientRect();return [t.querySelector('b').textContent,t.querySelector('.tc-text span').textContent,t.querySelector('.tc-emo').textContent,t.querySelector('.tc-face').classList[1],b.left>=8&&b.right<=innerWidth-8&&Math.abs((b.left+b.right)/2-innerWidth/2)<2]}''')
+            check('sent '+name,r==[title,line,emo,face,True],r); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{me[-3:]}-own-{name}.png'))
+          await pg.locator('.t-kiss').click(); await own('besito','Besito enviado',f'a {to}','💋')
+          await pg.locator('.t-kiss').click(); await own('besitos','2 besitos enviados',f'a {to}','💋')
+          await pg.locator('input[name=message]').fill('Hola'); await pg.locator('input[name=message]').press('Enter'); await own('notita','Notita enviada',f'a {to}','✉️')
+          for k,ti,e in (('hug','Hug sent','🤗'),('snack','Snack sent','🍪')): await pg.evaluate('k=>window.__care(k)',k); await own(k,ti,f'to {to}',e)
           await pg.evaluate('window.__in("y",null)'); await pg.wait_for_timeout(450); await pg.locator('.toast-card').click(timeout=2000); check('tap closes',await pg.locator('.toast').count()==0)
           await pg.evaluate('window.__in("z",null)'); await pg.wait_for_timeout(3100); check('leaves by itself',await pg.locator('.toast').count()==0)
           await pg.evaluate('window.__flash("Settled")'); await pg.wait_for_timeout(100); check('plain pill stays plain',await pg.locator('.toast-card').count()==0 and await pg.locator('.toast').inner_text()=='Settled')
