@@ -3851,4 +3851,5 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 /* iPad: in the middle like iPhone, just under the tabs so they stay readable and tappable (on its side, the plain pill too) */
 .pad .toast-card, .pad-wide .toast { top: calc(env(safe-area-inset-top) + 108px); }
 /* the rest of the news (a page, an answer, a countdown…): the same card with the emoji it has under Today */
+.tc-text.tc-note span { -webkit-line-clamp: 12; }   /* a notita (200 letters at most) always shows whole */
 .tc-emo { flex: none; font-size: 28px; line-height: 1; }

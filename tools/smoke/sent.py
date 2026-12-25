@@ -8,7 +8,7 @@ FAKE=(Path(__file__).parent/'fake-supabase.js').read_text()
 CFG=(APP/'config.js').read_text().replace("zljzixcpmunngwkylgdf.supabase.co","demo.supabase.co")
 TYPES={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.webmanifest':'application/manifest+json'}
 DEV={'iphone':(390,844),'iphone-small':(320,568),'ipad':(820,1180),'ipad-wide':(1180,820)}
-LONG='Hace mucho frío hoy, ponte la chaqueta <b>gorda</b> y no te olvides de la bufanda, que luego te pones malito y me preocupo muchísimo por ti, mi amor'
+LONG='Hace mucho frío hoy, ponte la chaqueta gorda y no te olvides de la bufanda <3 que luego te pones malito y me preocupo muchísimo por ti, mi amor. Y come algo rico, bebé, que te quiero mucho mucho mucho!'
 SENDS=[('besito',None,'te mandó un besito'),('besitos',None,'te mandó 2 besitos'),('hug','sent you a hug 🤗','sent you a hug'),('snack','sent you a snack 🍪','sent you a snack'),('notita','Ponte la chaqueta','Ponte la chaqueta'),('long',LONG,LONG)]
 # [name, table, event, row (as JS, with `her`, `me`, `mine` = a page of yours), words, where a tap goes (None: no card)]
 NEWS=[
@@ -83,13 +83,14 @@ async def main():
           for i,(name,msg,words) in enumerate(SENDS):
             await pg.evaluate('([i,m])=>window.__in("sent"+i,m)',[i,msg]); await pg.wait_for_timeout(600)
             r=await pg.evaluate('''()=>{const t=document.querySelector('.toast-card');if(!t)return null;const b=t.getBoundingClientRect(),nav=document.querySelector('.pad nav')?.getBoundingClientRect();
-              return {n:document.querySelectorAll('.toast').length,line:t.querySelector('.tc-text span').textContent,art:!!t.querySelector('.tc-emo'),face:!!t.querySelector('.tc-face svg'),kind:t.querySelector('.tc-face').className,who:t.querySelector('b').textContent,l:b.left,r:b.right,t:b.top,b:b.bottom,nav:nav?[nav.left,nav.top,nav.right,nav.bottom]:null}}''')
-            check(name,r and r['n']==1 and r['line']==words and r['face'] and r['art']==(name=='snack'),r)
+              return {n:document.querySelectorAll('.toast').length,line:t.querySelector('.tc-text span').textContent,art:t.querySelector('.tc-emo')?.textContent,face:!!t.querySelector('.tc-face svg'),kind:t.querySelector('.tc-face').className,who:t.querySelector('b').textContent,l:b.left,r:b.right,t:b.top,b:b.bottom,nav:nav?[nav.left,nav.top,nav.right,nav.bottom]:null}}''')
+            check(name,r and r['n']==1 and r['line']==words and r['face'] and r['art']=={'besito':'💋','besitos':'💋','hug':'🤗','snack':'🍪','notita':'✉️','long':'✉️'}[name],r)
             if r:
               check(name+' on screen',r['l']>=8 and r['r']<=w-8 and r['t']>=0 and r['b']<=h_,r)
               check(name+' in the middle',abs((r['l']+r['r'])/2-w/2)<2,r)
               n=r['nav']; check(name+' clear of tabs',not n or r['r']<=n[0] or r['l']>=n[2] or r['b']<=n[1] or r['t']>=n[3],r)
               if name=='hug': check('who',r['kind']==('tc-face tc-arch' if me else 'tc-face tc-cloud'),r); print(dn,theme,r['who'],r['nav'],r['t'])
+            if name=='long': check('a long note shows whole',await pg.evaluate('(()=>{const e=document.querySelector(".tc-text span");return e.scrollHeight<=e.clientHeight+1})()'))
             await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{me[-3:]}-{name}.png'))
           await pg.evaluate('window.__in("y",null)'); await pg.wait_for_timeout(450); await pg.locator('.toast-card').click(timeout=2000); check('tap closes',await pg.locator('.toast').count()==0)
           await pg.evaluate('window.__in("z",null)'); await pg.wait_for_timeout(3100); check('leaves by itself',await pg.locator('.toast').count()==0)

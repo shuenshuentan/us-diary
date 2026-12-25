@@ -277,20 +277,20 @@ function besitoIn(n) {
   if (n.message === HUG || n.message === SNACK) {
     const type = n.message === HUG ? 'hug' : 'snack';
     navigator.vibrate?.(20);
-    flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: type === 'hug' ? 'sent you a hug' : 'sent you a snack', art: type, emo: type === 'snack' ? '🍪' : '' });
+    flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: type === 'hug' ? 'sent you a hug' : 'sent you a snack', art: type, emo: type === 'snack' ? '🍪' : '🤗' });
     requestAnimationFrame(() => { const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(n.author)}"]`) || app.querySelector('.panel-top .panel-char'); careFrom(ch?.closest('.panel-top'), ch, type, kindOf(n.author)); });
     return;
   }
   if (MISS[n.message]) {   // on Home they just press up against the screen; anywhere else a card says so, and they're waiting on Home
     if (state.tab === 'diary') return void glassSoon();
     navigator.vibrate?.(20);
-    return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: n.message.replace(' 🥺', ''), art: 'besito', go: 'diary' });
+    return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: n.message.replace(' 🥺', ''), art: 'besito', emo: '🥺', go: 'diary' });
   }
   if (n.message === PULLED) return void pulledIn(n);
   besitoRun = Date.now() - besitoRunT < 4000 ? besitoRun + 1 : 1; besitoRunT = Date.now();
   const who = nameOf(n.author);
   const line = n.message || (besitoRun > 1 ? `te mandó ${besitoRun} besitos` : 'te mandó un besito');
-  flash(n.message ? `${who}: ${line}` : `${who} ${line}`, besitoRun > 1, { from: n.author, line, art: n.message ? '' : 'besito' });
+  flash(n.message ? `${who}: ${line}` : `${who} ${line}`, besitoRun > 1, { from: n.author, line, art: n.message ? '' : 'besito', emo: n.message ? '✉️' : '💋' });
   navigator.vibrate?.(20);
   requestAnimationFrame(() => { const ch = charOf(n.author); if (ch) popHearts(ch, 3); });
 }
@@ -365,7 +365,7 @@ const pulledSeen = () => { try { return Number(localStorage.getItem('us-pulled')
 function pulledIn(n) {
   try { localStorage.setItem('us-pulled', String(+new Date(n.created_at))); } catch {}
   navigator.vibrate?.(20);
-  flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: 'pulled you in for a hug', art: 'hug' });
+  flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: 'pulled you in for a hug', art: 'hug', emo: '🤗' });
 }
 // Only on a quiet Home: nothing open over it, nothing being typed, touched or said at the top.
 let touching = false;
@@ -1420,18 +1420,18 @@ function findSecret(key) {
   setTimeout(show, 250);
 }
 
-// The emoji is the one it gets under Today. Besitos and hugs have none, just her face (Shuen's pick).
+// The emoji is the one it gets under Today, or when you send one. Moods have none: her face shows the mood.
 function sentCard({ from, line, art, emo, mood }) {
   const kind = kindOf(from);
   return `<span class="tc-face tc-${kind}">${character(kind, mood || (art === 'besito' ? 'loved' : art ? 'happy' : 'neutral'))}</span>
-    <span class="tc-text"><b>${esc(nameOf(from))}</b><span>${esc(line)}</span></span>
+    <span class="tc-text ${emo === '✉️' ? 'tc-note' : ''}"><b>${esc(nameOf(from))}</b><span>${esc(line)}</span></span>
     ${emo ? `<span class="tc-emo">${esc(emo)}</span>` : ''}`;
 }
 // card: something she sent you ({ from, line, art }) shows as a card with her face; everything else is the plain pill.
 function flash(msg, stays = false, card = null) {
   state.message = msg; state.card = card; toastStays = stays; render();
   clearTimeout(flashTimer);
-  flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, card?.go ? 4000 : 2600);   // a card you can tap waits a little longer
+  flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, card?.line.length > 60 ? 6000 : card?.go ? 4000 : 2600);   // a card you can tap waits a little longer, and so does a long note
 }
 
 // A besito: one heart flies from the button into her cloud, and she blushes.
