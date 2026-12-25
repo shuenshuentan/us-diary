@@ -3858,3 +3858,7 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 }
 .view-plans .pz-form { flex-wrap: wrap !important; }
 .view-plans .pz-form .pz-ordered { flex: 1 1 100% !important; }
+/* ...wider: a bigger bucket, its bottom tucked a little deeper under the box's edge */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { height: 190% !important; max-width: 98%; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: -26px !important; }
+@media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: -4px !important; } }
