@@ -772,10 +772,13 @@ async function boot() {
 async function start() {
   if (!state.user) { render(); return; }
   try {
+    // Everything is asked for at once, so opening takes one trip to the server instead of one after another.
+    const all = loadAll(), push = checkPush().catch(() => (state.push = 'off'));
+    all.catch(() => {});   // (if it fails, it's reported where it's awaited below)
     const { data: member, error } = await sb.rpc('is_member');
     if (error) throw error;
     if (!member) return renderNotMember();
-    await loadAll();
+    await all;
     if (!state.profiles[state.user.id]) {
       const me = PEOPLE.find((p) => p.email.toLowerCase() === (state.user.email || '').toLowerCase());
       if (me) {
@@ -783,7 +786,7 @@ async function start() {
         state.profiles[state.user.id] = { id: state.user.id, name: me.name };
       }
     }
-    await checkPush().catch(() => (state.push = 'off'));
+    await push;
     autoPush();
     navigator.clearAppBadge?.();
     subscribe();
@@ -858,21 +861,26 @@ setupSnow();
 darkQuery.addEventListener?.('change', () => { applyTheme(); render(); });
 
 let lastPicked = null, lastTab = null, lastMoodSheet = false, lastComposing = false, lastToast = '', lastReactFor = null;
-// The opening heart stays for at least one heartbeat, then fades as the first real screen appears.
+// The opening heart goes as soon as the first real screen is ready.
 setTimeout(() => hideSplash(), 6000);   // never stuck on the heart, whatever happens
 function hideSplash() {
   const sp = document.getElementById('splash');
   if (!sp || sp.dataset.going) return;
   sp.dataset.going = '1';
-  // Wait for the heart to finish a beat, then cross-fade slowly: the heart swells and fades while the page
-  // fades in underneath (it doesn't move, so what's pinned to the screen starts in its place).
-  const beat = 1100, since = performance.now() - 500;   // beats start once the heart has popped in
-  const wait = Math.max(1500 - performance.now(), beat - (since % beat) + 40);
+  // Never cut off mid-pop or mid-beat: a beat is the first 40% of each heartbeat and the rest is still, so go
+  // right away while it's still, or as soon as this beat ends. Then a quick cross-fade: the heart swells and
+  // fades while the page fades in underneath (it doesn't move, so what's pinned to the screen starts in its place).
+  const hb = sp.querySelector('.splash-heart')?.getAnimations?.().find((a) => a.animationName === 'heartbeat');
+  let wait = 0;
+  if (hb) {
+    const { delay, duration } = hb.effect.getTiming(), t = (hb.currentTime ?? 0) - delay;
+    wait = t < 0 ? -t : Math.max(0, duration * .4 - (t % duration));
+  }
   setTimeout(() => {
     sp.classList.add('out');
     app.classList.add('app-in');
-    setTimeout(() => { sp.remove(); app.classList.remove('app-in'); }, 1000);
-  }, Math.max(0, wait));
+    setTimeout(() => { sp.remove(); app.classList.remove('app-in'); }, 550);
+  }, wait);
 }
 // While a pull to refresh is falling into the reload, nothing redraws, so the heart never stutters.
 let leaving = false;
@@ -4817,11 +4825,11 @@ window.addEventListener('resize', () => alignTop());
 // checks for a new version of the app and reloads everything (new pages, notes and fixes).
 // A falling leaf: it doesn't drop at a steady speed. It glides out to one side along a shallow arc, slowing
 // and almost stopping (even lifting a touch) at the end of each glide, tips over and slides back the other way,
-// dropping mostly through the middle of each swoop. Only a few long, lazy swoops; no two the same (each a
+// dropping mostly through the middle of each swoop. Only a couple of lazy swoops; no two the same (each a
 // little wider or narrower, quicker or lazier, with a faint flutter), setting off either way at random. It lets
 // go of the pull gently, the swoops fade out, and it eases to a stop in the middle of the screen. The heart
 // is the same shape and size as the opening screen's, so landing is seamless.
-const LEAF_MS = 4200;
+const LEAF_MS = 2000;
 const HEART_SPLASH = '<svg class="ic ptr-heart" viewBox="0 0 100 92"><path d="M50 88C22 68 4 51 4 30 4 15 15 4 29 4c9 0 16 5 21 12C55 9 62 4 71 4c14 0 25 11 25 26 0 21-18 38-46 58Z"/></svg>';
 function leafFall(el, landed, target) {
   const pull = parseFloat(el.style.getPropertyValue('--pull')) || 0;
@@ -4835,7 +4843,7 @@ function leafFall(el, landed, target) {
   const swing = Math.min(72, innerWidth * .17);
   const rnd = (a, b) => a + Math.random() * (b - a);
   const smooth = (t) => t * t * (3 - 2 * t);
-  const n = 4, dir = Math.random() < .5 ? -1 : 1;              // four swoops, ending back in the middle
+  const n = 2, dir = Math.random() < .5 ? -1 : 1;              // two swoops, ending back in the middle
   const wave = () => { const p1 = rnd(0, 6.28), p2 = rnd(0, 6.28), f1 = rnd(.8, 1.3), f2 = rnd(1.8, 2.5);
     return (u) => Math.sin(6.28 * f1 * u + p1) * .6 + Math.sin(6.28 * f2 * u + p2) * .4; };
   const speed = wave(), width = wave();
@@ -4929,11 +4937,17 @@ function leafFall(el, landed, target) {
     const landedP = new Promise((ok) => leafFall(ind, () => { veil.classList.add('landed'); ok(); }, veil.querySelector('.splash-heart')));
     const updated = (async () => { try {
       const reg = await navigator.serviceWorker?.getRegistration();
-      await Promise.race([reg?.update(), new Promise((ok) => setTimeout(ok, 2500))]);
+      // If there's a new version, give it a moment to finish arriving, so the reload opens straight into it.
+      const arrive = async () => {
+        await reg?.update();
+        const sw = reg?.installing || reg?.waiting;
+        if (sw) await new Promise((ok) => { const see = () => /activated|redundant/.test(sw.state) && ok(); sw.addEventListener('statechange', see); see(); });
+      };
+      await Promise.race([arrive(), new Promise((ok) => setTimeout(ok, 2500))]);
     } catch {} })();
     await Promise.all([landedP, updated]);
     try { sessionStorage.setItem('ptr', '1'); } catch {}
-    setTimeout(() => location.reload(), 250);
+    setTimeout(() => location.reload(), 60);
   });
 })();
 

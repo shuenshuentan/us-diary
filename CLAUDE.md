@@ -3,7 +3,9 @@
 - Secrets: whenever a new hidden or playful feature goes in (something you discover rather than see),
   add it to `SECRETS` in app.js and call `findSecret('<key>')` where it happens. Settings lists them all.
 - New games go in `GAMES` in app.js (the Juegos page). The swing game stays a logo easter egg, not a Juegos card.
-- Ship by bumping `VERSION` in sw.js.
+- Ship by bumping `VERSION` in sw.js to a number never used before (check after merging with other threads). The app opens from
+  the copy saved on the phone, so a change without a new `VERSION` only shows up an open or two later. New app files go in `SHELL` there.
+- Opening and pull to refresh: `tools/smoke/opening.py` times both and checks that a new version arrives.
 - Universal by default: every change applies to iPhone and iPad (portrait and landscape), adapted to each, unless Shuen says otherwise.
 - Test like an app developer before every ship (Shuen's standing rule): check each change for bugs and
   regressions on iPhone and iPad (portrait and landscape), in light and dark mode. Run

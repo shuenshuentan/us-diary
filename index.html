@@ -18,6 +18,7 @@
   <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/permanent-marker.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/schoolbell.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://zljzixcpmunngwkylgdf.supabase.co" crossorigin>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="recap.css">
   <link rel="stylesheet" href="glass.css">
@@ -56,7 +57,9 @@
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         // (not mid pull-to-refresh: that reloads by itself once its heart has landed, picking up the new version)
         if (reloaded || window.__ptr || document.querySelector('.compose, .mood-sheet, .idea-edit, .hands, .recap, .ng')) return;
-        reloaded = true; location.reload();
+        reloaded = true;
+        try { sessionStorage.setItem('ptr', '1'); } catch (e) {}   // the heart keeps beating instead of popping in again
+        location.reload();
       });
     }
   </script>
