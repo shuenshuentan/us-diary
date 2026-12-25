@@ -77,6 +77,7 @@ async def run(b,dn,theme,me):
   async def edges():
     p,c=await page('bed=&nosend',E); await hold(p,c,'.cu-moon svg',1400); await p.wait_for_selector('.toast'); ok('didn’t send' in await p.locator('.toast').inner_text(),'owns up'); ok(not await n(p,'.cu') and await n(p,'.cu-moon')==1 and await dark(p)==theme,'and undoes it')
     p,c=await page('bed=me:900,you:890','2026-12-21T15:00:00+08:00'); ok(not await n(p,'.cu,.cu-moon'),'nothing in the afternoon')
+    p,c=await page('bed=','2026-12-20T20:58:00+08:00'); ok(not await n(p,'.cu-moon'),'no moon before 9'); await p.evaluate('__skip(3*6e4)'); await p.wait_for_selector('.cu-moon',timeout=25000); ok(True,'and it comes out at 9 by itself')
     for m in ('sad','hungry','happy','space','tired'):
       p,c=await page(f'bed=&her={m}',E); await p.wait_for_timeout(300); await p.locator('.panel').first.screenshot(path=str(OUT/f'{tag}-mood-{m}.png'))
       hit=await p.evaluate("(()=>{const r=document.querySelector('.cu-moon svg').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.cu-moon')})()"); ok(hit,'the moon can be reached with mood '+m)

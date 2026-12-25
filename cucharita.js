@@ -135,7 +135,7 @@ export function bed({ inn, big, day, up, kiss, viewer, enter }) {
 export const NIGHT = { BED: 'se fue a la camita 🌙', JOIN: 'se metió en la camita contigo 🥄', KISS: 'te dejó un besito en la frente 💋', UP: 'se levantó ☀️' };
 const GETS_IN = [NIGHT.BED, NIGHT.JOIN], ALL = Object.values(NIGHT);
 export const isNight = (m) => ALL.includes(m);
-const HOUR = 36e5, OPENS = 20, DAWN = 5, NOON = 12, LONG = 3 * HOUR;
+const HOUR = 36e5, OPENS = 21, DAWN = 5, NOON = 12, LONG = 3 * HOUR;
 let app = null, sent = [];   // sent: my own rows from this visit, so a reload that started a moment too early can't lose them
 // The night runs from 6 PM to noon. step: 0 the moon is out, 1 one in bed, 2 both, 3 both fast asleep, 4 morning, null nothing to show.
 export function nightOf(rows, me, now = Date.now()) {
