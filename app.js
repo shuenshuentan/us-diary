@@ -2710,7 +2710,12 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const hemD = `V${hem - 5} Q100 ${hem + 9} -10 ${hem - 5}Z`;
   // Legs are drawn like the arms: a trouser leg (like a sleeve) ending in a round foot (like a hand).
   const foot = (x, cy) => RU_ARMS ? `<ellipse cx="${x + (x < 100 ? -3 : 3)}" cy="${cy + 2}" rx="13" ry="8" fill="${col}"/>` : `<circle cx="${x}" cy="${cy}" r="10" fill="${col}"/>`;
-  const leg = (x) => !b ? (RU_ARMS ? `<path d="M${x - 11} ${hem - 6} H${x + 11} L${x + 10} ${hem + 26} H${x - 10}Z" fill="${col}" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>${foot(x, hem + 28)}` : foot(x, hem + 8))   // trial: bare legs as long as the jeans
+  // trial: a leg and its foot are one soft shape, like the arm and its hand, with the toes turned out; jeans go over the top.
+  const bare = (x) => { const d = x < 100 ? -1 : 1, xi = x - d * 11, xo = x + d * 11, y0 = hem - 6, gy = hem + 34;
+    return `<path d="M${xi} ${y0} V${gy - 10} Q${xi} ${gy} ${x - d * 2} ${gy} H${x + d * 15} Q${x + d * 25} ${gy} ${x + d * 24} ${gy - 7} Q${x + d * 22} ${gy - 15} ${xo} ${gy - 17} V${y0}Z" fill="${col}" stroke="${col}" stroke-width="4" stroke-linejoin="round"/>`; };
+  const leg = (x) => RU_ARMS ? bare(x) + (!b ? '' : `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 18} H${x - 13}Z" fill="${b}" stroke="${bl}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M${x} ${hem - 4} V${hem + 16}" stroke="${bl}" stroke-width="1.5" stroke-dasharray="3 3"/>`)
+    : !b ? foot(x, hem + 8)
     : `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 22} H${x - 13}Z" fill="${b}" stroke="${bl}" stroke-width="3" stroke-linejoin="round"/>
       <path d="M${x} ${hem - 4} V${hem + 20}" stroke="${bl}" stroke-width="1.5" stroke-dasharray="3 3"/>${foot(x, hem + 28)}`;
   const legs = leg(76) + leg(124);
