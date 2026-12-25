@@ -213,6 +213,12 @@ Deno.serve(async (req) => {
         body = `dropped a suggestion in the box 📬${sg ? ` ${sg.body.length > 120 ? sg.body.slice(0, 117) + '…' : sg.body}` : ''}`;
         break;
       }
+      case 'reminder': {   // one for both of you, or for the other person; one just for yourself stays quiet
+        const { data: r } = await admin.from('reminders').select('title,assignee').eq('id', id).maybeSingle();
+        if (!r || r.assignee === user.id) return json({ ok: true, sent: 0 });
+        body = `added a reminder for ${r.assignee ? 'you' : 'you both'}: ${r.title} ⏰`;
+        break;
+      }
       case 'doodle': {   // a drawn note, or a drawing you made together on the live canvas
         const { data: d } = await admin.from('doodles').select('kind').eq('id', id).maybeSingle();
         body = d?.kind === 'together' ? `saved your drawing together to the diary 🎨` : `drew you something ✏️`;
