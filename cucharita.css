@@ -1,0 +1,58 @@
+/* Cucharita: the bed on Home at night (cucharita.js) */
+.panel-top.cu { --sky: #30345E; --wood: #A8744A; --frame: #8A5C39; --sheet: #F3EEE6; --matt: #DDD3C4; --pillow: #FFFFFF; --quilt: #8FA8BE; --stitch: #A9BED0; --mid: #C9CBE6; background: var(--sky); color: #F8F5F0; isolation: isolate; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; transition: background .8s; }
+.panel-top.cu.cu-day { --sky: #FBDDB4; --mid: #6B5A45; color: #1E1E1E; cursor: default; }
+.panel-top.cu.cu-3am { --sky: #1D2040; --wood: #6D4C33; --frame: #573A26; --sheet: #B9B5B4; --matt: #938D88; --pillow: #C9C7CB; --quilt: #5F7690; --stitch: #7288A0; --mid: #A3A6C9; }
+.cu .panel-name, .cu .panel-sub { position: relative; z-index: 3; }
+.cu .panel-sub { max-width: 56%; font-weight: 600; }
+.cu-svg { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; overflow: visible; z-index: 1; }
+.cu-3am .cu-who { filter: brightness(.8); }
+.cu-star { fill: #F4E3A1; animation: cu-tw 4s ease-in-out infinite; } @keyframes cu-tw { 50% { opacity: .25; } }
+.cu-arm { fill: none; stroke-width: 24; stroke-linecap: round; transition: translate .5s; } .cu-3am .cu-arm { filter: brightness(.8); }
+.cu-blush { opacity: 0; transition: opacity .4s; }
+.cu-breath { animation: cu-br 5.2s ease-in-out infinite; transform-origin: 100px 192px; } @keyframes cu-br { 50% { transform: scaleY(1.06); } }
+.cu-breath-h { animation: cu-brh 5.2s ease-in-out infinite; } .cu-breath-h { animation-delay: -.5s; } @keyframes cu-brh { 50% { transform: translateY(-4px); } }
+/* whoever is in front swells up from the mattress, so no gap opens underneath */
+.cu-breath-h.b { animation-name: cu-brf; animation-delay: 0s; transform-origin: 250px 188px; } @keyframes cu-brf { 50% { transform: scale(1.012,1.055); } }
+.cu-nestle { transition: transform .7s cubic-bezier(.3,1.5,.5,1); }
+.cu-snug .cu-back .cu-nestle { transform: translate(2px, -1px) rotate(5deg); } .cu-snug .cu-back[data-k=cloud] .cu-nestle { transform: translate(3px, -1px) rotate(-5deg); } .cu-snug .cu-front .cu-nestle { transform: translate(-2px, 1px) rotate(-6deg); }
+.cu:is(.cu-day, .cu-two) .panel-sub { max-width: 37%; }
+.cu-snug .cu-blush { opacity: 1; } .cu-snug .cu-arm { translate: 4px -3px; }
+.cu-z { fill: #C9CBE6; font-family: Figtree, sans-serif; font-weight: 900; opacity: 0; animation: cu-z 3.6s linear infinite; } @keyframes cu-z { 0% { opacity: 0; transform: translate(0,0); } 25% { opacity: .95; } 100% { opacity: 0; transform: translate(8px,-42px); } }
+/* getting in (the lump itself is drawn in cucharita.js): it wriggles up under the blanket, then a head pops out on the pillow, then the arm goes round */
+.cu-in { animation: cu-pop .65s cubic-bezier(.3,1.5,.5,1) 1.25s backwards; } @keyframes cu-pop { 0% { transform: translate(-96px,36px); } }
+.cu-late { animation: fadein .3s 1.95s backwards; } .cu-late .cu-arm { animation: cu-arm .5s cubic-bezier(.3,1.4,.5,1) 1.95s backwards; } @keyframes cu-arm { from { transform: translateX(-46px); } }
+/* morning */
+.cu-rise { animation: cu-up .8s cubic-bezier(.3,1.4,.5,1); } @keyframes cu-up { from { transform: translateY(80px); } }
+.cu-kissing .cu-up { animation: cu-kiss 1.2s ease-in-out; } @keyframes cu-kiss { 32%,58% { transform: translate(var(--kx),var(--ky)) rotate(var(--kr)); } 44% { transform: translate(var(--kx),calc(var(--ky) + 2px)) rotate(var(--kr)) scale(1.04,.96); } 100% { transform: none; } }
+.cu-shut { visibility: hidden; } .cu-kissing .cu-shut { animation: cu-shut 1.2s step-end; } .cu-kissing .cu-open { animation: cu-openeyes 1.2s step-end; } @keyframes cu-shut { 18% { visibility: visible; } 78% { visibility: hidden; } } @keyframes cu-openeyes { 18% { visibility: hidden; } 78% { visibility: visible; } }
+.cu-scoot { animation: cu-scoot .8s cubic-bezier(.4,.1,.3,1) .85s backwards; } @keyframes cu-scoot { from { transform: translate(var(--sx),var(--sy)); } }
+.cu-kissing .cu-lips { animation: cu-lips .3s cubic-bezier(.3,1.7,.5,1) backwards; } .cu-can .cu-lips { display: none; } @keyframes cu-lips { from { transform: scale(0); } }
+.cu-day:not(.cu-can) .cu-front .cu-blush { opacity: 1; }
+.cu-heart { position: absolute; z-index: 4; right: 30%; bottom: 54%; width: 18px; animation: cu-heart 1.7s ease-out both; pointer-events: none; } @keyframes cu-heart { 0% { opacity: 0; transform: scale(.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx),-64px) scale(1.1); } }
+/* buttons */
+.cu-moon { position: absolute; left: 18px; bottom: 16px; z-index: 6; display: flex; align-items: center; gap: 10px; text-align: left; font-size: 14px; font-weight: 700; line-height: 1.2; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cu-moon svg { flex: none; width: 60px; height: 60px; border-radius: 50%; background: #30345E; transition: scale .2s; } .cu-moon span { max-width: 62px; }
+.cu .cu-moon svg { background: #1D2040; } .cu .cu-moon span { color: #1E1E1E; }
+.cu-ring0, .cu-ring { fill: none; stroke-width: 4; stroke: rgba(255,255,255,.16); } .cu-ring { stroke: #F4E3A1; stroke-linecap: round; stroke-dasharray: 1 1; stroke-dashoffset: calc(1 - var(--p, 0)); transform: rotate(-90deg); transform-origin: 50% 50%; opacity: min(1, calc(var(--p, 0) * 40)); }
+.cu-holding .cu-moon svg { scale: 1.1; }
+.panel-top:not(.cu)::after { content: ''; position: absolute; inset: 0; z-index: 5; background: #30345E; opacity: calc(var(--p, 0) * .92); pointer-events: none; }
+.panel-top.cu::after { content: ''; position: absolute; inset: 0; z-index: 5; background: #FBDDB4; opacity: 0; pointer-events: none; } .panel-top.cu-leaving::after { opacity: calc(var(--p, 0) * .85); }
+.panel-top.cu-holding:not(.cu) .cu-moon span { color: #F8F5F0; }
+.cu-pill { position: absolute; left: 18px; bottom: 16px; z-index: 6; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #1E1E1E; color: #fff; font-size: 14px; font-weight: 700; }
+/* the rest of Home turns its lights down while you're in bed */
+.view-diary > *, .home-grid > * > * { transition: opacity .8s; }
+.cu-night .view-diary > :not(.panel, .home-grid, .top), .cu-night .home-grid .hcol > :not(.panel), .cu-night .panel > :not(.panel-top) { opacity: .55; }
+.cu-deep .view-diary > :not(.panel, .home-grid, .top), .cu-deep .home-grid .hcol > :not(.panel), .cu-deep .panel > :not(.panel-top), .cu-deep .nav, .cu-deep .top { opacity: .28; }
+.cu-deep .snow { opacity: .4; }
+@media (prefers-reduced-motion: reduce) { .cu-svg *, .cu-heart { animation: none !important; } }
+.hcol-a .panel-top:not(.cu) .cu-moon { left: 14px; gap: 8px; } .hcol-a .panel-top:not(.cu) .cu-moon svg { width: 48px; height: 48px; }
+.cu-back.cu-in { animation-name: cu-pop-back; } @keyframes cu-pop-back { 0% { transform: translate(-66px,70px); } }
+/* Claudia's head is all there is of her above the blanket, so she eases out and stops there: no bounce past it. */
+.cu-in:is([data-k=cloud], .cu-back) { animation-timing-function: cubic-bezier(.25,.6,.35,1); animation-delay: 1.32s; } .cu-scoot[data-k=cloud] { animation-timing-function: ease-in-out; }
+/* in the morning the blanket rises less, so it never covers the eyes of whoever is sitting up */
+.cu-day .cu-breath { animation-name: cu-brd; } @keyframes cu-brd { 50% { transform: scaleY(1.02); } }
+/* over a mood's weather and props, the moon sits on its own patch of the box's colour so you can read it */
+.panel-top.mz .cu-moon { padding-right: 14px; border-radius: 99px; background: var(--mz-tint, var(--box)); }
+/* matching moods fill the box with the two of you, so there it's just the moon, clear of your faces (a tap says what it's for) */
+.panel-top.mz-pair .cu-moon { left: 12px; bottom: 12px; padding: 0; background: none; } .panel-top.mz-pair .cu-moon svg { width: 46px; height: 46px; } .panel-top.mz-pair .cu-moon span { display: none; }
+.panel-top.mz-pair:is(.mz-space, .mz-disconnected, .mz-horny) .cu-moon { left: auto; bottom: auto; right: 14px; top: 14px; }

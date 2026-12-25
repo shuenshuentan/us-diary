@@ -190,15 +190,22 @@ if (new URLSearchParams(location.search).has('nopizza')) db.pizza_places = [];
   if (u.has('pulled')) db.nudges.unshift({ id: 'pull1', author: you, message: 'pulled you in for a hug 🤗', created_at: iso(Number(u.get('pulled')) || now - 6e4) }); }
 window.__sent = [];
 
+// ?bed=me:90,you:60 puts you to bed that many minutes ago (Cucharita). Add up-me:5 or kiss-you:3 for the morning. It also keeps what you send and what
+// arrives, so it's still there after a reload of the data. &as=her swaps who "me" is.
+const BED = new URLSearchParams(location.search).get('bed');
+if (BED !== null) { const her = new URLSearchParams(location.search).get('as') === 'her', id = (w) => ((w === 'me') !== her ? ME : YOU); let first = true;
+  for (const [i, x] of BED.split(',').filter(Boolean).entries()) { const [k, m] = x.split(':'), [what, w] = k.includes('-') ? k.split('-') : ['bed', k];
+    const message = what === 'kiss' ? 'te dejó un besito en la frente 💋' : what === 'up' ? 'se levantó ☀️' : first ? 'se fue a la camita 🌙' : 'se metió en la camita contigo 🥄'; if (what === 'bed') first = false;
+    db.nudges.unshift({ id: `bed${i}`, author: id(w), message, created_at: iso(Date.now() - m * 6e4) }); } }
 // window.__fakeIn('nudges', { message: null }) plays a row arriving from the other person, as the realtime feed would.
 const ON = [];
-window.__fakeIn = (table, row) => { const r = { id: `in-${Date.now()}`, author: YOU, created_at: iso(Date.now()), ...row }; ON.filter(([t]) => t === table).forEach(([, cb]) => cb({ new: r })); };
+window.__fakeIn = (table, row) => { const r = { id: `in-${Date.now()}`, author: YOU, created_at: iso(Date.now()), ...row }; if (BED !== null) db[table] = [r, ...db[table]]; ON.filter(([t]) => t === table).forEach(([, cb]) => cb({ new: r })); };
 
 function q(table) {
   const res = { data: db[table] ?? [], error: null };
   let added = null;   // an insert hands back the new row, like the real thing
   const b = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad)
-    : k === 'insert' || k === 'upsert' ? (row) => { added = { id: `new-${Date.now()}`, author: new URLSearchParams(location.search).get('as') === 'her' ? YOU : ME, created_at: iso(Date.now()), ...(Array.isArray(row) ? row[0] : row) }; window.__sent.push([table, added]); if (new URLSearchParams(location.search).has('nosend')) res.error = { message: 'offline' }; return b; }
+    : k === 'insert' || k === 'upsert' ? (row) => { added = { id: `new-${Date.now()}`, author: new URLSearchParams(location.search).get('as') === 'her' ? YOU : ME, created_at: iso(Date.now()), ...(Array.isArray(row) ? row[0] : row) }; window.__sent.push([table, added]); if (BED !== null && k === 'insert' && !new URLSearchParams(location.search).has('nosend')) db[table] = [added, ...(db[table] || [])]; if (new URLSearchParams(location.search).has('nosend')) res.error = { message: 'offline' }; return b; }
     : k === 'range' ? (a, z) => { res.data = res.data.slice(a, z + 1); return b; }
     : k === 'single' || k === 'maybeSingle' ? () => Promise.resolve({ data: added ?? res.data[0] ?? null, error: res.error }) : () => b });
   return b;

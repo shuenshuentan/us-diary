@@ -7,6 +7,7 @@ import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, pa
 import { mountRecap, recapTile } from './recap.js';
 import { setupSnow } from './snow.js';
 import { setupGlass, showGlass, dropGlass, readyGlass, glassHint, unhint, glassBusy } from './glass.js';
+import { cu, isNight, NIGHT } from './cucharita.js';
 import { openHands, handsMsg, handsLost, handsOpen, handWaiting, setupHands } from './hands.js';
 
 const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta'];
@@ -287,6 +288,13 @@ function besitoIn(n) {
     return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: n.message.replace(' 🥺', ''), art: 'besito', emo: '🥺', go: 'diary' });
   }
   if (n.message === PULLED) return void pulledIn(n);
+  if (isNight(n.message)) {   // on Home you see it happen in the bed; anywhere else a card says so (getting up is never announced)
+    if (state.tab === 'diary') return void render();
+    if (n.message === NIGHT.UP) return;
+    navigator.vibrate?.(20);
+    const [, line, emo] = n.message.match(/^(.*) (\S+)$/);
+    return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line, emo, go: 'diary' });
+  }
   besitoRun = Date.now() - besitoRunT < 4000 ? besitoRun + 1 : 1; besitoRunT = Date.now();
   const who = nameOf(n.author);
   const line = n.message || (besitoRun > 1 ? `te mandó ${besitoRun} besitos` : 'te mandó un besito');
@@ -343,11 +351,12 @@ function missWaiting() {
   const n = newest(false, (m) => MISS[m]), back = n && newest(true, (m) => m === PULLED);
   return n && !hugged.has(n.id) && !(back && new Date(back.created_at) > new Date(n.created_at)) ? n : null;
 }
-async function sendNudge(message) {
+async function sendNudge(message, tell = true) {
   const { data: row, error } = await sb.from('nudges').insert({ message }).select().single();
   if (error) throw error;
   if (!state.nudges.some((n) => n.id === row.id)) state.nudges.unshift(row);
-  notify('nudge', row.id);
+  if (tell) notify('nudge', row.id);
+  return row;
 }
 setupGlass({
   me: () => kindOf(state.user.id),
@@ -359,6 +368,17 @@ setupGlass({
     if (!await going) return flash('That didn’t send. Hold to try again');
     flash(`${nameOf(partnerId())} will find you on the glass 🥺`); findSecret('glass'); readyGlass();
   },
+});
+// ── Cucharita: hold the moon on Home to go to bed together (the bed and the rules of the night are in cucharita.js) ──
+// Getting in sends a notification. A kiss in the morning and getting up don't: they're there when the other one looks.
+cu.setup({
+  can: () => !!(state.user && state.profiles[state.user.id] && partnerId()),
+  me: () => (state.user ? kindOf(state.user.id) : 'arch'),
+  name: (kind) => nameOf([state.user.id, partnerId()].find((id) => kindOf(id) === kind)),
+  rows: () => state.nudges.filter((n) => isNight(n.message)).map((n) => ({ id: n.id, k: kindOf(n.author), message: n.message, t: +new Date(n.created_at) })),
+  send: async (message, tell) => { const n = await sendNudge(message, tell); return { id: n.id, t: +new Date(n.created_at) }; },
+  failed: () => flash('That didn’t send. Try again?'), hint: () => flash('Hold the moon to go to sleep'),
+  render: () => render(), theme: () => applyTheme(), snug: () => findSecret('snug'),
 });
 // She pulled you in: said once on each device, the moment it happens or next time you're on Home.
 const pulledSeen = () => { try { return Number(localStorage.getItem('us-pulled') || 0); } catch { return 0; } };
@@ -829,8 +849,8 @@ let lastCustomReact = false;
 // Dark mode: follow the phone by default, or stick to light or dark if chosen in Settings.
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 const themePick = () => { try { return localStorage.getItem('us-theme') || 'auto'; } catch { return 'auto'; } };
-const isDark = () => themePick() === 'dark' || (themePick() === 'auto' && darkQuery.matches);
-function applyTheme() {
+const isDark = () => !!cu.dim() || themePick() === 'dark' || (themePick() === 'auto' && darkQuery.matches);
+function applyTheme() {   // (in bed with the lights off, it's dark whatever you picked)
   document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
 }
 applyTheme();
@@ -926,6 +946,7 @@ function render() {
   if (!(state.tab === 'plans' && (state.seg === 'books' || isWide()))) state.bkOpen = null;
   if (!(state.tab === 'plans' && (state.seg === 'bills' || isWide()))) state.billOpen = null;
   if (state.tab !== 'plans') app.querySelectorAll('[data-keep^="pz-"]').forEach((el) => { el.value = ''; });
+  cu.sync();   // whose bed it is tonight, before anything is drawn
   const kept = captureInputs();
   const clock = animClock();
   // A redraw of the page you're already on (a tap, new data) doesn't replay the sections' rise-in, so nothing blinks.
@@ -970,7 +991,7 @@ function render() {
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
   // move her to this page's spot, so she never pops in on a page she isn't on.
   hereMoved(); placeHere();
-  setupFog(app); keepFace(app); placeAsk(app); depFit(); depFlap();
+  cu.mount(); setupFog(app); keepFace(app); placeAsk(app); depFit(); depFlap();
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // The status bar takes the same dimmed colour as the screen while the react menu is open.
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
@@ -1370,6 +1391,7 @@ const SECRETS = [
   { key: 'bothcross', name: 'Double trouble', how: 'When you match moods, tap both characters at once, one finger on each.' },
   { key: 'carehold', name: 'Hold me', how: 'When she asks for a hug or a snack, press and hold her to send it.' },
   { key: 'glass', name: 'Nose on the glass', how: 'Miss them? Press and hold your own character in My mood until it sticks.' },
+  { key: 'snug', name: 'Closer', how: 'When you’re both in bed on Home, tap the two of you.' },
   { key: 'moodpie', name: 'Mood pie', how: 'On the mood screen, look where your character is looking.' },
 ];
 const localSecretsKey = () => `us-secrets-${state.user?.id}`;
@@ -1737,6 +1759,7 @@ const PIROPOS = [
   ['Te quiero, mi amor', 'I love you, my love.'],
 ];
 function piropo() {
+  if (cu.box()) return '';   // in bed for the night (Cucharita)
   // Two of you together fill the box, so the bubble steps aside for the day.
   const p = partnerId(), her = p && todayMood(p);
   if (her && her === todayMood(state.user.id) && SCENE_MOODS.includes(her)) return '';
@@ -1842,14 +1865,14 @@ function coverParts() {
     hl: headline(`${greeting()}${isPad() || isPhoneWide() ? ' ' : '<br>'}${esc(nameOf(me))}`),
     panel: `
     <section class="panel">
-      <div class="panel-top ${mz.cls}">
+      ${cu.box() || `<div class="panel-top ${mz.cls}">
         <div class="mz-layer">${mz.back}</div>
         <p class="panel-name">${mz.pair ? 'You two' : esc(nameOf(p))}${partnerHere ? `<span class="here-now ${hereShown ? 'still' : ''}" title="On the app right now"><i></i>Here now</span>` : ''}</p>
         <p class="panel-sub">${mz.pair ? (mz.mood === 'space' ? 'Both need space' : `Both ${herMood.label.toLowerCase()}`) : p ? (herMood ? (mz.mood === 'space' ? 'Needs a little space today' : `Feeling ${herMood.label.toLowerCase()} today`) : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
         ${moodChars(p)}
         <div class="mz-layer mz-front">${mz.front}</div>
-        ${careAsk(p)}
-      </div>
+        ${careAsk(p)}${cu.moon()}
+      </div>`}
       <div class="tiles tiles-2">
         <button class="t-kiss ${Date.now() - kissSentAt < 1200 ? 'sent' : ''}" style="--sent-delay:${Math.min(0, kissSentAt - Date.now())}ms" data-action="nudge">${icon('heart')}<span>Mándale un besito</span></button>
         <button class="t-mood" data-action="open-mood" data-mood="${todayMood(me) || ''}">
@@ -1949,7 +1972,7 @@ function dayHeader(day) {
 function feedItems() {
   return [
     ...state.entries.map((e) => ({ kind: 'entry', at: e.created_at, e })),
-    ...state.nudges.map((n) => ({ kind: 'nudge', at: n.created_at, n })),
+    ...state.nudges.filter((n) => n.message !== NIGHT.UP).map((n) => ({ kind: 'nudge', at: n.created_at, n })),
     ...state.doodles.filter((d) => d.kind !== 'game').map((d) => ({ kind: 'doodle', at: d.created_at, d })),
     ...activityItems(),
   ].sort((a, b) => new Date(b.at) - new Date(a.at)).map((it) => ({ ...it, day: dateKey(new Date(it.at)) }));
@@ -2087,7 +2110,7 @@ async function yearRows(table, cols, at) {
   return rows.filter((r) => new Date(r[at]) >= from && new Date(r[at]) < to).sort((x, y) => new Date(x[at]) - new Date(y[at]));
 }
 async function recapData() {
-  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at,message', 'created_at').then((ns) => ns.filter((n) => !MISS[n.message] && n.message !== PULLED)), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
+  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at,message', 'created_at').then((ns) => ns.filter((n) => !MISS[n.message] && n.message !== PULLED && !isNight(n.message))), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
   const ids = Object.fromEntries(Object.keys(state.profiles).map((id) => [kindOf(id), id]));
   const each = (f) => ({ arch: f(ids.arch), cloud: f(ids.cloud) });
   // Counted like Our moods: a mood changed again within 10 minutes doesn't count.
@@ -2242,6 +2265,11 @@ function suggestionBox() {
 }
 
 function nudgeRow(n) {
+  if (isNight(n.message)) {
+    const you = isMe(n.author), her = esc(nameOf(partnerId())), text = !you ? `${esc(nameOf(n.author))} ${n.message}`
+      : n.message === NIGHT.KISS ? `You left ${her} a kiss on the forehead 💋` : n.message === NIGHT.JOIN ? `You got into bed with ${her} 🥄` : 'You went to bed 🌙';
+    return `<div class="nudge-row">${mini(n.author, 'loved')}<span>${text}</span>${tag(hhmm(n.created_at))}</div>`;
+  }
   if (MISS[n.message] || n.message === PULLED) {
     const her = esc(nameOf(partnerId())), text = n.message === PULLED ? (isMe(n.author) ? `You pulled ${her} in for a hug 🤗` : `${esc(nameOf(n.author))} ${PULLED}`)
       : isMe(n.author) ? `You told ${her} “${MISS[n.message]}” 🥺` : `${esc(nameOf(n.author))} ${n.message}`;
@@ -4826,7 +4854,7 @@ function leafFall(el, landed, target) {
     // Once a refresh has started, nothing else moves (no second pull, no scrolling) until it reloads.
     if (refreshing) { if (e.cancelable) e.preventDefault(); return; }
     if (y0 == null) return;
-    if (glassBusy()) return (y0 = null);   // that finger is holding your character on the glass
+    if (glassBusy() || cu.held()) return (y0 = null);   // that finger is holding your character on the glass
     const t = e.touches[0];
     dy = t.clientY - y0;
     // Pulling down at the top: hold the page still so iPhone/iPad don't stretch it and flash their own

@@ -17,3 +17,4 @@
 - Her replies on Home (a line under Today that opens the page): `tools/smoke/reply.py` tests them.
 - Nuestro 2026 (recap.js, recap.css): the year's recap. Its Home card shows Dec 31, 2026 to Jan 7, 2027 only; `?recap` shows it any time. `tools/smoke/recap.py` tests it.
 - Christmas snow (snow.js) falls on every page all December (off from Jan 1) each year; `?snow` shows it any time.
+- Cucharita (cucharita.js, cucharita.css): hold the moon on Home (8 PM to 5 AM) to go to bed; last one in is the big spoon; the bed stays until noon or ¡Arriba!. The rules of the night are in `nightOf`, and it all travels as nudges (`NIGHT`). `?bed=` in the stand-in data sets one up; `tools/smoke/cucharita.py` tests it.
