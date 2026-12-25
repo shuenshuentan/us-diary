@@ -1,8 +1,9 @@
 # Dame la mano, end to end: two pages (Shuen and Claudia) wired together, on each pair of devices, light and dark.
 # Usage: python3 hands.py APP_DIR OUT_DIR
-import sys, asyncio
+import sys, io, asyncio
 from pathlib import Path
 from playwright.async_api import async_playwright
+from PIL import Image
 APP=Path(sys.argv[1]); OUT=Path(sys.argv[2]); OUT.mkdir(parents=True,exist_ok=True)
 FAKE=(Path(__file__).parent/'fake-supabase.js').read_text()
 CFG=(APP/'config.js').read_text().replace("zljzixcpmunngwkylgdf.supabase.co","demo.supabase.co")
@@ -34,6 +35,11 @@ async def run(b,d1,d2,theme):
   shot=lambda p,k: p.screenshot(path=str(OUT/f'{tag}-{k}.png'))
   say=lambda p: p.evaluate("document.querySelector('.hands:not(.out) .hd-say b')?.textContent||''")
   bubble=lambda p: p.evaluate("document.querySelector('.peek-stay:not(.out) .peek-bubble')?.textContent||''")
+  # The phone colours its status bar from the page's own background, so the top row has to stay that colour.
+  async def top(p):
+    px=Image.open(io.BytesIO(await p.screenshot(clip={'x':0,'y':0,'width':SIZE['iphone'][0],'height':2}))).convert('RGB').getpixel((9,0))
+    bg=await p.evaluate("getComputedStyle(document.querySelector('.hands')).backgroundColor.match(/\\d+/g).slice(0,3).map(Number)")
+    return all(abs(a-b)<=2 for a,b in zip(px,bg))
   def ok(c,m):
     if not c: errs.append('FAIL '+m)
   await A.wait_for_timeout(1200)
@@ -53,11 +59,10 @@ async def run(b,d1,d2,theme):
   await touch(cb,'touchMove',w2*.45,h2*.42); await B.wait_for_timeout(1100)
   for p in (A,B): ok(await p.evaluate("getComputedStyle(document.querySelector('.hd-heart')).opacity")>'0.9','thumbs met')
   await shot(A,'5-met'); await A.wait_for_timeout(6200)
-  ok(await say(A)==await say(B)=='Así, cerquita','close: '+await say(A)+await say(B)); await shot(A,'6-close'); await shot(B,'6-close-her')
+  ok(await top(A) and await top(B),'the top edge keeps the plain colour the status bar gets'); ok(await say(A)==await say(B)=='Así, cerquita','close: '+await say(A)+await say(B)); await shot(A,'6-close'); await shot(B,'6-close-her')
   await touch(ca,'touchEnd'); await A.wait_for_timeout(500)
   ok(await say(A)=='Todavía te siento','let go: '+await say(A)); ok(await say(B)=='Esperando su mano…','she waits: '+await say(B))
   await touch(ca,'touchStart',w*.5,hh*.5); await A.wait_for_timeout(500); ok(await say(A)!='Todavía te siento','can hold again'); await touch(ca,'touchEnd')
-  await A.locator('.hd-snd').tap(); ok(await A.get_attribute('.hd-snd','aria-pressed')=='true','sound')
   await A.locator('.hd-x').tap(); await A.wait_for_timeout(700)
   ok(await A.locator('.hands').count()==0,'closes'); ok('Dame la mano' in (await A.locator('.secret-pop').inner_text()),'secret found')
   ok(await bubble(A)=='¿Me das la mano?','he is asked while she still has it open'); await shot(A,'7-after')
@@ -70,4 +75,4 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome')
     n=await asyncio.gather(*[run(b,*r) for r in RUNS]); await b.close(); sys.exit(1 if sum(n) else 0)
-asyncio.run(main())
+if __name__=='__main__': asyncio.run(main())

@@ -3245,7 +3245,8 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 :root[data-theme="dark"] .hands { --cool: #26303A; --warm: #6A3552; --glow: #A5614A; }
 .hands.out { opacity: 0; transition: opacity .25s; pointer-events: none; }
 .hands > * { position: absolute; pointer-events: none; }
-.hd-warm, .hd-glow { inset: 0; opacity: 0; background: var(--warm); }
+/* The phone paints its status bar with the page's plain colour, so the warmth fades in below it and the two always meet */
+.hd-warm, .hd-glow { inset: 0; opacity: 0; background: linear-gradient(transparent, var(--warm) 60%); }
 .hd-glow { background: radial-gradient(circle at 50% 84%, var(--glow), transparent 62%); }
 .hd-floor { inset: auto 0 0; height: calc(env(safe-area-inset-bottom) + 64px); background: rgba(30,30,30,.07); }
 :root[data-theme="dark"] .hd-floor { background: rgba(0,0,0,.2); }
@@ -3261,9 +3262,7 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 .hd-fly { width: 22px; height: 22px; margin: -11px; z-index: 3; animation: hd-fly 2.2s ease-out forwards; }
 @keyframes hd-fly { from { opacity: 0; transform: scale(.3); } 15% { opacity: 1; } to { opacity: 0; transform: translate(var(--dx), -110px) scale(1.15) rotate(var(--r)); } }
 .hands > .hd-btn { top: calc(env(safe-area-inset-top) + 14px); z-index: 5; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--card) 65%, transparent); pointer-events: auto; }
-.hd-x { right: 16px; } .hd-snd { left: 16px; }
-.hd-snd .on, .hd-snd[aria-pressed="true"] .off { display: none; } .hd-snd[aria-pressed="true"] .on { display: block; }
-.hands .hd-snd[aria-pressed="true"] { background: #F98DCB; color: #1E1E1E; }
+.hd-x { right: 16px; }
 @media (min-width: 740px) and (min-height: 600px) { .hd-say b { font-size: 42px; } .hd-say { height: 48px; } .hd-sub { top: calc(env(safe-area-inset-top) + 120px); font-size: 17px; } }
 @media (max-height: 480px) { .hd-say { top: 12px; } .hd-sub { top: 56px; } .hd-pal { bottom: 16px; } .hd-floor { height: 40px; } }
 @media (prefers-reduced-motion: reduce) { .peek-stay.asking .hs-hand, .hands { animation: none; } }

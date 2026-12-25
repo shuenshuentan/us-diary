@@ -52,7 +52,6 @@ export function openHands(opts, from) {
     <div class="hd-pal"></div><div class="hd-pal"></div><svg class="hd-arms" aria-hidden="true"></svg>
     <div class="hd-ring"></div><i class="hd-thumb" style="--c:${COLORS[me.kind]}"></i><i class="hd-thumb" style="--c:${COLORS[them.kind]}"></i>
     <svg class="hd-heart" viewBox="0 0 100 92" aria-hidden="true"><path fill="#FF5FA2" d="${HEART}"/></svg>
-    <button class="hd-btn hd-snd" aria-pressed="false" aria-label="Heartbeat sound"><svg class="ic" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15 9.5a4 4 0 0 1 0 5M17.8 7a8 8 0 0 1 0 10"/><path class="off" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
     <button class="hd-btn hd-x" aria-label="Close"><svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s), [palA, palC] = el.querySelectorAll('.hd-pal'), [thMe, thHer] = el.querySelectorAll('.hd-thumb');
@@ -88,18 +87,7 @@ export function openHands(opts, from) {
   el.addEventListener('keyup', (e) => { if (e.key === ' ' && S.id === 'key') lift(); });
 
   // ── heartbeat ──
-  let ac = null, sound = false;
-  const thump = (at, f, v) => {
-    const osc = ac.createOscillator(), g = ac.createGain();
-    osc.frequency.setValueAtTime(f, at); osc.frequency.exponentialRampToValueAtTime(38, at + .14);
-    g.gain.setValueAtTime(.0001, at); g.gain.exponentialRampToValueAtTime(v, at + .015); g.gain.exponentialRampToValueAtTime(.0001, at + .2);
-    osc.connect(g).connect(ac.destination); osc.start(at); osc.stop(at + .22);
-  };
-  const lubdub = () => { if (sound && ac) { thump(ac.currentTime + .01, 120, .8); thump(ac.currentTime + .2, 95, .55); } navigator.vibrate?.([20, 120, 14]); };
-  $('.hd-snd').addEventListener('click', () => {
-    sound = !sound; $('.hd-snd').setAttribute('aria-pressed', sound);
-    try { if (sound) { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); lubdub(); } } catch { sound = false; }
-  });
+  const beat = () => navigator.vibrate?.([20, 120, 14]);   // a little buzz, on phones that can
   const heartFly = (x, y) => {
     const h = document.createElement('span');
     h.className = 'hd-fly';
@@ -142,7 +130,7 @@ export function openHands(opts, from) {
     S.ra = lerp(S.ra, both ? 1 : aOn ? .35 : 0, ease(4)); S.rc = lerp(S.rc, both ? 1 : cOn ? .35 : 0, ease(4));
 
     // The beat quickens as you get closer.
-    if (both && now - S.beatAt > lerp(1.15, .74, S.near)) { S.beatAt = now; lubdub(); if (touch && !calm) heartFly((S.x + S.hx) / 2, (S.y + S.hy) / 2 - 20); }
+    if (both && now - S.beatAt > lerp(1.15, .74, S.near)) { S.beatAt = now; beat(); if (touch && !calm) heartFly((S.x + S.hx) / 2, (S.y + S.hy) / 2 - 20); }
     const b = now - S.beatAt, bump = (from, len) => (b > from && b < from + len ? Math.sin((b - from) / len * Math.PI) : 0);
     const pulse = both && !calm ? bump(0, .16) + .6 * bump(.2, .18) : 0;
 
@@ -187,7 +175,6 @@ export function openHands(opts, from) {
     tell(false);
     window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
     document.removeEventListener('visibilitychange', hidden);
-    ac?.close?.().catch?.(() => {});
     o = null;
     el.classList.add('out'); setTimeout(() => el.remove(), 260);
     opts.closed(S.total);
