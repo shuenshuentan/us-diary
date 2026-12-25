@@ -288,7 +288,18 @@ let biteN = 0;
 const cookie = (bites = 0) => { const id = `mzbite${++biteN}`; return `<svg viewBox="0 0 54 54"><defs><mask id="${id}"><rect width="54" height="54" fill="#fff"/>${BITES.slice(0, bites).flat().map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#000"/>`).join('')}</mask></defs><g mask="url(#${id})">${COOKIE}</g></svg>`; };
 const crumbs = (box, x, y) => { for (let i = 0; i < 5; i++) { const e = document.createElement('span'); e.className = 'mz-p mz-crumb'; e.style.cssText = `left:${x + Math.random() * 30 - 15}px;top:${y}px;--dx:${Math.random() * 40 - 20}px;--dy:${30 + Math.random() * 30}px`; box.append(e); setTimeout(() => e.remove(), 900); } };
 // Where her mouth would be: just under her eyes, kept inside the box.
-const mouth = (ch, b) => { const e = (ch.querySelector('.ch-eyes') || ch).getBoundingClientRect(); return { x: (e.left + e.right) / 2 - b.left, y: Math.min(b.height - 34, e.bottom - b.top + 22) }; };
+const mouth = (ch, b) => {
+  const e = (ch.querySelector('.ch-eyes') || ch).getBoundingClientRect();
+  if (b.bottom - e.bottom > 60) return { x: (e.left + e.right) / 2 - b.left, y: e.bottom - b.top + 22 };
+  // No room under her eyes (they sit near the bottom of the box, as when you're both in it): the cookie goes
+  // beside her face instead, on her outer side, so it never covers her eyes or the other one's face.
+  let y = Math.max(34, Math.min(b.height - 34, (e.top + e.bottom) / 2 - b.top));
+  if (!ch.classList.contains('mz-b')) return { x: Math.max(30, e.left - b.left - 30), y, beside: true };
+  // On the right of a pair there's little room past her eyes: tuck it against the box edge, up on her cheek if need be.
+  const x = Math.min(b.width - 32, e.right - b.left + 30);
+  if (x - 28 < e.right - b.left) y = Math.max(34, e.top - b.top - 22);
+  return { x, y, beside: true };
+};
 // Plays on her character in the Home mood box when you send one.
 // fromKind is whoever is sending it, so the arms are their colour.
 export function playCare(panel, ch, type, fromKind, kind) {
@@ -335,7 +346,7 @@ export function careFrom(panel, ch, type, kind) {
   } else {
     // She pops one up in front of her, gives it a wiggle for you, and you eat it, chomp by chomp.
     const m = mouth(ch, b), o = document.createElement('div'); o.className = 'mz-offer';
-    const at = { x: Math.max(30, m.x - 50), y: Math.max(34, Math.min(m.y - 16, b.height - 40)) };
+    const at = m.beside ? m : { x: Math.max(30, m.x - 50), y: Math.max(34, Math.min(m.y - 16, b.height - 40)) };
     o.style.cssText = `left:${at.x - 31}px;top:${at.y - 31}px`;
     o.innerHTML = cookie(); box.append(o);
     eat(box, o, at, 1300);
