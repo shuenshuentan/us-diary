@@ -287,12 +287,51 @@ function besitoIn(n) {
   navigator.vibrate?.(20);
   requestAnimationFrame(() => { const ch = charOf(n.author); if (ch) popHearts(ch, 3); });
 }
+// Everything else that sends a notification (a page, an answer, a mood, a countdown…) shows as the same card while the app
+// is open; tapping it goes there. Runs before the reload, so `state` is still how things were.
+const newsSeen = new Set();   // so nothing is announced twice
+function newsIn(table, ev) {
+  const n = ev?.new, type = ev?.eventType;
+  if (!n || document.hidden || !state.user || (type !== 'INSERT' && type !== 'UPDATE')) return;
+  const added = type === 'INSERT', her = partnerId();
+  const from = table === 'love_items' ? (isMe(n.for_user) ? her : null) : table === 'bills' && !added ? her : n.author || n.added_by || n.created_by || n.user_id;
+  if (!from || from !== her) return;
+  const about = (text, title) => (title ? `${text}: ${title}` : text);
+  const news = {
+    entries: () => added && (n.open_at && new Date(n.open_at) > new Date() ? ['wrote you a letter', 'mail', 'diary'] : ['wrote a new page', 'pen', `page/${n.id}`]),
+    replies: () => added && [isMe(state.entries.find((e) => e.id === n.entry_id)?.author) ? 'replied to your page' : 'replied to a page', 'reply', `page/${n.entry_id}`],
+    reactions: () => isMe(state.entries.find((e) => e.id === n.entry_id)?.author) && !(state.reactions[n.entry_id] || []).some((x) => x.author === from && x.emoji === n.emoji) && ['reacted to your page', '', `page/${n.entry_id}`, { emo: n.emoji }],
+    // The secret question one of you is setting up is saved here too, and must stay secret.
+    answers: () => added && !isAsk(n) && [n.body === ASK_YES && askFor(n.question_date) ? 'said YES 💗' : n.question_date === dateKey() ? 'answered today’s question' : 'answered a question', 'question', 'question'],
+    daily_moods: () => !state.moods.some((m) => m.user_id === from && m.day === n.day && m.mood === n.mood) && moodOf(n.mood) && [n.mood === 'space' ? 'needs a little space today' : n.mood === 'missing' ? 'is missing you today' : `is feeling ${moodOf(n.mood).label.toLowerCase()} today`, '', 'diary', { mood: n.mood }],
+    love_items: () => { const was = state.loveItems.find((l) => l.id === n.id); return was && (n.done_count || 0) > (was.done_count || 0) && [about('did something on your list', n.title), 'heart', 'loved']; },
+    countdowns: () => added && [about('added a countdown', n.title), 'calendar', 'plans/coming'],
+    date_ideas: () => added && (n.done_at && new Date(n.done_at) < new Date(n.created_at) ? [about('added a date you’ve been on', n.title), 'pin', 'plans/been'] : [about('dropped a date idea in the jar', n.title), 'jar', 'jar']),
+    watch_items: () => added && [about('added to the watch list', n.title), 'tv', 'plans/watch'],
+    pizza_places: () => added && [about(`gave a pizza place ${n.slices} ${n.slices === 1 ? 'slice' : 'slices'}`, n.name), '', 'plans/pizza', { emo: '🍕' }],
+    books: () => added && [about('added a book to the book club', n.title), 'diary', 'plans/books'],
+    bills: () => added ? [about('added a bill to split', n.place), '', 'plans/bills', { emo: '🧾' }]
+      : n.settled_at && state.bills.some((b) => b.id === n.id && !b.settled_at) && [about('settled a bill', n.place), 'check', 'plans/bills'],
+    suggestions: () => added && [about('dropped a suggestion in the box', n.body), 'mail', 'diary'],
+    reminders: () => added && [about('added a reminder', n.title), 'bell', 'diary'],
+    doodle_rounds: () => added && [about('wants you both to draw', n.prompt), 'brush', 'draw'],
+    doodles: () => added && (n.kind === 'game'
+      ? [state.doodles.some((d) => d.round_id === n.round_id && isMe(d.author)) ? 'finished drawing too. Time for the reveal' : 'finished drawing. Your turn, no peeking', 'brush', 'draw']
+      : [n.kind === 'together' ? 'saved your drawing together' : 'drew you something', 'brush', `draw/${n.id}`]),
+  }[table]?.();
+  if (!news) return;
+  const [line, ic, go, more] = news, key = `${table}:${n.id || `${n.entry_id || n.user_id}:${n.day || ''}`}:${n.emoji || n.mood || n.done_count || n.settled_at || ''}`;
+  if (n.id && newsSeen.has(key)) return;
+  newsSeen.add(key);
+  navigator.vibrate?.(20);
+  flash(`${nameOf(from)} ${line}`, false, { from, line, ic, go, ...more });
+}
 let channel;
 function subscribe() {
   if (channel) return;
   channel = sb.channel('diary');
   for (const table of ['entries', 'replies', 'reactions', 'answers', 'reminders', 'profiles', 'nudges', 'countdowns', 'date_ideas', 'daily_moods', 'love_items', 'watch_items', 'pizza_places', 'books', 'book_marks', 'book_notes', 'bills', 'suggestions', 'doodles', 'doodle_rounds']) {
-    channel.on('postgres_changes', { event: '*', schema: 'public', table }, scheduleReload);
+    channel.on('postgres_changes', { event: '*', schema: 'public', table }, (ev) => { try { newsIn(table, ev); } catch (err) { console.error(err); } scheduleReload(); });
   }
   // A besito from her shows the moment it lands, without waiting for the reload or the push.
   channel.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'nudges' }, (ev) => besitoIn(ev?.new));
@@ -836,7 +875,7 @@ function render() {
   if (state.message && state.message !== lastToast && !(toastStays && lastToast)) toastAt = Date.now();
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
-      ${state.message ? `<div class="toast ${state.card ? 'toast-card' : ''} ${Date.now() - toastAt < 350 ? 'enter' : ''}" style="${playedFor(toastAt)}" data-action="dismiss">${state.card ? sentCard(state.card) : esc(state.message)}</div>` : ''}
+      ${state.message ? `<div class="toast ${state.card ? 'toast-card' : ''} ${Date.now() - toastAt < 350 ? 'enter' : ''}" style="${playedFor(toastAt)}" ${state.card?.go ? `data-action="go" data-go="${esc(state.card.go)}"` : 'data-action="dismiss"'}>${state.card ? sentCard(state.card) : esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
     ${state.composing || state.moodSheet ? '' : nav()}
@@ -1322,17 +1361,17 @@ const SENT_ART = {
   hug: `<path d="${SENT_HEART}" fill="#F0503C"/><g fill="none" stroke="#1E1E1E" stroke-width="4.5" stroke-linecap="round"><path d="M31 36q5-6 10 0M59 36q5-6 10 0M45 43q5 5 10 0"/></g><g fill="none" stroke="#C93522" stroke-width="9" stroke-linecap="round"><path d="M13 47Q30 66 56 60"/><path d="M87 47Q70 68 44 63"/></g>`,
   snack: '<circle cx="50" cy="50" r="44" fill="#C98F4E"/><circle cx="50" cy="48" r="39" fill="#E0AE6C"/><g fill="#6B4226"><circle cx="34" cy="34" r="8"/><circle cx="66" cy="32" r="7"/><circle cx="68" cy="61" r="8"/><circle cx="39" cy="64" r="8"/></g>',
 };
-function sentCard({ from, line, art }) {
+function sentCard({ from, line, art, ic, emo, mood }) {
   const kind = kindOf(from);
-  return `<span class="tc-face tc-${kind}">${character(kind, art === 'besito' ? 'loved' : art ? 'happy' : 'neutral')}</span>
+  return `<span class="tc-face tc-${kind}">${character(kind, mood || (art === 'besito' ? 'loved' : art ? 'happy' : 'neutral'))}</span>
     <span class="tc-text"><b>${esc(nameOf(from))}</b><span>${esc(line)}</span></span>
-    ${SENT_ART[art] ? `<svg class="tc-art" viewBox="0 0 100 100" aria-hidden="true">${SENT_ART[art]}</svg>` : ''}`;
+    ${SENT_ART[art] ? `<svg class="tc-art" viewBox="0 0 100 100" aria-hidden="true">${SENT_ART[art]}</svg>` : ic ? `<span class="tc-ic tc-ic-${ic}">${icon(ic)}</span>` : emo ? `<span class="tc-emo">${esc(emo)}</span>` : ''}`;
 }
 // card: something she sent you ({ from, line, art }) shows as a card with her face; everything else is the plain pill.
 function flash(msg, stays = false, card = null) {
   state.message = msg; state.card = card; toastStays = stays; render();
   clearTimeout(flashTimer);
-  flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, 2600);
+  flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, card?.go ? 4000 : 2600);   // a card you can tap waits a little longer
 }
 
 // A besito: one heart flies from the button into her cloud, and she blushes.
@@ -5232,6 +5271,7 @@ app.addEventListener('click', async (ev) => {
       case 'go': {
         const [t, seg] = el.dataset.go.split('/');
         if (t === 'page') { openPage(seg); break; }
+        if (t === 'draw' && seg) { state.message = ''; render(); location.hash = el.dataset.go; break; }   // opens that drawing, like its notification
         // A tab on Our dates glides across to its section, like a swipe.
         if (t === 'plans' && seg && state.tab === 'plans' && !isWide() && el.closest('.dtabs') && seg !== state.seg) { dtGo(PLAN_SEGS.indexOf(seg)); break; }
         state.tab = t; if (seg) state.seg = seg; state.message = ''; state.reactFor = null;
