@@ -243,6 +243,7 @@ export function setupFog(root) {
   const kind = chr.dataset.kind || 'cloud', b = box.getBoundingClientRect(), r = chr.getBoundingClientRect();
   const sx = r.left - b.left + r.width * (kind === 'arch' ? .2 : .1), sy = r.top - b.top + r.height * (kind === 'arch' ? .72 : .8);
   const hw = Math.min(104, W * .3), hx = Math.max(16, Math.min(W * .3, sx - hw - 10)), hy = Math.max(80, H * .43);
+  box.style.setProperty('--heart-x', `${hx + hw * .5}px`); box.style.setProperty('--heart-y', `${hy + hw * .47}px`);   // Cucharita's moon sits inside the heart
   const col = COLORS[kind] || COLORS.cloud;
   wrap.innerHTML = `<svg width="${W}" height="${H}" aria-hidden="true"><defs><mask id="mzfm${n}"><rect width="${W}" height="${H}" fill="#fff"/><path class="mz-hp" d="${heartPath(hx, hy, hw)}" stroke="#000" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/></mask><filter id="mzfb${n}"><feGaussianBlur stdDeviation="14"/></filter></defs>
     <g mask="url(#mzfm${n})"><rect class="mz-fogfill" width="${W}" height="${H}"/><g filter="url(#mzfb${n})" class="mz-fogblobs">${[...Array(10)].map((_, i) => `<circle cx="${(i * 97) % W}" cy="${(i * 53) % H}" r="${20 + (i * 7) % 30}"/>`).join('')}</g></g>

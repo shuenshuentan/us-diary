@@ -51,8 +51,17 @@
 .cu-in:is([data-k=cloud], .cu-back) { animation-timing-function: cubic-bezier(.25,.6,.35,1); animation-delay: 1.32s; } .cu-scoot[data-k=cloud] { animation-timing-function: ease-in-out; }
 /* in the morning the blanket rises less, so it never covers the eyes of whoever is sitting up */
 .cu-day .cu-breath { animation-name: cu-brd; } @keyframes cu-brd { 50% { transform: scaleY(1.02); } }
-/* over a mood's weather and props, the moon sits on its own patch of the box's colour so you can read it */
-.panel-top.mz .cu-moon { padding-right: 14px; border-radius: 99px; background: var(--mz-tint, var(--box)); }
+/* A mood's props share that corner with the moon. While the moon is out they step down into a low row along the bottom, whole,
+   and the moon sits above them, so nothing is cut off and nothing runs behind the words. */
+.panel-top.mz:is(.mz-happy, .mz-grumpy, .mz-hungry):not(.mz-pair) .cu-moon { bottom: 44px; } .panel-top.mz:is(.mz-happy, .mz-grumpy, .mz-hungry):not(.mz-pair) .cu-moon svg { width: 52px; height: 52px; }
+.panel-top:has(.cu-moon) .mz-garden { scale: .56; transform-origin: 0 100%; } .panel-top:has(.cu-moon) .mz-cactus { scale: .44; transform-origin: 0 100%; }
+.panel-top:has(.cu-moon) .mz-menu { bottom: -94px; }
+.hcol-a .panel-top.mz:is(.mz-happy, .mz-grumpy, .mz-hungry):not(.mz-pair) .cu-moon { bottom: 32px; } .hcol-a .panel-top.mz:is(.mz-happy, .mz-grumpy, .mz-hungry):not(.mz-pair) .cu-moon svg { width: 44px; height: 44px; }
+.hcol-a .panel-top:has(.cu-moon) .mz-garden { scale: .42; } .hcol-a .panel-top:has(.cu-moon) .mz-cactus { scale: .3; }
+/* no signal goes up beside the name; the heart drawn in the steam goes round the moon */
+.panel-top:has(.cu-moon) .mz-wifi { left: 124px; top: 17px; bottom: auto; width: 34px; } .hcol-a .panel-top:has(.cu-moon) .mz-wifi { width: 28px; }
+.panel-top.mz-horny:not(.mz-pair) .cu-moon { left: var(--heart-x, 68px); top: var(--heart-y, 141px); bottom: auto; translate: -50% -50%; } .panel-top.mz-horny:not(.mz-pair) .cu-moon svg { width: 44px; height: 44px; } .panel-top.mz-horny:not(.mz-pair) .cu-moon span { display: none; }
 /* matching moods fill the box with the two of you, so there it's just the moon, clear of your faces (a tap says what it's for) */
 .panel-top.mz-pair .cu-moon { left: 12px; bottom: 12px; padding: 0; background: none; } .panel-top.mz-pair .cu-moon svg { width: 46px; height: 46px; } .panel-top.mz-pair .cu-moon span { display: none; }
+.panel-top.mz-pair.mz-happy .cu-moon { bottom: 40px; } .hcol-a .panel-top.mz-pair.mz-happy .cu-moon { bottom: 32px; }
 .panel-top.mz-pair:is(.mz-space, .mz-disconnected, .mz-horny) .cu-moon { left: auto; bottom: auto; right: 14px; top: 14px; }
