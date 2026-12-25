@@ -3824,3 +3824,7 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-over > .pop-lists { grid-column: 1; grid-row: 4; align-self: center; margin-top: 4px !important; }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { grid-row: 5 / 7; height: auto !important; width: 94% !important; max-width: none; align-self: start; margin: 14px 0 0 !important; }
 @media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: 2px !important; width: 86% !important; } }
+
+/* Press and hold her (sad, grumpy, hungry) to send the hug or snack: she sinks in a little while you hold. */
+.panel-top .panel-char { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.panel-char.care-holding { scale: .96 .93; transform-origin: 50% 100%; transition: scale .5s ease-out; }

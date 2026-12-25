@@ -1263,6 +1263,7 @@ const SECRETS = [
   { key: 'hands', name: 'Dame la mano', how: 'When you’re both here, press and hold the character peeking in, and keep holding together.' },
   { key: 'matching', name: 'Two of a kind', how: 'Pick the same mood as each other on the same day.' },
   { key: 'bothcross', name: 'Double trouble', how: 'When you match moods, tap both characters at once, one finger on each.' },
+  { key: 'carehold', name: 'Hold me', how: 'When she asks for a hug or a snack, press and hold her instead of the bubble.' },
   { key: 'moodpie', name: 'Mood pie', how: 'On the mood screen, look where your character is looking.' },
 ];
 const localSecretsKey = () => `us-secrets-${state.user?.id}`;
@@ -4489,6 +4490,38 @@ function openReact(id, card) {
   state.customReact = false;
   render();
 }
+// A hug (sad) or a snack (grumpy, hungry) for her: tap her "¿Un abrazo?" / "¿Un snack?" bubble, or press and hold her.
+async function sendCare(type) {
+  const p = partnerId();
+  const { data: row, error } = await sb.from('nudges').insert({ message: type === 'hug' ? HUG : SNACK }).select().single();
+  if (error) throw error;
+  notify('nudge', row.id);
+  state.nudges.unshift(row);
+  flash(type === 'hug' ? `Hug sent to ${nameOf(p)} 🤗` : `Snack sent to ${nameOf(p)} 🍪`);
+  const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(p)}"]`);
+  playCare(ch?.closest('.panel-top'), ch, type, kindOf(state.user.id), kindOf(p));
+}
+// Holding her: she squishes in a little while you hold, and when the hold completes the hug or snack goes.
+// A quick tap still gets her usual mood reaction.
+let careHold = null, careHeldAt = 0;
+const CARE_HOLD_MS = 550;
+app.addEventListener('pointerdown', (ev) => {
+  const ask = app.querySelector('.panel-top .mz-ask');
+  const ch = ev.target.closest?.('.panel-top .panel-char');
+  if (!ask || !ch || ch.dataset.kind !== ask.dataset.kind) return;
+  ch.classList.add('care-holding');
+  careHold = { ch, x: ev.clientX, y: ev.clientY, t: setTimeout(() => {
+    ch.classList.remove('care-holding'); careHold = null; careHeldAt = Date.now();
+    navigator.vibrate?.(15);
+    sendCare(ask.dataset.care).catch(fail);
+    findSecret('carehold');
+  }, CARE_HOLD_MS) };
+});
+const dropCareHold = () => { if (!careHold) return; clearTimeout(careHold.t); careHold.ch.classList.remove('care-holding'); careHold = null; };
+app.addEventListener('pointerup', dropCareHold);
+app.addEventListener('pointercancel', dropCareHold);
+app.addEventListener('pointermove', (ev) => { if (careHold && Math.hypot(ev.clientX - careHold.x, ev.clientY - careHold.y) > 10) dropCareHold(); });
+app.addEventListener('contextmenu', (ev) => { if (ev.target.closest('.panel-top .panel-char')) ev.preventDefault(); });
 // Same mood, both in the box: one finger on each character at the same time and they both get cross.
 let crossUntil = 0;
 const pairTouch = new Map();
@@ -5068,6 +5101,7 @@ app.addEventListener('click', async (ev) => {
   // On How to love the whole character is tappable, but not the list sitting on it.
   if (action === 'poke' && ev.target.closest('form, .thing, input, textarea, .being-empty')) return;
   if (action === 'poke' && el.closest('.mz-pair') && Date.now() < crossUntil) return;   // both just got cross: let that play
+  if (action === 'poke' && Date.now() - careHeldAt < 600) return;   // that was a hold that sent her a hug or snack, not a tap
   const ch = action === 'poke' ? (el.closest('.being') || el) : null;
   if (ch) {
     // A different little reaction each time: a big boing or a giggly wiggle, plus a pop of hearts.
@@ -5407,17 +5441,7 @@ app.addEventListener('click', async (ev) => {
         { const { error } = await sb.from('date_ideas').delete().eq('id', id); if (error) throw error; }
         break;
       case 'who': state.who = el.dataset.i === '' ? null : Number(el.dataset.i); state.message = ''; render(); break;
-      case 'care': {
-        const type = el.dataset.care, p = partnerId();
-        const { data: row, error } = await sb.from('nudges').insert({ message: type === 'hug' ? HUG : SNACK }).select().single();
-        if (error) throw error;
-        notify('nudge', row.id);
-        state.nudges.unshift(row);
-        flash(type === 'hug' ? `Hug sent to ${nameOf(p)} 🤗` : `Snack sent to ${nameOf(p)} 🍪`);
-        const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(p)}"]`);
-        playCare(ch?.closest('.panel-top'), ch, type, kindOf(state.user.id), kindOf(p));
-        break;
-      }
+      case 'care': await sendCare(el.dataset.care); break;
       case 'nudge': {
         kissFly(el);
         const { data: row, error } = await sb.from('nudges').insert({}).select().single();
