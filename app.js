@@ -2694,7 +2694,6 @@ const ruName = (top, bottom) => (bottom == null ? ruColor(top)[0] : `${ruColor(t
 let ruClip = 0;
 // A darker shade of a clothing color, for its edges (crisper than a see-through gray line).
 const ruShade = (hex, f = .78) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * f).toString(16).padStart(2, '0')).join('');
-const RU_ARMS = !!new URLSearchParams(location.search).get('rua');   // TEMP trial
 const RU_FINGERS = 'M-14 6C-16 0 -20 -9 -17 -13C-14 -17 -9 -14 -7 -9C-8 -15 -8 -23 -2 -23C4 -23 5 -15 4 -9C6 -15 9 -20 13 -18C18 -15 14 -7 13 -1C17 -4 23 -4 24 1C25 7 17 9 13 13C8 20 -10 21 -14 6Z';   // the little hand from the hug (glass.js)
 function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const id = `ru${++ruClip}`, col = COLORS[kind] || COLORS.arch, cloud = kind === 'cloud';
@@ -2708,31 +2707,22 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   // T-shirt and jeans: the hem curves round the body, a soft shadow on one side, and the trousers have a stitched seam.
   const mid0 = (y + hem) / 2, shadow = 'rgba(0,0,0,.13)';
   const hemD = `V${hem - 5} Q100 ${hem + 9} -10 ${hem - 5}Z`;
-  // Legs are drawn like the arms: a trouser leg (like a sleeve) ending in a round foot (like a hand).
-  const foot = (x, cy) => RU_ARMS ? `<ellipse cx="${x + (x < 100 ? -3 : 3)}" cy="${cy + 2}" rx="13" ry="8" fill="${col}"/>` : `<circle cx="${x}" cy="${cy}" r="10" fill="${col}"/>`;
-  // trial: a leg and its foot are one soft shape, like the arm and its hand, with the toes turned out; jeans go over the top.
+  // Arms and legs drawn the way the hug draws them (glass.js): part of the body, the same colour. An arm curves out
+  // and ends in the little-fingered hand; a leg and its foot are one soft shape with the toes turned out, and the jeans go over it.
   const bare = (x) => { const d = x < 100 ? -1 : 1, xi = x - d * 8, xo = x + d * 8, y0 = hem - 6, gy = hem + 32;
     return `<path d="M${xi} ${y0} V${gy - 7} Q${xi} ${gy} ${x - d * 3} ${gy} H${x + d * 10} Q${x + d * 17} ${gy} ${x + d * 16} ${gy - 5} Q${x + d * 15} ${gy - 10} ${xo} ${gy - 11} V${y0}Z" fill="${col}" stroke="${col}" stroke-width="4" stroke-linejoin="round"/>`; };
-  const leg = (x) => RU_ARMS ? bare(x) + (!b ? '' : `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 18} H${x - 13}Z" fill="${b}" stroke="${bl}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M${x} ${hem - 4} V${hem + 16}" stroke="${bl}" stroke-width="1.5" stroke-dasharray="3 3"/>`)
-    : !b ? foot(x, hem + 8)
-    : `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 22} H${x - 13}Z" fill="${b}" stroke="${bl}" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M${x} ${hem - 4} V${hem + 20}" stroke="${bl}" stroke-width="1.5" stroke-dasharray="3 3"/>${foot(x, hem + 28)}`;
+  const leg = (x) => bare(x) + (!b ? '' : `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 18} H${x - 13}Z" fill="${b}" stroke="${bl}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M${x} ${hem - 4} V${hem + 16}" stroke="${bl}" stroke-width="1.5" stroke-dasharray="3 3"/>`);
   const legs = leg(76) + leg(124);
-  let hx = t ? 22 : 6, hands = `<circle cx="${L - hx}" cy="${sy + 30}" r="9" fill="${col}"/><circle cx="${R + hx}" cy="${sy + 30}" r="9" fill="${col}"/>`;   // no shirt: hands at its sides
-  // TEMP trial (?rua=1): arms like the hug's, thick and curved in the body colour with the little-fingered hand; soft oval feet.
-  if (RU_ARMS) {
-    const arm = (sx, dir) => {
-      const x0 = sx - dir * 6, y0 = sy + 10, cx = sx + dir * 14, cy = sy + 12, ex = sx + dir * 22, ey = sy + 34;
-      const ang = Math.atan2(ey - cy, ex - cx) * 180 / Math.PI;
-      return `<path d="M${x0} ${y0} Q${cx} ${cy} ${ex} ${ey}" stroke="${col}" stroke-width="11" stroke-linecap="round" fill="none"/>
-        <g transform="translate(${ex} ${ey}) rotate(${(ang + 90).toFixed(1)}) scale(${dir < 0 ? .5 : -.5} .5)"><path d="${RU_FINGERS}" fill="${col}" stroke="${col}" stroke-width="3" stroke-linejoin="round"/></g>`;
-    };
-    hands = arm(L, -1) + arm(R, 1);
-  }
+  const arm = (sx, dir) => {
+    const x0 = sx - dir * 6, y0 = sy + 10, cx = sx + dir * 14, cy = sy + 12, ex = sx + dir * 22, ey = sy + 34;
+    const ang = Math.atan2(ey - cy, ex - cx) * 180 / Math.PI;
+    return `<path d="M${x0} ${y0} Q${cx} ${cy} ${ex} ${ey}" stroke="${col}" stroke-width="11" stroke-linecap="round" fill="none"/>
+      <g transform="translate(${ex} ${ey}) rotate(${(ang + 90).toFixed(1)}) scale(${dir < 0 ? .5 : -.5} .5)"><path d="${RU_FINGERS}" fill="${col}" stroke="${col}" stroke-width="3" stroke-linejoin="round"/></g>`;
+  };
+  const hands = arm(L, -1) + arm(R, 1);
   // Short sleeves, tucked behind the body so only the part past its sides shows, with the arms coming out of them.
-  const sleeves = t ? `${RU_ARMS ? '' : `<path d="M${L - 12} ${sy + 20} L${L - 21} ${sy + 29} M${R + 12} ${sy + 20} L${R + 21} ${sy + 29}" stroke="${col}" stroke-width="9" stroke-linecap="round"/>`}
-    <path d="M${L + 12} ${sy - 7} L${L - 21} ${sy + 9} L${L - 11} ${sy + 24} L${L + 12} ${sy + 18}Z M${R - 12} ${sy - 7} L${R + 21} ${sy + 9} L${R + 11} ${sy + 24} L${R - 12} ${sy + 18}Z" fill="${t}" stroke="${tl}" stroke-width="3" stroke-linejoin="round"/>` : '';
+  const sleeves = t ? `<path d="M${L + 12} ${sy - 7} L${L - 21} ${sy + 9} L${L - 11} ${sy + 24} L${L + 12} ${sy + 18}Z M${R - 12} ${sy - 7} L${R + 21} ${sy + 9} L${R + 11} ${sy + 24} L${R - 12} ${sy + 18}Z" fill="${t}" stroke="${tl}" stroke-width="3" stroke-linejoin="round"/>` : '';
   // The shirt: the lower part of the body plus a little that hangs below it, with a thin edge.
   const tail = cloud ? `M14 196 H190 V${hem + 10} H14Z` : `M38 196 H162 V${hem + 10} H38Z`;
   const shirt = t ? `<clipPath id="${id}"><path d="${headPath(kind)}"/><path d="${tail}"/></clipPath><clipPath id="${id}s"><path d="M-10 ${y} H210 ${hemD}"/></clipPath>
