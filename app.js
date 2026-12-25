@@ -3609,7 +3609,7 @@ function pzLidName(name) {
 // The open box: a square kraft box, its lid leaning back with the place's name printed on the inside.
 function pizzaBox(p, best) {
   return `
-    <div class="pz-open">
+    <div class="pz-open"><div class="pz-in">
       <div class="pz-hw">
         <div class="pz-lid"><b class="${pzLidSize(p ? p.name : '')}">${pzLidName(p ? p.name : 'Tu pizzería')}</b><i>★ PIZZA ★</i></div>
         <svg class="pz-box-art" viewBox="0 0 300 350" role="group" aria-label="Tap the pizza to score it">
@@ -3633,7 +3633,7 @@ function pizzaBox(p, best) {
           return `<span class="${u === state.user?.id ? 'me' : ''}"><em>${esc(nameOf(u))}</em>${n ? pzSlices(n) : '<i>no score yet</i>'}</span>`; }).join('')}</span>
         <small class="pz-tap-hint">${pzMine(p) ? 'Tap the pizza to change your score' : 'Tap the pizza to give your score'}</small>
       </div>` : '<p class="pz-empty">Your first pizza place goes in this box.</p>'}
-    </div>`;
+    </div></div>`;
 }
 // While you type a new place, the open box shows it: the name on the lid and the toppings you typed.
 const pzDraftPizza = () => { const d = state.pzDraft; if (!d || !(d.name.trim() || d.ordered.trim())) return null;
@@ -3644,9 +3644,11 @@ function pizzaSection(head = '') {
   const draft = pzDraftPizza();
   return `
     <section class="part dock-page pz">${head}
-    <form class="pz-add" data-form="pizza">
-      <input name="title" data-keep="pz-name" placeholder="+ Which pizza place?" maxlength="60" autocomplete="off" required>
-      <div class="pz-r"><input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get?" maxlength="60" autocomplete="off">${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
+    <form class="jar-add dated-add pz-form" data-form="pizza">
+      <input name="title" data-keep="pz-name" placeholder="+ Pizza place" maxlength="60" autocomplete="off" required>
+      ${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}
+      <button class="btn dark small">Add</button>
+      <input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get? (it draws the toppings)" maxlength="60" autocomplete="off">
     </form>
     ${draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0])}
     ${ranked.length > 1 ? `<p class="pz-hint">Tap a box to open it</p>

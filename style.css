@@ -3168,14 +3168,6 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 .pad-wide .view-plans .plans-cols .cal-link { flex: none; }
 .pad-wide .view-plans .plans-cols > section[data-seg="been"] .cam-wrap { --cw: min(400px, 82cqw); margin: auto 0; }
 .pad-wide .view-plans .plans-cols .cal-link { align-self: center; }
-/* Pizza: the form across the top; the open box with its scores on the left, the other boxes stacked on the right */
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] { display: grid !important; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 14px; align-content: start; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > :is(.pc-h, .pz-add, .pz-empty) { grid-column: 1 / -1; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-open { grid-column: 1; grid-row: 3 / 5; margin-top: 14px; min-width: 0; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-hint { grid-column: 2; grid-row: 3; margin-top: 16px; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-stack { grid-column: 2; grid-row: 4; margin-top: 8px; max-width: none; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"]:not(:has(.pz-stack)) > .pz-open { grid-column: 1 / -1; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(180px, 78%); }
 /* Watch list: what you're watching on the left, the count, Pick and Add on the right, and the bucket underneath
    at its full size (the films heaped above its rim) */
 .pad-wide .view-plans .plans-cols > section.pop-page > .pop-over { display: grid; grid-template-columns: 1.1fr 1fr; column-gap: 12px; row-gap: 8px; align-items: start; }
@@ -3184,13 +3176,8 @@ html.dates-fit, html.dates-fit body { overflow: hidden; overscroll-behavior: non
 .pad-wide .view-plans .plans-cols > section.pop-page > .pop-over > :is(.watch-add, .pop-lists, .pick-card, .pc-h) { grid-column: 1 / -1; justify-self: stretch; }
 .pad-wide .view-plans .plans-cols > section.pop-page > .pop-over > .watch-add { margin-top: 4px !important; }
 .pad-wide .view-plans .plans-cols > section.pop-page > .pop-over { grid-template-columns: 1.65fr 1fr; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(140px, 70%); }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-open { margin-top: 6px; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-open { margin-top: 2px; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-hint { margin-top: 10px; }
 /* pictures scale with the box height (--z, set in app.js) */
 .pad-wide .view-plans .plans-cols > section[data-seg="been"] .cam-wrap { --cw: min(calc(400px * var(--z, 1)), 82cqw); }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(calc(140px * var(--z, 1)), 80%); }
 /* iPad on its side: the two modes stack on the left and Dibújalo sits beside them, so the whole game fits on
    one screen; earlier rounds and past drawings come after when you scroll. */
 .pad-wide .view-draw { max-width: 1180px; }
@@ -3671,10 +3658,6 @@ body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 .pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-next { grid-column: 2; }
 .pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-h:has(+ .bk-shelf) { grid-column: 1; grid-row: 4; }
 .pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-shelf { grid-column: 1; grid-row: 5; }
-/* Pizza: the open box is bigger, on the left, with its scores beside it on the right */
-.pad:not(.pad-wide) .view-plans .dt-page > section.pz > .pz-open { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 24px; align-items: center; width: 100%; }
-.pad:not(.pad-wide) .view-plans .dt-page > section.pz > .pz-open > .pz-hw { width: min(330px, 100%); margin: 0 0 0 auto; }
-.pad:not(.pad-wide) .view-plans .dt-page > section.pz > .pz-open > :is(.pz-crown, .pz-empty) { justify-self: start; text-align: left; }
 .pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-h:not(:has(+ .bk-shelf)) { grid-row: 3; }
 .pad:not(.pad-wide) .view-plans .dt-page > section.bk > .bk-next { grid-row: 4 / 6; }
 .pad:not(.pad-wide) .view-plans .dt-page > section.bk .bk-main { grid-row: 2 / 4; }
@@ -3745,13 +3728,6 @@ body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 .pad-wide .view-plans .plans-cols > section.pop-page:has(.pick-card) > .pop-over > .jar-btns { display: flex; gap: 10px; }
 .pad-wide .view-plans .plans-cols > section.pop-page:has(.pick-card) > .pop-over > .jar-btns .btn { white-space: nowrap; }
 /* iPad on its side, Pizza and Watch list in the iPhone's order, sized for the box: */
-/* Pizza: the form, the open box, its rating and scores, then the other boxes */
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] { display: flex !important; flex-direction: column; align-items: stretch; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-open { display: flex; flex-direction: column; align-items: center; margin-top: 14px; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(calc(170px * var(--z, 1)), 60%); margin: 0 auto; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-crown { margin-top: 10px; text-align: center; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-hint { margin: 14px 0 0; text-align: center; }
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] > .pz-stack { width: min(100%, 420px); margin: 8px auto 0; }
 /* Watch list: watching now, the count and Pick one for us, the add box, the list, and the popcorn bucket at the
    bottom; the box scrolls if all that is taller than it, so the bucket is always there to see */
 .pad-wide .view-plans .plans-cols > section.pop-page { display: flex !important; flex-direction: column; overflow-y: auto !important; }
@@ -3783,7 +3759,6 @@ body:has(> .webgame, > .recap, > .hands) .snow { display: none; }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(details[open])) { overflow-y: auto !important; }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(details[open])) > .pop-art { bottom: 0; }
 body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* the receipt keeps its width inside the roomier page */
-.pad-wide .view-plans .plans-cols > section[data-seg="pizza"] .pz-hw { width: min(calc(290px * var(--z, 1)), 72%); }   /* the open box, bigger */
 /* Watch list on iPad on its side: the popcorn bucket stands whole, with the count and Pick one for us beside it,
    between Watching now and the add box (the iPhone's order, with nothing on top of the bucket) */
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto auto auto 1fr; column-gap: 16px; align-content: start; }
@@ -3864,3 +3839,22 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 /* Book club on iPad on its side: clear room under +1 chapter; on shorter screens (iPad mini) the book is a bit smaller */
 .pad-wide .view-plans .plans-cols > section.bk .bk-main { padding-bottom: 16px; }
 @media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.bk .bk-cover { width: min(calc(160px * var(--z)), 90%); } }
+/* Pizza, Christmas round: the add box is one row like Been on (place, date, Add). "What did you get?" opens
+   underneath once you start typing a place. The open box sits on the left with its score and both your scores on
+   the right wherever there's room (iPad), and stacks on iPhone, where side by side would make the box too small. */
+.pz-form { flex-wrap: wrap; align-items: center; margin-inline: auto; }
+.pz-form .pz-ordered { display: none; flex: 1 1 100%; order: 9; min-height: 38px; margin: 2px 4px 0; padding: 0 10px !important; border-top: 1px solid var(--line) !important; border-radius: 0; font-size: 15px; }
+:root[data-theme="dark"] .pz-form .pz-ordered { border-top-color: rgba(255,255,255,.14) !important; }
+.pz-form:has(input[name=title]:not(:placeholder-shown)) .pz-ordered, .pz-form .pz-ordered:not(:placeholder-shown), .pz-form .pz-ordered:focus { display: block; }
+.pz-form:has(input[name=title]:not(:placeholder-shown)), .pz-form:has(.pz-ordered:not(:placeholder-shown)) { border-radius: 24px; }
+.pz-open { display: block !important; width: 100%; container-type: inline-size; }
+.pz-in { display: flex; flex-direction: column; align-items: center; width: min(100%, 620px); margin-inline: auto; }
+@container (min-width: 430px) {
+  .pz-in { display: grid; grid-template-columns: minmax(0, 46%) minmax(0, 1fr); align-items: center; column-gap: 22px; }
+  .pz-in > .pz-hw { width: 100% !important; margin: 0 !important; }
+  .pz-in > :is(.pz-crown, .pz-empty) { text-align: left !important; justify-items: start !important; margin: 0 !important; }
+  .pz-in .pz-two { justify-content: flex-start; }
+  .pz-in .pz-two > span { min-width: 0; flex: 1 1 0; }
+}
+.view-plans .pz-form { flex-wrap: wrap !important; }
+.view-plans .pz-form .pz-ordered { flex: 1 1 100% !important; }
