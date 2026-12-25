@@ -3848,16 +3848,7 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 .tc-text b { display: block; font-size: 15px; font-weight: 800; }
 .tc-text span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; font-weight: 700; color: var(--mid); }
 :root[data-theme="dark"] .tc-text span { color: #C9C9CE; }
-.tc-art { flex: none; width: 32px; height: 32px; }
 /* iPad: in the middle like iPhone, just under the tabs so they stay readable and tappable (on its side, the plain pill too) */
 .pad .toast-card, .pad-wide .toast { top: calc(env(safe-area-inset-top) + 108px); }
-/* the rest of the news (a page, an answer, a countdown…): the same card with its icon, in the color of its box on Home */
-.tc-ic { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #ECE5D9; color: #1E1E1E; }
-.tc-ic .ic { width: 19px; height: 19px; }
-.tc-ic-question { background: #B7DCC9; }
-.tc-ic-jar { background: #DDE3BE; }
-.tc-ic-calendar { background: #E9E2F4; }
-.tc-ic-pin { background: #F4DCC6; }
-.tc-ic-tv { background: #F6E3A0; }
-.tc-ic-brush, .tc-ic-heart { background: #F9D5E5; }
+/* the rest of the news (a page, an answer, a countdown…): the same card with the emoji it has under Today */
 .tc-emo { flex: none; font-size: 28px; line-height: 1; }

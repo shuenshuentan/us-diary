@@ -39,7 +39,7 @@ async def news(pg,check,dn,theme,me):
   for name,table,ev,row,words,to in NEWS:
     r=await pg.evaluate('''([table,ev,row])=>{const st=window.__st,her=window.__her(),me=st.user.id,mine=st.entries.find(e=>e.author===me)?.id,day=window.__day(),ask=window.__ask;st.message='';st.card=null;
       const n=eval('('+row+')');window.__news(table,{eventType:ev,new:n});const t=document.querySelector('.toast-card');if(!st.message)return null;
-      const b=t.getBoundingClientRect();return {line:t.querySelector('.tc-text span').textContent,go:t.dataset.go,pic:!!t.querySelector('.tc-ic svg path, .tc-ic svg rect, .tc-emo'),l:b.left,r:b.right}}''',[table,ev,row])
+      const b=t.getBoundingClientRect();return {line:t.querySelector('.tc-text span').textContent,go:t.dataset.go,pic:!!t.querySelector('.tc-emo')?.textContent,l:b.left,r:b.right}}''',[table,ev,row])
     if words is None: check('news '+name+' stays quiet',r is None,r); continue
     check('news '+name,r and r['line']==words and (r['pic'] or name=='mood') and (not to or r['go']==to) and r['l']>=8 and r['r']<=pg.viewport_size['width']-8,r)
     if name in('page','answer','mood','countdown','reaction','drawing','suggestion'): await pg.wait_for_timeout(420); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{me[-3:]}-news-{name}.png'),clip={'x':0,'y':0,'width':pg.viewport_size['width'],'height':230})
@@ -83,7 +83,7 @@ async def main():
           for i,(name,msg,words) in enumerate(SENDS):
             await pg.evaluate('([i,m])=>window.__in("sent"+i,m)',[i,msg]); await pg.wait_for_timeout(600)
             r=await pg.evaluate('''()=>{const t=document.querySelector('.toast-card');if(!t)return null;const b=t.getBoundingClientRect(),nav=document.querySelector('.pad nav')?.getBoundingClientRect();
-              return {n:document.querySelectorAll('.toast').length,line:t.querySelector('.tc-text span').textContent,art:!!t.querySelector('.tc-art'),face:!!t.querySelector('.tc-face svg'),kind:t.querySelector('.tc-face').className,who:t.querySelector('b').textContent,l:b.left,r:b.right,t:b.top,b:b.bottom,nav:nav?[nav.left,nav.top,nav.right,nav.bottom]:null}}''')
+              return {n:document.querySelectorAll('.toast').length,line:t.querySelector('.tc-text span').textContent,art:!!t.querySelector('.tc-emo'),face:!!t.querySelector('.tc-face svg'),kind:t.querySelector('.tc-face').className,who:t.querySelector('b').textContent,l:b.left,r:b.right,t:b.top,b:b.bottom,nav:nav?[nav.left,nav.top,nav.right,nav.bottom]:null}}''')
             check(name,r and r['n']==1 and r['line']==words and r['face'] and r['art']==(name=='snack'),r)
             if r:
               check(name+' on screen',r['l']>=8 and r['r']<=w-8 and r['t']>=0 and r['b']<=h_,r)

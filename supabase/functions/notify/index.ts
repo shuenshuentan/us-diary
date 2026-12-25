@@ -213,6 +213,18 @@ Deno.serve(async (req) => {
         body = `dropped a suggestion in the box 📬${sg ? ` ${sg.body.length > 120 ? sg.body.slice(0, 117) + '…' : sg.body}` : ''}`;
         break;
       }
+      case 'pizza': {
+        const { data: z } = await admin.from('pizza_places').select('name,slices').eq('id', id).maybeSingle();
+        body = z ? `gave a pizza place ${z.slices} ${z.slices === 1 ? 'slice' : 'slices'}: ${z.name} 🍕` : `rated a pizza place 🍕`;
+        url = './#plans/pizza';
+        break;
+      }
+      case 'book': {
+        const { data: b } = await admin.from('books').select('title').eq('id', id).maybeSingle();
+        body = `added a book to the book club${b ? `: ${b.title}` : ''} 📚`;
+        url = './#plans/books';
+        break;
+      }
       case 'reminder': {   // one for both of you, or for the other person; one just for yourself stays quiet
         const { data: r } = await admin.from('reminders').select('title,assignee').eq('id', id).maybeSingle();
         if (!r || r.assignee === user.id) return json({ ok: true, sent: 0 });

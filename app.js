@@ -277,7 +277,7 @@ function besitoIn(n) {
   if (n.message === HUG || n.message === SNACK) {
     const type = n.message === HUG ? 'hug' : 'snack';
     navigator.vibrate?.(20);
-    flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: type === 'hug' ? 'sent you a hug' : 'sent you a snack', art: type });
+    flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: type === 'hug' ? 'sent you a hug' : 'sent you a snack', art: type, emo: type === 'snack' ? '🍪' : '' });
     requestAnimationFrame(() => { const ch = app.querySelector(`.panel-top .panel-char[data-kind="${kindOf(n.author)}"]`) || app.querySelector('.panel-top .panel-char'); careFrom(ch?.closest('.panel-top'), ch, type, kindOf(n.author)); });
     return;
   }
@@ -305,33 +305,33 @@ function newsIn(table, ev) {
   if (!from || from !== her) return;
   const about = (text, title) => (title ? `${text}: ${title}` : text);
   const news = {
-    entries: () => added && (n.open_at && new Date(n.open_at) > new Date() ? ['wrote you a letter', 'mail', 'diary'] : ['wrote a new page', 'pen', `page/${n.id}`]),
-    replies: () => added && [isMe(state.entries.find((e) => e.id === n.entry_id)?.author) ? 'replied to your page' : 'replied to a page', 'reply', `page/${n.entry_id}`],
-    reactions: () => isMe(state.entries.find((e) => e.id === n.entry_id)?.author) && !(state.reactions[n.entry_id] || []).some((x) => x.author === from && x.emoji === n.emoji) && ['reacted to your page', '', `page/${n.entry_id}`, { emo: n.emoji }],
+    entries: () => added && (n.open_at && new Date(n.open_at) > new Date() ? ['wrote you a letter', '💌', 'diary'] : ['wrote a new page', '📖', `page/${n.id}`]),
+    replies: () => added && [isMe(state.entries.find((e) => e.id === n.entry_id)?.author) ? 'replied to your page' : 'replied to a page', '💬', `page/${n.entry_id}`],
+    reactions: () => isMe(state.entries.find((e) => e.id === n.entry_id)?.author) && !(state.reactions[n.entry_id] || []).some((x) => x.author === from && x.emoji === n.emoji) && ['reacted to your page', n.emoji, `page/${n.entry_id}`],
     // The secret question one of you is setting up is saved here too, and must stay secret.
-    answers: () => added && !isAsk(n) && [n.body === ASK_YES && askFor(n.question_date) ? 'said YES 💗' : n.question_date === dateKey() ? 'answered today’s question' : 'answered a question', 'question', 'question'],
+    answers: () => added && !isAsk(n) && (n.body === ASK_YES && askFor(n.question_date) ? ['said YES', '💗', 'question'] : [n.question_date === dateKey() ? 'answered today’s question' : 'answered a question', '💭', 'question']),
     daily_moods: () => !state.moods.some((m) => m.user_id === from && m.day === n.day && m.mood === n.mood) && moodOf(n.mood) && [n.mood === 'space' ? 'needs a little space today' : n.mood === 'missing' ? 'is missing you today' : `is feeling ${moodOf(n.mood).label.toLowerCase()} today`, '', 'diary', { mood: n.mood }],
-    love_items: () => { const was = state.loveItems.find((l) => l.id === n.id); return was && (n.done_count || 0) > (was.done_count || 0) && [about('did something on your list', n.title), 'heart', 'loved']; },
-    countdowns: () => added && [about('added a countdown', n.title), 'calendar', 'plans/coming'],
-    date_ideas: () => added && (n.done_at && new Date(n.done_at) < new Date(n.created_at) ? [about('added a date you’ve been on', n.title), 'pin', 'plans/been'] : [about('dropped a date idea in the jar', n.title), 'jar', 'jar']),
-    watch_items: () => added && [about('added to the watch list', n.title), 'tv', 'plans/watch'],
-    pizza_places: () => added && [about(`gave a pizza place ${n.slices} ${n.slices === 1 ? 'slice' : 'slices'}`, n.name), '', 'plans/pizza', { emo: '🍕' }],
-    books: () => added && [about('added a book to the book club', n.title), 'diary', 'plans/books'],
-    bills: () => added ? [about('added a bill to split', n.place), '', 'plans/bills', { emo: '🧾' }]
-      : n.settled_at && state.bills.some((b) => b.id === n.id && !b.settled_at) && [about('settled a bill', n.place), 'check', 'plans/bills'],
-    suggestions: () => added && [about('dropped a suggestion in the box', n.body), 'mail', 'diary'],
-    reminders: () => added && [about('added a reminder', n.title), 'bell', 'diary'],
-    doodle_rounds: () => added && [about('wants you both to draw', n.prompt), 'brush', 'draw'],
+    love_items: () => { const was = state.loveItems.find((l) => l.id === n.id); return was && (n.done_count || 0) > (was.done_count || 0) && [about('did something on your list', n.title), '💗', 'loved']; },
+    countdowns: () => added && [about('added a countdown', n.title), '🗓️', 'plans/coming'],
+    date_ideas: () => added && (n.done_at && new Date(n.done_at) < new Date(n.created_at) ? [about('added a date you’ve been on', n.title), '📸', 'plans/been'] : [about('dropped a date idea in the jar', n.title), '🫙', 'jar']),
+    watch_items: () => added && [about('added to the watch list', n.title), '🍿', 'plans/watch'],
+    pizza_places: () => added && [about(`gave a pizza place ${n.slices} ${n.slices === 1 ? 'slice' : 'slices'}`, n.name), '🍕', 'plans/pizza'],
+    books: () => added && [about('added a book to the book club', n.title), '📚', 'plans/books'],
+    bills: () => added ? [about('added a bill to split', n.place), '🧾', 'plans/bills']
+      : n.settled_at && state.bills.some((b) => b.id === n.id && !b.settled_at) && [about('settled a bill', n.place), '💸', 'plans/bills'],
+    suggestions: () => added && [about('dropped a suggestion in the box', n.body), '📬', 'diary'],
+    reminders: () => added && [about('added a reminder', n.title), '⏰', 'diary'],
+    doodle_rounds: () => added && [about('wants you both to draw', n.prompt), '✏️', 'draw'],
     doodles: () => added && (n.kind === 'game'
-      ? [state.doodles.some((d) => d.round_id === n.round_id && isMe(d.author)) ? 'finished drawing too. Time for the reveal' : 'finished drawing. Your turn, no peeking', 'brush', 'draw']
-      : [n.kind === 'together' ? 'saved your drawing together' : 'drew you something', 'brush', `draw/${n.id}`]),
+      ? (state.doodles.some((d) => d.round_id === n.round_id && isMe(d.author)) ? ['finished drawing too. Time for the reveal', '🎨', 'draw'] : ['finished drawing. Your turn, no peeking', '✏️', 'draw'])
+      : (n.kind === 'together' ? ['saved your drawing together', '🎨', `draw/${n.id}`] : ['drew you something', '✏️', `draw/${n.id}`])),
   }[table]?.();
   if (!news) return;
-  const [line, ic, go, more] = news, key = `${table}:${n.id || `${n.entry_id || n.user_id}:${n.day || ''}`}:${n.emoji || n.mood || n.done_count || n.settled_at || ''}`;
+  const [line, emo, go, more] = news, key = `${table}:${n.id || `${n.entry_id || n.user_id}:${n.day || ''}`}:${n.emoji || n.mood || n.done_count || n.settled_at || ''}`;
   if (n.id && newsSeen.has(key)) return;
   newsSeen.add(key);
   navigator.vibrate?.(20);
-  flash(`${nameOf(from)} ${line}`, false, { from, line, ic, go, ...more });
+  flash(`${nameOf(from)} ${line}`, false, { from, line, emo, go, ...more });
 }
 // ── nose on the glass: hold your own character in "My mood" to say "I miss you" (the moving parts are in glass.js) ──
 // It travels as a nudge, so the push, the live feed and Today all work as they do for a besito. Whoever gets it finds
@@ -1420,15 +1420,12 @@ function findSecret(key) {
   setTimeout(show, 250);
 }
 
-// The little picture on the card for a snack. Besitos and hugs have none, just her face (Shuen's pick).
-const SENT_ART = {
-  snack: '<circle cx="50" cy="50" r="44" fill="#C98F4E"/><circle cx="50" cy="48" r="39" fill="#E0AE6C"/><g fill="#6B4226"><circle cx="34" cy="34" r="8"/><circle cx="66" cy="32" r="7"/><circle cx="68" cy="61" r="8"/><circle cx="39" cy="64" r="8"/></g>',
-};
-function sentCard({ from, line, art, ic, emo, mood }) {
+// The emoji is the one it gets under Today. Besitos and hugs have none, just her face (Shuen's pick).
+function sentCard({ from, line, art, emo, mood }) {
   const kind = kindOf(from);
   return `<span class="tc-face tc-${kind}">${character(kind, mood || (art === 'besito' ? 'loved' : art ? 'happy' : 'neutral'))}</span>
     <span class="tc-text"><b>${esc(nameOf(from))}</b><span>${esc(line)}</span></span>
-    ${SENT_ART[art] ? `<svg class="tc-art" viewBox="0 0 100 100" aria-hidden="true">${SENT_ART[art]}</svg>` : ic ? `<span class="tc-ic tc-ic-${ic}">${icon(ic)}</span>` : emo ? `<span class="tc-emo">${esc(emo)}</span>` : ''}`;
+    ${emo ? `<span class="tc-emo">${esc(emo)}</span>` : ''}`;
 }
 // card: something she sent you ({ from, line, art }) shows as a card with her face; everything else is the plain pill.
 function flash(msg, stays = false, card = null) {
@@ -5806,6 +5803,7 @@ app.addEventListener('submit', async (ev) => {
         if (error && /scores/.test(error.message || '')) { delete pzRow.scores; ({ data: row, error } = await sb.from('pizza_places').insert(pzRow).select().single()); }   // before the scores column exists
         if (error) throw error;
         form.reset(); state.pizza.unshift(row); state.pzPick = 0; state.pzDraft = null; state.pzOpen = row.id; render();
+        notify('pizza', row.id);
         break;
       }
       case 'book': {
@@ -5815,6 +5813,7 @@ app.addEventListener('submit', async (ev) => {
         if (error) throw error;
         form.reset(); state.books.unshift(row); state.bkOpen = null; render();
         if (!row.started_at) flash('Added to Up next');
+        notify('book', row.id);
         break;
       }
       case 'bill': {
