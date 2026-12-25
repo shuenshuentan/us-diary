@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
-import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
+import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark, EYES } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, keepFace, placeAsk, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
@@ -1263,7 +1263,7 @@ const SECRETS = [
   { key: 'hands', name: 'Dame la mano', how: 'When you’re both here, press and hold the character peeking in, and keep holding together.' },
   { key: 'matching', name: 'Two of a kind', how: 'Pick the same mood as each other on the same day.' },
   { key: 'bothcross', name: 'Double trouble', how: 'When you match moods, tap both characters at once, one finger on each.' },
-  { key: 'carehold', name: 'Hold me', how: 'When she asks for a hug or a snack, press and hold her instead of the bubble.' },
+  { key: 'carehold', name: 'Hold me', how: 'When she asks for a hug or a snack, press and hold her to send it.' },
   { key: 'moodpie', name: 'Mood pie', how: 'On the mood screen, look where your character is looking.' },
 ];
 const localSecretsKey = () => `us-secrets-${state.user?.id}`;
@@ -1655,7 +1655,7 @@ function moodChars(p) {
 function careAsk(p) {
   const her = p && todayMood(p), type = her === 'sad' ? 'hug' : her === 'grumpy' || her === 'hungry' ? 'snack' : '';
   if (!type) return '';
-  return `<button class="mz-ask" data-action="care" data-care="${type}" data-kind="${kindOf(p)}" aria-label="Send ${esc(nameOf(p))} a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</button>`;
+  return `<p class="mz-ask" data-care="${type}" data-kind="${kindOf(p)}" title="Press and hold ${esc(nameOf(p))} to send a ${type}">${type === 'hug' ? '¿Un abrazo?' : '¿Un snack?'}</p>`;   // just her asking: you hold her to send it
 }
 // The heart for the big day, in the same chunky marker as the numbers: one thick stroke (gone over twice at a
 // slight offset, like a chisel tip), blobby edges, and the end running a little past where it started.
@@ -1738,7 +1738,7 @@ function coverParts() {
         <button class="t-kiss ${Date.now() - kissSentAt < 1200 ? 'sent' : ''}" style="--sent-delay:${Math.min(0, kissSentAt - Date.now())}ms" data-action="nudge">${icon('heart')}<span>Mándale un besito</span></button>
         <button class="t-mood" data-action="open-mood" data-mood="${todayMood(me) || ''}">
           <small>My mood</small><b>${myMood ? myMood.label : 'Tap to set'}</b>
-          <span class="t-char">${charFor(me)}</span>${moodProp(todayMood(me))}
+          <span class="t-char">${tearful(charFor(me), todayMood(me), kindOf(me))}</span>${moodProp(todayMood(me))}
         </button>
       </div>
       ${p ? `<div class="note-strip"><form class="note-form" data-form="note">
@@ -1761,6 +1761,13 @@ const MOOD_TINT = {
   neutral: '#ECE5D9', happy: '#F6E3A0', excited: '#F4C9A6', horny: '#FBC6E0', tired: '#E2DCF2',
   stressed: '#F3D3C3', sad: '#D6E2EC', grumpy: '#D9D3C8', space: '#DDE3CC', disconnected: '#DCE2E8', hungry: '#F6DDBF',
 };
+// Sad in My mood: a tear rolls down from under each eye (in the character's own drawing, so it stays on the face).
+function tearful(svg, mood, kind) {
+  if (mood !== 'sad' || !EYES[kind]) return svg;
+  const below = kind === 'arch' ? 22 : 18;
+  const tears = EYES[kind].map(([x, y], i) => `<path class="t-tear" style="animation-delay:${-i * 1.1}s" d="M${x - 8} ${y + below} c8 10 8 18 0 18 c-8 0 -8 -8 0 -18z" fill="#7FB2E5"/>`).join('');
+  return svg.replace(/<\/svg>\s*$/, `${tears}</svg>`);
+}
 function moodProp(key) {
   const K = '#1E1E1E';
   const spark = (x, y, s, c) => `<path d="M${x} ${y - s}C${x} ${y - s * .3} ${x + s * .3} ${y} ${x + s} ${y}C${x + s * .3} ${y} ${x} ${y + s * .3} ${x} ${y + s}C${x} ${y + s * .3} ${x - s * .3} ${y} ${x - s} ${y}C${x - s * .3} ${y} ${x} ${y - s * .3} ${x} ${y - s}Z" fill="${c}"/>`;
@@ -1772,7 +1779,6 @@ function moodProp(key) {
     horny: heartAt(18, 26, 20, '#FF5FA2') + heartAt(46, 12, 13, '#FF5FA2'),
     tired: `<text x="10" y="36" font-family="Figtree" font-weight="900" font-size="16" fill="${K}">z</text><text x="24" y="24" font-family="Figtree" font-weight="900" font-size="21" fill="${K}">z</text><text x="42" y="12" font-family="Figtree" font-weight="900" font-size="26" fill="${K}">z</text>`,
     stressed: drop(14, 22, 11, '#7FB2E5') + `<path d="M34 10 l6 6 -6 6 6 6" stroke="${K}" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
-    sad: drop(20, 14, 9, '#7FB2E5') + drop(42, 28, 7, '#7FB2E5'),
     grumpy: `<path d="M8 30c-6 0-6-10 1-10 0-8 12-10 15-3 4-6 15-3 13 5 6 0 6 8 0 8z" fill="#6E6A63"/><path d="M28 32l-4 7h5l-3 7" stroke="#F2CF63" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
     disconnected: `<path d="M10 22a28 28 0 0 1 40 0M17 29a18 18 0 0 1 26 0" stroke="#8FA8BE" stroke-width="4.5" fill="none" stroke-linecap="round"/><circle cx="30" cy="37" r="3.5" fill="#8FA8BE"/><path d="M14 8l32 34" stroke="#E46A72" stroke-width="4.5" stroke-linecap="round"/>`,
     hungry: `<path d="M14 6v12a4 4 0 0 0 8 0V6M18 6v34" stroke="${K}" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M30 24h26c0 9-6 15-13 15s-13-6-13-15z" fill="#E46A72"/><path d="M34 20q3-5 6 0t6 0t6 0" stroke="#F4D98A" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
@@ -4490,7 +4496,7 @@ function openReact(id, card) {
   state.customReact = false;
   render();
 }
-// A hug (sad) or a snack (grumpy, hungry) for her: tap her "¿Un abrazo?" / "¿Un snack?" bubble, or press and hold her.
+// A hug (sad) or a snack (grumpy, hungry) for her: her bubble asks, and you press and hold her to send it.
 async function sendCare(type) {
   const p = partnerId();
   const { data: row, error } = await sb.from('nudges').insert({ message: type === 'hug' ? HUG : SNACK }).select().single();
@@ -5441,7 +5447,6 @@ app.addEventListener('click', async (ev) => {
         { const { error } = await sb.from('date_ideas').delete().eq('id', id); if (error) throw error; }
         break;
       case 'who': state.who = el.dataset.i === '' ? null : Number(el.dataset.i); state.message = ''; render(); break;
-      case 'care': await sendCare(el.dataset.care); break;
       case 'nudge': {
         kissFly(el);
         const { data: row, error } = await sb.from('nudges').insert({}).select().single();

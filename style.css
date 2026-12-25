@@ -2394,7 +2394,6 @@ html:has(body.dpad-open), body.dpad-open { overflow: hidden; overscroll-behavior
 /* her bubble asks for a hug (Sad) or a snack (Grumpy), in place of the piropo */
 .mz-ask { position: absolute; z-index: 4; right: 150px; top: 70px; padding: 10px 15px 11px; background: var(--card); border-radius: 24px 20px 22px 18px; font-size: 16px; font-weight: 800; color: var(--ink); transform: rotate(-4deg); animation: mz-askbob 2.4s ease-in-out infinite; }
 .mz-ask::after { content: ""; position: absolute; left: var(--tail, 60%); bottom: -17px; width: 18px; height: 20px; background: var(--card); clip-path: path("M0 0 H18 C15 7 14 13 12 20 C9 13 5 6 0 0 Z"); }
-.mz-ask:active { scale: .95; }
 @keyframes mz-askbob { 0%,100% { translate: 0 0; rotate: 0deg; } 30% { rotate: 2deg; } 50% { translate: 0 -5px; } 75% { rotate: -1.5deg; } }
 /* Mood sheet: "See our moods" sits just under the character's eyes, and the character looks down at it */
 .ms-char .ms-stats { position: absolute; left: 50%; transform: translate(-50%, 0); margin: 0; z-index: 3; pointer-events: auto; white-space: nowrap; min-height: 38px;
@@ -3828,3 +3827,9 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 /* Press and hold her (sad, grumpy, hungry) to send the hug or snack: she sinks in a little while you hold. */
 .panel-top .panel-char { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .panel-char.care-holding { scale: .96 .93; transform-origin: 50% 100%; transition: scale .5s ease-out; }
+
+/* Sad in My mood: tears roll from her eyes and fade, one after the other */
+.t-tear { animation: t-tear 2.6s ease-in infinite; }
+@keyframes t-tear { 0% { translate: 0 -4px; opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { translate: 0 22px; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .t-tear { animation: none; } }
+.mz-ask { pointer-events: none; margin: 0; }   /* only her asking: holding her sends it, so a press on the bubble reaches her */
