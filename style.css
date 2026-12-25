@@ -3865,3 +3865,5 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 /* ...same size, 50px lower */
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: 24px !important; }
 @media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: 46px !important; } }
+/* iPad on its side: the place's score and the lines under it sit centred above your two scores. */
+@container (min-width: 430px) { .pad-wide .pz-in > .pz-crown { text-align: center !important; justify-items: center !important; } }
