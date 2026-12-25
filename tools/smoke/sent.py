@@ -29,7 +29,7 @@ NEWS=[
  ('pizza','pizza_places','INSERT','{id:"p1",added_by:her,name:"Ciak",slices:4}','gave a pizza place 4 slices: Ciak','plans/pizza'),
  ('book','books','INSERT','{id:"b1",added_by:her,title:"Dune"}','added a book to the book club: Dune','plans/books'),
  ('bill','bills','INSERT','{id:"l1",added_by:her,place:"Yardbird",lines:[]}','added a bill to split: Yardbird','plans/bills'),
- ('suggestion','suggestions','INSERT','{id:"s1",added_by:her,body:"More <b>snow</b>"}','dropped a suggestion in the box: More <b>snow</b>','diary'),
+ ('suggestion','suggestions','INSERT','{id:"s1",added_by:her,body:"Can we have <3 stickers for our pages?"}','dropped a suggestion in the box: Can we have <3 stickers for our pages?','diary'),
  ('reminder','reminders','INSERT','{id:"m1",created_by:her,title:"Milk"}','added a reminder: Milk','diary'),
  ('round','doodle_rounds','INSERT','{id:"o1",created_by:her,prompt:"A cat"}','wants you both to draw: A cat','draw'),
  ('drawing','doodles','INSERT','{id:"d1",author:her,kind:"note"}','drew you something',''),
@@ -84,7 +84,7 @@ async def main():
             await pg.evaluate('([i,m])=>window.__in("sent"+i,m)',[i,msg]); await pg.wait_for_timeout(600)
             r=await pg.evaluate('''()=>{const t=document.querySelector('.toast-card');if(!t)return null;const b=t.getBoundingClientRect(),nav=document.querySelector('.pad nav')?.getBoundingClientRect();
               return {n:document.querySelectorAll('.toast').length,line:t.querySelector('.tc-text span').textContent,art:!!t.querySelector('.tc-art'),face:!!t.querySelector('.tc-face svg'),kind:t.querySelector('.tc-face').className,who:t.querySelector('b').textContent,l:b.left,r:b.right,t:b.top,b:b.bottom,nav:nav?[nav.left,nav.top,nav.right,nav.bottom]:null}}''')
-            check(name,r and r['n']==1 and r['line']==words and r['face'] and r['art']==(name not in('notita','long')),r)
+            check(name,r and r['n']==1 and r['line']==words and r['face'] and r['art']==(name=='snack'),r)
             if r:
               check(name+' on screen',r['l']>=8 and r['r']<=w-8 and r['t']>=0 and r['b']<=h_,r)
               check(name+' in the middle',abs((r['l']+r['r'])/2-w/2)<2,r)

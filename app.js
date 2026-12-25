@@ -1354,11 +1354,8 @@ function findSecret(key) {
   setTimeout(show, 250);
 }
 
-// The little pictures on the cards for what she sent you.
-const SENT_HEART = 'M50 88C20 66 8 50 8 33A22 22 0 0 1 50 22A22 22 0 0 1 92 33C92 50 80 66 50 88Z';
+// The little picture on the card for a snack. Besitos and hugs have none, just her face (Shuen's pick).
 const SENT_ART = {
-  besito: `<path d="${SENT_HEART}" fill="#E0482F"/>`,
-  hug: `<path d="${SENT_HEART}" fill="#F0503C"/><g fill="none" stroke="#1E1E1E" stroke-width="4.5" stroke-linecap="round"><path d="M31 36q5-6 10 0M59 36q5-6 10 0M45 43q5 5 10 0"/></g><g fill="none" stroke="#C93522" stroke-width="9" stroke-linecap="round"><path d="M13 47Q30 66 56 60"/><path d="M87 47Q70 68 44 63"/></g>`,
   snack: '<circle cx="50" cy="50" r="44" fill="#C98F4E"/><circle cx="50" cy="48" r="39" fill="#E0AE6C"/><g fill="#6B4226"><circle cx="34" cy="34" r="8"/><circle cx="66" cy="32" r="7"/><circle cx="68" cy="61" r="8"/><circle cx="39" cy="64" r="8"/></g>',
 };
 function sentCard({ from, line, art, ic, emo, mood }) {
