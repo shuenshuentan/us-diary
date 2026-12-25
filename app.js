@@ -985,7 +985,7 @@ function render() {
   app.querySelectorAll('.moods-list').forEach((l, i) => { if (listTops[i]) l.scrollTop = listTops[i]; });
   fitAll();
   window.scrollTo(0, scrollY);
-  if (state.tab === 'plans') { billFeed(); setupDateTabs(dtPrev); lastDateSeg = state.seg; } else lastDateSeg = null;
+  if (state.tab === 'plans') { billFeed(); setupDateTabs(dtPrev); lastDateSeg = state.seg; } else { lastDateSeg = null; dtEnds = null; }
   app.querySelectorAll('.plans-cols > section').forEach((l, i) => { if (boxTops[i]) l.scrollTop = boxTops[i]; });
   feedMason(); feedBars(); alignTop(); layoutLove(); noBounce();
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
@@ -3617,7 +3617,7 @@ function pzLidName(name) {
 // The open box: a square kraft box, its lid leaning back with the place's name printed on the inside.
 function pizzaBox(p, best) {
   return `
-    <div class="pz-open">
+    <div class="pz-open"><div class="pz-in">
       <div class="pz-hw">
         <div class="pz-lid"><b class="${pzLidSize(p ? p.name : '')}">${pzLidName(p ? p.name : 'Tu pizzería')}</b><i>★ PIZZA ★</i></div>
         <svg class="pz-box-art" viewBox="0 0 300 350" role="group" aria-label="Tap the pizza to score it">
@@ -3641,7 +3641,7 @@ function pizzaBox(p, best) {
           return `<span class="${u === state.user?.id ? 'me' : ''}"><em>${esc(nameOf(u))}</em>${n ? pzSlices(n) : '<i>no score yet</i>'}</span>`; }).join('')}</span>
         <small class="pz-tap-hint">${pzMine(p) ? 'Tap the pizza to change your score' : 'Tap the pizza to give your score'}</small>
       </div>` : '<p class="pz-empty">Your first pizza place goes in this box.</p>'}
-    </div>`;
+    </div></div>`;
 }
 // While you type a new place, the open box shows it: the name on the lid and the toppings you typed.
 const pzDraftPizza = () => { const d = state.pzDraft; if (!d || !(d.name.trim() || d.ordered.trim())) return null;
@@ -3652,9 +3652,11 @@ function pizzaSection(head = '') {
   const draft = pzDraftPizza();
   return `
     <section class="part dock-page pz">${head}
-    <form class="pz-add" data-form="pizza">
-      <input name="title" data-keep="pz-name" placeholder="+ Which pizza place?" maxlength="60" autocomplete="off" required>
-      <div class="pz-r"><input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get?" maxlength="60" autocomplete="off">${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}<button class="btn dark small">Add</button></div>
+    <form class="jar-add dated-add pz-form" data-form="pizza">
+      <input name="title" data-keep="pz-name" placeholder="+ Pizza place" maxlength="60" autocomplete="off" required>
+      ${dateChip('pz-date', `max="${dateKey()}"`, dateKey())}
+      <button class="btn dark small">Add</button>
+      <input name="ordered" data-keep="pz-ordered" class="pz-ordered" placeholder="What did you get? (it draws the toppings)" maxlength="60" autocomplete="off">
     </form>
     ${draft ? pizzaBox(draft) : pizzaBox(open, open && open === ranked[0])}
     ${ranked.length > 1 ? `<p class="pz-hint">Tap a box to open it</p>
@@ -3942,9 +3944,33 @@ function goSeg(seg, dir) {
   history.replaceState(null, '', `#plans/${seg}`);
   render(); window.scrollTo(0, 0);
 }
+// The arrows either side (the round ones on the screen edge, and the little ones in the tab bar) spring out when
+// there's a section that way and snap back in at the end of the row, with the same twang as the scroll bar, so on
+// iPhone the bar and the arrow it bends around move as one. Kept outside the page, so a redraw picks up mid-spring.
+const dtSpring = (k) => (k > .7 ? 0 : Math.exp(-k / .11) * Math.cos(k * 2 * Math.PI / .3));   // 1 → 0, a touch past, settles
+let dtEnds = null;
+function dtArrows(left, right) {
+  const now = performance.now(), want = { l: left ? 1 : 0, r: right ? 1 : 0 };
+  if (!dtEnds) dtEnds = { l: { to: want.l, from: want.l, t0: 0 }, r: { to: want.r, from: want.r, t0: 0 }, raf: 0 };
+  const at = (e, t) => e.to + (e.from - e.to) * dtSpring(Math.max(0, t - e.t0) / 1000);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const k of ['l', 'r']) { const e = dtEnds[k]; if (e.to !== want[k]) { e.from = still ? want[k] : at(e, now); e.to = want[k]; e.t0 = now; } }
+  const draw = (t) => {
+    if (!dtEnds) return;
+    let moving = false;
+    for (const k of ['l', 'r']) {
+      const e = dtEnds[k], v = at(e, t); moving ||= e.from !== e.to && t - e.t0 < 700;
+      app.querySelectorAll(`.dt-edges .dt-edge.${k}, .view-plans > .dt-wrap .dt-arrow.${k}`).forEach((el) => { el.style.setProperty('--v', Math.max(0, v).toFixed(3)); el.toggleAttribute('hidden', !e.to); });
+    }
+    cancelAnimationFrame(dtEnds.raf);
+    if (moving) dtEnds.raf = requestAnimationFrame(draw);
+  };
+  draw(now);
+}
 // After each redraw: keep the tabs and the iPad row where they were, and bring the open tab into view.
 function setupDateTabs(prev) {
   const strip = app.querySelector('.dtabs'); if (!strip) return;
+  if (!isWide()) dtArrows(PLAN_SEGS.indexOf(state.seg) > 0, PLAN_SEGS.indexOf(state.seg) < PLAN_SEGS.length - 1);
   const row = app.querySelector('.plans-cols');
   if (row && prev.row != null) row.scrollLeft = prev.row;
   // Opened fresh on iPad on its side (say from a link to the Book club): start at the box you asked for.
@@ -4011,7 +4037,6 @@ function wideDates(row, strip, hi) {
   const fit = () => { const h = Math.max(360, Math.floor(innerHeight - row.getBoundingClientRect().top - scrollY - 24));
     row.style.height = `${h}px`; row.style.setProperty('--z', Math.min(1.5, Math.max(.8, h / 546)).toFixed(3)); };
   fit();
-  const arrows = app.querySelectorAll('.dt-wrap .dt-arrow');
   // Boxes can be one or two screen-halves wide (La cuenta and Book club take the whole width), so the bubble follows
   // the actual boxes: its left end tracks the box at the left edge of the screen, its right end the one at the right.
   const span = (anim) => {
@@ -4027,8 +4052,7 @@ function wideDates(row, strip, hi) {
     const seen = cards.map((c, n) => Math.min(R[n], x + W) - Math.max(L[n], x) > c.offsetWidth * .5);
     tabs.forEach((t, n) => { const on = !!seen[n]; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
     const startEnd = x < 4, endEnd = x > max - 4;
-    arrows[0]?.toggleAttribute('hidden', startEnd); arrows[1]?.toggleAttribute('hidden', endEnd);
-    app.querySelector('.dt-edge.l')?.toggleAttribute('hidden', startEnd); app.querySelector('.dt-edge.r')?.toggleAttribute('hidden', endEnd);
+    dtArrows(!startEnd, !endEnd);
     const k = Math.max(0, seen.indexOf(true)), seg = PLAN_SEGS[k];
     if (seg && seg !== state.seg) { state.seg = seg; history.replaceState(null, '', `#plans/${seg}`); }
   };
@@ -4066,10 +4090,9 @@ function dtGhostHead(g, page, j) {
     c.style.cssText += `;position:absolute;box-sizing:border-box;margin:0;right:auto;bottom:auto;padding:${cs.padding};width:${el.offsetWidth}px;height:${el.offsetHeight}px;left:${el.offsetLeft - page.offsetLeft}px;top:${el.offsetTop - page.offsetTop}px`;
     g.appendChild(c);
     if (!el.matches('.dt-wrap')) return;
-    // Its tabs already show the section you're going to.
+    // Its tabs already show the section you're going to (its arrows stay as they are, and spring in or out on landing).
     const strip = c.querySelector('.dtabs'), hi = c.querySelector('.dt-hi'), b = strip.querySelector(`[data-go="plans/${PLAN_SEGS[j]}"]`);
     strip.querySelectorAll('button').forEach((t) => { t.style.transition = 'none'; t.classList.toggle('on', t === b); });
-    c.querySelectorAll('.dt-arrow').forEach((a) => { a.style.transition = 'none'; a.toggleAttribute('hidden', a.matches('.l') ? j === 0 : j === PLAN_SEGS.length - 1); });
     hi.style.transition = 'none'; hi.style.width = `${b.offsetWidth}px`; hi.style.transform = `translateX(${b.offsetLeft}px)`;
     strip.scrollLeft = b.offsetLeft - (strip.clientWidth - b.offsetWidth) / 2;
   });
@@ -4077,7 +4100,8 @@ function dtGhostHead(g, page, j) {
 // Draw section j beside the page (side -1 = left, 1 = right), moving with it.
 function dtGhost(page, j, side) {
   const g = document.createElement('div');
-  g.className = 'dt-ghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  g.className = 'dt-page dt-ghost';   // laid out as a page of its own, so it's the same width and shape as when it lands
+  g.setAttribute('aria-hidden', 'true'); g.inert = true;
   g.style.left = `calc(${side * 100}% + ${side * DT_GAP}px)`;
   g.innerHTML = planSection(PLAN_SEGS[j]);
   page.appendChild(g);
@@ -4139,7 +4163,12 @@ function dtGlide(d, j, ms = 340) {
     if (now && next) pageBarHome(next.offsetHeight - now.offsetHeight + df, ms);
   }
   dtMove(d, -d.side * w, ease);
-  setTimeout(() => { pageBarHome(0, 0); d.arts.forEach((a) => a.el.remove()); state.dtGlided = true; lastDateHi = `plans/${PLAN_SEGS[j]}`; goSeg(PLAN_SEGS[j], null); }, ms + 34);   // two frames spare, so the glide has fully stopped before the swap
+  // Swap in the real section once the glide has truly stopped, even if the phone was busy and it started late.
+  let landed = false;
+  const land = () => { if (landed) return; landed = true;
+    pageBarHome(0, 0); d.arts.forEach((a) => a.el.remove()); state.dtGlided = true; lastDateHi = `plans/${PLAN_SEGS[j]}`; goSeg(PLAN_SEGS[j], null); };
+  d.page.addEventListener('transitionend', (ev) => { if (ev.target === d.page && ev.propertyName === 'transform') land(); });
+  setTimeout(land, ms + 250);
 }
 function dtGo(j) {
   const page = app.querySelector('.dt-page'), i = PLAN_SEGS.indexOf(state.seg);
@@ -4243,10 +4272,8 @@ function plansView() {
     ${headline('Our dates.')}
     <div class="dt-wrap ${state.seg === PLAN_SEGS[0] ? 'first' : state.seg === PLAN_SEGS.at(-1) ? 'last' : ''}"><div class="dtabs" role="tablist"><i class="dt-hi" aria-hidden="true"></i>${DATE_TABS.map(([k, l]) =>
       `<button role="tab" class="${state.seg === k ? 'on' : ''}" aria-selected="${state.seg === k}" data-action="${isWide() ? 'dt-jump' : 'go'}" data-go="plans/${k}">${l}</button>`).join('')}</div>${(() => { const i = PLAN_SEGS.indexOf(state.seg);
-      return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section" ${i <= 0 ? 'hidden' : ''}>${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section" ${i >= PLAN_SEGS.length - 1 ? 'hidden' : ''}>${icon('chevR')}</button>`; })()}</div>
-    ${(() => { const i = isWide() ? 1 : PLAN_SEGS.indexOf(state.seg);   // iPad on its side shows/hides them as the row scrolls
-      // A round arrow peeks in at each side where there's another section (or, on iPad on its side, box) that way.
-      return `<div class="dt-edges" aria-hidden="true">${i > 0 ? `<button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${DT_BUMP}${icon('chevL')}</button>` : ''}${i < PLAN_SEGS.length - 1 ? `<button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${DT_BUMP}${icon('chevR')}</button>` : ''}</div>`; })()}
+      return `<button class="dt-arrow l" data-action="dt-step" data-n="-1" aria-label="Previous section">${icon('chevL')}</button><button class="dt-arrow r" data-action="dt-step" data-n="1" aria-label="Next section">${icon('chevR')}</button>`; })()}</div>
+    <div class="dt-edges" aria-hidden="true"><button class="dt-edge l" data-action="dt-step" data-n="-1" tabindex="-1">${DT_BUMP}${icon('chevL')}</button><button class="dt-edge r" data-action="dt-step" data-n="1" tabindex="-1">${DT_BUMP}${icon('chevR')}</button></div>
     ${isWide() ? '<div class="plans-cols">' : `<div class="dt-page ${slide ? `slide-${slide}` : ''}">`}
     ${PLAN_SEGS.filter(show).map((k) => planSection(k, pcHead)).join('')}
     </div>
@@ -5077,7 +5104,7 @@ function pageBar() {
   bar.classList.toggle('none', h <= c + 2);
   const box = bar.getBoundingClientRect(), w = Math.round(box.width), hgt = Math.round(box.height);
   if (!w || !hgt) return;
-  const ar = document.querySelector('.dt-edge.r');
+  const ar = document.querySelector('.dt-edge.r:not([hidden])');
   // Its round end is a 20px circle 6px in from the screen edge, halfway down the screen. Worked out from the screen
   // rather than read off the arrow, which is thrown off while the page gives its little sideways nudge.
   const arrow = ar ? { x: document.documentElement.clientWidth - 6 - box.left, y: innerHeight / 2 - box.top, r: 20 } : null;
@@ -5106,7 +5133,7 @@ function pageBar() {
     const step = (now) => {
       const k = (now - t0) / 1000;
       // a damped spring: overshoots a touch past the line, wobbles once, settles
-      bar._bend = bendTo + (from - bendTo) * Math.exp(-k / .11) * Math.cos(k * 2 * Math.PI / .3);
+      bar._bend = bendTo + (from - bendTo) * dtSpring(k);   // the arrow's own spring (dtArrows), so they keep their gap
       if (k > .7) bar._bend = bendTo;
       drawBar(bar);
       if (k <= .7) bar._spring = requestAnimationFrame(step);
