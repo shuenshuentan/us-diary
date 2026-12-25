@@ -2710,7 +2710,7 @@ function ruDressed(kind, top, bottom, mood = 'happy', label = '') {
   const hemD = `V${hem - 5} Q100 ${hem + 9} -10 ${hem - 5}Z`;
   // Legs are drawn like the arms: a trouser leg (like a sleeve) ending in a round foot (like a hand).
   const foot = (x, cy) => RU_ARMS ? `<ellipse cx="${x + (x < 100 ? -3 : 3)}" cy="${cy + 2}" rx="13" ry="8" fill="${col}"/>` : `<circle cx="${x}" cy="${cy}" r="10" fill="${col}"/>`;
-  const leg = (x) => !b ? foot(x, hem + 8)
+  const leg = (x) => !b ? (RU_ARMS ? `<path d="M${x - 11} ${hem - 6} H${x + 11} L${x + 10} ${hem + 26} H${x - 10}Z" fill="${col}" stroke="${col}" stroke-width="3" stroke-linejoin="round"/>${foot(x, hem + 28)}` : foot(x, hem + 8))   // trial: bare legs as long as the jeans
     : `<path d="M${x - 15} ${hem - 6} H${x + 15} L${x + 13} ${hem + 22} H${x - 13}Z" fill="${b}" stroke="${bl}" stroke-width="3" stroke-linejoin="round"/>
       <path d="M${x} ${hem - 4} V${hem + 20}" stroke="${bl}" stroke-width="1.5" stroke-dasharray="3 3"/>${foot(x, hem + 28)}`;
   const legs = leg(76) + leg(124);
