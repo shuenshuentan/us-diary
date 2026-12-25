@@ -4069,7 +4069,8 @@ function dtGhostHead(g, page, j) {
 // Draw section j beside the page (side -1 = left, 1 = right), moving with it.
 function dtGhost(page, j, side) {
   const g = document.createElement('div');
-  g.className = 'dt-ghost'; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  g.className = 'dt-page dt-ghost';   // laid out as a page of its own, so it's the same width and shape as when it lands
+  g.setAttribute('aria-hidden', 'true'); g.inert = true;
   g.style.left = `calc(${side * 100}% + ${side * DT_GAP}px)`;
   g.innerHTML = planSection(PLAN_SEGS[j]);
   page.appendChild(g);
@@ -4131,7 +4132,12 @@ function dtGlide(d, j, ms = 340) {
     if (now && next) pageBarHome(next.offsetHeight - now.offsetHeight + df, ms);
   }
   dtMove(d, -d.side * w, ease);
-  setTimeout(() => { pageBarHome(0, 0); d.arts.forEach((a) => a.el.remove()); state.dtGlided = true; lastDateHi = `plans/${PLAN_SEGS[j]}`; goSeg(PLAN_SEGS[j], null); }, ms + 34);   // two frames spare, so the glide has fully stopped before the swap
+  // Swap in the real section once the glide has truly stopped, even if the phone was busy and it started late.
+  let landed = false;
+  const land = () => { if (landed) return; landed = true;
+    pageBarHome(0, 0); d.arts.forEach((a) => a.el.remove()); state.dtGlided = true; lastDateHi = `plans/${PLAN_SEGS[j]}`; goSeg(PLAN_SEGS[j], null); };
+  d.page.addEventListener('transitionend', (ev) => { if (ev.target === d.page && ev.propertyName === 'transform') land(); });
+  setTimeout(land, ms + 250);
 }
 function dtGo(j) {
   const page = app.querySelector('.dt-page'), i = PLAN_SEGS.indexOf(state.seg);

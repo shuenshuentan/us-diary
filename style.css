@@ -2849,7 +2849,7 @@ html.moods-fit, html.moods-fit body { overflow: hidden; overscroll-behavior: non
   transition: transform .32s cubic-bezier(.3,1.2,.5,1), width .32s cubic-bezier(.3,1.2,.5,1); }
 .dt-page { position: relative; }
 .view-plans { overflow-x: clip; }
-.dt-ghost { position: absolute; top: 0; width: 100%; pointer-events: none; }
+.dt-page.dt-ghost { position: absolute; top: 0; width: 100%; box-sizing: border-box; pointer-events: none; }
 .dt-ghost .part, .dt-ghost .part * { animation-delay: 0s !important; }
 .dt-ghost .part { animation: none !important; }
 /* A section that just glided in is already drawn: its heart doesn't draw itself again */
