@@ -967,7 +967,7 @@ function render() {
   if (state.message && state.message !== lastToast && !(toastStays && lastToast)) toastAt = Date.now();
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
-      ${state.message ? `<div class="toast ${state.card ? 'toast-card' : ''} ${Date.now() - toastAt < 350 ? 'enter' : ''}" style="${playedFor(toastAt)}" ${state.card?.go ? `data-action="go" data-go="${esc(state.card.go)}"` : 'data-action="dismiss"'}>${state.card ? sentCard(state.card) : esc(state.message)}</div>` : ''}
+      ${state.message ? `<div class="toast ${cardNow() ? 'toast-card' : ''} ${Date.now() - toastAt < 350 ? 'enter' : ''}" style="${playedFor(toastAt)}" ${cardNow()?.go ? `data-action="go" data-go="${esc(cardNow().go)}"` : 'data-action="dismiss"'}>${cardNow() ? sentCard(cardNow()) : esc(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
     ${state.composing || state.moodSheet ? '' : nav()}
@@ -1453,6 +1453,8 @@ function findSecret(key) {
 // The emoji is the one it gets under Today, or when you send one. Moods have none: her face shows the mood.
 // Something you sent: the same card with your own face, saying what went.
 const iSent = (title, line, emo) => ({ from: state.user.id, title, line, emo, art: 'sent' });
+// The card belongs to its own message only, so an error or "Saved" that comes after one never shows the old card.
+const cardNow = () => (state.card?.msg === state.message ? state.card : null);
 function sentCard({ from, title, line, art, emo, mood }) {
   const kind = kindOf(from);
   return `<span class="tc-face tc-${kind}">${character(kind, mood || (art === 'besito' ? 'loved' : art ? 'happy' : 'neutral'))}</span>
@@ -1461,7 +1463,7 @@ function sentCard({ from, title, line, art, emo, mood }) {
 }
 // card: something one of you sent ({ from, line, emo, … }) shows as a card with a face; everything else is the plain pill.
 function flash(msg, stays = false, card = null) {
-  state.message = msg; state.card = card; toastStays = stays; render();
+  state.message = msg; state.card = card && { ...card, msg }; toastStays = stays; render();
   clearTimeout(flashTimer);
   flashTimer = setTimeout(() => { if (state.message === msg) { state.message = ''; render(); } }, card?.line.length > 60 ? 6000 : card?.go ? 4000 : 2600);   // a card you can tap waits a little longer, and so does a long note
 }

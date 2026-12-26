@@ -70,7 +70,7 @@ async def main():
             f=APP/path
             if not f.exists(): return await route.fulfill(status=404,body='')
             body=f.read_bytes()
-            if path=='app.js': body+=b'\nwindow.__in = (id, message) => besitoIn({ id, message, author: partnerId(), created_at: new Date().toISOString() }); window.__flash = flash; window.__care = sendCare; window.__news = newsIn; window.__st = state; window.__her = () => partnerId(); window.__day = dateKey; window.__ask = ASK_MARK;'
+            if path=='app.js': body+=b'\nwindow.__in = (id, message) => besitoIn({ id, message, author: partnerId(), created_at: new Date().toISOString() }); window.__flash = flash; window.__care = sendCare; window.__fail = fail; window.__news = newsIn; window.__st = state; window.__her = () => partnerId(); window.__day = dateKey; window.__ask = ASK_MARK;'
             await route.fulfill(body=body,content_type=TYPES.get(f.suffix,'application/octet-stream'))
           await pg.route('**/*',h)
           def check(name,ok,info=''):
@@ -103,6 +103,7 @@ async def main():
           for k,ti,e in (('hug','Hug sent','🤗'),('snack','Snack sent','🍪')): await pg.evaluate('k=>window.__care(k)',k); await own(k,ti,f'to {to}',e)
           await pg.evaluate('window.__in("y",null)'); await pg.wait_for_timeout(450); await pg.locator('.toast-card').click(timeout=2000); check('tap closes',await pg.locator('.toast').count()==0)
           await pg.evaluate('window.__in("z",null)'); await pg.wait_for_timeout(3100); check('leaves by itself',await pg.locator('.toast').count()==0)
+          await pg.evaluate('window.__in("w",null)'); await pg.evaluate('window.__fail(new Error("No signal"))'); await pg.wait_for_timeout(100); check('an error after a card shows the error',await pg.locator('.toast-card').count()==0 and await pg.locator('.toast').inner_text()=='No signal')
           await pg.evaluate('window.__flash("Settled")'); await pg.wait_for_timeout(100); check('plain pill stays plain',await pg.locator('.toast-card').count()==0 and await pg.locator('.toast').inner_text()=='Settled')
           await pg.wait_for_timeout(500); c=await pg.evaluate('(()=>{const b=document.querySelector(".toast").getBoundingClientRect();return (b.left+b.right)/2})()'); check('plain pill in the middle',abs(c-w/2)<2,c); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{me[-3:]}-pill.png'))
           await news(pg,check,dn,theme,me)
