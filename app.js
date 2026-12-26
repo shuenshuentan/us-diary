@@ -140,7 +140,7 @@ function groupBy(rows, key) {
 }
 function fail(err) {
   console.error(err);
-  state.message = err?.message || String(err);
+  state.message = `${err?.message || String(err)} 😕`;
   state.busy = false;
   render();
 }
@@ -365,7 +365,7 @@ setupGlass({
   words: () => (MISS[newest(true, (m) => MISS[m])?.message] === 'Te extraño' ? 'Te echo de menos' : 'Te extraño'),   // they take turns
   send: (words) => sendNudge(Object.keys(MISS).find((m) => MISS[m] === words)).then(() => true, (err) => { console.error(err); return false; }),
   sent: async (going) => {
-    if (!await going) return flash('That didn’t send. Hold to try again');
+    if (!await going) return flash('That didn’t send. Hold to try again 😕');
     flash(`${nameOf(partnerId())} will find you on the glass 🥺`, false, { from: partnerId(), line: 'will find you on the glass', emo: '🥺' }); findSecret('glass'); readyGlass();
   },
 });
@@ -377,7 +377,7 @@ cu.setup({
   name: (kind) => nameOf([state.user.id, partnerId()].find((id) => kindOf(id) === kind)),
   rows: () => state.nudges.filter((n) => isNight(n.message)).map((n) => ({ id: n.id, k: kindOf(n.author), message: n.message, t: +new Date(n.created_at) })),
   send: async (message, tell) => { const n = await sendNudge(message, tell); return { id: n.id, t: +new Date(n.created_at) }; },
-  failed: () => flash('That didn’t send. Try again?'), hint: () => flash('Hold the moon to go to sleep'),
+  failed: () => flash('That didn’t send. Try again? 😕'), hint: () => flash('Hold the moon to go to sleep 🌙'),
   render: () => render(), theme: () => applyTheme(), snug: () => findSecret('snug'),
 });
 // She pulled you in: said once on each device, the moment it happens or next time you're on Home.
@@ -967,7 +967,7 @@ function render() {
   if (state.message && state.message !== lastToast && !(toastStays && lastToast)) toastAt = Date.now();
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
-      ${state.message ? `<div class="toast ${cardNow() ? 'toast-card' : ''} ${Date.now() - toastAt < 350 ? 'enter' : ''}" style="${playedFor(toastAt)}" ${cardNow()?.go ? `data-action="go" data-go="${esc(cardNow().go)}"` : 'data-action="dismiss"'}>${cardNow() ? sentCard(cardNow()) : esc(state.message)}</div>` : ''}
+      ${state.message ? `<div class="toast ${cardNow() ? 'toast-card' : 'toast-slim'} ${Date.now() - toastAt < 350 ? 'enter' : ''}" style="${playedFor(toastAt)}" ${cardNow()?.go ? `data-action="go" data-go="${esc(cardNow().go)}"` : 'data-action="dismiss"'}>${cardNow() ? sentCard(cardNow()) : slimCard(state.message)}</div>` : ''}
       ${views[state.tab]()}
     </main>
     ${state.composing || state.moodSheet ? '' : nav()}
@@ -1461,7 +1461,12 @@ function sentCard({ from, title, line, art, emo, mood }) {
     <span class="tc-text ${emo === '✉️' ? 'tc-note' : ''}"><b>${esc(title || nameOf(from))}</b><span>${esc(line)}</span></span>
     ${emo ? `<span class="tc-emo">${esc(emo)}</span>` : ''}`;
 }
-// card: something one of you sent ({ from, line, emo, … }) shows as a card with a face; everything else is the plain pill.
+// Everything else (saved, finished, hints, errors): the same card without a face, so it's shorter. An emoji at the end of the words goes on the right.
+function slimCard(msg) {
+  const [, words, emo] = msg.match(/^(.*?)\s*(\p{Extended_Pictographic}\uFE0F?)?$/su);
+  return `<span class="tc-text"><b>${esc(words)}</b></span>${emo ? `<span class="tc-emo">${emo}</span>` : ''}`;
+}
+// card: something one of you sent ({ from, line, emo, … }) shows with a face; everything else is the short card.
 function flash(msg, stays = false, card = null) {
   state.message = msg; state.card = card && { ...card, msg }; toastStays = stays; render();
   clearTimeout(flashTimer);
@@ -2145,7 +2150,7 @@ async function openRecap(card) {
     // The app's own pull-to-refresh and swipes listen on the whole page, so touches stay in here.
     for (const t of ['touchstart', 'touchmove', 'touchend', 'pointerdown']) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
     mountRecap(el, data, { close: () => el.remove() });
-  } catch { flash('Couldn’t open it. Check your signal and try again.'); }
+  } catch { flash('Couldn’t open it. Check your signal and try again. 😕'); }
   finally { recapBusy = false; app.querySelector('.rcard.opening')?.classList.remove('opening'); }
 }
 function diaryView() {
@@ -3129,7 +3134,7 @@ function shelfItem(w) {
 // Saves a show's progress. If the database doesn't have the status column yet, say so instead of a scary error.
 async function saveShow(id, row) {
   const { error } = await sb.from('watch_items').update(row).eq('id', id);
-  if (error && 'status' in row && /status/i.test(error.message || '')) return flash('The TV shelf needs its one-line database update first');
+  if (error && 'status' in row && /status/i.test(error.message || '')) return flash('The TV shelf needs its one-line database update first 😕');
   if (error) throw error;
 }
 function watchSection(head = '') {
@@ -3795,7 +3800,7 @@ async function bookPlus(id) {
   const ch = Math.min(b.chapters, bkAt(b, state.user.id) + 1);
   const n = bkNotes(b).filter((x) => !isMe(x.author) && x.chapter === ch).length;
   const level = bkAt(b, partnerId()) === ch;
-  flash(n ? `${nameOf(partnerId())}'s ${n === 1 ? 'note' : 'notes'} on chapter ${ch} just opened` : ch === b.chapters ? (level ? 'You both finished it!' : 'You finished it!') : level ? `Chapter ${ch} done. You're on the same chapter!` : `Chapter ${ch} done`);
+  flash(n ? `${nameOf(partnerId())}'s ${n === 1 ? 'note' : 'notes'} on chapter ${ch} just opened 📖` : ch === b.chapters ? (level ? 'You both finished it! 🎉' : 'You finished it! 🎉') : level ? `Chapter ${ch} done. You're on the same chapter! 📖` : `Chapter ${ch} done 📖`);
   await saveMark(id, { chapter: ch });
 }
 
@@ -3924,7 +3929,7 @@ async function saveBill(id, change) {
 }
 const saveBillLine = (id, n, change) => { const b = state.bills.find((x) => x.id === id); return b && saveBill(id, { lines: b.lines.map((l, i) => (i === n ? { ...l, ...change } : l)) }); };
 async function settleBill(id) {
-  state.billOpen = id; flash('Settled. You’re even!');   // stays open, so you see it land
+  state.billOpen = id; flash('Settled. You’re even! 💸');   // stays open, so you see it land
   await saveBill(id, { settled_at: new Date().toISOString() });
   notify('paid', id);
 }
@@ -4469,7 +4474,7 @@ function drawNotePad() {
 }
 function drawRoundPad(r) {
   if (!r) return;
-  if (roundMine(r)) { flash('You’ve already drawn this one'); return; }
+  if (roundMine(r)) { flash('You’ve already drawn this one ✏️'); return; }
   const p = esc(nameOf(partnerId()));
   const ctl = openPad({
     title: r.prompt,
@@ -5236,7 +5241,7 @@ async function toggleSuggest(id) {
   const sg = state.suggestions.find((x) => x.id === id);
   if (!sg) return;
   sg.done_at = sg.done_at ? null : new Date().toISOString(); render();
-  flash(sg.done_at ? 'Crossed off ✓ · hold again to undo' : 'Back in the box');
+  flash(sg.done_at ? 'Crossed off · hold again to undo ✅' : 'Back in the box 📦');
   const { error } = await sb.from('suggestions').update({ done_at: sg.done_at }).eq('id', id);
   if (error) throw error;
 }
@@ -5246,7 +5251,7 @@ async function showPlus(id) {
   const w = state.watch.find((x) => x.id === id);
   if (!w) return;
   w.episode = Math.min(999, (w.episode || 1) + 1);
-  flash(`Next up · S${w.season || 1} E${w.episode}`);
+  flash(`Next up · S${w.season || 1} E${w.episode} 📺`);
   const { error } = await sb.from('watch_items').update({ episode: w.episode }).eq('id', id);
   if (error) throw error;
 }
@@ -5254,7 +5259,7 @@ async function jarDone(id) {
   const idea = state.ideas.find((i) => i.id === id);
   if (!idea) return;
   idea.done_at = new Date().toISOString(); state.jarPick = null; render();
-  flash('Done ✓ · it’s in Our dates');
+  flash('Done · it’s in Our dates 💕');
   const { error } = await sb.from('date_ideas').update({ done_at: idea.done_at }).eq('id', id);
   if (error) throw error;
 }
@@ -5275,10 +5280,10 @@ app.addEventListener('pointerdown', (ev) => {
 const dropHold = () => { if (!hold) return; clearTimeout(hold.t); hold.row.classList.remove('holding'); hold = null; };
 // Letting go too early on "We did it" says how it works instead of doing nothing.
 app.addEventListener('pointerup', () => {
-  if (hold?.kind === 'jar-done') flash('Hold “We did it” to mark it done');
-  if (hold?.kind === 'show-plus') flash('Hold +1 to count an episode');
-  if (hold?.kind === 'book-plus') flash('Hold it to count a chapter');
-  if (hold?.kind === 'bill-settle') flash('Hold it to settle up');
+  if (hold?.kind === 'jar-done') flash('Hold “We did it” to mark it done 👆');
+  if (hold?.kind === 'show-plus') flash('Hold +1 to count an episode 👆');
+  if (hold?.kind === 'book-plus') flash('Hold it to count a chapter 👆');
+  if (hold?.kind === 'bill-settle') flash('Hold it to settle up 👆');
   dropHold();
 });
 app.addEventListener('pointercancel', dropHold);
@@ -5400,7 +5405,7 @@ app.addEventListener('click', async (ev) => {
       case 'ruleta-closet-toggle': {
         const part = state.ruleta.closetPart, closet = ruClosetOf(state.user.id), i = Number(el.dataset.i);
         const list = closet[part].includes(i) ? closet[part].filter((x) => x !== i) : [...closet[part], i].sort((a, b) => a - b);
-        if (list.length < 2) { flash('Keep at least two colors on the wheel'); break; }
+        if (list.length < 2) { flash('Keep at least two colors on the wheel 🎨'); break; }
         ruSaveCloset({ ...closet, [part]: list }); render(); break;
       }
       case 'open-draw': state.tab = 'draw'; history.replaceState(null, '', '#draw'); render(); window.scrollTo(0, 0); break;
@@ -5505,7 +5510,7 @@ app.addEventListener('click', async (ev) => {
         const b = state.books.find((x) => x.id === id); if (!b) break;
         const row = action === 'bk-start' ? { started_at: new Date().toISOString() } : { finished_at: new Date().toISOString() };
         Object.assign(b, row); state.bkOpen = null; render();
-        if (action === 'bk-shelve') flash('On our shelf. Tap it to open it again.');
+        if (action === 'bk-shelve') flash('On our shelf. Tap it to open it again. 📚');
         { const { error } = await sb.from('books').update(row).eq('id', id); if (error) throw error; }
         break;
       }
@@ -5604,7 +5609,7 @@ app.addEventListener('click', async (ev) => {
         if (el.dataset.watched) w.episode = Math.min(999, (w.episode || 1) + 1);
         else state.shelfOpen = id;
         state.watchPick = null; state.openLists.bucket = false;
-        if (el.dataset.watched) flash(`On the TV shelf · next up S${w.season || 1} E${w.episode || 1}`); else render();
+        if (el.dataset.watched) flash(`On the TV shelf · next up S${w.season || 1} E${w.episode || 1} 📺`); else render();
         await saveShow(id, { status: 'watching', episode: w.episode || 1 });
         break;
       }
@@ -5614,14 +5619,14 @@ app.addEventListener('click', async (ev) => {
         const w = state.watch.find((x) => x.id === id);
         Object.assign(w, { status: 'waiting', season: Math.min(99, (w.season || 1) + 1), episode: 1 });
         state.shelfOpen = null;
-        flash(`Waiting for season ${w.season}`);
+        flash(`Waiting for season ${w.season} ⏳`);
         await saveShow(id, { status: 'waiting', season: w.season, episode: 1 });
         break;
       }
       case 'show-out': {
         const w = state.watch.find((x) => x.id === id);
         w.status = 'watching';
-        flash(`Season ${w.season || 1} is out · next up E${w.episode || 1}`);
+        flash(`Season ${w.season || 1} is out · next up E${w.episode || 1} 📺`);
         await saveShow(id, { status: 'watching' });
         break;
       }
@@ -5723,12 +5728,12 @@ app.addEventListener('click', async (ev) => {
         render();
         { const { error } = await sb.from('reminders').delete().eq('id', id); if (error) throw error; }
         break;
-      case 'push-on': await enablePush(); flash('Notifications on'); break;
+      case 'push-on': await enablePush(); flash('Notifications on 🔔'); break;
       case 'push-off': await disablePush(); render(); break;
       case 'push-test': {
         const { data: t, error } = await sb.functions.invoke('notify', { body: { kind: 'test' } });
         if (error) throw new Error('Couldn’t send a test. Try again in a minute.');
-        flash(t?.sent ? 'Sent. Check your lock screen' : 'This phone isn’t signed up yet. Turn them off and on again.');
+        flash(t?.sent ? 'Sent. Check your lock screen 🔔' : 'This phone isn’t signed up yet. Turn them off and on again. 😕');
         break;
       }
     }
@@ -5761,7 +5766,7 @@ app.addEventListener('submit', async (ev) => {
         const { error } = await sb.from('profiles').upsert({ id: state.user.id, name, updated_at: new Date().toISOString() });
         if (error) throw error;
         state.profiles[state.user.id] = { ...state.profiles[state.user.id], id: state.user.id, name };
-        if (state.tab === 'me') state.message = 'Saved';
+        if (state.tab === 'me') state.message = 'Saved ✅';
         state.editName = false;
         await loadAll(); subscribe(); render();
         break;
@@ -5903,17 +5908,17 @@ app.addEventListener('submit', async (ev) => {
       case 'book': {
         const row0 = { title: data.title.trim(), author: (data.author || '').trim() || null, chapters: Number(data.chapters), started_at: bkReading() ? null : new Date().toISOString() };
         const { data: row, error } = await sb.from('books').insert(row0).select().single();
-        if (error && /books/.test(error.message || '')) return flash('The book club needs its one database update first');
+        if (error && /books/.test(error.message || '')) return flash('The book club needs its one database update first 😕');
         if (error) throw error;
         form.reset(); state.books.unshift(row); state.bkOpen = null; render();
-        if (!row.started_at) flash('Added to Up next');
+        if (!row.started_at) flash('Added to Up next 📚');
         notify('book', row.id);
         break;
       }
       case 'bill': {
-        const total = cents(data.total); if (!total) return flash('The total needs a number');
+        const total = cents(data.total); if (!total) return flash('The total needs a number 🧾');
         const { data: row, error } = await sb.from('bills').insert({ place: data.place.trim(), lines: [{ id: Date.now().toString(36), kind: state.billKind || 'food', amount: total, paid_by: state.user.id }], split: 'half', ate_on: data.date || dateKey() }).select().single();
-        if (error && /bills/.test(error.message || '')) return flash('La cuenta needs its one database update first');
+        if (error && /bills/.test(error.message || '')) return flash('La cuenta needs its one database update first 😕');
         if (error) throw error;
         form.reset(); state.bills.unshift(row); state.billOpen = row.id; state.billKind = null; billPrinted = { id: row.id, at: Date.now() };
         notify('bill', row.id);
@@ -6046,14 +6051,9 @@ function askSheet() {
       state.answers = [...state.answers.filter((a) => !(a.question_date === day && isMe(a.author))), row || { id: `tmp-${Date.now()}`, question_date: day, author: state.user.id, body }];
       document.activeElement?.blur?.();
       close(); render();
-      toastAsk(`Set for ${prettyDate(day)} 💗`);
+      flash(`Set for ${prettyDate(day)} 💗`);
     } catch { go.disabled = false; oops('Couldn’t save it. Try again in a moment.'); }
   };
-}
-function toastAsk(text) {
-  const t = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'ask-toast', textContent: text }));
-  requestAnimationFrame(() => t.classList.add('on'));
-  setTimeout(() => { t.classList.remove('on'); setTimeout(() => t.remove(), 400); }, 2600);
 }
 // The celebration after YES: you both walk in from either side, meet in the middle, lean in until you
 // touch, and hearts burst out from where you meet. Tap anywhere (or the x) to go back.

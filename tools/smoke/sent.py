@@ -1,5 +1,5 @@
 # The cards for what your partner sends you (besito, besitos, hug, snack, notita): right words, face and picture, on screen, clear of the tabs, and gone by themselves or on a tap.
-# Usage: python3 sent.py APP_DIR OUT_DIR [devices...]
+# Usage: python3 sent.py APP_DIR OUT_DIR [devices...] [light|dark]
 import sys, asyncio
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -55,8 +55,8 @@ async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome'); bad=0
     for dn,(w,h_) in DEV.items():
-      if sys.argv[3:] and dn not in sys.argv[3:]: continue
-      for theme in ('light','dark'):
+      if set(DEV)&set(sys.argv[3:]) and dn not in sys.argv[3:]: continue
+      for theme in [x for x in ('light','dark') if x in sys.argv[3:] or not {'light','dark'}&set(sys.argv[3:])]:
         for me in ('','as=her'):
           ctx=await b.new_context(viewport={'width':w,'height':h_},device_scale_factor=2,is_mobile=True,has_touch=True,service_workers='block',color_scheme=theme)
           pg=await ctx.new_page(); errs=[]
@@ -70,7 +70,7 @@ async def main():
             f=APP/path
             if not f.exists(): return await route.fulfill(status=404,body='')
             body=f.read_bytes()
-            if path=='app.js': body+=b'\nwindow.__in = (id, message) => besitoIn({ id, message, author: partnerId(), created_at: new Date().toISOString() }); window.__flash = flash; window.__care = sendCare; window.__fail = fail; window.__news = newsIn; window.__st = state; window.__her = () => partnerId(); window.__day = dateKey; window.__ask = ASK_MARK;'
+            if path=='app.js': body+=b'\nwindow.__in = (id, message) => besitoIn({ id, message, author: partnerId(), created_at: new Date().toISOString() }); window.__flash = flash; window.__care = sendCare; window.__fail = fail; window.__secret = () => { const s = SECRETS.find((x) => !secretsFound().has(x.key)); findSecret(s.key); }; window.__news = newsIn; window.__st = state; window.__her = () => partnerId(); window.__day = dateKey; window.__ask = ASK_MARK;'
             await route.fulfill(body=body,content_type=TYPES.get(f.suffix,'application/octet-stream'))
           await pg.route('**/*',h)
           def check(name,ok,info=''):
@@ -103,9 +103,15 @@ async def main():
           for k,ti,e in (('hug','Hug sent','🤗'),('snack','Snack sent','🍪')): await pg.evaluate('k=>window.__care(k)',k); await own(k,ti,f'to {to}',e)
           await pg.evaluate('window.__in("y",null)'); await pg.wait_for_timeout(450); await pg.locator('.toast-card').click(timeout=2000); check('tap closes',await pg.locator('.toast').count()==0)
           await pg.evaluate('window.__in("z",null)'); await pg.wait_for_timeout(3100); check('leaves by itself',await pg.locator('.toast').count()==0)
-          await pg.evaluate('window.__in("w",null)'); await pg.evaluate('window.__fail(new Error("No signal"))'); await pg.wait_for_timeout(100); check('an error after a card shows the error',await pg.locator('.toast-card').count()==0 and await pg.locator('.toast').inner_text()=='No signal')
-          await pg.evaluate('window.__flash("Settled")'); await pg.wait_for_timeout(100); check('plain pill stays plain',await pg.locator('.toast-card').count()==0 and await pg.locator('.toast').inner_text()=='Settled')
-          await pg.wait_for_timeout(500); c=await pg.evaluate('(()=>{const b=document.querySelector(".toast").getBoundingClientRect();return (b.left+b.right)/2})()'); check('plain pill in the middle',abs(c-w/2)<2,c); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{me[-3:]}-pill.png'))
+          await pg.evaluate('window.__in("w",null)'); await pg.evaluate('window.__fail(new Error("No signal"))'); await pg.wait_for_timeout(100); check('an error after a card shows the error',await pg.locator('.toast-card').count()==0 and (await pg.locator('.toast').inner_text()).split()==['No','signal','😕'])
+          # everything else: the same card, shorter, with no face, and its emoji on the right
+          for name,msg,words,emo in (('settled','Settled. You’re even! 💸','Settled. You’re even!','💸'),('hint','Hold it to settle up 👆','Hold it to settle up','👆'),('drawn','You’ve already drawn this one ✏️','You’ve already drawn this one','✏️'),('no emoji','Chapter 3','Chapter 3',None),('long error','This phone isn’t signed up yet. Turn them off and on again. 😕','This phone isn’t signed up yet. Turn them off and on again.','😕')):
+            await pg.evaluate('m=>window.__flash(m)',msg); await pg.wait_for_timeout(500)
+            r=await pg.evaluate("""()=>{const t=document.querySelector('.toast-slim'),b=t.getBoundingClientRect(),e=t.querySelector('.tc-emo');return {words:t.querySelector('b').textContent,emo:e?e.textContent:null,face:!!t.querySelector('.tc-face'),l:b.left,r:b.right,h:b.height,w:b.width}}""")
+            check('short card '+name,r['words']==words and r['emo']==emo and not r['face'] and r['h']<(76 if name=='long error' or w<350 else 52) and abs((r['l']+r['r'])/2-w/2)<2 and r['l']>=8 and abs(r['w']-min(330,w-40))<6,r); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{me[-3:]}-short-{name.replace(" ","-")}.png'))
+          await pg.locator('.toast').click(timeout=2000)
+          await pg.evaluate("""()=>{const s=window.__secret()}"""); await pg.wait_for_selector('.secret-pop',timeout=3000); await pg.wait_for_timeout(700)
+          r=await pg.evaluate("""()=>{const b=document.querySelector('.secret-pop').getBoundingClientRect();return [b.left,b.right,b.height,b.top]}"""); check('found secret',abs((r[0]+r[1])/2-w/2)<2 and r[2]<60 and abs(r[3]-(108 if dn.startswith('ipad') else 40))<4,r); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{me[-3:]}-secret.png')); await pg.evaluate("document.querySelector('.secret-pop').remove()")
           await news(pg,check,dn,theme,me)
           check('errors',not errs,errs[:3]); await ctx.close()
     await b.close(); print('failures:',bad); sys.exit(1 if bad else 0)

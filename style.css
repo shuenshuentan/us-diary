@@ -1873,8 +1873,6 @@ body:not(.pad-wide) .view-jar .jar-list > summary { width: max-content; margin: 
 .ask-sheet .ask-day input { width: auto; padding: 8px 12px; border-radius: 12px; background: var(--box); color: var(--ink); font-size: 16px; font-weight: 700; color-scheme: light dark; }
 .ask-err { margin: 0; font-size: 14px; font-weight: 700; color: #D9437F; }
 .ask-prev { min-height: 48px; border-radius: 999px; background: var(--card); color: var(--ink); font-size: 16px; font-weight: 700; }
-.ask-toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 100px); z-index: 320; padding: 12px 20px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 700; white-space: nowrap; transform: translate(-50%, 20px); opacity: 0; transition: opacity .3s, transform .4s cubic-bezier(.3,1.5,.5,1); pointer-events: none; }
-.ask-toast.on { opacity: 1; transform: translate(-50%, 0); }
 /* The big question on the question page: YES and No in place of the answer box */
 .qa-preview { position: fixed; top: calc(env(safe-area-inset-top) + 8px); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 16px; border-radius: 999px; background: var(--ink); color: var(--bg); font-size: 13px; font-weight: 700; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,.18); }
 .qa-preview button { min-height: 34px; padding: 0 14px; border-radius: 999px; background: var(--pink); color: #1E1E1E; font-weight: 800; }
@@ -3816,8 +3814,8 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 .mz-arms-open { animation-name: mz-armsopen; animation-duration: 1.6s; }
 @keyframes mz-armsopen { 0% { opacity: 0; transform: scaleX(1.1) translateY(18px); } 25%,70% { opacity: 1; transform: scaleX(1.55) translateY(0); } 100% { opacity: 0; transform: scaleX(1.5) translateY(16px); } }
 
-/* What she sent you (besito, hug, snack, notita): a card with her face, over the plain toast pill */
-.toast-card { display: flex; align-items: center; gap: 12px; width: min(330px, calc(100% - 40px)); max-width: none; padding: 9px 16px 9px 9px; border-radius: 22px; background: var(--card); text-align: left; box-shadow: 0 10px 24px -12px rgba(0,0,0,.35); }
+/* What she sent you (besito, hug, snack, notita): a card with her face, over the plain toast. The short one (saved, hints, errors) is the same card without a face, and so is a found secret */
+:is(.toast-card, .toast-slim, .secret-pop) { display: flex; align-items: center; gap: 12px; width: min(330px, calc(100% - 40px)); max-width: none; padding: 9px 16px 9px 9px; border-radius: 22px; background: var(--card); text-align: left; box-shadow: 0 10px 24px -12px rgba(0,0,0,.35); }
 .tc-face { position: relative; flex: none; width: 50px; height: 50px; border-radius: 15px; overflow: hidden; }
 .tc-cloud { background: #FCD3EA; }
 .tc-arch { background: #DFE6BD; }
@@ -3828,10 +3826,19 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 .tc-text span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; font-weight: 700; color: var(--mid); }
 :root[data-theme="dark"] .tc-text span { color: #C9C9CE; }
 /* iPad: in the middle like iPhone, just under the tabs so they stay readable and tappable (on its side, the plain pill too) */
-.pad .toast-card, .pad-wide .toast { top: calc(env(safe-area-inset-top) + 108px); }
+.pad :is(.toast-card, .toast-slim), .pad-wide .toast, .pad .secret-pop { top: calc(env(safe-area-inset-top) + 108px); }
 /* the rest of the news (a page, an answer, a countdown…): the same card with the emoji it has under Today */
 .tc-text.tc-note span { -webkit-line-clamp: 12; }   /* a notita (200 letters at most) always shows whole */
 .tc-emo { flex: none; font-size: 28px; line-height: 1; }
+:is(.toast-slim, .secret-pop) { min-height: 48px; padding: 8px 16px; }
+body:not(.pad) .secret-pop { top: calc(env(safe-area-inset-top) + 40px); }
+.toast-slim .tc-emo { font-size: 24px; }
+.toast-slim b { overflow-wrap: anywhere; text-wrap: pretty; }
+.secret-pop span { flex: 1; min-width: 0; }
+.secret-pop b { font-size: 15px; }
+.secret-pop small { font-size: 13px; font-weight: 700; white-space: normal; }
+.secret-pop svg { order: 1; }
+:root[data-theme="dark"] .secret-pop small { color: #C9C9CE; }
 /* Watch list on iPad on its side: the bucket is sized by the room under the buttons, so about two thirds of it (the
    popcorn, the rim and most of the stripes) always shows above the box's bottom edge, wherever that edge lands */
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { height: 150% !important; width: auto !important; max-width: 94%; min-height: 0; align-self: start; margin: 10px 0 0 !important; }

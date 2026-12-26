@@ -49,7 +49,7 @@ async def run(b,dn,theme,me):
   E,L,M='2026-12-20T22:00:00+08:00','2026-12-21T03:10:00+08:00','2026-12-21T07:30:00+08:00'
   async def night():
     p,c=await page('bed=',E); ok(await n(p,'.cu-moon')==1,'the moon is out'); await p.wait_for_timeout(500); await shot(p,'1-moon')
-    await p.locator('.cu-moon').tap(); await p.wait_for_timeout(300); ok(await p.locator('.toast').inner_text()=='Hold the moon to go to sleep' and not await sent(p),'a tap says to hold'); await p.wait_for_timeout(2700)
+    await p.locator('.cu-moon').tap(); await p.wait_for_timeout(300); ok(await p.locator('.toast').locator('b').inner_text()=='Hold the moon to go to sleep' and not await sent(p),'a tap says to hold'); await p.wait_for_timeout(2700)
     await hold(p,c,'.cu-moon svg',500); await p.wait_for_timeout(300); ok(not await sent(p) and not await n(p,'.cu'),'letting go early does nothing')
     await hold(p,c,'.cu-moon svg',1400); await p.wait_for_timeout(300); ok(await sent(p)==[BED],'said good night once',await sent(p))
     ok(await sub(p)==f'{her} is still up','waiting',await sub(p)); ok(await dark(p)=='dark','lights off'); await p.wait_for_timeout(500); await shot(p,'2-crawling')

@@ -17,7 +17,7 @@
   sections and fails if anything moves or changes size as a section lands.
 - The arrows beside the Our dates sections spring in and out with `dtArrows` in app.js; `tools/smoke/arrows.py` tests them.
 - Things you two do live: `?live` lets two pages (one with `&as=her`) hear each other. `tools/smoke/hands.py` tests Dame la mano that way.
-- What your partner sends you or adds shows as a card while the app is open (`besitoIn`, `newsIn` and `sentCard` in app.js); what you send yourself uses it too (`iSent`), and other messages about your own taps are the plain pill. Anything new that calls `notify` gets a line in `newsIn` too. `tools/smoke/sent.py` tests the cards.
+- What your partner sends you or adds shows as a card while the app is open (`besitoIn`, `newsIn` and `sentCard` in app.js); what you send yourself uses it too (`iSent`), and everything else (saved, finished, hints, errors) is the same card without a face, so it's shorter (`slimCard`): end its words with an emoji and it goes on the right. Anything new that calls `notify` gets a line in `newsIn` too. `tools/smoke/sent.py` tests the cards.
 - Nose on the glass (glass.js, glass.css): hold your own character in My mood to say "I miss you". It's sent as a nudge (`MISS` and `PULLED` in app.js). `?miss` and `?pulled` in the smoke tests' stand-in data show the other side; `tools/smoke/glass.py` tests it.
 - Her replies on Home (a line under Today that opens the page): `tools/smoke/reply.py` tests them.
 - Nuestro 2026 (recap.js, recap.css): the year's recap. Its Home card shows Dec 31, 2026 to Jan 7, 2027 only; `?recap` shows it any time. `tools/smoke/recap.py` tests it.
