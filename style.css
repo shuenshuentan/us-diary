@@ -3887,3 +3887,6 @@ body:not(.pad) .secret-pop { top: calc(env(safe-area-inset-top) + 40px); }
   transform: translate(-50%, calc(var(--below) * 100% - var(--show, 110px))) !important; }
 @media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { --show: 78px; } }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-over > * { position: relative; z-index: 1; }
+/* ...30px lower, same size */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { --show: 80px; }
+@media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { --show: 48px; } }
