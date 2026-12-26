@@ -3876,3 +3876,7 @@ body:not(.pad) .secret-pop { top: calc(env(safe-area-inset-top) + 40px); }
 /* ...40px higher again */
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: -16px !important; }
 @media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: 6px !important; } }
+/* ...as wide as the box allows on every iPad (the top stays where it is; more of the bottom tucks under the edge) */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { height: auto !important; width: 98% !important; max-width: 98%; }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: 15px !important; }
+@media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: 6px !important; } }
