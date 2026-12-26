@@ -852,9 +852,24 @@ let lastCustomReact = false;
 // Dark mode: follow the phone by default, or stick to light or dark if chosen in Settings.
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
 const themePick = () => { try { return localStorage.getItem('us-theme') || 'auto'; } catch { return 'auto'; } };
-const isDark = () => !!cu.dim() || themePick() === 'dark' || (themePick() === 'auto' && darkQuery.matches);
+const lightsOff = () => { try { return Number(localStorage.getItem('us-lights-off')) > Date.now(); } catch { return false; } };
+const isDark = () => (cu.known() ? !!cu.dim() : lightsOff()) || themePick() === 'dark' || (themePick() === 'auto' && darkQuery.matches);
 function applyTheme() {   // (in bed with the lights off, it's dark whatever you picked)
-  document.documentElement.dataset.theme = isDark() ? 'dark' : 'light';
+  const root = document.documentElement, now = isDark() ? 'dark' : 'light', changed = root.dataset.theme !== now;
+  root.dataset.theme = now;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', now === 'dark' ? '#141414' : '#F8F5F0');
+  // In bed? Then the next opening starts out dark too (index.html reads this), until 5 AM.
+  try { if (cu.dim()) { const t = new Date(); if (t.getHours() >= 5) t.setDate(t.getDate() + 1); t.setHours(5, 0, 0, 0); localStorage.setItem('us-lights-off', String(+t)); } else if (cu.known()) localStorage.removeItem('us-lights-off'); } catch {}
+  if (changed) paintBar();
+}
+// iPhone and iPad (from iOS 26) don't follow theme-color or a page that changes colour: they pick the status bar's colour off
+// whatever is pinned to the top of the screen, and only look again when something pinned is added. So a thin strip in the
+// new page colour goes in for a moment, and the bar takes its colour from that and keeps it.
+function paintBar() {
+  document.querySelectorAll('.bar-paint').forEach((b) => b.remove());
+  const b = document.createElement('div'); b.className = 'bar-paint'; b.setAttribute('aria-hidden', 'true');
+  document.body.append(b);
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => b.remove(), 200)));
 }
 applyTheme();
 setupSnow();
@@ -1001,8 +1016,6 @@ function render() {
   hereMoved(); placeHere();
   cu.mount(); setupFog(app); keepFace(app); placeAsk(app); depFit(); depFlap();
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
-  // The status bar takes the same dimmed colour as the screen while the react menu is open.
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark() ? '#141414' : '#F8F5F0');
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
   if (state.moodSheet) unhint();

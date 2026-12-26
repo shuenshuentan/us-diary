@@ -24,8 +24,8 @@
   <link rel="stylesheet" href="glass.css">
   <link rel="stylesheet" href="cucharita.css">
   <script>
-    // Pick light or dark before anything paints, so a dark phone never flashes white.
-    try { var t = localStorage.getItem('us-theme') || 'auto'; document.documentElement.dataset.theme = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; } catch (e) {}
+    // Pick light or dark before anything paints, so a dark phone (or a night in bed, Cucharita) never flashes white.
+    try { var t = localStorage.getItem('us-theme') || 'auto', d = document.documentElement.dataset.theme = Number(localStorage.getItem('us-lights-off')) > Date.now() || t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; if (d === 'dark') document.querySelector('meta[name="theme-color"]').content = '#141414'; } catch (e) {}
   </script>
 </head>
 <body>

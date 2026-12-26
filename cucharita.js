@@ -136,7 +136,7 @@ export const NIGHT = { BED: 'se fue a la camita 🌙', JOIN: 'se metió en la ca
 const GETS_IN = [NIGHT.BED, NIGHT.JOIN], ALL = Object.values(NIGHT);
 export const isNight = (m) => ALL.includes(m);
 const HOUR = 36e5, OPENS = 21, DAWN = 5, NOON = 12, LONG = 3 * HOUR;
-let app = null, sent = [];   // sent: my own rows from this visit, so a reload that started a moment too early can't lose them
+let app = null, met = false, sent = [];   // sent: my own rows from this visit, so a reload that started a moment too early can't lose them
 // The night runs from 6 PM to noon. step: 0 the moon is out, 1 one in bed, 2 both, 3 both fast asleep, 4 morning, null nothing to show.
 export function nightOf(rows, me, now = Date.now()) {
   const d = new Date(now), h = d.getHours(), you = other(me), none = { step: null, inn: {}, big: you, kiss: null, up: null };
@@ -176,13 +176,14 @@ export const cu = {
   sync() {
     clock = new Map(); for (const a of anims()) if (a.animationName) { const m = clock.get(a.effect.target) || {}; m[a.animationName] = a.currentTime; clock.set(a.effect.target, m); }
     const dark = !!cu.dim(); me = app.me(); S = app.can() ? nightOf(rowsNow(), me) : OFF;
-    if (!!cu.dim() !== dark) app.theme();
+    if (!!cu.dim() !== dark || (!met && cu.known())) { met = cu.known(); app.theme(); }   // (also the first time it's loaded: the page may have opened dark for a night that's over)
   },
   changed: () => !!app?.can() && JSON.stringify(nightOf(rowsNow(), app.me())) !== JSON.stringify(S),
   moon: () => (S.step === 0 ? moon('Hold to sleep') : ''),
   box: () => (S.step ? '<div class="panel-top cu" id="cu-slot"></div>' : ''),
   dim: () => (inBed() ? (S.step === 3 ? 'cu-night cu-deep' : 'cu-night') : ''),
   held: () => !!hold,
+  known: () => met || !!app?.can(),   // signed in and loaded, so an empty night really is one
   // The bed is kept between redraws of Home, so nothing replays when something else on the page changes.
   mount() {
     document.body.classList.remove('cu-night', 'cu-deep');

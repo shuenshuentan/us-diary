@@ -23,3 +23,4 @@
 - Nuestro 2026 (recap.js, recap.css): the year's recap. Its Home card shows Dec 31, 2026 to Jan 7, 2027 only; `?recap` shows it any time. `tools/smoke/recap.py` tests it.
 - Christmas snow (snow.js) falls on every page all December (off from Jan 1) each year; `?snow` shows it any time.
 - Cucharita (cucharita.js, cucharita.css): hold the moon on Home (9 PM to 5 AM) to go to bed; last one in is the big spoon; the bed stays until noon or ¡Arriba!. The rules of the night are in `nightOf`, and it all travels as nudges (`NIGHT`). `?bed=` in the stand-in data sets one up; `tools/smoke/cucharita.py` tests it.
+- The phone's status bar (iOS 26 and later) ignores theme-color and only re-reads its colour when something pinned to the top is added, so anything that changes the page colour must go through `applyTheme`, which calls `paintBar` in app.js.

@@ -3890,3 +3890,5 @@ body:not(.pad) .secret-pop { top: calc(env(safe-area-inset-top) + 40px); }
 /* ...30px lower, same size */
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { --show: 80px; }
 @media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { --show: 48px; } }
+/* A moment's strip for the phone to take its status bar colour from (paintBar in app.js): at least 16px, or iOS ignores it */
+.bar-paint { position: fixed; z-index: 2147483000; top: 0; left: 0; right: 0; height: max(16px, env(safe-area-inset-top)); background: var(--bg); pointer-events: none; }

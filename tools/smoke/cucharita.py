@@ -1,5 +1,5 @@
 # Cucharita: holding the moon to get into bed, the other one joining, the late night, the morning kiss, getting up, and the ways it should stay out of the way.
-# Usage: python3 cucharita.py APP_DIR OUT_DIR [devices...] [+night +second +morning +woken +live +edges]
+# Usage: python3 cucharita.py APP_DIR OUT_DIR [devices...] [+night +second +morning +woken +live +bar +edges]
 import sys, asyncio
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -79,6 +79,16 @@ async def run(b,dn,theme,me):
   async def live():   # you're both up, and the kiss lands while you're looking
     p,c=await page('bed=me:500,you:480',M); await p.wait_for_timeout(600); await arrive(p,KISS); await p.wait_for_selector('.cu-kissing',timeout=6000); await arrive(p,None); await p.wait_for_timeout(2500)
     ok(not await n(p,'.cu-can,.cu-kissing') and await n(p,'.cu-lips')==1,'seen live, through a redraw'); ok(await sub(p)==f'{her} left you a kiss','says who')
+  async def bar():   # the phone only re-reads its status bar's colour when something pinned to the top is added, so a strip in the page's colour must come and go with every change
+    WATCH="window.__bars=[];new MutationObserver((l)=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.className=='bar-paint'){const r=n.getBoundingClientRect(),c=getComputedStyle(n);__bars.push([c.backgroundColor,c.position,r.top,r.height>=16&&r.width==innerWidth,getComputedStyle(document.body).backgroundColor])}}))).observe(document.body,{childList:true})"
+    D,W='rgb(20, 20, 20)','rgb(248, 245, 240)'; mine=D if theme=='dark' else W; meta=lambda p:p.evaluate("document.querySelector('meta[name=theme-color]').content.toLowerCase()")
+    good=lambda b,c:len(b)==1 and b[0]==[c,'fixed',0,True,c]
+    p,c=await page('bed=you:3',E); await p.evaluate(WATCH); await hold(p,c,'.cu-moon svg',1400); await p.wait_for_timeout(900); b=await p.evaluate('__bars'); ok(good(b,D) if theme=='light' else b==[],'the bar goes dark',b); ok(await meta(p)=='#141414' and not await n(p,'.bar-paint'),'and the strip is gone')
+    first=await p.evaluate("(async()=>{const f=document.createElement('iframe');f.src='/?signedout';document.body.append(f);await new Promise(r=>f.onload=r);const t=f.contentDocument.documentElement.dataset.theme;f.remove();return t})()"); ok(first=='dark','reopening starts out dark',first)
+    await p.evaluate('__bars.length=0'); await p.wait_for_timeout(3200); await hold(p,c,'.panel-top.cu',1900,.6); await p.wait_for_timeout(900); b=await p.evaluate('__bars'); ok(good(b,mine) if theme=='light' else b==[],'and back when you get up',b); ok(await p.evaluate("localStorage.getItem('us-lights-off')") is None,'next opening is normal'); ok(await meta(p)==('#141414' if theme=='dark' else '#f8f5f0'),'colour back')
+    # got up on another device since: it opens dark, then finds out the night is over for you
+    p,c=await page('bed=',E); await p.evaluate("localStorage.setItem('us-lights-off',String(Date.now()+36e5))"); await p.reload(); await p.wait_for_selector('.cu-moon'); await p.wait_for_timeout(600); ok(await dark(p)==theme and await p.evaluate("localStorage.getItem('us-lights-off')") is None,'an old night is forgotten')
+    p,c=await page('bed=me:30,you:20',E); ok(await dark(p)=='dark' and await meta(p)=='#141414','opened while in bed'); await p.evaluate(WATCH); await p.evaluate("__skip(8.7*36e5)"); await p.wait_for_selector('.cu-day',timeout=25000); await p.wait_for_timeout(600); b=await p.evaluate('__bars'); ok(good(b,mine) if theme=='light' else b==[],'morning comes',b)
   async def edges():
     p,c=await page('bed=&nosend',E); await hold(p,c,'.cu-moon svg',1400); await p.wait_for_selector('.toast'); ok('didn’t send' in await p.locator('.toast').inner_text(),'owns up'); ok(not await n(p,'.cu') and await n(p,'.cu-moon')==1 and await dark(p)==theme,'and undoes it')
     p,c=await page('bed=me:900,you:890','2026-12-21T15:00:00+08:00'); ok(not await n(p,'.cu,.cu-moon'),'nothing in the afternoon')
@@ -87,7 +97,7 @@ async def run(b,dn,theme,me):
       p,c=await page(f'bed=&her={m}',E); await p.wait_for_timeout(300); await p.locator('.panel').first.screenshot(path=str(OUT/f'{tag}-mood-{m}.png'))
       hit=await p.evaluate("(()=>{const r=document.querySelector('.cu-moon svg').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.cu-moon')})()"); ok(hit,'the moon can be reached with mood '+m)
     ok(await p.evaluate("document.documentElement.scrollWidth<=innerWidth"),'no overflow')
-  for f in (night,second,morning,woken,live,edges):
+  for f in (night,second,morning,woken,live,bar,edges):
     if PARTS and f.__name__ not in PARTS: continue
     try: await f()
     except Exception as e: ok(False,f.__name__,str(e)[:300])
