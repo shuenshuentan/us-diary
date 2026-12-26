@@ -3054,7 +3054,8 @@ const POP_RIM = 236;
 function popcornArt(films) {
   // Kernels heap up above the rim in a dome: each row a little narrower than the last.
   const n = Math.min(films.length, 60);
-  const size = n > 36 ? 40 : n > 18 ? 48 : n > 8 ? 56 : 66;
+  // On iPad on its side the bucket is drawn wide, so the kernels are smaller there: the heap stays low and the bucket shows.
+  const size = (n > 36 ? 40 : n > 18 ? 48 : n > 8 ? 56 : 66) * (isWide() ? .7 : 1);
   let pop = '', i = 0, high = POP_RIM - 20;   // high: the top of the heap, so the picture ends just above it
   for (let row = 0; i < n && row < 12; row++) {
     const half = 172 - row * size * .5, y = POP_RIM - size * .18 - row * size * .6, step = size * .84;
@@ -3076,7 +3077,9 @@ function popcornArt(films) {
     const b0 = bot[0] + ((bot[1] - bot[0]) * j) / k, b1 = bot[0] + ((bot[1] - bot[0]) * (j + 1)) / k;
     stripes += `<path d="M${t0.toFixed(1)} ${POP_RIM} L${t1.toFixed(1)} ${POP_RIM} L${b1.toFixed(1)} 420 L${b0.toFixed(1)} 420Z" fill="#E8574B"/>`;
   }
-  return `<svg class="pop-art" preserveAspectRatio="xMidYMax meet" viewBox="0 ${Math.floor(high - 6)} 390 ${420 - Math.floor(high - 6)}" aria-hidden="true">
+  const vy = Math.floor(high - 6);
+  // --below: how much of the picture is the bucket under the rim, so iPad on its side can stand the rim at a set height
+  return `<svg class="pop-art" style="--below: ${((420 - POP_RIM) / (420 - vy)).toFixed(4)}" preserveAspectRatio="xMidYMax meet" viewBox="0 ${vy} 390 ${420 - vy}" aria-hidden="true">
     ${pop}
     <path d="M${top[0]} ${POP_RIM} L${top[1]} ${POP_RIM} L${bot[1]} 420 L${bot[0]} 420Z" fill="#FFF9F1"/>
     ${stripes}

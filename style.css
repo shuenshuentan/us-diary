@@ -3880,3 +3880,10 @@ body:not(.pad) .secret-pop { top: calc(env(safe-area-inset-top) + 40px); }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { height: auto !important; width: 98% !important; max-width: 98%; }
 .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: 15px !important; }
 @media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { margin-top: 6px !important; } }
+/* Watch list on iPad on its side, v495: the bucket is the box's width and stands on the bottom edge with its rim at a set
+   height, so the rim and the stripes always show however big the heap of popcorn is (smaller kernels keep it low) */
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art {
+  position: absolute !important; z-index: 0; left: 50% !important; bottom: 0 !important; width: 98% !important; max-width: none; height: auto !important; margin: 0 !important;
+  transform: translate(-50%, calc(var(--below) * 100% - var(--show, 110px))) !important; }
+@media (max-height: 800px) { .pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-art { --show: 78px; } }
+.pad-wide .view-plans .plans-cols > section.pop-page:not(:has(.pick-card)):not(:has(details[open])) > .pop-over > * { position: relative; z-index: 1; }
