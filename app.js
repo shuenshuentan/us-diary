@@ -865,12 +865,19 @@ function applyTheme() {   // (in bed with the lights off, it's dark whatever you
 // iPhone and iPad (from iOS 26) don't follow theme-color or a page that changes colour: they pick the status bar's colour off
 // whatever is pinned to the top of the screen, and only look again when something pinned is added. So a thin strip in the
 // new page colour goes in for a moment, and the bar takes its colour from that and keeps it.
-function paintBar() {
+function paintBar(colour = '') {
   document.querySelectorAll('.bar-paint').forEach((b) => b.remove());
-  const b = document.createElement('div'); b.className = 'bar-paint'; b.setAttribute('aria-hidden', 'true');
+  const b = document.createElement('div'); b.className = 'bar-paint'; b.setAttribute('aria-hidden', 'true'); b.style.background = colour;
   document.body.append(b);
   requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => b.remove(), 200)));
 }
+// These fill the screen with a colour of their own: the bar takes it once they've faded in, and goes back to the page's after.
+new MutationObserver((list) => list.forEach(({ addedNodes, removedNodes }) => {
+  const full = (n) => n.nodeType === 1 && n.matches('.recap, .webgame, .hands');
+  const inn = [...addedNodes].find(full);
+  if (inn) setTimeout(() => { if (inn.isConnected && !inn.matches('.out')) paintBar(getComputedStyle(inn).backgroundColor); }, 320);
+  else if ([...removedNodes].some(full)) paintBar();
+})).observe(document.body, { childList: true });
 applyTheme();
 setupSnow();
 darkQuery.addEventListener?.('change', () => { applyTheme(); render(); });
@@ -2162,7 +2169,7 @@ async function openRecap(card) {
     const el = document.body.appendChild(document.createElement('div'));
     // The app's own pull-to-refresh and swipes listen on the whole page, so touches stay in here.
     for (const t of ['touchstart', 'touchmove', 'touchend', 'pointerdown']) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
-    mountRecap(el, data, { close: () => el.remove() });
+    mountRecap(el, data, { close: () => el.remove(), turned: paintBar });
   } catch { flash('Couldn’t open it. Check your signal and try again. 😕'); }
   finally { recapBusy = false; app.querySelector('.rcard.opening')?.classList.remove('opening'); }
 }

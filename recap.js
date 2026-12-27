@@ -122,7 +122,7 @@ export function recapTile(cls = '') {
 }
 
 // close: called by the X in the corner (leave it out and there is no X).
-export function mountRecap(root, data, { close } = {}) {
+export function mountRecap(root, data, { close, turned } = {}) {
   const pages = pagesOf(data);
   root.className = 'recap';
   root.innerHTML = `<div class="rc-pages" tabindex="-1">${pages.map((p) => `
@@ -135,7 +135,7 @@ export function mountRecap(root, data, { close } = {}) {
     ${close ? '<button class="rc-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></svg></button>' : ''}`;
   const pager = root.querySelector('.rc-pages'), secs = [...root.querySelectorAll('.rc-page')], dots = [...root.querySelectorAll('.rc-dots i')];
   const back = root.querySelector('.rc-back'), next = root.querySelector('.rc-next');
-  let at = -1;
+  let at = -1, settle = 0;
   const go = (i) => pager.scrollTo({ left: i * pager.clientWidth, behavior: calm() ? 'auto' : 'smooth' });
   const countUp = (el, to) => { if (calm()) return; const t0 = performance.now(); const tick = (t) => { const x = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - (1 - x) ** 3)); if (x < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
   function show(i) {
@@ -143,6 +143,9 @@ export function mountRecap(root, data, { close } = {}) {
     at = i;
     secs.forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; });
     dots.forEach((x, j) => x.classList.toggle('on', j === i));
+    // the phone's status bar takes this page's colour once the page has settled
+    const colour = root.style.backgroundColor = getComputedStyle(secs[i]).backgroundColor;
+    clearTimeout(settle); if (turned) settle = setTimeout(() => { if (root.isConnected) turned(colour); }, 320);
     back.style.visibility = i ? '' : 'hidden';
     next.textContent = i === secs.length - 1 ? 'Again' : i ? 'Next' : 'Open it';
     if (pages[i].count) countUp(secs[i].querySelector('.rc-big'), pages[i].count);

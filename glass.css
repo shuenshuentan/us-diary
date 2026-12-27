@@ -3,11 +3,12 @@
 .t-mood .t-char { transition: translate .28s cubic-bezier(.4,0,.6,1), transform .4s cubic-bezier(.3,1.8,.5,1); } .ng-out .t-mood .t-char { translate: 0 130%; }
 .ng { --w: min(108vw, 60vh); position: fixed; inset: 0; z-index: 200; overflow: hidden; cursor: pointer; touch-action: none; outline: none; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .ng-cloud { --w: min(92vw, 60vh); }
-.ng-pane { position: absolute; inset: 0; background: rgba(236,232,226,.45); opacity: 0; }
+/* The phone colours its own status bar and nothing see-through can reach it, so the mist starts as the plain page and fades in below */
+.ng-pane { position: absolute; inset: 0; background: linear-gradient(var(--bg) 14px, rgba(236,232,226,.45) 120px); opacity: 0; }
 /* the page only blurs once a face is on the glass, and holds still behind it: blurring it while something moves is what makes a phone stutter */
 .ng-blur { position: absolute; inset: 0; -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); opacity: 0; transition: opacity .3s; } .ng:is(.ng-stuck, .ng-pop) .ng-blur { opacity: 1; } .ng-bye .ng-blur { opacity: 0 !important; }
 .ng-on > :not(.ng) :is(*, *::before, *::after) { animation-play-state: paused !important; }
-:root[data-theme="dark"] .ng-pane { background: rgba(16,17,24,.5); }
+:root[data-theme="dark"] .ng-pane { background: linear-gradient(var(--bg) 14px, rgba(16,17,24,.5) 120px); }
 .ng-arrive .ng-pane { opacity: 1; animation: ng-tint .7s ease-out; } @keyframes ng-tint { from { opacity: 0; } }
 .ng-ch { position: absolute; left: calc(50% - var(--w) / 2); top: calc(100% - var(--w) * 1.1); width: var(--w); height: var(--w); transform-origin: 0 0; will-change: transform; }
 .ng-svg { display: block; width: 100%; height: 100%; overflow: visible; }
