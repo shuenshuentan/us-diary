@@ -1904,7 +1904,7 @@ function coverParts() {
     <section class="panel">
       ${cu.box() || `<div class="panel-top ${mz.cls}">
         <div class="mz-layer">${mz.back}</div>
-        <p class="panel-name">${mz.pair ? 'You two' : esc(nameOf(p))}${partnerHere ? `<span class="here-now ${hereShown ? 'still' : ''}" title="On the app right now"><i></i>Here now</span>` : ''}</p>
+        <p class="panel-name">${mz.pair ? 'In sync' : esc(nameOf(p))}${partnerHere ? `<span class="here-now ${hereShown ? 'still' : ''}" title="On the app right now"><i></i>Here now</span>` : ''}</p>
         <p class="panel-sub">${mz.pair ? (mz.mood === 'space' ? 'Both need space' : `Both ${herMood.label.toLowerCase()}`) : p ? (herMood ? (mz.mood === 'space' ? 'Needs a little space today' : `Feeling ${herMood.label.toLowerCase()} today`) : 'Hasn’t checked in yet') : 'Hasn’t joined yet'}</p>
         ${moodChars(p)}
         <div class="mz-layer mz-front">${mz.front}</div>
