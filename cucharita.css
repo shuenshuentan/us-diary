@@ -41,8 +41,8 @@
 .cu-pill { position: absolute; left: 18px; bottom: 16px; z-index: 6; min-height: 44px; padding: 0 16px; border-radius: 99px; background: #1E1E1E; color: #fff; font-size: 14px; font-weight: 700; }
 /* the rest of Home turns its lights down while you're in bed */
 .view-diary > *, .home-grid > * > * { transition: opacity .8s; }
-.cu-night .view-diary > :not(.panel, .home-grid, .top), .cu-night .home-grid .hcol > :not(.panel), .cu-night .panel > :not(.panel-top) { opacity: .55; }
-.cu-deep .view-diary > :not(.panel, .home-grid, .top), .cu-deep .home-grid .hcol > :not(.panel), .cu-deep .panel > :not(.panel-top), .cu-deep .nav, .cu-deep .top { opacity: .28; }
+.cu-night .view-diary > :not(.panel, .home-grid, .top, .toast), .cu-night .home-grid .hcol > :not(.panel), .cu-night .panel > :not(.panel-top) { opacity: .55; }
+.cu-deep .view-diary > :not(.panel, .home-grid, .top, .toast), .cu-deep .home-grid .hcol > :not(.panel), .cu-deep .panel > :not(.panel-top), .cu-deep .nav, .cu-deep .top { opacity: .28; }
 .cu-deep .snow { opacity: .4; }
 @media (prefers-reduced-motion: reduce) { .cu-svg *, .cu-heart { animation: none !important; } }
 .hcol-a .panel-top:not(.cu) .cu-moon { left: 14px; gap: 8px; } .hcol-a .panel-top:not(.cu) .cu-moon svg { width: 48px; height: 48px; }

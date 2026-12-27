@@ -1,5 +1,5 @@
 # Cucharita: holding the moon to get into bed, the other one joining, the late night, the morning kiss, getting up, and the ways it should stay out of the way.
-# Usage: python3 cucharita.py APP_DIR OUT_DIR [devices...] [+night +second +morning +woken +live +bar +edges]
+# Usage: python3 cucharita.py APP_DIR OUT_DIR [devices...] [+night +second +morning +woken +live +bar +edges +cards]
 import sys, asyncio
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -97,7 +97,13 @@ async def run(b,dn,theme,me):
       p,c=await page(f'bed=&her={m}',E); await p.wait_for_timeout(300); await p.locator('.panel').first.screenshot(path=str(OUT/f'{tag}-mood-{m}.png'))
       hit=await p.evaluate("(()=>{const r=document.querySelector('.cu-moon svg').getBoundingClientRect();return !!document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.cu-moon')})()"); ok(hit,'the moon can be reached with mood '+m)
     ok(await p.evaluate("document.documentElement.scrollWidth<=innerWidth"),'no overflow')
-  for f in (night,second,morning,woken,live,bar,edges):
+  async def cards():   # the page dims at night, the cards that pop up over it don't
+    if dn=='iphone-wide': return   # the turn-back screen covers it
+    clear="[+getComputedStyle(document.querySelector('.toast-card')).opacity,+getComputedStyle(document.querySelector('.tiles')).opacity]"
+    for k,qs,at,dim in (('one-in','bed=me:30',E,.55),('deep','bed=me:300,you:290',L,.28)):
+      p,c=await page(qs,at); await p.wait_for_selector('.panel-top.cu'); await p.wait_for_timeout(900); await p.locator('.t-kiss').tap(); await p.wait_for_selector('.toast-card'); await p.wait_for_timeout(1000)
+      o=await p.evaluate(clear); ok(o[0]==1 and abs(o[1]-dim)<.02,'a clear card over the dimmed page, '+k,o); await shot(p,'card-'+k)
+  for f in (night,second,morning,woken,live,bar,edges,cards):
     if PARTS and f.__name__ not in PARTS: continue
     try: await f()
     except Exception as e: ok(False,f.__name__,str(e)[:300])
