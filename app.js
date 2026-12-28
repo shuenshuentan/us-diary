@@ -741,14 +741,19 @@ async function boot() {
     // Only touch the page's style when the numbers really change: re-styling everything on every scroll
     // made iPhone skip repainting parts of the screen.
     let lastH = -1, lastT = -1;
-    // On an iPhone Home Screen app the window is always the whole screen, but iPhone can go on saying it's keyboard-sized long
-    // after the keyboard has gone (every reading at once, even while you scroll). So the full height is remembered for each
-    // way up, and a reading far short of it isn't believed.
-    const wholeScreen = (h) => {
-      if (!(navigator.standalone || matchMedia('(display-mode: standalone)').matches) || Math.min(screen.width, screen.height) > 500) return h;
-      const k = `us-screen-${innerWidth}`; let full = 0;
-      try { full = Number(localStorage.getItem(k)) || 0; if (h > full) localStorage.setItem(k, String(h)); } catch {}
-      return full <= Math.max(screen.width, screen.height) && h < full * .8 ? full : h;
+    // Two things an iPhone Home Screen app gets wrong about its own screen, both after a keyboard has been up:
+    // - every size stays keyboard-sized long after it has gone. So the last whole size is remembered for each way up, and used instead.
+    // - the page is laid out a little taller than what's showing (by the status bar), and what's showing slides about inside it as you
+    //   scroll. So the dock goes by what's showing, not by the page. (Out of typing, that slide only counts up to the difference.)
+    const homeApp = () => (navigator.standalone || matchMedia('(display-mode: standalone)').matches) && Math.min(screen.width, screen.height) <= 500;
+    const showing = () => {
+      const page = Math.max(innerHeight, document.documentElement.clientHeight), seen = vv.height, big = Math.max(page, seen);
+      if (!homeApp()) return [big, 0];
+      const k = `us-shown-${innerWidth}`, [a, z] = [screen.width, screen.height].sort((m, n) => m - n), whole = (innerWidth > a + 40 ? a : z) * .8;
+      if (big < whole) { try { const was = Number(localStorage.getItem(k)); if (was >= whole) return [was, 0]; } catch {} return [big, 0]; }
+      const part = seen >= whole && page - seen > 1 && vv.scale < 1.01, h = part ? seen : big;
+      try { if (localStorage.getItem(k) !== String(Math.round(h))) localStorage.setItem(k, String(Math.round(h))); } catch {}
+      return [h, part ? Math.min(page - seen, Math.max(0, vv.offsetTop)) : 0];
     };
     const fit = fitScreen = () => {
       // offsetTop is only trusted when it's real (keyboard or zoom), never the brief stretch of a bounce past the end.
@@ -756,7 +761,7 @@ async function boot() {
       // (iPhone hands one over after the keyboard or another app) can't lift the dock mid-screen.
       // (Typing means the dock is hidden, or it's the Write page: a date box has focus too, but no keyboard.)
       const act = document.activeElement, typing = act?.matches?.('input, textarea') && (document.body.classList.contains('typing') || !!act.closest('.compose'));
-      const h = Math.round(typing ? vv.height : wholeScreen(Math.max(vv.height, innerHeight, document.documentElement.clientHeight))), t = typing ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      const [h, t] = (typing ? [vv.height, Math.max(0, vv.offsetTop)] : showing()).map(Math.round);
       if (h !== lastH) document.documentElement.style.setProperty('--vvh', `${h}px`);
       if (t !== lastT) document.documentElement.style.setProperty('--vvt', `${t}px`);
       lastH = h; lastT = t;

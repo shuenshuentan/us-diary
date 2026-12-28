@@ -17,15 +17,15 @@ const id = () => { const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = 
 // Your own list to start from. cur and per are the money there and roughly what one of it is in HK$ (each trip can change
 // its own, in La cuenta). ideas start off each trip's plan.
 const SEEDS = [
-  { id: 'ibiza', name: 'Ibiza', art: 'ibiza', cur: '€', per: 8.4, say: ['T’estim', 'tes-TEEM', 'I love you in Ibiza’s own Catalan'],
+  { id: 'ibiza', best: 'June and September', tz: 'Europe/Madrid', name: 'Ibiza', art: 'ibiza', cur: '€', per: 8.4, say: ['T’estim', 'tes-TEEM', 'I love you in Ibiza’s own Catalan'],
     ideas: [['Seafood by the water', 'eat'], ['Breakfast with a sea view', 'eat'], ['Walk up through Dalt Vila', 'walk'], ['Sunset looking at Es Vedrà', 'walk'], ['A quiet cala and a towel for two', 'rest'], ['Siesta', 'rest']] },
-  { id: 'japan', name: 'Japan', art: 'torii', cur: '¥', per: 0.05, say: ['大好き', 'daisuki', 'I love you, a lot'],
+  { id: 'japan', best: 'March to April, November', tz: 'Asia/Tokyo', name: 'Japan', art: 'torii', cur: '¥', per: 0.05, say: ['大好き', 'daisuki', 'I love you, a lot'],
     ideas: [['Conveyor belt sushi', 'eat'], ['Matcha parfait', 'eat'], ['Fushimi Inari before the crowds', 'walk'], ['Arashiyama bamboo', 'walk'], ['Onsen for two', 'rest'], ['Konbini picnic in bed', 'rest']] },
-  { id: 'spain', name: 'Spain', art: 'mills', cur: '€', per: 8.4, say: ['Me molas mazo', 'very Madrid', 'I’m so into you'],
+  { id: 'spain', best: 'April to June, September', tz: 'Europe/Madrid', name: 'Spain', art: 'mills', cur: '€', per: 8.4, say: ['Me molas mazo', 'very Madrid', 'I’m so into you'],
     ideas: [['Tapas, one bar at a time', 'eat'], ['Churros con chocolate', 'eat'], ['Row a boat in El Retiro', 'walk'], ['See the Alhambra', 'walk'], ['Siesta', 'rest'], ['Sobremesa until they close', 'rest']] },
-  { id: 'bali', name: 'Bali', art: 'bali', cur: 'Rp', per: 0.00045, say: ['Aku cinta kamu', 'ah-koo chin-ta ka-moo', 'I love you'],
+  { id: 'bali', best: 'May to September', tz: 'Asia/Makassar', name: 'Bali', art: 'bali', cur: 'Rp', per: 0.00045, say: ['Aku cinta kamu', 'ah-koo chin-ta ka-moo', 'I love you'],
     ideas: [['Nasi campur', 'eat'], ['Coconuts on the beach', 'eat'], ['Tegallalang rice terraces', 'walk'], ['Sunset at Uluwatu temple', 'walk'], ['Balinese massage for two', 'rest'], ['A whole day by the pool', 'rest']] },
-  { id: 'maldives', name: 'Maldives', art: 'atoll', cur: 'US$', per: 7.8, say: ['Loabi', 'loh-bi', 'love'],
+  { id: 'maldives', best: 'December to April', tz: 'Indian/Maldives', name: 'Maldives', art: 'atoll', cur: 'US$', per: 7.8, say: ['Loabi', 'loh-bi', 'love'],
     ideas: [['Breakfast over the water', 'eat'], ['Picnic on a sandbank', 'eat'], ['Snorkel with the fish', 'walk'], ['Look for dolphins at sunset', 'walk'], ['Nap with the sea underneath', 'rest'], ['Stargazing from the deck', 'rest']] },
 ];
 const ANYWHERE = [['Something we can’t pronounce', 'eat'], ['Dessert before dinner', 'eat'], ['Get lost on purpose', 'walk'], ['Find the best view in town', 'walk'], ['Afternoon nap', 'rest'], ['Long bath', 'rest']];
@@ -135,9 +135,12 @@ async function shrink(file) {
 
 // ── What it all means ───────────────────────────────────────────
 // What only this phone knows: which page of the trip is open, and what's half chosen.
-const S = { sub: 'home', seg: 'days', day: null, who: 'me', paid: 'me', asked: null, pick: null, kind: null, photo: '', peek: false, album: null, dates: false, dropped: null };
-const places = () => { const gone = new Set(of('gone').map((r) => r.data.p)); return [...SEEDS.filter((p) => !gone.has(p.id)), ...of('place').map((r) => ({ id: r.id, name: r.data.name, art: 'plane', cur: 'HK$', per: 1, say: null, ideas: ANYWHERE }))]; };
+const S = { sub: 'home', seg: 'days', day: null, who: 'me', paid: 'me', asked: null, pick: null, kind: null, photo: '', peek: false, album: null, place: null, dates: false, dropped: null };
+const BALI = new Date('2026-12-28T08:45:00Z');   // Bali was taken off by accident just before this, so that one doesn’t count
+const places = () => { const gone = new Set(of('gone').filter((r) => !(r.data.p === 'bali' && new Date(r.created_at) < BALI)).map((r) => r.data.p)); return [...SEEDS.filter((p) => !gone.has(p.id)), ...of('place').map((r) => ({ id: r.id, name: r.data.name, art: 'plane', cur: 'HK$', per: 1, say: null, ideas: ANYWHERE }))]; };
 const placeBy = (k) => places().find((p) => p.id === k);
+// What’s inside a place: the ideas it comes with, less any you took out, and the ones you two added.
+const inside = (p) => { const out = new Set(of('noidea').filter((r) => r.data.p === p.id).map((r) => r.data.t)); return [...p.ideas.filter(([t]) => !out.has(t)).map(([t, k]) => ({ t, k })), ...of('idea').filter((r) => r.data.p === p.id).map((r) => ({ id: r.id, t: r.data.t, k: r.data.k }))]; };
 const asTrip = (r) => ({ id: r.id, ...r.data, from: fromYmd(r.data.from), created_at: r.created_at });
 const trips = () => of('trip').map(asTrip).sort((a, b) => a.from - b.from);
 const ended = (t) => apart(t.from, Date.now()) >= t.n;
@@ -166,9 +169,9 @@ const guess = (t) => (/\b(eat|food|lunch|dinner|breakfast|brunch|snack|drinks?|b
 const STARTERS = [['Passport', 'me'], ['Passport', 'her'], ['Comfy shoes', 'me'], ['Comfy shoes', 'her'], ['Phone charger', 'me'], ['Phone charger', 'her'], ['Plug adapter', 'both'], ['Sun cream', 'both'], ['Snacks for the plane', 'both']];
 function book(p, from, n) {
   const t = put('trip', { p: p.id, name: p.name, art: p.art, cur: p.cur, per: p.per, say: p.say, from, n });
-  for (const [name, k] of p.ideas) put('item', { t: name, k, day: null, at: '', done: false }, t.id);
+  for (const { t: name, k } of inside(p)) put('item', { t: name, k, day: null, at: '', done: false }, t.id);
   for (const [name, w] of STARTERS) put('pack', { t: name, who: w === 'both' ? 'both' : uidOf(w), inn: false }, t.id);
-  S.asked = null; S.day = null; S.seg = 'days'; S.album = null;
+  S.asked = null; S.place = null; S.day = null; S.seg = 'days'; S.album = null;
   tellHer(`We’re going to ${p.name}! ${short(fromYmd(from))} to ${short(plus(fromYmd(from), n - 1))} ✈️`);
 }
 // The other phone hears about it as a little note, but only once it could see the same thing.
@@ -196,13 +199,38 @@ function dream() {
   return `${C.topbar(true)}${C.headline('¿A dónde vamos?')}
   <div class="vj-cols">
     <section class="vj-both"><h2>Nuestra lista</h2>
-      ${all.map((x) => `<div class="vj-row ${S.asked === x.id ? 'open' : ''}">${art(x.art)}<b>${C.esc(x.name)}</b>${S.asked === x.id ? btn('choose', 'Not yet', 'small ghost', 'data-id=""') : btn('choose', 'Let’s go', 'small dark', `data-id="${x.id}"`)}${rid('unplace', x.id, `Take ${x.name} off the list`)}
+      ${all.map((x) => `<div class="vj-row ${S.asked === x.id ? 'open' : ''}"><button type="button" class="vj-open" data-vj="place" data-id="${x.id}" aria-label="Open ${C.esc(x.name)}">${art(x.art)}<span><b>${C.esc(x.name)}</b><small>${many(inside(x).length)}</small></span></button>${S.asked === x.id ? btn('choose', 'Not yet', 'small ghost', 'data-id=""') : btn('choose', 'Let’s go', 'small dark', `data-id="${x.id}"`)}
         ${S.asked === x.id ? when('when', f, t, '¡Vámonos!') : ''}</div>`).join('') || '<p class="vj-none">Nowhere yet. Add the first place you’d go together.</p>'}
       ${add('place', '+ Add a place')}
     </section>
     ${passport()}
   </div>`;
 }
+
+const many = (n) => (n ? `${n} ${n === 1 ? 'idea' : 'ideas'}` : 'No ideas yet');
+// Tapping a place opens it: what to do there, when to go, how to say it. Its ideas go into the plan once you pick dates.
+function hoursFrom(tz) {
+  const at = (z) => new Date(new Date().toLocaleString('en-US', { timeZone: z })), h = Math.round((at(tz) - at('Asia/Hong_Kong')) / 1800000) / 2;
+  return h ? `${Math.abs(h)} ${Math.abs(h) === 1 ? 'hour' : 'hours'} ${h < 0 ? 'behind' : 'ahead of'} Hong Kong` : 'Same time as Hong Kong';
+}
+function placePage(p) {
+  const l = inside(p), open = S.asked === p.id;
+  return `${C.topbar(true)}<button type="button" class="vj-backto" data-vj="shut">${C.icon('back')}Nuestra lista</button>
+  <div class="vj-place"><div class="vj-side">
+    <header class="vj-hero">${art(p.art)}<div><h1 class="vj-mark">${C.esc(p.name)}</h1></div>${duo('excited', 'happy')}</header>
+    <section class="vj-box vj-go">${open ? `<h2>When?</h2>${when('when', ymd(plus(midnight(), 14)), ymd(plus(midnight(), 19)), '¡Vámonos!')}${btn('choose', 'Not yet', 'ghost', 'data-id=""')}` : btn('choose', 'Let’s go', 'dark', `data-id="${p.id}"`)}</section>
+    ${p.best ? `<section class="vj-facts two"><div><small>Best time to go</small><b>${p.best}</b></div><div><small>There now</small><b data-tz="${p.tz}">${clock(p.tz)}</b><small>${hoursFrom(p.tz)}</small></div></section>` : ''}
+  </div><div class="vj-side">
+    <section class="vj-box"><h2>What we’d do there</h2>
+      ${l.map((x) => `<div class="vj-item"><span class="vj-em" aria-hidden="true">${KINDS[x.k][0]}</span><b>${C.esc(x.t)}</b>${x.id ? rid('bin', x.id, `Delete ${x.t}`) : `<button type="button" class="x vj-x" data-vj="noidea" data-p="${p.id}" data-t="${C.esc(x.t)}" aria-label="Delete ${C.esc(x.t)}">${C.icon('close')}</button>`}</div>`).join('') || '<p class="vj-none">Nothing yet. What would you do first?</p>'}
+      ${add('wish', '+ Add an idea')}
+      <p class="vj-hint">These go into the plan when you pick dates.</p>
+    </section>
+    ${phrase(p)}
+  </div></div>
+  <p class="vj-links"><button class="link" data-vj="unplace" data-id="${p.id}">Take ${C.esc(p.name)} off the list</button></p>`;
+}
+const phrase = (t) => (t.say ? `<section class="vj-phrase"><small>Say it like a local</small><b>${C.esc(t.say[0])}</b><span>${C.esc(t.say[1])}, “${C.esc(t.say[2])}”</span></section>` : '');
 
 // ── 2. Planning ─────────────────────────────────────────────────
 function daysBox(title = '') {
@@ -268,7 +296,7 @@ function there() {
     </section>
     <section class="vj-box vj-today"><h2>Hoy</h2>${d.length ? d.map(item).join('') : '<p class="vj-none">Nothing planned. Ask “¿Y ahora qué?”.</p>'}${d.length && d.every((x) => x.done) ? '<p class="vj-hint">All done. The rest of today is yours.</p>' : ''}</section>
     <section class="vj-facts"><div><small>Here</small><b>${clock()}</b></div><div><small>Hong Kong</small><b>${clock('Asia/Hong_Kong')}</b></div><button data-vj="sub" data-k="money"><small>Spent</small><b>HK$${num(hk(spendOf(t).reduce((a, x) => a + x.n, 0)))}</b></button></section>
-    ${t.say ? `<section class="vj-phrase"><small>Say it like a local</small><b>${C.esc(t.say[0])}</b><span>${C.esc(t.say[1])}, “${C.esc(t.say[2])}”</span></section>` : ''}
+    ${phrase(t)}
     <button class="link vj-undo" data-vj="us">Show our normal Home</button>
   </div>`;
 }
@@ -310,15 +338,17 @@ function tile() {
   return `<button class="go vj-tile" ${live ? 'data-vj="back"' : 'data-action="go" data-go="viajes"'}><span class="go-ic">${C.icon('mail')}</span><span class="vj-mini">${art((t || back)?.art || 'plane')}</span><span class="vj-tt"><span class="go-t">${t ? C.esc(t.name) : 'Viajes'}</span><span class="go-n">${live ? 'You’re there now' : t ? `${l.filter((x) => x.inn).length} of ${l.length} packed` : back ? `${C.esc(back.name)} is in your passport` : `${n} ${n === 1 ? 'place' : 'places'} on our list`}</span></span></button>`;
 }
 const cds = () => { known(); const t = now(); return t && !there3() ? [{ id: t.id, trip: true, title: t.name, date: ymd(t.from), created_at: t.created_at }] : []; };
-const page = () => { known(); if (S.album && T()?.id === S.album) return album(); return there3() ? there() : now() ? planning() : justBack() ? album() : dream(); };
+const page = () => { known(); if (S.album && T()?.id === S.album) return album(); return there3() ? there() : now() ? planning() : justBack() ? album() : placeBy(S.place) ? placePage(placeBy(S.place)) : dream(); };
 
 // ── Doing things ────────────────────────────────────────────────
 const luck = (list) => list[Math.floor(Math.random() * list.length)];
 const show = (sel, block) => { C.render(); document.querySelector(sel)?.scrollIntoView({ block, behavior: 'smooth' }); return true; };
 const sure = (msg, f) => { if (confirm(msg)) f(); };
 const ACT = {
-  choose: (d) => { S.asked = d.id || null; return show('.vj-row.open', 'center'); },
-  unplace: (d) => { const p = placeBy(d.id); if (p) sure(`Take ${p.name} off the list?`, () => { if (rows.has(p.id)) drop(p.id); else put('gone', { p: p.id }); }); },
+  choose: (d) => { S.asked = d.id || null; return show('.vj-row.open, .vj-go', 'center'); },
+  place: (d) => { S.place = d.id; S.asked = null; S.from = scrollY; C.render(); scrollTo(0, 0); return true; }, shut: () => { S.place = S.asked = null; C.render(); scrollTo(0, S.from || 0); return true; },
+  noidea: (d) => { put('noidea', { p: d.p, t: d.t }); },
+  unplace: (d) => { const p = placeBy(d.id); if (p) sure(`Take ${p.name} off the list?`, () => { S.place = S.asked = null; if (rows.has(p.id)) { of('idea').concat(of('noidea')).filter((r) => r.data.p === p.id).forEach((r) => drop(r.id)); drop(p.id); } else put('gone', { p: p.id }); scrollTo(0, 0); }); },
   seg: (d) => { S.seg = d.k; }, who: (d) => { S.who = d.k; }, day: (d) => { S.day = +d.n; }, paid: (d) => { S.paid = d.k; }, dates: () => { S.dates = !S.dates; if (S.dates) return show('.vj-dates', 'center'); },
   use: (d) => edit(d.id, { day: dayOn() }), off: (d) => edit(d.id, { day: null, at: '', done: false }), bin: (d) => drop(d.id),
   kind: (d) => { const ks = Object.keys(KINDS), k = rows.get(d.id)?.data.k; edit(d.id, { k: ks[(ks.indexOf(k) + 1) % ks.length] }); },
@@ -348,7 +378,9 @@ function dates(f) {
   return { from: a, n };
 }
 const FORM = {
-  place: ({ t }) => { put('place', { name: t.slice(0, 40) }); C.flash('On our list ✈️'); },
+  // Typing one of the places the list came with, after taking it off, brings that one back with all that’s in it.
+  place: ({ t }) => { const s = SEEDS.find((p) => p.name.toLowerCase() === t.toLowerCase()), off = s && !placeBy(s.id) && of('gone').filter((r) => r.data.p === s.id); if (off?.length) off.forEach((r) => drop(r.id)); else put('place', { name: t.slice(0, 40) }); C.flash('On our list ✈️'); },
+  wish: ({ t }) => { put('idea', { p: S.place, t, k: guess(t) }); },
   when: ({ f }) => { const d = dates(f), p = placeBy(S.asked); if (!d || !p) return true; book(p, d.from, d.n); scrollTo(0, 0); },
   dates: ({ f }) => { const d = dates(f); if (!d) return true; edit(T().id, d); S.dates = false; S.day = null; scrollTo(0, 0); },
   item: ({ t, at }) => { put('item', { t, k: guess(t), day: dayOn(), at: at || '', done: false }, T().id); }, idea: ({ t }) => { put('item', { t, k: guess(t), day: null, at: '', done: false }, T().id); },
@@ -373,7 +405,8 @@ function setup(ctx) {
   }, true);
   today = ymd(midnight());
   setInterval(() => { if (document.hidden || !C.me()) return; const d = ymd(midnight()); if (d !== today) { today = d; return C.render(); }
-    document.querySelectorAll('.vj-facts b').forEach((b, i) => { if (i < 2) b.textContent = clock(i ? 'Asia/Hong_Kong' : undefined); }); }, 20000);
+    document.querySelectorAll('[data-tz]').forEach((b) => { b.textContent = clock(b.dataset.tz); });
+    document.querySelectorAll('.vj-home .vj-facts b').forEach((b, i) => { if (i < 2) b.textContent = clock(i ? 'Asia/Hong_Kong' : undefined); }); }, 20000);
 }
 const amt = (i) => { const o = i.closest('.vj-amt').querySelector('output'); o.textContent = `HK$${num(hk(parseFloat(i.value.replace(/,/g, '')) || 0))}`; };
 // iPhone shows an empty time box as nothing at all, so it says Time until there is one.
@@ -382,7 +415,7 @@ const atSet = () => document.querySelectorAll('.vj-at').forEach((l) => l.classLi
 function mount() {
   const live = !!C.me() && on() && !S.peek, root = document.documentElement;
   if (root.hasAttribute('data-trip') !== live) { root.toggleAttribute('data-trip', live); C.paint(); }
-  if (S.album && C.tab() !== 'viajes') S.album = null;
+  if (C.tab() !== 'viajes') S.album = S.place = null;
   const i = document.querySelector('[data-vjamt]'); if (i) amt(i);
   const day = document.querySelector('.vj-days .on'), strip = day?.parentElement; if (day) strip.scrollLeft = day.offsetLeft - strip.offsetLeft - (strip.clientWidth - day.offsetWidth) / 2;
   atSet(); S.dropped = null;

@@ -6,9 +6,10 @@ from playwright.async_api import async_playwright
 APP=Path(sys.argv[1]); OUT=Path(sys.argv[2]); OUT.mkdir(parents=True,exist_ok=True)
 FAKE=(Path(__file__).parent/'fake-supabase.js').read_text(); CFG=(APP/'config.js').read_text().replace("zljzixcpmunngwkylgdf.supabase.co","demo.supabase.co")
 TYPES={'.js':'text/javascript','.css':'text/css','.html':'text/html','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'}
-FAKESIZE='''(()=>{Object.defineProperty(navigator,'standalone',{value:true});window.__short=0;
+FAKESIZE='''(()=>{Object.defineProperty(navigator,'standalone',{value:true});window.__short=0;window.__cut=0;window.__pan=0;
 const W=Object.getOwnPropertyDescriptor(window,'innerHeight').get,V=Object.getOwnPropertyDescriptor(VisualViewport.prototype,'height').get,C=Object.getOwnPropertyDescriptor(Element.prototype,'clientHeight').get;
-Object.defineProperty(window,'innerHeight',{get(){return window.__short||W.call(window)},configurable:true});Object.defineProperty(VisualViewport.prototype,'height',{get(){return window.__short||V.call(this)}});
+Object.defineProperty(window,'innerHeight',{get(){return window.__short||W.call(window)},configurable:true});Object.defineProperty(VisualViewport.prototype,'height',{get(){return window.__short||V.call(this)-window.__cut}});Object.defineProperty(VisualViewport.prototype,'offsetTop',{get(){return window.__pan}});
+window.__slide=(cut,pan)=>{window.__cut=cut;window.__pan=pan;visualViewport.dispatchEvent(new Event('scroll'))};
 Object.defineProperty(Element.prototype,'clientHeight',{get(){return this===document.documentElement&&window.__short||C.call(this)}});
 window.__say=(h)=>{window.__short=h;visualViewport.dispatchEvent(new Event('resize'));window.dispatchEvent(new Event('scroll'))}})()'''
 DOCK="()=>{const e=document.querySelector('.nav');return getComputedStyle(e).display==='none'?-1:Math.round(e.getBoundingClientRect().bottom)}"
@@ -32,6 +33,10 @@ async def main():
       await p.goto(f'http://app.test/#{tab}'); await p.wait_for_timeout(2400); low=await p.evaluate(DOCK); check('dock at the bottom',low>750,low)
       await p.evaluate('__say(471)'); await p.wait_for_timeout(100); d=await p.evaluate(DOCK); check('stays there when every size is short',d==low,d)
       await p.reload(); await p.evaluate('__say(471)'); await p.wait_for_timeout(2400); d=await p.evaluate(DOCK); check('and when it opens that way',d==low,d); await p.evaluate('__say(0)')
+      # The page laid out 62 taller than what's showing: the dock follows what's showing, wherever it has slid to
+      for pan in (0,30,62,75): await p.evaluate(f'__slide(62,{pan})'); await p.wait_for_timeout(60); d=await p.evaluate(DOCK); check(f'whole dock showing, slid {pan}',d==low-62+min(pan,62),d)
+      await p.evaluate('__slide(62,0);__say(471)'); await p.wait_for_timeout(60); d=await p.evaluate(DOCK); check('short again: the last whole size',d==low-62,d); await p.evaluate('__say(0)')
+      await p.evaluate('__slide(0,40)'); await p.wait_for_timeout(60); d=await p.evaluate(DOCK); check('a bounce past the end doesn’t move it',d==low,d); await p.evaluate('__slide(0,0)')
       if tab=='viajes':
         await p.fill('[data-keep=vj-place]','Oslo'); await p.evaluate('__say(471)'); await p.wait_for_timeout(100); check('hidden while typing',await p.evaluate(DOCK)==-1)
         await p.locator('[data-vjf=place] .btn').click(); await p.wait_for_timeout(700); d=await p.evaluate(DOCK); check('back at the bottom after Add',d==low,d); await p.screenshot(path=str(OUT/f'{th}.png'))
