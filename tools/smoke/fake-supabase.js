@@ -206,6 +206,7 @@ function q(table) {
   let added = null;   // an insert hands back the new row, like the real thing
   const b = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad)
     : k === 'insert' || k === 'upsert' ? (row) => { added = { id: `new-${Date.now()}`, author: new URLSearchParams(location.search).get('as') === 'her' ? YOU : ME, created_at: iso(Date.now()), ...(Array.isArray(row) ? row[0] : row) }; window.__sent.push([table, added]); if (BED !== null && k === 'insert' && !new URLSearchParams(location.search).has('nosend')) db[table] = [added, ...(db[table] || [])]; if (new URLSearchParams(location.search).has('nosend')) res.error = { message: 'offline' }; return b; }
+    : k === 'update' ? (row) => { (window.__updates ||= []).push([table, row]); return b; }
     : k === 'range' ? (a, z) => { res.data = res.data.slice(a, z + 1); return b; }
     : k === 'single' || k === 'maybeSingle' ? () => Promise.resolve({ data: added ?? res.data[0] ?? null, error: res.error }) : () => b });
   return b;

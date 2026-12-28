@@ -1778,6 +1778,8 @@ html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; }
 .t-row .x { align-self: center; padding: 4px; opacity: .6; }
 .t-time { margin: 1px 0 4px 32px; font-size: 11px; color: var(--mid); }
 .t-time.me { text-align: right; margin: 1px 32px 4px 0; }
+/* under your own page, once your partner has had it open */
+.seen { margin-top: 6px; font-size: 12px; font-weight: 600; line-height: 1.2; text-align: right; color: var(--mid); }
 /* what she added, on a white pill with an emoji */
 .act-row { align-items: flex-start; }
 .act-row > span:not(.mini):not(.tag) { display: grid; gap: 5px; justify-items: start; }

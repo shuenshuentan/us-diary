@@ -1026,7 +1026,7 @@ function render() {
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
   if (state.moodSheet) unhint();
-  glassSoon();
+  glassSoon(); sawSoon();
   // preventScroll: iOS otherwise nudges the page to show the box, and the sheet jumps up and down as it settles
   if (state.composing && !kept.focus) app.querySelector('#entry-body')?.focus({ preventScroll: true });
 }
@@ -1430,7 +1430,7 @@ function secretsFound() {
 }
 // Save to the account (so it follows you to other devices) and to this device (in case that fails).
 function saveSecrets(found) {
-  const list = [...found];
+  const list = [...found, ...sawPages()];
   try { localStorage.setItem(localSecretsKey(), JSON.stringify(list)); } catch {}
   const me = state.profiles[state.user.id];
   if (me) me.secrets = list;
@@ -1445,8 +1445,57 @@ function syncSecrets() {
   const found = secretsFound(), before = found.size;
   if (Object.values(state.reactions).flat().some((r) => r.author === uid)) found.add('hold');
   if (Object.values(state.replies).flat().some((r) => r.author === uid)) found.add('swipe');
-  if (found.size > before || ('secrets' in me && found.size > me.secrets.length)) saveSecrets(found);
+  if (found.size > before || ('secrets' in me && [...found, ...sawPages()].some((k) => !me.secrets.includes(k)))) saveSecrets(found);
 }
+// ── Seen: a small "Seen" under your own pages once your partner has had them open on screen ──
+// The pages you've seen are kept on your profile beside your secrets, as page:<id>, so your partner's app can read them.
+const SAW = 'page:', SAW_MAX = 100;   // only their newest pages are kept, so the list never grows without end
+const sawLocal = new Set();
+function sawPages(more = []) {
+  let local = [];
+  try { local = JSON.parse(localStorage.getItem(localSecretsKey()) || '[]'); } catch {}
+  const all = new Set([...(state.profiles[state.user?.id]?.secrets || []), ...local, ...sawLocal, ...more]);
+  return state.entries.filter((e) => !isMe(e.author)).slice(0, SAW_MAX).map((e) => SAW + e.id).filter((k) => all.has(k));
+}
+// A reaction or a reply means it was seen too, which covers pages from before this was here.
+const seenByPartner = (id) => {
+  const her = partnerId();
+  return !!her && ((state.profiles[her].secrets || []).includes(SAW + id)
+    || [...(state.reactions[id] || []), ...(state.replies[id] || [])].some((x) => x.author === her));
+};
+// A page counts once it has stayed still on screen for a moment, with nothing covering it.
+let sawTimer = 0;
+function sawSoon(wait = 1200) { if (!sawTimer) sawTimer = setTimeout(sawNow, wait); }
+function sawNow() {
+  sawTimer = 0;
+  if (document.hidden || !state.user || state.composing || state.moodSheet) return;
+  const have = new Set(sawPages());
+  let added = false, covered = false;
+  for (const el of app.querySelectorAll('article.card[data-entry]')) {
+    const e = state.entries.find((x) => x.id === el.dataset.entry);
+    if (!e || isMe(e.author) || have.has(SAW + e.id)) continue;
+    const b = el.getBoundingClientRect(), top = Math.max(b.top, 0), end = Math.min(b.bottom, innerHeight), x = b.left + b.width / 2;
+    if (!b.width || x < 0 || x > innerWidth || end - top < Math.min(b.height * .5, innerHeight * .35)) continue;
+    if (!el.contains(document.elementFromPoint(x, (top + end) / 2))) { covered = true; continue; }
+    sawLocal.add(SAW + e.id); added = true;
+  }
+  if (added) saveSaw();
+  if (covered) sawSoon(2500);
+}
+// Reads your profile again first, so your phone and iPad don't undo each other.
+async function saveSaw() {
+  const uid = state.user.id;
+  try {
+    const { data } = await sb.from('profiles').select('id,secrets').eq('id', uid);
+    const fresh = data?.find((x) => x.id === uid)?.secrets;
+    if (!fresh || state.user?.id !== uid) return;
+    if (state.profiles[uid]) state.profiles[uid].secrets = [...new Set([...fresh, ...secretsFound(), ...sawPages(fresh)])];
+    saveSecrets(secretsFound());
+  } catch {}
+}
+addEventListener('scroll', () => { clearTimeout(sawTimer); sawTimer = 0; sawSoon(); }, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sawSoon(); });
+
 function findSecret(key) {
   if (!state.user) return;
   const found = secretsFound();
@@ -2359,6 +2408,7 @@ function entryRow(e) {
             <button class="btn small dark">Save</button>
           </div>
         </form>` : `<div class="body">${esc(e.body)}</div>`}
+      ${isMe(e.author) && seenByPartner(e.id) ? '<div class="seen">Seen</div>' : ''}
       ${replies.length ? `<div class="thread">${replies.map((r, i) => {
         // iMessage style: hers on the left with her face, yours on the right in blue; the time shows under the last of a run
         const mine = isMe(r.author), last = !replies[i + 1] || replies[i + 1].author !== r.author;
