@@ -30,6 +30,7 @@ NEWS=[
  ('book','books','INSERT','{id:"b1",added_by:her,title:"Dune"}','added a book to the book club: Dune','plans/books'),
  ('bill','bills','INSERT','{id:"l1",added_by:her,place:"Yardbird",lines:[]}','added a bill to split: Yardbird','plans/bills'),
  ('suggestion','suggestions','INSERT','{id:"s1",added_by:her,body:"Can we have <3 stickers for our pages?"}','dropped a suggestion in the box: Can we have <3 stickers for our pages?','diary'),
+ ('suggestion done','suggestions','UPDATE','(()=>{st.suggestions.unshift({id:"s1",added_by:me,body:"Stickers"});return {id:"s1",added_by:me,body:"Stickers",done_at:"2026-01-03"}})()','crossed off a suggestion: Stickers','diary'),
  ('reminder','reminders','INSERT','{id:"m1",created_by:her,title:"Milk"}','added a reminder: Milk','diary'),
  ('round','doodle_rounds','INSERT','{id:"o1",created_by:her,prompt:"A cat"}','wants you both to draw: A cat','draw'),
  ('drawing','doodles','INSERT','{id:"d1",author:her,kind:"note"}','drew you something',''),

@@ -23,17 +23,11 @@
 
 /* 1. dreaming */
 .vj-cols { display: grid; gap: 16px; }
-.vj-pile { display: grid; gap: 12px; }
-.vj-card { display: block; width: 100%; padding: 8px; border-radius: 18px; background: #FFFDF9; color: #1E1E1E; box-shadow: 0 10px 22px -14px rgba(0,0,0,.45); text-align: left; }
-.vj-card > .vj-art { height: auto; aspect-ratio: 400 / 250; border-radius: 11px; } .vj-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 6px 3px; } .vj-cap .vj-mark { font-size: 26px; line-height: 1.05; } .vj-e { font-size: 24px; line-height: 1; }
-.vj-duel { position: relative; display: grid; gap: 12px; } .vj-duel .vj-art { aspect-ratio: 400 / 185; } .vj-duel > i { position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; display: grid; place-content: center; width: 46px; height: 46px; border-radius: 50%; background: var(--pink); color: #1E1E1E; font: 400 22px/1 "Permanent Marker", "Figtree", sans-serif; pointer-events: none; }
-.vj-vs { transition: transform .15s; } .vj-vs.in { animation: vj-pop .3s ease-out; } .vj-vs:active { transform: scale(.97); }
-.vj-result { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .vj-result.same { grid-template-columns: 1fr; } .vj-result:not(.same) .vj-mark { font-size: 20px; } .vj-result .vj-faces { margin: 0; flex: none; } .vj-result .mini { background: #ECE5D9; }
 .vj-vote { display: flex; gap: 8px; } .vj-vote > * { flex: 1; } .vj-vote > .btn { padding: 0 14px; }
 .vj-si { background: var(--pink); color: #1E1E1E; }
 .vj-verdict { padding: 12px 16px; border-radius: 16px; background: var(--box); font-weight: 700; text-align: center; } .vj-verdict.yes { background: #FCD6EC; color: #1E1E1E; font-weight: 800; animation: vj-pop .4s cubic-bezier(.3,1.6,.5,1); }
 .vj-both { display: grid; gap: 10px; align-content: start; }
-.vj-row { display: grid; grid-template-columns: 84px 1fr auto auto; align-items: center; gap: 4px 10px; padding: 8px; border-radius: 18px; background: var(--box); } .vj-row > .vj-art { height: 62px; border-radius: 12px; }
+.vj-row { display: grid; grid-template-columns: 104px 1fr auto auto; align-items: center; gap: 4px 10px; padding: 8px; border-radius: 18px; background: var(--box); } .vj-row > .vj-art { height: 72px; border-radius: 12px; }
 .vj-row > b { display: block; font-size: 18px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; overflow-wrap: anywhere; } .vj-faces { display: flex; margin-top: 4px; } .vj-faces .mini { width: 26px; height: 26px; } .vj-faces .mini + .mini { margin-left: -6px; }
 .vj-when { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 4px; } .vj-when label:not(.date-chip) { display: grid; gap: 4px; font-size: 14px; font-weight: 700; } .vj-when .date-chip { justify-content: center; } .vj-when .btn { grid-column: 1 / -1; }
 .vj-pass { display: grid; gap: 14px; justify-items: center; align-content: center; padding: 20px 16px; border-radius: var(--r); background: #3E5870; color: #FBF4E8; text-align: center; } .vj-pass > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .vj-pass p { font-size: 14px; font-weight: 600; color: #D9E2EA; text-wrap: balance; }
@@ -93,7 +87,7 @@
 .pad .vj-hero { height: 250px; padding: 20px; } .pad .vj-hero h1 { font-size: 44px; } .pad .vj-hero > .vj-duo { margin-left: -120px; width: 240px; height: 150px; } .pad .vj-hero > .vj-duo > span { width: 150px; height: 150px; } .pad .vj-hero > .vj-duo > span:last-child { left: 96px; } .pad .vj-hero > .vj-stamp { width: 116px; height: 116px; } .pad .vj-hero > .vj-stamp b { font-size: 19px; max-width: 96px; }
 .vj-three { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; } .vj-three > * { margin: 0 !important; } .vj-three:not(.two) > :last-child { grid-column: 1 / -1; }
 .pad-wide .vj-three:not(.two) { grid-template-columns: repeat(3, 1fr); } .pad-wide .vj-three:not(.two) > :last-child { grid-column: auto; }
-.pad-wide .vj-cols:not(.two) { grid-template-columns: 1.1fr 1fr .8fr; } .pad-wide .vj-cols:not(.two) .vj-pass { grid-column: auto; }
+.pad .vj-cols:not(.two) .vj-pass { grid-column: auto; } .pad-wide .vj-cols:not(.two) { grid-template-columns: 1.6fr 1fr; }
 .pad .vj-home { grid-template-columns: 1.15fr 1fr; grid-template-rows: repeat(4, auto) 1fr auto; align-items: start; } .pad .vj-home > .vj-scene { grid-column: 1; grid-row: 1 / 6; } .pad .vj-home > :not(.vj-scene) { grid-column: 2; margin: 0; } .pad .vj-home > .vj-undo { grid-column: 1 / -1; margin: 8px auto 0; }
 .pad .vj-stage { height: 440px; } .pad .vj-us { width: 400px; height: 250px; margin-left: -200px; } .pad .vj-us > span { width: 250px; height: 250px; } .pad .vj-hi { font-size: 36px; }
 .pad .vj-posts-page { grid-template-columns: 1fr 1.2fr; align-items: start; } .pad .vj-posts-page > .vj-posts:first-child { grid-column: 1 / -1; } .pad .vj-posts-page > .vj-hint { grid-column: 1 / -1; } .pad .vj-posts { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 22px; }
@@ -106,7 +100,7 @@
 .pad-wide .vj-sum { display: grid; grid-template-columns: 1.7fr 1fr; gap: 14px; margin: 6px 0 24px; } .pad-wide .vj-sum .vj-hero { height: 340px; margin: 0; } .pad-wide .vj-sum .vj-tally { grid-template-columns: 1fr; margin: 0; } .pad-wide .vj-sum .vj-tally > div { align-content: center; padding: 14px 24px; } .pad-wide .vj-sum .vj-tally b { font-size: 36px; }
 .pad .vj-home > .vj-scene { align-self: stretch; display: flex; flex-direction: column; } .pad .vj-home > .vj-scene .vj-stage { flex: 1; min-height: 440px; }
 @keyframes vj-pop { from { transform: scale(.85); opacity: 0; } } @keyframes vj-drop { from { transform: translateY(-70px) rotate(14deg); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .vj-verdict.yes, .vj-pick, .vj-in .drop { animation: none; } .vj-vs.in { animation: none; } .vj-vs, .vj-lid { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .vj-verdict.yes, .vj-pick, .vj-in .drop { animation: none; } .vj-lid { transition: none; } }
 /* On Home it sits right above the suggestion box (iPhone, iPad on its side) or under the tiles (iPad upright) */
 .vj-tile + .suggest { margin-top: 34px; }
 .pad-wide .home-grid .vj-tile { min-height: 72px; } .pad-wide .home-grid .vj-mini { width: 84px; padding: 4px; }
@@ -124,6 +118,6 @@
 .vj-post { position: relative; } .vj-post > .vj-x { position: absolute; right: 2px; bottom: 2px; color: #5F5A52; }
 .vj-stamp { padding: 0; background: none; } button.vj-stamp:active { scale: .95; }
 .vj-rate { font-size: 15px; font-weight: 700; color: var(--mid); text-align: center; } .vj-rate input { width: 74px; min-height: 40px; border: 0; border-radius: 12px; background: var(--card); text-align: center; font: 700 16px/1 "Figtree", sans-serif; color: var(--ink); } .vj-rate input:first-child { width: 56px; }
-.vj-links { display: flex; justify-content: center; gap: 8px 22px; margin-top: 14px; } .vj-links .link, .vj-again { min-height: 44px; } .vj-again { justify-self: center; }
+.vj-links { display: flex; justify-content: center; gap: 8px 22px; margin-top: 14px; } .vj-links .link { min-height: 44px; }
 .vj-dates { margin-top: 14px; } .vj-bill { width: 100%; margin-bottom: 20px; } .vj-bill .ic { margin-right: 8px; }
 .pw-col .vj-tile { margin: 0 0 12px; }

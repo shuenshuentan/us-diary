@@ -1,4 +1,4 @@
-# Viajes: the list and "which first", planning, the app while you're away, home again, changes made without the table or
+# Viajes: the list, planning, the app while you're away, home again, changes made without the table or
 # without signal, and two phones at once. Usage: python3 viajes.py APP_DIR OUT_DIR [pages|flow|save|two ...]
 import sys, asyncio
 from pathlib import Path
@@ -54,10 +54,8 @@ async def flow(b,dn,th):
   txt=await p.evaluate(TXT); check(who,'five places, no emojis beside them',all(x in txt for x in ('Ibiza','Japan','Spain','Bali','Maldives')) and not any(e in txt for e in '🤤🌸❤💋🐟'),txt)
   check(who,'nobody named on the list',await p.locator('.vj-both .mini').count()==0)
   await p.fill('[data-keep=vj-place]','Lisbon <b>'); await t('[data-vjf=place] .btn').click(); await p.wait_for_timeout(200); check(who,'place added','Lisbon <b>' in await p.evaluate(TXT)); check(who,'box emptied',await p.input_value('[data-keep=vj-place]')=='')
-  for _ in range(5): await p.locator('.vj-vs').nth(1).click(); await p.wait_for_timeout(80)
-  check(who,'picked',"hasn’t picked yet" in await p.evaluate(TXT),await p.evaluate(TXT))
-  check(who,'told once',await p.evaluate("()=>window.__sent.filter(([t,r])=>t==='nudges'&&/Your turn/.test(r.message)).length")==1)
-  await p.locator('.vj-row',has_text='Lisbon').locator('.vj-x').click(); await p.wait_for_timeout(200); check(who,'place removed, choice starts again','Lisbon' not in await p.evaluate(TXT) and await p.locator('.vj-duel').count()==1)
+  check(who,'straight to the list, nothing to choose',await p.locator('.vj-duel,.vj-card').count()==0 and '¿Cuál' not in txt)
+  await p.locator('.vj-row',has_text='Lisbon').locator('.vj-x').click(); await p.wait_for_timeout(200); check(who,'place removed','Lisbon' not in await p.evaluate(TXT))
   await p.locator('.vj-row',has_text='Japan').locator('.btn').click(); await p.wait_for_timeout(200)
   await t('.vj-when .btn').click(); await p.wait_for_timeout(500); check(who,'booked',await p.locator('.vj-hero').count()==1 and await p.locator('.vj-days button').count()==6)
   check(who,'said so',await p.evaluate("()=>window.__sent.some(([t,r])=>t==='nudges'&&/going to Japan/.test(r.message))"))
@@ -80,11 +78,11 @@ async def flow(b,dn,th):
   check(who,'postcard with its photo',await p.locator('.vj-post img[src^="data:image/jpeg"]').count()==1 and await p.locator('.vj-make').count()==0)
   await p.locator('.vj-nav [data-k=money]').click(); await p.fill('[data-vjrate=per]','6'); await p.locator('[data-vjrate=per]').blur(); await p.wait_for_timeout(200); await p.fill('[data-vjamt]','1000'); o=await t('.vj-amt output').inner_text(); check(who,'rate can be changed',o=='HK$60',o)
   await p.fill('[data-keep=vj-for]','Ramen'); await t('.vj-money form .btn').click(); await p.wait_for_timeout(200); check(who,'who owes what','Claudia owes you HK$30' in await p.evaluate(TXT),await p.evaluate(TXT))
-  await p.wait_for_timeout(300); k=await p.evaluate("()=>window.__trips().map((r)=>r.kind)"); check(who,'all saved',all(x in k for x in ('trip','item','pack','paper','kisses','card','photo','spend')) and 'first' not in k,k)
+  await p.wait_for_timeout(300); k=await p.evaluate("()=>window.__trips().map((r)=>r.kind)"); check(who,'all saved',all(x in k for x in ('trip','item','pack','paper','kisses','card','photo','spend'))  ,k)
   check(who,'no errors',not p.errs,p.errs); await p.close()
   p=await page_(c,'?trip=back#viajes'); check(who,'home again','besitos de verdad' in await p.evaluate(TXT) and '7' in await p.locator('.vj-tally').inner_text())
   await p.locator('[data-vj=bill]').click(); await p.wait_for_timeout(500); check(who,'printed as a bill',await p.evaluate("()=>window.__sent.some(([t,r])=>t==='bills'&&r.place==='Japan'&&r.lines.map((l)=>l.amount).join()==='17000,6000')") and 'plans' in p.url,await p.evaluate("()=>JSON.stringify(window.__sent)"))
-  await p.goto('http://app.test/?trip=back&x#viajes'); await p.wait_for_timeout(2000); await p.locator('[data-vj=next]').click(); await p.wait_for_timeout(200); check(who,'next: dreaming again, stamp kept',await p.locator('.vj-duel').count()==1 and await p.locator('button.vj-stamp').count()==1)
+  await p.goto('http://app.test/?trip=back&x#viajes'); await p.wait_for_timeout(2000); await p.locator('[data-vj=next]').click(); await p.wait_for_timeout(200); check(who,'next: dreaming again, stamp kept',await p.locator('.vj-both').count()==1 and await p.locator('button.vj-stamp').count()==1)
   await p.locator('button.vj-stamp').click(); await p.wait_for_timeout(200); check(who,'the stamp opens it again',await p.locator('.vj-tally').count()==1); check(who,'no errors after',not p.errs,p.errs); await c.close()
 async def save(b):
   who='save'; c=await ctx_(b,'iphone','light'); p=await page_(c,'?notrips#viajes')
@@ -97,13 +95,9 @@ async def save(b):
 async def two(b):
   who='two'; c=await ctx_(b,'iphone','light'); a=await page_(c,'?live#viajes'); c2=await ctx_(b,'iphone','light')
   h=await c.new_page(); h.errs=[]; h.on('pageerror',lambda e:h.errs.append(str(e))); h.on('dialog',lambda d:asyncio.ensure_future(d.accept())); await h.goto('http://app.test/?live&as=her#viajes'); await h.wait_for_timeout(2300)
-  async def choose(p,i):
-    for _ in range(4): await p.locator('.vj-vs').nth(i).click(); await p.wait_for_timeout(80)
-  await choose(a,0); await h.wait_for_timeout(300); check(who,'the other phone hears','Shuen has picked' in await h.evaluate(TXT),await h.evaluate(TXT))
-  check(who,'but not which',await h.locator('.vj-result').count()==0)
-  await choose(h,1); await a.wait_for_timeout(300); check(who,'both see the two firsts','Your firsts' in await a.evaluate(TXT) and 'Your firsts' in await h.evaluate(TXT))
-  await h.locator('[data-vj=redo]').click(); await h.wait_for_timeout(100); await choose(h,0); await a.wait_for_timeout(300); check(who,'a match','¡Los dos!' in await a.evaluate(TXT) and '¡Los dos!' in await h.evaluate(TXT)); await a.screenshot(path=str(OUT/'match.png'))
-  await a.locator('.vj-pile [data-vj=choose]').click(); await a.locator('.vj-when .btn').click(); await h.wait_for_timeout(900); check(who,'the trip opens on both',await h.locator('.vj-hero').count()==1 and await a.locator('.vj-hero').count()==1)
+  await h.fill('[data-keep=vj-place]','Lisbon'); await h.locator('[data-vjf=place] .btn').click(); await a.wait_for_timeout(400); check(who,'a place shows on the other phone','Lisbon' in await a.evaluate(TXT))
+  await h.locator('.vj-row',has_text='Lisbon').locator('.vj-x').click(); await a.wait_for_timeout(400); check(who,'and goes from both','Lisbon' not in await a.evaluate(TXT))
+  await a.locator('.vj-row',has_text='Japan').locator('.btn').click(); await a.locator('.vj-when .btn').click(); await h.wait_for_timeout(900); check(who,'the trip opens on both',await h.locator('.vj-hero').count()==1 and await a.locator('.vj-hero').count()==1)
   for p in (a,h): await p.locator('[data-vj=seg][data-k=pack]').click(); await p.locator('.vj-out [data-vj=pack]').first.click()
   await a.wait_for_timeout(500); x=[await p.locator('.vj-in button').count() for p in (a,h)]; check(who,'packing at once',x==[2,2],x)
   await h.locator('[data-vj=cancel]').click(); await a.wait_for_timeout(700); check(who,'cancelled on both',await a.locator('.vj-hero').count()==0 and await a.evaluate("()=>window.__trips().length")==0,await a.evaluate("()=>JSON.stringify(window.__trips())")); check(who,'no errors',not a.errs+h.errs,a.errs+h.errs); await c.close(); await c2.close()

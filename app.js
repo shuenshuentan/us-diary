@@ -165,6 +165,8 @@ function notify(kind, id) {
 
 
 // ── data ────────────────────────────────────────────────────────
+// Viajes sent these for an hour on Dec 28, 2026, before its choosing game was taken out. They were never something either of you wrote.
+const realNote = (n) => !/^I’ve picked where to go first/.test(n.message || '');
 async function loadAll() {
   const [p, e, r, x, a, m, n, c, j, dm, li, wl, sg, dd, dr, pz, bk, bm, bn, bl] = await Promise.all([
     sb.from('profiles').select('*'),
@@ -203,7 +205,7 @@ async function loadAll() {
   state.reactions = groupBy(x.data, 'entry_id');
   state.answers = a.data;
   state.reminders = m.data;
-  state.nudges = n.data;
+  state.nudges = n.data.filter(realNote);
   state.countdowns = c.data;
   state.ideas = j.data;
   state.moods = dm.data; state.moodLogStale = true;   // the Our moods page fetches its history again, with any new picks
@@ -213,6 +215,7 @@ async function loadAll() {
 }
 
 let reloadTimer;
+let fitScreen = () => {};   // measures the screen again (set up in boot)
 // Coming back to the app, iPhone sometimes shows only part of the screen until something moves.
 // Nudge the page onto a fresh layer for a frame so everything gets painted again, and finish any fade-in.
 function repaint() {
@@ -312,7 +315,7 @@ function newsIn(table, ev) {
   const n = ev?.new, type = ev?.eventType;
   if (!n || document.hidden || !state.user || (type !== 'INSERT' && type !== 'UPDATE')) return;
   const added = type === 'INSERT', her = partnerId();
-  const from = table === 'love_items' ? (isMe(n.for_user) ? her : null) : table === 'bills' && !added ? her : n.author || n.added_by || n.created_by || n.user_id;
+  const from = table === 'love_items' ? (isMe(n.for_user) ? her : null) : (table === 'bills' || table === 'suggestions') && !added ? her : n.author || n.added_by || n.created_by || n.user_id;
   if (!from || from !== her) return;
   const about = (text, title) => (title ? `${text}: ${title}` : text);
   const news = {
@@ -330,7 +333,8 @@ function newsIn(table, ev) {
     books: () => added && [about('added a book to the book club', n.title), '📚', 'plans/books'],
     bills: () => added ? [about('added a bill to split', n.place), '🧾', 'plans/bills']
       : n.settled_at && state.bills.some((b) => b.id === n.id && !b.settled_at) && [about('settled a bill', n.place), '💸', 'plans/bills'],
-    suggestions: () => added && [about('dropped a suggestion in the box', n.body), '📬', 'diary'],
+    suggestions: () => added ? [about('dropped a suggestion in the box', n.body), '📬', 'diary']
+      : n.done_at && state.suggestions.some((s) => s.id === n.id && !s.done_at) && [about('crossed off a suggestion', n.body.length > 90 ? `${n.body.slice(0, 87)}…` : n.body), '✅', 'diary'],
     reminders: () => added && [about('added a reminder', n.title), '⏰', 'diary'],
     doodle_rounds: () => added && [about('wants you both to draw', n.prompt), '✏️', 'draw'],
     doodles: () => added && (n.kind === 'game'
@@ -338,7 +342,7 @@ function newsIn(table, ev) {
       : (n.kind === 'together' ? ['saved your drawing together', '🎨', `draw/${n.id}`] : ['drew you something', '✏️', `draw/${n.id}`])),
   }[table]?.();
   if (!news) return;
-  const [line, emo, go, more] = news, key = `${table}:${n.id || `${n.entry_id || n.user_id}:${n.day || ''}`}:${n.emoji || n.mood || n.done_count || n.settled_at || ''}`;
+  const [line, emo, go, more] = news, key = `${table}:${n.id || `${n.entry_id || n.user_id}:${n.day || ''}`}:${n.emoji || n.mood || n.done_count || n.settled_at || (table === 'suggestions' && n.done_at) || ''}`;
   if (n.id && newsSeen.has(key)) return;
   newsSeen.add(key);
   navigator.vibrate?.(20);
@@ -737,12 +741,22 @@ async function boot() {
     // Only touch the page's style when the numbers really change: re-styling everything on every scroll
     // made iPhone skip repainting parts of the screen.
     let lastH = -1, lastT = -1;
-    const fit = () => {
+    // On an iPhone Home Screen app the window is always the whole screen, but iPhone can go on saying it's keyboard-sized long
+    // after the keyboard has gone (every reading at once, even while you scroll). So the full height is remembered for each
+    // way up, and a reading far short of it isn't believed.
+    const wholeScreen = (h) => {
+      if (!(navigator.standalone || matchMedia('(display-mode: standalone)').matches) || Math.min(screen.width, screen.height) > 500) return h;
+      const k = `us-screen-${innerWidth}`; let full = 0;
+      try { full = Number(localStorage.getItem(k)) || 0; if (h > full) localStorage.setItem(k, String(h)); } catch {}
+      return full <= Math.max(screen.width, screen.height) && h < full * .8 ? full : h;
+    };
+    const fit = fitScreen = () => {
       // offsetTop is only trusted when it's real (keyboard or zoom), never the brief stretch of a bounce past the end.
       // Outside typing, the screen can't really be shorter than the page's own window, so a stale small reading
       // (iPhone hands one over after the keyboard or another app) can't lift the dock mid-screen.
-      const typing = document.activeElement?.matches?.('input, textarea');
-      const h = Math.round(typing ? vv.height : Math.max(vv.height, innerHeight, document.documentElement.clientHeight)), t = typing ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      // (Typing means the dock is hidden, or it's the Write page: a date box has focus too, but no keyboard.)
+      const act = document.activeElement, typing = act?.matches?.('input, textarea') && (document.body.classList.contains('typing') || !!act.closest('.compose'));
+      const h = Math.round(typing ? vv.height : wholeScreen(Math.max(vv.height, innerHeight, document.documentElement.clientHeight))), t = typing ? Math.max(0, Math.round(vv.offsetTop)) : 0;
       if (h !== lastH) document.documentElement.style.setProperty('--vvh', `${h}px`);
       if (t !== lastT) document.documentElement.style.setProperty('--vvt', `${t}px`);
       lastH = h; lastT = t;
@@ -771,7 +785,7 @@ async function boot() {
   });
   document.addEventListener('focusout', () => setTimeout(() => {
     if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
-    noBounce();
+    fitScreen(); noBounce();
   }, 100));
   window.addEventListener('hashchange', () => {
     const [t, seg] = location.hash.slice(1).split('/');
@@ -1040,7 +1054,7 @@ function render() {
   cu.mount(); setupFog(app); keepFace(app); placeAsk(app); depFit(); depFlap();
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // A redraw can remove the box you were typing in without a focusout, so check again.
-  if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
+  if (!document.activeElement?.matches('input, textarea') && document.body.classList.contains('typing')) { document.body.classList.remove('typing'); fitScreen(); }
   if (state.moodSheet) unhint();
   glassSoon(); sawSoon();
   // preventScroll: iOS otherwise nudges the page to show the box, and the sheet jumps up and down as it settles
@@ -2213,7 +2227,7 @@ async function yearRows(table, cols, at) {
   return rows.filter((r) => new Date(r[at]) >= from && new Date(r[at]) < to).sort((x, y) => new Date(x[at]) - new Date(y[at]));
 }
 async function recapData() {
-  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at,message', 'created_at').then((ns) => ns.filter((n) => !MISS[n.message] && n.message !== PULLED && !isNight(n.message))), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
+  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at,message', 'created_at').then((ns) => ns.filter((n) => realNote(n) && !MISS[n.message] && n.message !== PULLED && !isNight(n.message))), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
   const ids = Object.fromEntries(Object.keys(state.profiles).map((id) => [kindOf(id), id]));
   const each = (f) => ({ arch: f(ids.arch), cloud: f(ids.cloud) });
   // Counted like Our moods: a mood changed again within 10 minutes doesn't count.
@@ -5332,7 +5346,8 @@ async function toggleSuggest(id) {
   const sg = state.suggestions.find((x) => x.id === id);
   if (!sg) return;
   sg.done_at = sg.done_at ? null : new Date().toISOString(); render();
-  flash(sg.done_at ? 'Crossed off · hold again to undo ✅' : 'Back in the box 📦');
+  const what = sg.body.length > 90 ? `${sg.body.slice(0, 87)}…` : sg.body;
+  if (sg.done_at) flash(`Crossed off: ${what} ✅`, false, iSent('Crossed off', what, '✅')); else flash(`Back in the box: ${what} 📦`, false, iSent('Back in the box', what, '📦'));
   const { error } = await sb.from('suggestions').update({ done_at: sg.done_at }).eq('id', id);
   if (error) throw error;
 }
@@ -5480,7 +5495,7 @@ app.addEventListener('click', async (ev) => {
         if (e2.error) throw e2.error;
         const seenN = new Set(state.nudges.map((x) => x.id));
         state.entries.push(...e2.data);
-        if (!n2.error) state.nudges.push(...n2.data.filter((x) => !seenN.has(x.id)));
+        if (!n2.error) state.nudges.push(...n2.data.filter((x) => realNote(x) && !seenN.has(x.id)));
         state.entriesMore = e2.data.length >= 300;
         render();
         break;

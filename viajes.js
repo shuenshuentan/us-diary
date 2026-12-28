@@ -1,4 +1,4 @@
-// Viajes: trips for the two of you. Pick where to go first (two postcards at a time, each on your own phone), plan it (days,
+// Viajes: trips for the two of you. Keep a list of places, plan one (days,
 // suitcase, papers), then the app itself changes while you're away (its own Home and dock), and the trip stays in your passport.
 // Everything is one row each in the trip_bits table (supabase/viajes.sql), so the two of you can add things at the same time.
 // Until that table exists, and whenever there's no signal, changes wait on this phone and are sent later.
@@ -64,7 +64,7 @@ const cacheKey = () => `us-viajes-${whose}`;
 // What this phone last knew, so Viajes is there straight away and without signal.
 function known() {
   const me = C.me(); if (!me || me === whose) return;
-  whose = me; rows = new Map(); ready = false; feed?.unsubscribe?.(); feed = null; S.duel = null;
+  whose = me; rows = new Map(); ready = false; feed?.unsubscribe?.(); feed = null;
   try { for (const r of JSON.parse(localStorage.getItem(cacheKey()) || '[]')) rows.set(r.id, r); } catch {}
   for (const r of rows.values()) if (r.kind === 'photo') photos.set(r.id, r.data.src);
 }
@@ -135,7 +135,7 @@ async function shrink(file) {
 
 // ── What it all means ───────────────────────────────────────────
 // What only this phone knows: which page of the trip is open, and what's half chosen.
-const S = { sub: 'home', seg: 'days', day: null, who: 'me', paid: 'me', duel: null, asked: null, pick: null, kind: null, photo: '', peek: false, album: null, dates: false, dropped: null, fresh: null };
+const S = { sub: 'home', seg: 'days', day: null, who: 'me', paid: 'me', asked: null, pick: null, kind: null, photo: '', peek: false, album: null, dates: false, dropped: null };
 const places = () => { const gone = new Set(of('gone').map((r) => r.data.p)); return [...SEEDS.filter((p) => !gone.has(p.id)), ...of('place').map((r) => ({ id: r.id, name: r.data.name, art: 'plane', cur: 'HK$', per: 1, say: null, ideas: ANYWHERE }))]; };
 const placeBy = (k) => places().find((p) => p.id === k);
 const asTrip = (r) => ({ id: r.id, ...r.data, from: fromYmd(r.data.from), created_at: r.created_at });
@@ -158,16 +158,9 @@ const packOf = (t) => of('pack', t.id).map((r) => ({ id: r.id, ...r.data }));
 const cardsOf = (t) => of('card', t.id).map((r) => ({ id: r.id, by: r.author, ...r.data })).sort((a, b) => a.day - b.day);
 const spendOf = (t) => of('spend', t.id).map((r) => ({ id: r.id, ...r.data }));
 const kissesOf = (t) => of('kisses', t.id).reduce((n, r) => n + (r.data.n || 0), 0);
-const pickOf = (mine) => { const l = of('first').filter((r) => (r.author === C.me()) === mine && placeBy(r.data.p)); return l.at(-1) || null; };
 const hk = (n, t = T()) => Math.round(n * t.per);
 const num = (n) => n.toLocaleString('en-US');
 const money$ = (n) => num(Math.round(n * 100) / 100);
-// Which one first? Two postcards at a time: the one you tap stays and meets the next, until one is left.
-function duel() {
-  const l = places().map((p) => p.id), q = S.duel;
-  if (q && [q.a, q.b, ...q.rest].every((k) => l.includes(k)) && q.all === l.join()) return q;
-  return (S.duel = l.length > 1 ? { a: l[0], b: l[1], rest: l.slice(2), n: 1, of: l.length - 1, all: l.join() } : null);
-}
 const KINDS = { eat: ['🍜', 'Hungry'], walk: ['👟', 'Let’s explore'], rest: ['🛁', 'Slow down'] };
 const guess = (t) => (/\b(eat|food|lunch|dinner|breakfast|brunch|snack|drinks?|bar|caf[eé]|coffee|tea|ramen|sushi|tapas|pizza|restaurant|dessert|ice cream|market|cena|comida|desayuno)/i.test(t) ? 'eat' : /\b(nap|sleep|spa|massage|onsen|bath|pool|rest|relax|beach|siesta|bed)/i.test(t) ? 'rest' : 'walk');
 const STARTERS = [['Passport', 'me'], ['Passport', 'her'], ['Comfy shoes', 'me'], ['Comfy shoes', 'her'], ['Phone charger', 'me'], ['Phone charger', 'her'], ['Plug adapter', 'both'], ['Sun cream', 'both'], ['Snacks for the plane', 'both']];
@@ -175,13 +168,11 @@ function book(p, from, n) {
   const t = put('trip', { p: p.id, name: p.name, art: p.art, cur: p.cur, per: p.per, say: p.say, from, n });
   for (const [name, k] of p.ideas) put('item', { t: name, k, day: null, at: '', done: false }, t.id);
   for (const [name, w] of STARTERS) put('pack', { t: name, who: w === 'both' ? 'both' : uidOf(w), inn: false }, t.id);
-  for (const r of of('first')) drop(r.id);   // the next trip starts with a fresh choice
-  told(false); S.asked = null; S.duel = null; S.day = null; S.seg = 'days'; S.album = null;
+  S.asked = null; S.day = null; S.seg = 'days'; S.album = null;
   tellHer(`We’re going to ${p.name}! ${short(fromYmd(from))} to ${short(plus(fromYmd(from), n - 1))} ✈️`);
 }
 // The other phone hears about it as a little note, but only once it could see the same thing.
 const tellHer = (msg) => { if (ready) C.tell(msg.slice(0, 200)); };
-function told(v) { const k = `us-viajes-told-${whose}`; try { if (v === undefined) return !!localStorage.getItem(k); if (v) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch {} }
 
 // ── Bits ────────────────────────────────────────────────────────
 const uidOf = (w) => (w === 'me' ? C.me() : C.her());
@@ -198,19 +189,12 @@ const stamp = (t, i = 0, tap = true) => `<${tap ? `button data-vj="album" data-i
 const passport = () => { const l = trips().filter(ended); return `<section class="vj-pass"><h2>Nuestro pasaporte</h2><div>${l.map((t, i) => stamp(t, i)).join('')}${Array.from({ length: Math.max(1, 3 - l.length) }, () => '<span class="vj-stamp none">?</span>').join('')}</div><p>${l.length ? 'Every trip leaves a stamp here. Tap one to look back.' : 'No stamps yet. The first trip fills one in.'}</p></section>`; };
 const when = (f, a, b, label) => `<form class="vj-when" data-vjf="${f}"><label>From ${chip('vj-from', a)}</label><label>To ${chip('vj-to', b)}</label><button class="btn dark">${label}</button></form>`;
 
-// ── 1. Dreaming: which one first?, and the list ─────────────────
+// ── 1. Dreaming: the list ───────────────────────────────────────
 function dream() {
-  const all = places(), mine = pickOf(true), hers = pickOf(false), a = mine && placeBy(mine.data.p), b = hers && placeBy(hers.data.p), q = a ? null : duel();
-  const pickCard = (k) => { const x = placeBy(k); return `<button class="vj-card vj-vs ${x.id === S.fresh ? 'in' : ''}" data-vj="first" data-id="${x.id}">${art(x.art)}<span class="vj-cap"><b class="vj-mark">${C.esc(x.name)}</b></span></button>`; };
-  const card = (x, faces) => `<div class="vj-card">${art(x.art)}<div class="vj-cap"><b class="vj-mark">${C.esc(x.name)}</b><span class="vj-faces">${faces}</span></div></div>`;
-  const which = q ? `<h2>¿Cuál primero?</h2><div class="vj-duel">${pickCard(q.a)}<i>o</i>${pickCard(q.b)}</div><p class="vj-hint">${b ? `${her()} has picked. ` : ''}Tap the one you’d go to first. ${q.n} of ${q.of}</p>`
-    : !a ? '' : a === b || a.id === b?.id ? `<h2>¡Los dos!</h2><div class="vj-result same">${card(a, face(C.me(), 'loved') + face(C.her(), 'loved'))}</div>${btn('choose', `Let’s go to ${C.esc(a.name)}`, 'vj-si', `data-id="${a.id}"`)}<button class="link vj-again" data-vj="redo">Choose again</button>`
-    : b ? `<h2>Your firsts</h2><div class="vj-result">${card(a, face(C.me(), 'happy'))}${card(b, face(C.her(), 'happy'))}</div><div class="vj-vote">${btn('redo', 'Choose again', 'ghost')}${btn('flip', `${C.icon('dice')}Leave it to luck`, 'vj-si')}</div>`
-    : `<h2>Your first</h2><div class="vj-result same">${card(a, face(C.me(), 'happy'))}</div><p class="vj-hint">${her()} hasn’t picked yet. When you’ve both chosen, you’ll see if you match.</p>${btn('redo', 'Choose again', 'ghost')}`;
+  const all = places();
   const f = ymd(plus(midnight(), 14)), t = ymd(plus(midnight(), 19));
   return `${C.topbar(true)}${C.headline('¿A dónde vamos?')}
   <div class="vj-cols">
-    ${which ? `<section class="vj-pile">${which}</section>` : ''}
     <section class="vj-both"><h2>Nuestra lista</h2>
       ${all.map((x) => `<div class="vj-row ${S.asked === x.id ? 'open' : ''}">${art(x.art)}<b>${C.esc(x.name)}</b>${S.asked === x.id ? btn('choose', 'Not yet', 'small ghost', 'data-id=""') : btn('choose', 'Let’s go', 'small dark', `data-id="${x.id}"`)}${rid('unplace', x.id, `Take ${x.name} off the list`)}
         ${S.asked === x.id ? when('when', f, t, '¡Vámonos!') : ''}</div>`).join('') || '<p class="vj-none">Nowhere yet. Add the first place you’d go together.</p>'}
@@ -333,15 +317,6 @@ const luck = (list) => list[Math.floor(Math.random() * list.length)];
 const show = (sel, block) => { C.render(); document.querySelector(sel)?.scrollIntoView({ block, behavior: 'smooth' }); return true; };
 const sure = (msg, f) => { if (confirm(msg)) f(); };
 const ACT = {
-  first: (d) => {
-    const q = duel(); if (!q) return; q.a = d.id;
-    if (q.rest.length) { S.fresh = q.b = q.rest.shift(); q.n++; return; }
-    S.duel = null; const theirs = pickOf(false); put('first', { p: d.id });
-    if (!told()) { tellHer(theirs ? 'I’ve picked where to go first too ✈️ See if we match' : 'I’ve picked where to go first ✈️ Your turn, in Viajes'); if (ready) told(true); }
-    if (theirs?.data.p === d.id) { C.render(); const r = document.querySelector('.vj-result'); if (r) C.hearts(r); return true; }
-  },
-  redo: () => { for (const r of of('first')) if (r.author === C.me()) drop(r.id); S.duel = null; S.asked = null; },
-  flip: () => { S.asked = luck([pickOf(true), pickOf(false)]).data.p; return show('.vj-row.open', 'center'); },
   choose: (d) => { S.asked = d.id || null; return show('.vj-row.open', 'center'); },
   unplace: (d) => { const p = placeBy(d.id); if (p) sure(`Take ${p.name} off the list?`, () => { if (rows.has(p.id)) drop(p.id); else put('gone', { p: p.id }); }); },
   seg: (d) => { S.seg = d.k; }, who: (d) => { S.who = d.k; }, day: (d) => { S.day = +d.n; }, paid: (d) => { S.paid = d.k; }, dates: () => { S.dates = !S.dates; if (S.dates) return show('.vj-dates', 'center'); },
@@ -373,7 +348,7 @@ function dates(f) {
   return { from: a, n };
 }
 const FORM = {
-  place: ({ t }) => { put('place', { name: t.slice(0, 40) }); S.duel = null; C.flash('On our list ✈️'); },
+  place: ({ t }) => { put('place', { name: t.slice(0, 40) }); C.flash('On our list ✈️'); },
   when: ({ f }) => { const d = dates(f), p = placeBy(S.asked); if (!d || !p) return true; book(p, d.from, d.n); scrollTo(0, 0); },
   dates: ({ f }) => { const d = dates(f); if (!d) return true; edit(T().id, d); S.dates = false; S.day = null; scrollTo(0, 0); },
   item: ({ t, at }) => { put('item', { t, k: guess(t), day: dayOn(), at: at || '', done: false }, T().id); }, idea: ({ t }) => { put('item', { t, k: guess(t), day: null, at: '', done: false }, T().id); },
@@ -410,7 +385,7 @@ function mount() {
   if (S.album && C.tab() !== 'viajes') S.album = null;
   const i = document.querySelector('[data-vjamt]'); if (i) amt(i);
   const day = document.querySelector('.vj-days .on'), strip = day?.parentElement; if (day) strip.scrollLeft = day.offsetLeft - strip.offsetLeft - (strip.clientWidth - day.offsetWidth) / 2;
-  atSet(); S.dropped = S.fresh = null;
+  atSet(); S.dropped = null;
 }
 const peekBar = () => (on() && S.peek ? `<button class="vj-peek" data-vj="back">${duo('happy', 'happy')}<b>You’re in ${C.esc(there3().name)}</b><span>Back to the trip</span></button>` : '');
 export const vj = { setup, load, mount, page, tile, nav, cds, home: there, on: () => on() && !S.peek, peekBar };
