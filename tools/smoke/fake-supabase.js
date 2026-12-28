@@ -201,7 +201,36 @@ if (BED !== null) { const her = new URLSearchParams(location.search).get('as') =
 const ON = [];
 window.__fakeIn = (table, row) => { const r = { id: `in-${Date.now()}`, author: YOU, created_at: iso(Date.now()), ...row }; if (BED !== null) db[table] = [r, ...db[table]]; ON.filter(([t]) => t === table).forEach(([, cb]) => cb({ new: r })); };
 
+// Viajes: trip_bits is a small working table (it keeps what you send), so trips can be tried for real. ?notrips: the table isn't there yet.
+// ?trip=plan|there|back sets up a trip to Japan 12 days off, on its second day, or over since yesterday. With ?live, two pages share changes.
+const TRIPS = new URLSearchParams(location.search), tripWire = TRIPS.has('live') ? new BroadcastChannel('trip_bits') : null;
+{ const st = TRIPS.get('trip'), day = (n) => { const x = new Date(now); x.setDate(x.getDate() + n); return key(x); }; let i = 0;
+  const row = (kind, data, trip = 't1', author = ME) => ({ id: `tb${i++}`, kind, trip, data, author, created_at: iso(now - 5 * d + i) });
+  db.trip_bits = !st ? [] : [{ ...row('trip', { p: 'japan', name: 'Japan', art: 'torii', cur: '¥', per: .05, say: ['大好き', 'daisuki', 'I love you, a lot'], from: day({ plan: 12, there: -1, back: -6 }[st]), n: 6 }, null), id: 't1' },
+    row('item', { t: 'Fushimi Inari before the crowds', k: 'walk', day: 1, at: '07:30' }), row('item', { t: 'Nishiki Market lunch', k: 'eat', day: 1, at: '12:30', done: st === 'back' }), row('item', { t: 'Matcha parfait', k: 'eat', day: null }), row('item', { t: 'Onsen for two', k: 'rest', day: null }),
+    row('pack', { t: 'Passport', who: ME, inn: true }), row('pack', { t: 'Passport', who: YOU }), row('pack', { t: 'Plug adapter', who: 'both' }), row('paper', { t: 'Flight there', code: 'K7Q2LM' }),
+    ...(st === 'plan' ? [] : [row('kisses', { n: 3 }), row('kisses', { n: 4 }, 't1', YOU), row('card', { day: 0, t: 'We made it!!', art: 'plane' }, 't1', YOU), row('spend', { t: 'Dinner', n: 3400, by: ME }), row('spend', { t: 'Train', n: 1200, by: YOU })])]; }
+function tripBits() {
+  let op = 'select', row = null; const tests = [], as = TRIPS.get('as') === 'her' ? YOU : ME;
+  const say = (ev) => tripWire?.postMessage(ev);
+  const run = () => {
+    if (TRIPS.has('notrips')) return { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.trip_bits' in the schema cache" } };
+    if (window.__offline) return { data: null, error: { message: 'Failed to fetch' } };
+    const hit = db.trip_bits.filter((r) => tests.every((t) => t(r)));
+    if (op === 'insert') { if (db.trip_bits.some((r) => r.id === row.id)) return { data: null, error: { code: '23505' } }; const r = JSON.parse(JSON.stringify({ author: as, ...row })); db.trip_bits.push(r); say({ eventType: 'INSERT', new: r }); }
+    if (op === 'update') hit.forEach((r) => { Object.assign(r, JSON.parse(JSON.stringify(row))); say({ eventType: 'UPDATE', new: { ...r } }); });
+    if (op === 'delete') { db.trip_bits = db.trip_bits.filter((r) => !hit.includes(r)); hit.forEach((r) => say({ eventType: 'DELETE', new: {}, old: { id: r.id } })); }
+    return { data: op === 'select' ? JSON.parse(JSON.stringify(hit)) : null, error: null };
+  };
+  const b = { select: () => b, order: () => b, limit: () => b, eq: (k, v) => (tests.push((r) => r[k] === v), b), neq: (k, v) => (tests.push((r) => r[k] !== v), b),
+    insert: (r) => (op = 'insert', row = r, b), update: (r) => (op = 'update', row = r, b), delete: () => (op = 'delete', b), then: (ok, bad) => new Promise((f) => setTimeout(() => f(run()), 20)).then(ok, bad) };
+  return b;
+}
+tripWire?.addEventListener('message', ({ data: ev }) => { const id = ev.new?.id || ev.old?.id; db.trip_bits = db.trip_bits.filter((r) => r.id !== id); if (ev.new?.id) db.trip_bits.push(ev.new); ON.filter(([t]) => t === 'trip_bits').forEach(([, cb]) => cb(ev)); });
+window.__trips = () => db.trip_bits;
+
 function q(table) {
+  if (table === 'trip_bits') return tripBits();
   const res = { data: db[table] ?? [], error: null };
   let added = null;   // an insert hands back the new row, like the real thing
   const b = new Proxy({}, { get: (_, k) => k === 'then' ? (ok, bad) => Promise.resolve(res).then(ok, bad)

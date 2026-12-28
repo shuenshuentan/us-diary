@@ -6,13 +6,15 @@ import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, care
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
 import { mountRecap, recapTile } from './recap.js';
 import { setupSnow } from './snow.js';
+import { vj } from './viajes.js';
 import { setupGlass, showGlass, dropGlass, readyGlass, glassHint, unhint, glassBusy } from './glass.js';
 import { cu, isNight, NIGHT } from './cucharita.js';
 import { openHands, handsMsg, handsLost, handsOpen, handWaiting, setupHands } from './hands.js';
 
-const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta'];
+const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta', 'viajes'];
 
 const ICON = {
+  receipt: '<path d="M6 3v18l2.5-1.7L11 21l2-1.7 2 1.7 3-1.7V3l-3 1.5L13 3l-2 1.5L8.500 3z"/><path d="M9.500 9.500h5M9.500 13.500h5"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
   brush: '<path d="M9.5 12.5l8.6-8.6a2.1 2.1 0 0 1 3 3l-8.6 8.6"/><path d="M7.5 14.5c-1.7 0-3 1.4-3 3 0 1.4-1.5 2-2.5 2.5 1.2 1 2.7 1.5 4 1.5 2.3 0 4.5-1.8 4.5-4a3 3 0 0 0-3-3z"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
@@ -207,6 +209,7 @@ async function loadAll() {
   state.moods = dm.data; state.moodLogStale = true;   // the Our moods page fetches its history again, with any new picks
   state.loveItems = li.data;
   syncSecrets();
+  vj.load().catch(console.error);   // trips come in on their own, so they never hold the page up
 }
 
 let reloadTimer;
@@ -379,6 +382,19 @@ cu.setup({
   send: async (message, tell) => { const n = await sendNudge(message, tell); return { id: n.id, t: +new Date(n.created_at) }; },
   failed: () => flash('That didn’t send. Try again? 😕'), hint: () => flash('Hold the moon to go to sleep 🌙'),
   render: () => render(), theme: () => applyTheme(), snug: () => findSecret('snug'),
+});
+// ── Viajes: planning trips, and the app's own look while you're away together (all in viajes.js) ──
+vj.setup({
+  sb: () => sb, me: () => (state.user && state.profiles[state.user.id] ? state.user.id : null), her: partnerId, name: (id) => nameOf(id), kind: (id) => kindOf(id), tab: () => state.tab, pad: () => isPad(),
+  esc: (t) => esc(t), icon: (n) => icon(n), topbar: (close) => topbar(close), headline: (t) => headline(t), dateChip, mini: (id, mood) => mini(id, mood), char: (id, mood) => charFor(id, mood), hearts: popHearts,
+  render: () => render(), flash: (msg) => flash(msg), paint: () => paintBar(), tell: (msg) => sendNudge(msg).catch(console.error),
+  go: (to) => { const [t, seg] = to.split('/'); state.tab = t; if (seg) state.seg = seg; state.message = ''; history.replaceState(null, '', `#${to}`); render(); window.scrollTo(0, 0); },
+  // What a trip cost, as one bill in La cuenta. True once it's saved.
+  bill: async (place, lines, on) => {
+    const { data: row, error } = await sb.from('bills').insert({ place: place.slice(0, 60), lines: lines.map(({ by, cents: amount }, i) => ({ id: `${Date.now().toString(36)}${i}`, kind: 'activity', amount, paid_by: by })), split: 'half', ate_on: on }).select().single();
+    if (error) { flash('That bill didn’t print. Try again? 😕'); return false; }
+    state.bills.unshift(row); state.billOpen = row.id; billPrinted = { id: row.id, at: Date.now() }; notify('bill', row.id); return true;
+  },
 });
 // She pulled you in: said once on each device, the moment it happens or next time you're on Home.
 const pulledSeen = () => { try { return Number(localStorage.getItem('us-pulled') || 0); } catch { return 0; } };
@@ -985,7 +1001,7 @@ function render() {
   const boxTops = [...app.querySelectorAll('.plans-cols > section')].map((l) => l.scrollTop);   // so does each box of Our dates on iPad on its side
   const scrollY = window.scrollY;
   const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
-  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView, ruleta: ruletaView };
+  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView, ruleta: ruletaView, viajes: vj.page };
   if (state.message && state.message !== lastToast && !(toastStays && lastToast)) toastAt = Date.now();
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
@@ -1020,7 +1036,7 @@ function render() {
   feedMason(); feedBars(); alignTop(); layoutLove(); noBounce();
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
   // move her to this page's spot, so she never pops in on a page she isn't on.
-  hereMoved(); placeHere();
+  hereMoved(); placeHere(); vj.mount();
   cu.mount(); setupFog(app); keepFace(app); placeAsk(app); depFit(); depFlap();
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // A redraw can remove the box you were typing in without a focusout, so check again.
@@ -1760,10 +1776,11 @@ const charFor = (id, mood = todayMood(id)) => id ? character(kindOf(id), mood, {
 const mini = (id, mood) => `<span class="mini" style="--c:${colorOf(id)}">${charFor(id, mood)}</span>`;
 
 function nav() {
+  if (vj.on()) return vj.nav();   // away together: the trip has its own dock
   const b = (id, ic, lbl, also = false) => `<button class="nav-b ${state.tab === id || also ? 'on' : ''}" data-action="tab" data-tab="${id}">${icon(ic)}<span>${lbl}</span></button>`;
   return `
     <nav class="nav">
-      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages' || state.tab === 'games' || state.tab === 'moods' || state.tab === 'ruleta')}${b('jar', 'jar', 'Date jar')}
+      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages' || state.tab === 'games' || state.tab === 'moods' || state.tab === 'ruleta' || state.tab === 'viajes')}${b('jar', 'jar', 'Date jar')}
       <button class="nav-b nav-plus" data-action="compose">${icon('pen')}<span>Write</span></button>
       ${b('question', 'question', 'Question')}${b('plans', 'cheers', 'Dates')}
     </nav>`;
@@ -1930,7 +1947,7 @@ function homeCountdown(c, i) {
   const bars = marks.map(([a, w, t, d, l]) => `<path d="M${a.toFixed(1)} ${t}L${(a + l).toFixed(1)} ${d}" stroke-width="${w}"/>`).join('');
   return `<div class="tkw ${n === 0 ? 'tk-today' : ''}">
       <span class="tk-sign" aria-hidden="true"><i></i><i></i><span class="tk-board"><b>${gate}</b><span>${n === 0 ? 'Now boarding' : n === 1 ? 'Tomorrow' : `Departs ${when}`}</span><em>${n === 0 ? 'Boarding' : 'On time'}</em></span></span>
-      <button class="tk" data-action="go" data-go="plans/coming" style="--near:${near.toFixed(3)}" aria-label="${esc(c.title)}, ${n === 0 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'} to go`}">
+      <button class="tk" data-action="go" data-go="${c.trip ? 'viajes' : 'plans/coming'}" style="--near:${near.toFixed(3)}" aria-label="${esc(c.title)}, ${n === 0 ? 'today' : `${n} ${n === 1 ? 'day' : 'days'} to go`}">
         <span class="tk-main">
           <small class="tk-k">Boarding pass</small>
           <span class="tk-to ${c.title.length > 16 || c.title.split(/\s+/).some((w) => w.length > 8) ? 'tk-long' : ''}">${esc(c.title)}</span>
@@ -1946,7 +1963,7 @@ function coverParts() {
   const me = state.user.id, p = partnerId();
   const myMood = moodOf(todayMood(me)), herMood = p ? moodOf(todayMood(p)) : null;
   const mz = moodBox(p);
-  const cds = upcomingCountdowns().slice(0, isPad() ? 1 : 2);
+  const cds = [...vj.cds(), ...upcomingCountdowns()].sort((a, b) => cdDays(a) - cdDays(b)).slice(0, isPad() ? 1 : 2);   // a booked trip counts down here too
   return {
     hl: headline(`${greeting()}${isPad() || isPhoneWide() ? ' ' : '<br>'}${esc(nameOf(me))}`),
     panel: `
@@ -1977,7 +1994,7 @@ function coverParts() {
 }
 function cover() {
   const c = coverParts();
-  return `${topbar()}${c.hl}${recapCard('rcard-phone')}${piropo()}${c.panel}${lovedTile()}${c.nums}${places()}${sec('Pages')}`;
+  return `${topbar()}${vj.peekBar()}${c.hl}${recapCard('rcard-phone')}${piropo()}${c.panel}${lovedTile()}${c.nums}${places()}${sec('Pages')}`;
 }
 
 // Links to every part of the app, so nothing is hidden behind a tab.
@@ -2223,6 +2240,7 @@ async function openRecap(card) {
   finally { recapBusy = false; app.querySelector('.rcard.opening')?.classList.remove('opening'); }
 }
 function diaryView() {
+  if (vj.on()) return vj.home();
   const all = feedItems();
   const recent = recentDays();
   const items = all.filter((it) => recent.includes(it.day));
@@ -2239,14 +2257,14 @@ function diaryView() {
       <div class="home-grid">
         ${recapCard()}<div class="hcol hcol-a">${piropo()}${c.panel}${c.nums}</div>
         <div class="hcol hcol-b">${lovedTile()}${suggestionBox()}</div>
-        <div class="hcol hcol-d">${places()}</div>
+        <div class="hcol hcol-d">${vj.peekBar()}${places()}${vj.tile()}</div>
         <div class="hcol hcol-c"><div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
     }
     return `${topbar()}${c.hl}
       <div class="home-grid">
         <div class="hcol hcol-a">${piropo()}${c.panel}${lovedTile()}</div>
-        <div class="hcol hcol-b">${places()}${suggestionBox()}</div>
+        <div class="hcol hcol-b">${vj.peekBar()}${places()}${vj.tile()}${suggestionBox()}</div>
         <div class="hcol hcol-c">${recapCard()}${c.nums ? `${c.nums}<div class="hcol-feed"><div class="feed feed-box">${feed || empty}</div></div>` : `<div class="feed feed-box">${feed || empty}</div>`}</div>
       </div>`;
   }
@@ -2259,11 +2277,11 @@ function diaryView() {
         <div class="pw-head">${c.hl}</div>
         <div class="pw-top">${piropo()}${c.panel}</div>
         <div class="pw-jump">${places()}</div>
-        <div class="pw-col pw-a">${lovedTile()}${c.nums}${suggestionBox()}</div>
+        <div class="pw-col pw-a">${lovedTile()}${c.nums}${vj.tile()}${suggestionBox()}</div>
         <div class="pw-col pw-b">${sec('Pages')}<div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
   }
-  return cover() + `<div class="feed feed-box">${feed || empty}</div>` + suggestionBox();
+  return cover() + `<div class="feed feed-box">${feed || empty}</div>` + vj.tile() + suggestionBox();
 }
 
 // Suggestion box: a little slot at the bottom of home for ideas, wishes and app requests
