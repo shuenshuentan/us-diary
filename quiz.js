@@ -140,8 +140,7 @@ function party(r) {
   const x = result(r), me = count(x.me), h = count(x.her), word = me === h ? '¡Empate!' : me > h ? '¡Ganaste!' : `¡${C.name(C.her())}!`;
   document.querySelector('.qz-party')?.remove(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return C.flash(`${word} 💞`);
   const el = document.createElement('div'); el.className = `qz-party ${me === h ? '' : `k-${C.kind(me > h ? C.me() : C.her())}`}`; el.setAttribute('aria-hidden', 'true');
-  el.innerHTML = `${[...Array(18)].map((_, i) => `<i style="left:${(i * 37 + 5) % 96}%;font-size:${24 + i * 13 % 26}px;animation-delay:${(i * 7 % 18) * 50}ms;--r:${(i % 2 ? 1 : -1) * (12 + i * 5 % 30)}deg">${['💚', '💗', '✨'][i % 3]}</i>`).join('')}<b></b>`;
-  el.querySelector('b').textContent = word; document.body.append(el); setTimeout(() => el.remove(), 3000);
+  el.append(Object.assign(document.createElement('b'), { textContent: word })); document.body.append(el); setTimeout(() => el.remove(), 3000);
 }
 function commit(n) {
   S.pick = null; S.at = Date.now(); S.dir = 1; if (!draft) return;
