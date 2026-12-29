@@ -33,7 +33,7 @@ async def run(b,dn,theme,me):
   sent=lambda p:p.evaluate("window.__sent.filter(s=>s[0]=='nudges').map(s=>s[1].message)")
   n=lambda p,s:p.locator(s).count()
   # sending
-  p,c=await page('&her=happy' if theme=='dark' else '')
+  p,c=await page('&bed='+('&her=happy' if theme=='dark' else ''))
   await p.wait_for_selector('.ng-tell',timeout=9000); await p.wait_for_timeout(600)
   ok(her in await p.evaluate("getComputedStyle(document.querySelector('.t-mood'),'::after').content"),'hint names them'); await shot(p,'1-hint')
   mid="document.querySelector('.t-mood').scrollIntoView({block:'center'})"; await p.evaluate(mid); await p.wait_for_timeout(200)   # clear of the tabs on a small phone
@@ -57,7 +57,7 @@ async def run(b,dn,theme,me):
   await p.evaluate("history.replaceState(null,'','#jar');dispatchEvent(new HashChangeEvent('hashchange'))"); await p.wait_for_timeout(500)
   await p.evaluate("history.replaceState(null,'','#diary');dispatchEvent(new HashChangeEvent('hashchange'))"); await p.wait_for_timeout(1800); ok(not await n(p,'.ng'),'stays gone'); await p.close()
   # they pull you in, and arriving live on another page
-  p,c=await page(f'&pulled={int(time.time()*1000)-60000}'); await p.wait_for_selector('.toast-card',timeout=9000); await p.wait_for_timeout(400); await shot(p,'5-pulled')
+  p,c=await page(f'&bed=&pulled={int(time.time()*1000)-60000}'); await p.wait_for_selector('.toast-card',timeout=9000); await p.wait_for_timeout(400); await shot(p,'5-pulled')
   ok(await p.locator('.toast-card .tc-text span').inner_text()=='pulled you in for a hug','told'); await p.reload(); await p.wait_for_timeout(5000); ok(not await n(p,'.toast-card'),'told once')
   await p.evaluate("([a])=>window.__fakeIn('nudges',{author:a,message:'te echa de menos 🥺'})",['u-me' if me else 'u-you']); await p.wait_for_selector('.ng-arrive.ng-stuck',timeout=5000); ok(True,''); await p.close()
   p,c=await page('','jar'); await p.wait_for_timeout(3500); await p.evaluate("([a])=>window.__fakeIn('nudges',{author:a,message:'te extraña 🥺'})",['u-me' if me else 'u-you']); await p.wait_for_timeout(500)
