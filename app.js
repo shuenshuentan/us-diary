@@ -8,11 +8,12 @@ import { mountRecap, recapTile } from './recap.js';
 import { setupSnow } from './snow.js';
 import { vj } from './viajes.js';
 import { cy } from './ciclo.js';
+import { qz, quizSays } from './quiz.js';
 import { setupGlass, showGlass, dropGlass, readyGlass, glassHint, unhint, glassBusy } from './glass.js';
 import { cu, isNight, NIGHT } from './cucharita.js';
 import { openHands, handsMsg, handsLost, handsOpen, handWaiting, setupHands } from './hands.js';
 
-const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta', 'viajes', 'ciclo'];
+const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta', 'viajes', 'ciclo', 'conoces'];
 
 const ICON = {
   receipt: '<path d="M6 3v18l2.5-1.7L11 21l2-1.7 2 1.7 3-1.7V3l-3 1.5L13 3l-2 1.5L8.500 3z"/><path d="M9.500 9.500h5M9.500 13.500h5"/>',
@@ -214,6 +215,7 @@ async function loadAll() {
   syncSecrets();
   vj.load().catch(console.error);   // trips come in on their own, so they never hold the page up
   cy.load().catch(console.error);
+  qz.load().catch(console.error);
 }
 
 let reloadTimer;
@@ -300,6 +302,11 @@ function besitoIn(n) {
     navigator.vibrate?.(20);
     const [, line, emo] = n.message.match(/^(.*) (\S+)$/);
     return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line, emo, go: 'ciclo' });
+  }
+  if (quizSays(n.message)) {   // a round of ¿Me conoces? played: the card opens it
+    navigator.vibrate?.(20);
+    const [, line, emo] = n.message.match(/^(.*) (\S+)$/);
+    return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line, emo, go: 'conoces' });
   }
   if (isNight(n.message)) {   // on Home you see it happen in the bed; anywhere else a card says so (getting up is never announced)
     if (state.tab === 'diary') return void render();
@@ -412,6 +419,11 @@ cy.setup({
   sb: () => sb, me: () => (state.user && state.profiles[state.user.id] ? state.user.id : null), her: partnerId, name: (id) => nameOf(id), tab: () => state.tab,
   kind: (id) => kindOf(id), nudges: () => state.nudges, esc: (t) => esc(t), icon: (n) => icon(n), topbar: (close) => topbar(close), headline: (t) => headline(t), dateChip, char: (id, mood) => charFor(id, mood),
   render: () => render(), flash: (msg) => flash(msg), tell: (msg) => sendNudge(msg),
+});
+// ── ¿Me conoces?: how well do you know each other (all in quiz.js, the questions in quizset.js) ──
+qz.setup({
+  sb: () => sb, me: () => (state.user && state.profiles[state.user.id] ? state.user.id : null), her: partnerId, name: (id) => nameOf(id), tab: () => state.tab, kind: (id) => kindOf(id),
+  esc: (t) => esc(t), topbar: (close) => topbar(close), headline: (t) => headline(t), char: (id, mood) => charFor(id, mood), render: () => render(), flash: (msg) => flash(msg), tell: (msg) => sendNudge(msg),
 });
 // She pulled you in: said once on each device, the moment it happens or next time you're on Home.
 const pulledSeen = () => { try { return Number(localStorage.getItem('us-pulled') || 0); } catch { return 0; } };
@@ -1033,7 +1045,7 @@ function render() {
   const boxTops = [...app.querySelectorAll('.plans-cols > section')].map((l) => l.scrollTop);   // so does each box of Our dates on iPad on its side
   const scrollY = window.scrollY;
   const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
-  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView, ruleta: ruletaView, viajes: vj.page, ciclo: cy.page };
+  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView, ruleta: ruletaView, viajes: vj.page, ciclo: cy.page, conoces: qz.page };
   if (state.message && state.message !== lastToast && !(toastStays && lastToast)) toastAt = Date.now();
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
@@ -1068,7 +1080,7 @@ function render() {
   feedMason(); feedBars(); alignTop(); layoutLove(); noBounce();
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
   // move her to this page's spot, so she never pops in on a page she isn't on.
-  hereMoved(); placeHere(); vj.mount(); cy.mount();
+  hereMoved(); placeHere(); vj.mount(); cy.mount(); qz.mount();
   cu.mount(); setupFog(app); keepFace(app); placeAsk(app); depFit(); depFlap();
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // A redraw can remove the box you were typing in without a focusout, so check again.
@@ -1812,7 +1824,7 @@ function nav() {
   const b = (id, ic, lbl, also = false) => `<button class="nav-b ${state.tab === id || also ? 'on' : ''}" data-action="tab" data-tab="${id}">${icon(ic)}<span>${lbl}</span></button>`;
   return `
     <nav class="nav">
-      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages' || state.tab === 'games' || state.tab === 'moods' || state.tab === 'ruleta' || state.tab === 'viajes' || state.tab === 'ciclo')}${b('jar', 'jar', 'Date jar')}
+      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages' || state.tab === 'games' || state.tab === 'moods' || state.tab === 'ruleta' || state.tab === 'viajes' || state.tab === 'ciclo' || state.tab === 'conoces')}${b('jar', 'jar', 'Date jar')}
       <button class="nav-b nav-plus" data-action="compose">${icon('pen')}<span>Write</span></button>
       ${b('question', 'question', 'Question')}${b('plans', 'cheers', 'Dates')}
     </nav>`;
@@ -2092,7 +2104,7 @@ function places() {
       ${go('go-cd', 'plans/coming', 'calendar', 'Cuenta regresiva', cds ? `${cds} coming up` : 'Add one')}
       ${go('go-been', 'plans/been', 'pin', 'Nuestras citas', `${been} so far`)}
       ${go('go-watch', 'plans/watch', 'tv', 'Por ver', `${state.watch.filter((w) => !w.watched_at).length} to watch`)}
-      ${go('go-games', 'games', 'dice', 'Juegos', GAMES.length ? `${GAMES.length} game${GAMES.length === 1 ? '' : 's'} to play` : 'Coming soon')}
+      ${go('go-games', 'games', 'dice', 'Juegos', GAMES.some((g) => g.turn?.()) ? 'It’s your turn' : GAMES.length ? `${GAMES.length} game${GAMES.length === 1 ? '' : 's'} to play` : 'Coming soon')}
     </div>`;
 }
 
@@ -2245,7 +2257,7 @@ async function yearRows(table, cols, at) {
   return rows.filter((r) => new Date(r[at]) >= from && new Date(r[at]) < to).sort((x, y) => new Date(x[at]) - new Date(y[at]));
 }
 async function recapData() {
-  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at,message', 'created_at').then((ns) => ns.filter((n) => realNote(n) && !MISS[n.message] && n.message !== PULLED && !isNight(n.message))), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
+  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at,message', 'created_at').then((ns) => ns.filter((n) => realNote(n) && !MISS[n.message] && n.message !== PULLED && !isNight(n.message) && !quizSays(n.message))), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
   const ids = Object.fromEntries(Object.keys(state.profiles).map((id) => [kindOf(id), id]));
   const each = (f) => ({ arch: f(ids.arch), cloud: f(ids.cloud) });
   // Counted like Our moods: a mood changed again within 10 minutes doesn't count.
@@ -2619,6 +2631,7 @@ function pagesView() {
 const GAMES = [
   { action: 'open-draw', title: 'Dibujitos', note: 'Draw together live, send a drawn notita, or play Dibújalo', bg: '#DCE6EE', icon: 'brush' },
   { action: 'open-ruleta', title: 'La ruleta', note: 'Spin a wheel for the colors you wear today, top and bottom', bg: '#F9D5E5', icon: 'wheel' },
+  { action: 'open-conoces', title: '¿Me conoces?', note: 'How well do you know each other? Answer, guess and see who wins', bg: '#DDE5B4', icon: 'question', turn: () => qz.yourTurn() },
 ];
 // Our moods: a baked pie of how you've felt. Every mood you pick counts (from the mood history, mood_log), so a
 // tired-then-happy day adds to both slices. The biggest slice is pulled out with its own crust, casting a shadow.
@@ -2739,7 +2752,7 @@ function gamesView() {
         <button class="game-card" data-action="${g.action}" style="--gc:${g.bg}">
           <span class="game-ic">${icon(g.icon || 'dice')}</span>
           <span class="go-t">${g.title}</span><span class="go-n">${g.note}</span>
-          <span class="game-play">Play</span>
+          <span class="game-play">${g.turn?.() ? 'Your turn' : 'Play'}</span>
         </button>`).join('')}
       <div class="game-soon"><span class="go-t">${GAMES.length ? 'More coming soon' : 'Games are on the way'}</span><span class="go-n">New games show up here as we add them.</span></div>
     </div>`;
@@ -5520,6 +5533,7 @@ app.addEventListener('click', async (ev) => {
       }
       case 'open-recap': openRecap(el); break;
       case 'open-ruleta': state.tab = 'ruleta'; history.replaceState(null, '', '#ruleta'); render(); window.scrollTo(0, 0); break;
+      case 'open-conoces': state.tab = 'conoces'; history.replaceState(null, '', '#conoces'); render(); window.scrollTo(0, 0); break;
       case 'ruleta-mode': if (!state.ruleta.spinning) { state.ruleta.mode = el.dataset.mode; render(); } break;
       case 'ruleta-spin': ruletaSpin(); break;
       case 'ruleta-match': await ruletaMatch(); break;

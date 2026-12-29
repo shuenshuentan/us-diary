@@ -255,7 +255,29 @@ function cycleBits() {
   return b;
 }
 
+// ¿Me conoces?: quiz_plays keeps what you send. ?quiz=turn (she's played, you haven't) | wait | ready (both have) | past (three rounds, two turned over). ?noquiz: the table isn't there yet.
+{ const st = TRIPS.get('quiz'), p = (author, round, a, g) => ({ author, round, data: { a, g } }); db.quiz_plays = [];
+  if (['wait', 'ready', 'past'].includes(st)) db.quiz_plays.push(p(ME, 0, [1, 0, 2, 0, 1], [0, 0, 1, 2, 3]));
+  if (['turn', 'ready', 'past'].includes(st)) db.quiz_plays.push(p(YOU, 0, [0, 0, 1, 1, 3], [1, 2, 2, 3, 1]));
+  if (st === 'past') { for (const r of [1, 2]) db.quiz_plays.push(p(ME, r, [1, 0, 2, 0, 1], [0, 0, 0, 0, 0]), p(YOU, r, [0, 0, 0, 0, 0], [1, 1, 1, 1, 1])); try { const k = JSON.parse(localStorage.getItem(`us-quiz-${ME}`) || '{}'); localStorage.setItem(`us-quiz-${ME}`, JSON.stringify({ ...k, open: { 0: [0, 1, 2, 3, 4], 1: [0, 1, 2, 3, 4], ...k.open } })); } catch {} } }
+const quizWire = TRIPS.has('live') ? new BroadcastChannel('quiz_plays') : null;
+quizWire?.addEventListener('message', ({ data }) => { db.quiz_plays = data; ON.filter(([t]) => t === 'quiz_plays').forEach(([, cb]) => cb({})); });
+window.__quiz = () => db.quiz_plays;
+function quizPlays() {
+  let row = null; const as = TRIPS.get('as') === 'her' ? YOU : ME;
+  const run = () => {
+    if (TRIPS.has('noquiz')) return { data: null, error: { code: 'PGRST205' } };
+    if (window.__offline) return { data: null, error: { message: 'Failed to fetch' } };
+    if (!row) return { data: JSON.parse(JSON.stringify(db.quiz_plays)), error: null };
+    if (db.quiz_plays.some((r) => r.author === as && r.round === row.round)) return { data: null, error: { code: '23505' } };
+    db.quiz_plays.push(JSON.parse(JSON.stringify({ ...row, author: as }))); quizWire?.postMessage(db.quiz_plays); return { data: null, error: null };
+  };
+  const b = { select: () => b, insert: (r) => (row = r, b), then: (ok, bad) => new Promise((f) => setTimeout(() => f(run()), 20)).then(ok, bad) };
+  return b;
+}
+
 function q(table) {
+  if (table === 'quiz_plays') return quizPlays();
   if (table === 'cycle_bits') return cycleBits();
   if (table === 'trip_bits') return tripBits();
   const res = { data: db[table] ?? [], error: null };

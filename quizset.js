@@ -1,0 +1,88 @@
+// ¿Me conoces?: the questions, in rounds of five. Each one: asked about you, asked about the other one ({n} is their name), and four answers.
+// Answers are saved by position, so never reorder or remove anything that has shipped. Only ever add rounds to the end.
+export const ROUNDS = [
+  { name: 'Mornings', emo: '☀️', q: [
+    ['The alarm goes off. What do you do?', 'The alarm goes off. What does {n} do?', ['Get straight up', 'Snooze, more than once', 'Scroll in bed', 'What alarm?']],
+    ['What do you need first?', 'What does {n} need first?', ['Coffee or tea', 'Food', 'A shower', 'Silence']],
+    ['Your perfect day off starts at…', '{n}’s perfect day off starts at…', ['Before 8', 'Around 9 or 10', 'Around 11', 'After noon']],
+    ['Breakfast in bed. What’s on the tray?', 'Breakfast in bed for {n}. What’s on the tray?', ['Something sweet', 'Eggs and toast', 'Noodles or congee', 'Just the coffee']],
+    ['How chatty are you before 9?', 'How chatty is {n} before 9?', ['Full conversations', 'Short sentences', 'Only noises', 'Don’t even try']],
+  ] },
+  { name: 'Food', emo: '🍜', q: [
+    ['One food for the rest of your life', 'One food for the rest of {n}’s life', ['Pizza', 'Noodles', 'Sushi', 'Tacos']],
+    ['Somebody wants a bite of yours', 'Somebody wants a bite of {n}’s food', ['Have half', 'One bite', 'Only if I get some of theirs', 'Get your own']],
+    ['Midnight snack', '{n}’s midnight snack', ['Something salty', 'Something sweet', 'Leftovers', 'Asleep by then']],
+    ['How spicy?', 'How spicy does {n} go?', ['None, please', 'A little tingle', 'Properly hot', 'Until it hurts']],
+    ['The menu is long. How do you choose?', 'The menu is long. How does {n} choose?', ['Same thing as always', 'The newest, strangest one', 'Copy the other person', 'Ask for five more minutes']],
+  ] },
+  { name: 'Us', emo: '💞', q: [
+    ['What makes you feel most loved?', 'What makes {n} feel most loved?', ['Hugs and touch', 'Sweet words', 'Time together', 'Little things done for me']],
+    ['Your favorite kind of kiss', '{n}’s favorite kind of kiss', ['On the forehead', 'On the neck', 'A long slow one', 'Twenty tiny ones']],
+    ['Who said sorry first last time?', 'Who does {n} think said sorry first last time?', ['Shuen', 'Claudia', 'Both at once', 'We don’t fight']],
+    ['The best kind of date', '{n}’s best kind of date', ['Dinner somewhere nice', 'Something outdoors', 'Staying in with a film', 'Something we’ve never tried']],
+    ['In bed, you’re the…', 'In bed, {n} is the…', ['Big spoon', 'Little spoon', 'Starfish', 'Blanket thief']],
+  ] },
+  { name: 'Feelings', emo: '🌧️', q: [
+    ['Bad day. What do you want?', 'Bad day. What does {n} want?', ['A hug, no talking', 'To talk it all out', 'To be left alone a bit', 'Food and a distraction']],
+    ['What do you do when you’re annoyed?', 'What does {n} do when annoyed?', ['Go quiet', 'Say it straight away', 'Say “I’m fine”', 'Forget in five minutes']],
+    ['What makes you cry most easily?', 'What makes {n} cry most easily?', ['Films', 'Animals', 'Being tired', 'Almost nothing']],
+    ['What stresses you out most?', 'What stresses {n} out most?', ['Being late', 'A messy home', 'Too many plans', 'Not knowing the plan']],
+    ['You’re properly happy. How can people tell?', '{n} is properly happy. How can you tell?', ['Singing or humming', 'Dancing about', 'Talking non-stop', 'A quiet little smile']],
+  ] },
+  { name: 'Would you rather', emo: '🤔', q: [
+    ['Pick a superpower', '{n} picks a superpower', ['Flying', 'Teleporting', 'Reading minds', 'Stopping time']],
+    ['Give up one forever', '{n} gives up one forever', ['Chocolate', 'Cheese', 'Coffee or tea', 'Fried food']],
+    ['Stuck on an island with one thing', '{n} is stuck on an island with one thing', ['A good knife', 'Endless books', 'Music', 'Sun cream']],
+    ['Be famous for…', '{n} would be famous for…', ['Singing', 'Cooking', 'Writing', 'Something embarrassing']],
+    ['A free afternoon in any year', '{n} gets a free afternoon in any year', ['Ancient times', 'The 1920s', 'The 1990s', 'A hundred years from now']],
+  ] },
+  { name: 'Away', emo: '✈️', q: [
+    ['How early at the airport?', 'How early does {n} get to the airport?', ['Three hours', 'Two hours', 'One hour', 'They’re calling my name']],
+    ['What’s your suitcase like?', 'What’s {n}’s suitcase like?', ['Rolled and labelled', 'Tidy enough', 'Thrown in last night', 'Half of it is shoes']],
+    ['First thing you do somewhere new', 'First thing {n} does somewhere new', ['Find food', 'Walk around with no plan', 'See the famous thing', 'Nap']],
+    ['Best place to wake up', 'Best place for {n} to wake up', ['By the sea', 'In the mountains', 'In a big city', 'In my own bed']],
+    ['What do you do on a long flight?', 'What does {n} do on a long flight?', ['Sleep the whole way', 'Watch film after film', 'Read', 'Eat everything offered']],
+  ] },
+  { name: 'Little habits', emo: '🧦', q: [
+    ['How do you reply to messages?', 'How does {n} reply to messages?', ['Right away', 'Ten short ones in a row', 'Hours later, sorry', 'Only in my head']],
+    ['Your phone battery right now', '{n}’s phone battery most days', ['Always full', 'About half', 'Under 20%', 'Dead, borrowing a charger']],
+    ['The chair in the bedroom is for…', '{n}’s bedroom chair is for…', ['Sitting', 'Clothes, a few', 'Clothes, a mountain', 'What chair?']],
+    ['What do you do in the shower?', 'What does {n} do in the shower?', ['Sing', 'Think about life', 'Get out in five minutes', 'Use all the hot water']],
+    ['What do you lose most?', 'What does {n} lose most?', ['Keys', 'Phone', 'Hair ties', 'Track of time']],
+  ] },
+  { name: 'Fun', emo: '🎉', q: [
+    ['It’s Friday night', 'It’s Friday night for {n}', ['Out with everyone', 'Out, just us two', 'Sofa and a series', 'Asleep by ten']],
+    ['Karaoke. You are…', 'Karaoke. {n} is…', ['First to the mic', 'Only for duets', 'Clapping along', 'Hiding in the toilet']],
+    ['What do you put on?', 'What does {n} put on?', ['A comedy', 'Something scary', 'A love story', 'True crime']],
+    ['Board game night. How do you play?', 'Board game night. How does {n} play?', ['To win', 'Just for fun', 'With a little cheating', 'Asking when it’s over']],
+    ['A song you love comes on. What do you do?', 'A song {n} loves comes on. What does {n} do?', ['Sing every word', 'Dance', 'Turn it up', 'Tell a story about it']],
+  ] },
+  { name: 'Back then', emo: '🧸', q: [
+    ['What were you like at school?', 'What was {n} like at school?', ['Front row', 'The funny one', 'The quiet one', 'Late again']],
+    ['Best thing in your lunch box', 'Best thing in {n}’s lunch box', ['Crisps', 'Fruit', 'Chocolate', 'Whatever I swapped for']],
+    ['At eight, you wanted to be…', 'At eight, {n} wanted to be…', ['A vet or a doctor', 'A singer or an actor', 'A teacher', 'Something with animals or space']],
+    ['What got you into trouble?', 'What got {n} into trouble?', ['Talking too much', 'Not listening', 'Fighting with family', 'Never got caught']],
+    ['Scared of, when you were little', 'What {n} was scared of when little', ['The dark', 'Bugs', 'Dogs or other animals', 'Being left alone']],
+  ] },
+  { name: 'Fears and nerves', emo: '👻', q: [
+    ['There’s a big spider. What do you do?', 'There’s a big spider. What does {n} do?', ['Scream', 'Catch it kindly', 'Call somebody else', 'Leave home forever']],
+    ['The worst one', 'The worst one for {n}', ['Heights', 'Deep water', 'Small spaces', 'Speaking in front of people']],
+    ['A noise in the night. What do you do?', 'A noise in the night. What does {n} do?', ['Go and look', 'Send somebody else to look', 'Hide under the blanket', 'Sleep through it']],
+    ['A roller coaster', '{n} and a roller coaster', ['Front row, hands up', 'Eyes shut the whole time', 'Holding the bags', 'Once, never again']],
+    ['A scary film is on. What do you do?', 'A scary film is on. What does {n} do?', ['Enjoy every minute', 'Watch through my fingers', 'Talk all the way through', 'Leave the room']],
+  ] },
+  { name: 'Money and things', emo: '🛍️', q: [
+    ['You find HK$1,000. It goes on…', '{n} finds HK$1,000. It goes on…', ['Food', 'Clothes', 'Savings', 'Something for you']],
+    ['Best present', 'Best present for {n}', ['Something handmade', 'Something I’d hinted at', 'A total surprise', 'A day out']],
+    ['Shopping with you is…', 'Shopping with {n} is…', ['In and out', 'Every shop, twice', 'Only looking', 'All online at 1 AM']],
+    ['The house is on fire. After the people, you grab…', 'The house is on fire. After the people, {n} grabs…', ['My phone', 'Photos and letters', 'A soft toy', 'Snacks']],
+    ['What would you never lend?', 'What would {n} never lend?', ['My favorite hoodie', 'My toothbrush', 'My headphones', 'I’d lend you anything']],
+  ] },
+  { name: 'One day', emo: '🏡', q: [
+    ['Our home one day', 'Our home one day, if {n} picks', ['Flat in the city', 'House by the sea', 'Cottage in the country', 'Somewhere new each year']],
+    ['A pet for us', '{n} picks a pet for us', ['A dog', 'A cat', 'Something small and odd', 'Plants are enough']],
+    ['Which old lady will you be?', 'Which old lady will {n} be?', ['Gardening', 'Gossiping', 'Traveling', 'Napping']],
+    ['Your room to decorate', '{n}’s room to decorate', ['Kitchen', 'Bedroom', 'Living room', 'A room just for hobbies']],
+    ['What matters most, looking ahead?', 'What matters most to {n}, looking ahead?', ['Being close to family', 'Seeing the world', 'Work I love', 'Slow days with you']],
+  ] },
+];
