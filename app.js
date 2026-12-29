@@ -219,6 +219,7 @@ async function loadAll() {
 }
 
 let reloadTimer;
+let keyboardGone = () => {}, boxUp = false;   // boxUp: a text box has been in use, so the keyboard may be up
 let fitScreen = () => {};   // measures the screen again (set up in boot)
 // Coming back to the app, iPhone sometimes shows only part of the screen until something moves.
 // Nudge the page onto a fresh layer for a frame so everything gets painted again, and finish any fade-in.
@@ -775,10 +776,33 @@ async function boot() {
       const page = Math.max(innerHeight, document.documentElement.clientHeight), seen = vv.height, big = Math.max(page, seen);
       if (!homeApp()) return [big, 0];
       const k = `us-shown-${innerWidth}`, [a, z] = [screen.width, screen.height].sort((m, n) => m - n), whole = (innerWidth > a + 40 ? a : z) * .8;
-      if (big < whole) { try { const was = Number(localStorage.getItem(k)); if (was >= whole) return [was, 0]; } catch {} return [big, 0]; }
+      if (big < whole) { try { const was = Number(localStorage.getItem(k)); if (was >= whole) return [was, 0]; } catch {} return [innerWidth > a + 40 ? a : z, 0]; }
       const part = seen >= whole && page - seen > 1 && vv.scale < 1.01, h = part ? seen : big;
       try { if (localStorage.getItem(k) !== String(Math.round(h))) localStorage.setItem(k, String(Math.round(h))); } catch {}
       return [h, part ? Math.min(page - seen, Math.max(0, vv.offsetTop)) : 0];
+    };
+    // - everything pinned to the screen can stay shifted up by the keyboard's height after it has gone, with offsetTop saying by how much.
+    //   A bounce past the end says the same for a moment, so it only counts once it has held still for a while with no finger down.
+    //   Then a tiny scroll is tried first, which usually puts the page right; if it doesn't, the dock moves down by that much.
+    let finger = false, scrolled = 0, odd = 0, oddT = 0, stuck = false;
+    for (const e of ['touchstart', 'touchend', 'touchcancel']) window.addEventListener(e, (ev) => { finger = ev.touches.length > 0; }, { passive: true, capture: true });
+    window.addEventListener('scroll', () => { scrolled = Date.now(); }, { passive: true });
+    const inBox = () => document.activeElement?.matches?.('input, textarea');
+    const nudge = (again = 3) => {
+      if (!homeApp() || inBox()) return;
+      if (finger || Date.now() - scrolled < 200) { if (again) setTimeout(() => nudge(again - 1), 300); return; }
+      const y = window.scrollY; window.scrollTo(0, y > 0 ? y - 1 : 1); requestAnimationFrame(() => window.scrollTo(0, y));
+    };
+    const shifted = ([h, t]) => {
+      const off = homeApp() && vv.scale < 1.01 ? Math.round(vv.offsetTop) : 0;
+      if (off <= t + 1) { odd = 0; stuck = false; clearTimeout(oddT); return [h, t]; }
+      if (stuck) return [h, off];
+      if (Math.abs(off - odd) > 1) {
+        odd = off; clearTimeout(oddT);
+        const held = (tries) => { if (!odd) return; if (finger) { oddT = setTimeout(() => held(tries), 300); return; } if (tries) { nudge(0); oddT = setTimeout(() => held(tries - 1), 300); return; } if (Math.abs(vv.offsetTop - odd) <= 1) stuck = true; fit(); };
+        oddT = setTimeout(() => held(1), 300);
+      }
+      return [h, t];
     };
     const fit = fitScreen = () => {
       // offsetTop is only trusted when it's real (keyboard or zoom), never the brief stretch of a bounce past the end.
@@ -786,7 +810,7 @@ async function boot() {
       // (iPhone hands one over after the keyboard or another app) can't lift the dock mid-screen.
       // (Typing means the dock is hidden, or it's the Write page: a date box has focus too, but no keyboard.)
       const act = document.activeElement, typing = act?.matches?.('input, textarea') && (document.body.classList.contains('typing') || !!act.closest('.compose'));
-      const [h, t] = (typing ? [vv.height, Math.max(0, vv.offsetTop)] : showing()).map(Math.round);
+      const [h, t] = (typing ? [vv.height, Math.max(0, vv.offsetTop)] : shifted(showing())).map(Math.round);
       if (h !== lastH) document.documentElement.style.setProperty('--vvh', `${h}px`);
       if (t !== lastT) document.documentElement.style.setProperty('--vvt', `${t}px`);
       lastH = h; lastT = t;
@@ -798,12 +822,14 @@ async function boot() {
     document.addEventListener('focusout', () => setTimeout(fit, 400));
     // Coming back from another app, measure again a few times while iPhone settles the screen size.
     const refit = () => [0, 120, 400, 1000].forEach((ms) => setTimeout(fit, ms));
+    keyboardGone = () => { refit(); setTimeout(nudge, 450); };
     window.addEventListener('pageshow', refit); window.addEventListener('focus', refit); window.addEventListener('resize', refit);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refit(); });
   }
   // While typing anywhere else, hide the bottom bar and bring the box into view above the keyboard.
   document.addEventListener('focusin', (ev) => {
     const el = ev.target;
+    if (el.matches('input, textarea')) boxUp = true;
     if (!el.matches('input:not([type=date]):not([type=radio]), textarea') || el.closest('.compose')) return;
     document.body.classList.add('typing');
     setTimeout(() => {
@@ -816,6 +842,7 @@ async function boot() {
   document.addEventListener('focusout', () => setTimeout(() => {
     if (!document.activeElement?.matches('input, textarea')) document.body.classList.remove('typing');
     fitScreen(); noBounce();
+    if (boxUp && !document.activeElement?.matches('input, textarea')) { boxUp = false; keyboardGone(); }
   }, 100));
   window.addEventListener('hashchange', () => {
     const [t, seg] = location.hash.slice(1).split('/');
@@ -1085,6 +1112,7 @@ function render() {
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // A redraw can remove the box you were typing in without a focusout, so check again.
   if (!document.activeElement?.matches('input, textarea') && document.body.classList.contains('typing')) { document.body.classList.remove('typing'); fitScreen(); }
+  if (boxUp && !document.activeElement?.matches('input, textarea')) { boxUp = false; keyboardGone(); }
   if (state.moodSheet) unhint();
   glassSoon(); sawSoon();
   // preventScroll: iOS otherwise nudges the page to show the box, and the sheet jumps up and down as it settles

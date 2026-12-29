@@ -37,6 +37,10 @@ async def main():
       for pan in (0,30,62,75): await p.evaluate(f'__slide(62,{pan})'); await p.wait_for_timeout(60); d=await p.evaluate(DOCK); check(f'whole dock showing, slid {pan}',d==low-62+min(pan,62),d)
       await p.evaluate('__slide(62,0);__say(471)'); await p.wait_for_timeout(60); d=await p.evaluate(DOCK); check('short again: the last whole size',d==low-62,d); await p.evaluate('__say(0)')
       await p.evaluate('__slide(0,40)'); await p.wait_for_timeout(60); d=await p.evaluate(DOCK); check('a bounce past the end doesn’t move it',d==low,d); await p.evaluate('__slide(0,0)')
+      # Everything pinned to the screen left shifted up by the keyboard's height: the dock comes down to the bottom again, once it's sure it isn't a bounce
+      y=await p.evaluate('scrollY'); await p.evaluate('__slide(0,327)'); await p.wait_for_timeout(100); d=await p.evaluate(DOCK); check('shifted: waits a moment',d==low,d); await p.wait_for_timeout(800); d=await p.evaluate(DOCK); check('then follows it',d==low+327,d); check('page hasn’t moved',await p.evaluate('scrollY')==y); await p.evaluate('__slide(0,300)'); await p.wait_for_timeout(60); d=await p.evaluate(DOCK); check('and keeps up',d==low+300,d)
+      await p.evaluate('__slide(0,0)'); await p.wait_for_timeout(60); d=await p.evaluate(DOCK); check('back when it’s put right',d==low,d)
+      await p.evaluate("()=>{Object.keys(localStorage).filter(k=>k.startsWith('us-shown')).forEach(k=>localStorage.removeItem(k));__say(547)}"); await p.wait_for_timeout(100); d=await p.evaluate(DOCK); check('short, with nothing remembered',d==low,d); await p.evaluate('__say(0)')
       if tab=='viajes':
         await p.fill('[data-keep=vj-place]','Oslo'); await p.evaluate('__say(471)'); await p.wait_for_timeout(100); check('hidden while typing',await p.evaluate(DOCK)==-1)
         await p.locator('[data-vjf=place] .btn').click(); await p.wait_for_timeout(700); d=await p.evaluate(DOCK); check('back at the bottom after Add',d==low,d); await p.screenshot(path=str(OUT/f'{th}.png'))
