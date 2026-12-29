@@ -1,7 +1,7 @@
 # Mi ciclo: starting, logging, sharing (and not), without the table or signal, and two phones. Usage: python3 ciclo.py APP_DIR OUT_DIR [pages|flow|save|two ...]
 import sys, asyncio
 from playwright.async_api import async_playwright
-sys.argv[3:]=sys.argv[3:] or ['pages','flow','save','two']; WHAT=sys.argv[3:]
+sys.argv[3:]=sys.argv[3:] or ['pages','flow','save','two','past']; WHAT=sys.argv[3:]
 import importlib.util
 from pathlib import Path
 spec=importlib.util.spec_from_file_location('vjt',Path(__file__).parent/'viajes.py'); src=Path(spec.origin).read_text().rsplit('asyncio.run(main())',1)[0]; V={'__file__':spec.origin,'__name__':'vjt'}; exec(compile(src,spec.origin,'exec'),V)
@@ -52,6 +52,16 @@ async def two(b):
   await h.locator('[data-cy=gift][data-k=choco]').click(); await h.locator('[data-cy=gift][data-k=choco]').click(force=True); await h.wait_for_timeout(400); check(who,'chocolate sent once',await h.evaluate("()=>window.__sent.filter(([t,r])=>t==='nudges'&&/chocolate/.test(r.message)).length")==1 and await h.locator('[data-k=choco]').is_disabled())
   await a.evaluate("()=>window.__fakeIn('nudges',{message:'te manda chocolate 🍫'})"); await a.wait_for_timeout(500); await a.screenshot(path=str(OUT/'gift-card.png')); check(who,'it arrives as a card and sits with me',await a.locator('.toast-card').count()==1 and await a.locator('.cy-got svg').count()==1,[await a.locator('.toast-card').count(),await a.locator('.cy-got svg').count(),await a.evaluate('document.hidden')]); await a.locator('.toast-card').click(); await a.wait_for_timeout(300); check(who,'the card opens Mi ciclo','ciclo' in a.url)
   await a.evaluate("()=>{location.hash='diary'}"); check(who,'no errors',not a.errs+h.errs,a.errs+h.errs); await c.close()
+async def past(b,dn,th):
+  who=f'{dn} {th} past'; c=await ctx_(b,dn,th); p=await page_(c,'#ciclo'); t=lambda q:p.locator(q).first
+  r=await p.evaluate("async()=>{const {readList:f}=await import('/ciclo.js');const y=new Date().getFullYear();return [f('2025-03-02 to 2025-03-06')[0],f('Mar 2 – Mar 6, 2025')[0],f('2 March 2025, 5 days')[0],f('Dec 30 2024 to Jan 3 2025')[0],f('hello\\n\\n'),f('Feb 31 2025')[0],f('2025-03-06 to 2025-03-02')[0],f('2099-01-01')[0],f('Jan 5')[0].from<=new Date().toISOString().slice(0,10)]}")
+  same={'from':'2025-03-02','to':'2025-03-06','n':5}; check(who,'reads dates in several styles',r[0]==r[1]==r[2]==same and r[3]=={'from':'2024-12-30','to':'2025-01-03','n':5} and r[4]==[] and all('bad' in r[i] for i in (5,6,7)) and r[8],r)
+  starts=[-8,-39,-66,-101,-130,-171]; L=await p.evaluate(f"(s)=>{{const D=({DAY});return s.map(n=>D(n)+' to '+D(n+5)).join('\\n')+'\\nnot a date Foo 99\\nJan 45'}}",starts)
+  await t('[data-cy=past]').click(); await p.fill('[data-keep=cy-list]',L); await t('[data-cy=list]').click(); await p.wait_for_timeout(150); x=await p.evaluate(TXT); check(who,'shows them first','Add these 6?' in x and 'Jan 45' in x and not await p.evaluate(MINE),x); await p.screenshot(path=str(OUT/f'{dn}-{th}-past-list.png'),full_page=True)
+  check(who,'list fits',not (await p.evaluate(OVER)),await p.evaluate(OVER)); await t('[data-cy=unlist]').click(); check(who,'back keeps what you pasted',await p.input_value('[data-keep=cy-list]')==L); await t('[data-cy=list]').click(); await t('[data-cy=addall]').click(); await p.wait_for_timeout(700)
+  r=await p.evaluate(MINE); check(who,'all saved, in few requests',sum(q['kind']=='flow' for q in r)==36 and any(q['data']=={'s':'all'} for q in r) and await p.evaluate('window.__asks')<=4,[len(r),await p.evaluate('window.__asks')])
+  x=await p.evaluate(TXT); check(who,'a range, not one day','in about 23 days' in x and 'Somewhere between' in x and '\n31\n' in x and 'give or take 5' in x and 'Could start' not in x.split('December')[0],x); await p.screenshot(path=str(OUT/f'{dn}-{th}-past.png'),full_page=True); check(who,'fits',not (await p.evaluate(OVER)),await p.evaluate(OVER))
+  await t('[data-cy=past]').click(); await p.fill('[data-keep=cy-a]',await p.evaluate(f"()=>({DAY})(-200)")); await p.fill('[data-keep=cy-b]',await p.evaluate(f"()=>({DAY})(-196)")); await t('[data-cy=list]').click(); await t('[data-cy=addall]').click(); await p.wait_for_timeout(300); check(who,'one more by hand',sum(q['kind']=='flow' for q in await p.evaluate(MINE))==41); check(who,'no errors',not p.errs,p.errs); await c.close()
 async def main():
   async with async_playwright() as pw:
     b=await pw.chromium.launch(executable_path='/usr/bin/google-chrome'); j=[]
@@ -59,6 +69,7 @@ async def main():
     if 'flow' in WHAT: j+=[flow(b,d,t) for d,t in (('iphone','light'),('ipad','dark'),('ipad-wide','light'))]
     if 'save' in WHAT: j.append(save(b))
     if 'two' in WHAT: j.append(two(b))
+    if 'past' in WHAT: j+=[past(b,d,t) for d,t in (('iphone','light'),('ipad','dark'),('ipad-wide','light'))]
     sem=asyncio.Semaphore(5)
     async def go(x):
       async with sem: return await x

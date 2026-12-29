@@ -246,7 +246,7 @@ function cycleBits() {
     if (TRIPS.has('nociclo') && !window.__ciclo) return { data: null, error: { code: 'PGRST205' } };
     if (window.__offline) return { data: null, error: { message: 'Failed to fetch' } };
     const hit = (r) => tests.every((t) => t(r));
-    if (op === 'upsert') { db.cycle_bits = db.cycle_bits.filter((r) => !(r.author === as && r.kind === row.kind && r.day === row.day)); db.cycle_bits.push(JSON.parse(JSON.stringify({ ...row, author: as }))); }
+    if (op === 'upsert') { window.__asks = (window.__asks || 0) + 1; for (const one of [row].flat()) { db.cycle_bits = db.cycle_bits.filter((r) => !(r.author === as && r.kind === one.kind && r.day === one.day)); db.cycle_bits.push(JSON.parse(JSON.stringify({ ...one, author: as }))); } }
     if (op === 'delete') db.cycle_bits = db.cycle_bits.filter((r) => !(r.author === as && hit(r)));
     if (op !== 'select') cycleWire?.postMessage(db.cycle_bits);
     return { data: op === 'select' ? JSON.parse(JSON.stringify(db.cycle_bits.filter((r) => hit(r) && shown(r)))) : null, error: null };

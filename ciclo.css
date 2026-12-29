@@ -35,6 +35,10 @@ button.cy-face:active { transform: scale(.95); } .cy-face.pop .gota { animation:
 .cy-heads { padding: 10px 14px; border-radius: 16px; background: color-mix(in srgb, var(--card) 70%, transparent); }
 .cy-often { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; } .cy-often b { flex: 1 0 100%; font-weight: 800; } .cy-often span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px 5px 6px; border-radius: 999px; background: var(--box2); } .cy-often .gota { width: 26px; height: 26px; }
 
+.cy-d.m, .cy-key .m { background: color-mix(in srgb, var(--cyc) 16%, var(--box)); }
+.cy-more { justify-self: start; } .cy-older { max-width: 520px; width: 100%; margin: 12px auto 0; } .cy-past { display: grid; gap: 10px; } .cy-past .cy-two { justify-content: flex-start; } .cy-range { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .cy-range > label { display: grid; gap: 4px; font-size: 14px; font-weight: 700; } .cy-range .date-chip { justify-content: center; }
+.cy-past ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .cy-past li { display: flex; justify-content: space-between; gap: 10px; padding: 9px 14px; border-radius: 14px; background: var(--card); font-size: 15px; } .cy-past li b { font-weight: 700; } .cy-past li span { color: color-mix(in srgb, var(--ink) 72%, transparent); font-weight: 600; font-size: 14px; }
+
 /* the care package */
 .cy-gifts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .cy-gift { display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 104px; padding: 10px 4px 8px; border-radius: 16px; background: var(--card); font-size: 14px; font-weight: 700; line-height: 1.1; } .cy-gift svg { width: 50px; height: 50px; } .cy-gift:not(:disabled):active { transform: scale(.95); } .cy-gift.sent { background: var(--box2); } .cy-gift.pop svg { animation: cy-send .7s cubic-bezier(.4,0,.3,1); } @keyframes cy-send { 40% { transform: translateY(-46px) rotate(-10deg) scale(1.15); opacity: 1; } 60% { transform: translateY(-90px); opacity: 0; } 61% { transform: none; opacity: 0; } }
 

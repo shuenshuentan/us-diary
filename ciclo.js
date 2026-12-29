@@ -15,7 +15,10 @@ const today = () => ymd(midnight());
 const nice = (s) => date(s).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
 const short = (s) => date(s).toLocaleDateString([], { day: 'numeric', month: 'short' });
 const many = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-const mean = (l) => Math.round(l.reduce((a, b) => a + b, 0) / l.length);
+// The middle one, not the average: one odd month shouldn't move everything.
+const usual = (l) => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1; return Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2); };
+// How much cycles vary, in days either way. Under 2 isn't worth saying.
+const varies = (l) => { if (l.length < 3) return 0; const m = l.reduce((a, b) => a + b, 0) / l.length, v = Math.round(Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / l.length)); return v < 2 ? 0 : Math.min(v, 8); };
 const FLOWS = { no: 'None', spot: 'Spotting', light: 'Light', medium: 'Medium', heavy: 'Heavy' };
 const FEELS = { moody: 'Moody', irritable: 'Irritable', weepy: 'Emotional', anxious: 'Anxious', cramps: 'Cramps', tired: 'Tired', headache: 'Headache', back: 'Sore back', bloated: 'Bloated', tender: 'Tender chest', skin: 'Breakouts', nausea: 'Nausea', cravings: 'Cravings', sleep: 'Bad sleep', love: 'Loved up', good: 'Good' };
 let C = null;
@@ -35,7 +38,16 @@ const empty = (d) => !Object.keys(d).length;
 const get = (kind, day = SET) => mine.get(`${kind}:${day}`)?.data || {};
 function put(kind, day, data) {
   const key = `${kind}:${day}`; if (JSON.stringify(get(kind, day)) === JSON.stringify(data)) return;
-  edits++; mine.set(key, { kind, day, data, p: 1 }); keep(); queue = queue.then(() => deliver(key)).catch(() => {});
+  edits++; mine.set(key, { kind, day, data, p: 1 }); keepSoon(); queue = queue.then(flush).then(() => deliver(key)).catch(() => {});
+}
+let keepT = 0; const keepSoon = () => { if (!keepT) keepT = Promise.resolve().then(() => { keepT = 0; keep(); }); };   // once, however many days change together
+// Lots waiting (past periods, or a while without signal) go in one request.
+async function flush() {
+  const me = whose, l = [...mine.values()].filter((r) => r.p && !empty(r.data)); if (!ready || l.length < 4) return;
+  const { error } = await C.sb().from(TABLE).upsert(l.map((r) => ({ author: me, kind: r.kind, day: r.day, data: r.data, updated_at: new Date().toISOString() })), { onConflict: 'author,kind,day' });
+  if (error || whose !== me) return;
+  edits++; for (const r of l) if (mine.get(`${r.kind}:${r.day}`) === r) delete r.p;
+  keep();
 }
 async function deliver(key) {
   const r = mine.get(key), me = whose; if (!r?.p || !ready) return;
@@ -57,7 +69,7 @@ async function load() {
   const before = picture(), next = new Map(data.filter((r) => r.author === me).map((r) => [`${r.kind}:${r.day}`, { kind: r.kind, day: r.day, data: r.data }]));
   for (const [k, r] of mine) if (r.p) next.set(k, r);
   mine = next; theirs = data.filter((r) => r.author !== me); keep(); listen();
-  for (const [k, r] of mine) if (r.p) queue = queue.then(() => deliver(k)).catch(() => {});
+  if ([...mine.values()].some((r) => r.p)) queue = queue.then(flush).then(async () => { for (const [k, r] of [...mine]) if (r.p) await deliver(k); }).catch(() => {});
   if (picture() !== before) C.render();
 }
 const again = () => { clearTimeout(feedT); feedT = setTimeout(() => load().catch(console.error), 400); };
@@ -76,9 +88,9 @@ function read(rows) {
     const g = runs.at(-1); if (g && gap(g.last, day) <= 4) g.last = day; else runs.push({ start: day, last: day });
   }
   runs.forEach((g, i) => { g.days = gap(g.start, g.last) + 1; g.cycle = runs[i + 1] ? gap(g.start, runs[i + 1].start) : null; });
-  const cycles = runs.map((g) => g.cycle).filter((n) => n >= 18 && n <= 50).slice(-6), lens = runs.slice(0, -1).map((g) => g.days).filter((n) => n > 1).slice(-6);
-  const len = cycles.length ? mean(cycles) : about.cycle || 28, days = Math.min(lens.length ? mean(lens) : about.days || 5, len - 5);
-  const cur = runs.at(-1), out = { flow, feel, runs, len, days, sure: cycles.length, now, on: false };
+  const cycles = runs.map((g) => g.cycle).filter((n) => n >= 18 && n <= 50).slice(-12), lens = runs.slice(0, -1).map((g) => g.days).filter((n) => n > 1).slice(-12);
+  const len = cycles.length ? usual(cycles) : about.cycle || 28, days = Math.min(lens.length ? usual(lens) : about.days || 5, len - 5);
+  const cur = runs.at(-1), out = { flow, feel, runs, len, days, sure: cycles.length, give: varies(cycles), now, on: false };
   if (!cur) return out;
   const n = gap(cur.start, now) + 1, over = about.end >= cur.last || [...flow].some(([d, f]) => f === 'no' && d > cur.last && d <= now);
   const on = !over && (gap(cur.last, now) <= 1 || n <= days), next = add(cur.start, len);
@@ -94,6 +106,8 @@ function expected(r) {
   for (let k = 0; k < 3; k++, from = add(from, r.len)) for (let i = 0; i < r.days; i++) s.add(add(from, i));
   return s;
 }
+// When cycles vary, the days the next one could start on.
+function maybe(r) { const s = new Set(); if (has(r) && !r.stale && r.give) for (let k = -r.give; k <= r.give; k++) if (add(r.next, k) >= r.now) s.add(add(r.next, k)); return s; }
 // What tends to come back: in the week before a period, or during it. Said once it's happened in two cycles or more.
 function often(r, before) {
   const c = {};
@@ -106,10 +120,12 @@ const headsUp = (r, name) => { const l = !r.on && !r.stale && r.left <= 7 ? ofte
 function words(r, name = '') {   // name: said about the other person
   if (r.stale) return ['It’s been a while', name ? `${name}’s last one started ${short(r.cur.start)}` : 'Tap the day your last one started on the calendar'];
   if (r.on) return [`Day ${r.n} of ${name ? 'her' : 'your'} period`, r.ends > r.now ? `Usually over around ${nice(add(r.ends, 1))}` : 'Usually over about now'];
-  const about = `Around ${nice(r.next)}`;
+  const about = r.give ? `Somewhere between ${short(add(r.next, -r.give))} and ${short(add(r.next, r.give))}` : `Around ${nice(r.next)}`;
+  if (r.give && Math.abs(r.left) <= r.give) return ['Could start any day now', about];
+  if (r.give && r.left > 0) return [`${name ? 'Her next' : 'Next'} one in about ${r.left} days`, about];
   if (r.left > 1) return [`${name ? 'Her next' : 'Next'} one in ${r.left} days`, about];
   if (r.left >= 0) return [`Could start ${r.left ? 'tomorrow' : 'today'}`, about];
-  return [`${many(-r.left, 'day')} later than usual`, `Expected around ${nice(r.next)}. That happens`];
+  return [`${many(-r.left - r.give, 'day')} later than usual`, `${r.give ? `Expected by ${nice(add(r.next, r.give))}` : `Expected around ${nice(r.next)}`}. That happens`];
 }
 
 // ── The page ────────────────────────────────────────────────────
@@ -154,30 +170,58 @@ function log() {
 }
 function calendar(r, name) {
   const base = midnight(); base.setDate(1); base.setMonth(base.getMonth() + S.month);
-  const y = base.getFullYear(), m = base.getMonth(), n = new Date(y, m + 1, 0).getDate(), lead = (base.getDay() + 6) % 7, soon = expected(r), picked = name ? null : S.day || today(); let o = '';
+  const y = base.getFullYear(), m = base.getMonth(), n = new Date(y, m + 1, 0).getDate(), lead = (base.getDay() + 6) % 7, soon = expected(r), could = maybe(r), picked = name ? null : S.day || today(); let o = '';
   for (let i = 1; i <= n; i++) {
-    const d = ymd(new Date(y, m, i)), f = r.flow.get(d), bleed = f && f !== 'no' && f !== 'spot', later = d > r.now, est = !f && soon.has(d), t = name ? 'span' : 'button', feel = r.feel.has(d);
-    const said = `${date(d).toLocaleDateString([], { day: 'numeric', month: 'long' })}${bleed ? ', period' : f === 'spot' ? ', spotting' : est ? ', period expected' : ''}${feel ? ', something noted' : ''}`;
-    o += `<${t} class="cy-d ${bleed ? `b f-${f}` : ''} ${f === 'spot' ? 's' : ''} ${est ? 'e' : ''} ${d === r.now ? 'now' : ''} ${d === picked ? 'on' : ''}" ${name ? 'role="img"' : `type="button" data-cy="day" data-d="${d}" ${later ? 'disabled' : ''}`} aria-label="${said}">${i}${feel ? '<i></i>' : ''}</${t}>`;
+    const d = ymd(new Date(y, m, i)), f = r.flow.get(d), bleed = f && f !== 'no' && f !== 'spot', later = d > r.now, est = !f && soon.has(d), can = !f && !est && could.has(d), t = name ? 'span' : 'button', feel = r.feel.has(d);
+    const said = `${date(d).toLocaleDateString([], { day: 'numeric', month: 'long' })}${bleed ? ', period' : f === 'spot' ? ', spotting' : est ? ', period expected' : can ? ', could start' : ''}${feel ? ', something noted' : ''}`;
+    o += `<${t} class="cy-d ${bleed ? `b f-${f}` : ''} ${f === 'spot' ? 's' : ''} ${est ? 'e' : can ? 'm' : ''} ${d === r.now ? 'now' : ''} ${d === picked ? 'on' : ''}" ${name ? 'role="img"' : `type="button" data-cy="day" data-d="${d}" ${later ? 'disabled' : ''}`} aria-label="${said}">${i}${feel ? '<i></i>' : ''}</${t}>`;
   }
   return `<section class="cy-box cy-cal"><div class="cy-head"><button type="button" class="cy-arr" data-cy="month" data-n="-1" aria-label="Month before">${C.icon('chevL')}</button><h2>${base.toLocaleDateString([], { month: 'long', year: 'numeric' })}</h2><button type="button" class="cy-arr" data-cy="month" data-n="1" aria-label="Next month">${C.icon('chevR')}</button></div>
     <div class="cy-grid"><small>M</small><small>T</small><small>W</small><small>T</small><small>F</small><small>S</small><small>S</small>${'<span></span>'.repeat(lead)}${o}</div>
-    <p class="cy-key"><span><i class="b"></i>Period</span><span><i class="e"></i>Expected</span>${r.feel.size ? '<span><i class="n"></i>Noted</span>' : ''}</p>${name ? '' : '<p class="cy-hint">Tap a day to log it or change it.</p>'}</section>`;
+    <p class="cy-key"><span><i class="b"></i>Period</span><span><i class="e"></i>Expected</span>${could.size ? '<span><i class="m"></i>Could start</span>' : ''}${r.feel.size ? '<span><i class="n"></i>Noted</span>' : ''}</p>${name ? '' : '<p class="cy-hint">Tap a day to log it or change it.</p>'}</section>`;
 }
 function numbers(r, name) {
-  const past = r.runs.filter((g) => g.cycle && g.cycle <= 60).slice(-5).reverse(), pre = often(r, true), top = often(r), max = Math.max(...past.map((g) => g.cycle), 1);
-  return `<section class="cy-box cy-nums"><h2>${name ? 'Her' : 'Your'} usual</h2><div class="cy-facts"><div><b>${r.len}</b><small>day cycle</small></div><div><b>${r.days}</b><small>days long</small></div></div>
+  const past = r.runs.filter((g) => g.cycle && g.cycle <= 60).slice(-6).reverse(), pre = often(r, true), top = often(r), max = Math.max(...past.map((g) => g.cycle), 1);
+  return `<section class="cy-box cy-nums"><h2>${name ? 'Her' : 'Your'} usual</h2><div class="cy-facts"><div><b>${r.len}</b><small>day cycle${r.give ? `, give or take ${r.give}` : ''}</small></div><div><b>${r.days}</b><small>days long</small></div></div>
     ${past.length ? `<div class="cy-bars">${past.map((g) => `<div><small>${short(g.start)}</small><span style="width:${(g.cycle / max * 100).toFixed(0)}%"><i style="width:${(g.days / g.cycle * 100).toFixed(0)}%"></i></span><b>${g.cycle}</b></div>`).join('')}</div>` : ''}
     ${[['The week before', pre], ['During', top]].map(([w, l]) => (l.length ? `<div class="cy-often"><b>${w}</b>${l.map((k) => `<span>${gotita(k)}${FEELS[k]}</span>`).join('')}</div>` : '')).join('')}
-    <p class="cy-hint">${r.sure < 2 ? 'A first guess. It gets better with every period logged.' : `Worked out from the last ${r.sure} cycles.`} Dates and seasons are estimates, so don’t rely on them as birth control.</p></section>`;
+    <p class="cy-hint">${r.sure < 2 ? 'A first guess. It gets better with every period logged.' : `Worked out from the last ${r.sure} cycles.`} Dates and seasons are estimates, so don’t rely on them as birth control.</p>${name ? '' : pastBox()}</section>`;
 }
+// Past periods, several at once: pick a first and last day, or paste a list (one period on each line).
+const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+export function readList(text) {
+  const now = today(), out = [];
+  for (const line of text.split(/[\n;]+/)) {
+    const got = [], real = (y, m, d) => { const s = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; return m >= 1 && m <= 12 && ymd(date(s)) === s ? s : ''; };
+    const years = [...line.matchAll(/\b(20\d\d)\b/g)].map((x) => +x[1]), rest = line.replace(/\b(20\d\d)-(\d\d?)-(\d\d?)\b/g, (_, y, m, d) => { got.push(real(+y, +m, +d)); return ' '; });
+    for (const x of rest.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*|\b([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?!\d)/gi)) {
+      const m = MONTHS.indexOf((x[2] || x[3]).toLowerCase()) + 1, d = +(x[1] || x[4]); if (!m) continue;
+      let y = years.at(got.length ? -1 : 0) || +now.slice(0, 4); if (!years.length && real(y, m, d) > now) y--;
+      got.push(real(y, m, d));
+    }
+    if (!got.length) continue;
+    if (got.includes('')) { out.push({ bad: line.trim() }); continue; }
+    const n = +(line.match(/(\d{1,2})\s*days?\b/i)?.[1] || 0), from = got[0]; let to = got[1] || add(from, Math.max(1, n) - 1);
+    if (to > now && from <= now) to = now;
+    out.push(from > now || to < from || gap(from, to) > 14 ? { bad: line.trim() } : { from, to, n: gap(from, to) + 1 });
+  }
+  return out;
+}
+const pastBox = () => {
+  if (!S.past) return btn('past', 'Add past periods', 'white cy-more');
+  const l = S.list, good = l?.filter((x) => !x.bad), bad = l?.filter((x) => x.bad);
+  if (l) return `<div class="cy-past"><h3>${good.length ? `Add ${good.length === 1 ? 'this one' : `these ${good.length}`}?` : 'No dates found'}</h3>${good.length ? `<ul>${good.map((x) => `<li><b>${short(x.from)} to ${short(x.to)}</b><span>${x.from.slice(0, 4)}, ${many(x.n, 'day')}</span></li>`).join('')}</ul>` : ''}${bad.length ? `<p class="cy-hint">Couldn’t read: ${bad.map((x) => C.esc(x.bad.slice(0, 40))).join('; ')}</p>` : ''}<div class="cy-two">${good.length ? btn('addall', 'Add', 'dark') : ''}${btn('unlist', 'Back', 'white')}</div></div>`;
+  return `<div class="cy-past"><h3>Past periods</h3><div class="cy-range"><label>First day ${C.dateChip('cy-a', `max="${today()}"`, '')}</label><label>Last day ${C.dateChip('cy-b', `max="${today()}"`, '')}</label></div>
+    <label class="cy-note"><span class="cy-hint">Or paste several, one on each line, like “Mar 2 to Mar 6” or “Mar 2, 5 days”</span><textarea rows="3" maxlength="4000" data-keep="cy-list" placeholder="Paste here…">${C.esc(S.typed || '')}</textarea></label><div class="cy-two">${btn('list', 'Next', 'dark')}${btn('past', 'Close', 'white')}</div></div>`;
+};
 // Said once to anyone who logged things when this was still private.
 const unasked = () => has(my()) && get('share').s !== 'all';
 const nowBoth = () => `<section class="cy-box cy-both"><h2>Mi ciclo is for both of you now</h2><p>${her()} will see everything here: your days, how you feel and your notes, including what you’ve already logged. Nothing shows until you tap OK.</p><div class="cy-two">${btn('ok', 'OK', 'dark')}${btn('wipe', 'Delete mine', 'white')}</div></section>`;
 const step = (k, label, unit) => `<div class="cy-step"><span>${label}</span><div><button type="button" data-cy="step" data-k="${k}" data-n="-1" aria-label="Fewer">−</button><b aria-live="polite">${S.set[k]}</b><button type="button" data-cy="step" data-k="${k}" data-n="1" aria-label="More">+</button></div><small>${unit}</small></div>`;
 const setup1 = () => `<form class="cy-box cy-start" data-cyf="start" novalidate><div class="cy-ring small">${scenery('spring', C.kind(C.me()), C.char(C.me(), 'happy'))}</div>
     <h2>When did your last one start?</h2>${C.dateChip('cy-from', `max="${today()}" min="${add(today(), -120)}"`, '')}
-    ${step('days', 'It usually lasts', 'days')}${step('cycle', 'From one start to the next', 'days')}<p class="cy-hint">Not sure? Leave these. They adjust as you log. You’ll both see everything in here.</p><button class="btn dark">Start</button></form>`;
+    ${step('days', 'It usually lasts', 'days')}${step('cycle', 'From one start to the next', 'days')}<p class="cy-hint">Not sure? Leave these. They adjust as you log. You’ll both see everything in here.</p><button class="btn dark">Start</button></form>
+    <section class="cy-box cy-older"><h2>Tracked it somewhere else?</h2>${pastBox()}</section>`;
 function page() {
   known();
   const t = theirs.length ? read(theirs) : null, them = S.who === 'her', name = her(), r = them ? t : my();
@@ -191,12 +235,13 @@ function page() {
 // On Home: a line for each of you, and Gotita in the mood of your season.
 function tile() {
   known();
-  const r = my(), t = theirs.length ? read(theirs) : null, line = (x) => (x.stale ? 'It’s been a while' : x.on ? `Day ${x.n}` : x.left > 1 ? `${x.left} days to go` : x.left >= 0 ? (x.left ? 'Maybe tomorrow' : 'Maybe today') : `${many(-x.left, 'day')} late`);
+  const r = my(), t = theirs.length ? read(theirs) : null, line = (x) => (x.stale ? 'It’s been a while' : x.on ? `Day ${x.n}` : x.give && Math.abs(x.left) <= x.give ? 'Any day now' : x.left > 1 ? `${x.give ? 'About ' : ''}${x.left} days to go` : x.left >= 0 ? (x.left ? 'Maybe tomorrow' : 'Maybe today') : `${many(-x.left - x.give, 'day')} late`);
   const note = has(r) ? line(r) : 'Track your period', hers = t && has(t) ? `${her()}: ${line(t).toLowerCase()}` : '';
   return `<button class="go cy-tile" data-action="go" data-go="ciclo"><span class="cy-drop" aria-hidden="true">${gotita(has(r) ? { winter: 'tired', spring: 'light', summer: 'good', autumn: 'cravings' }[season(r)] : 'spot')}</span><span class="cy-tt"><span class="go-t">Mi ciclo</span><span class="go-n">${note}</span>${hers ? `<span class="go-n">${hers}</span>` : ''}</span></button>`;
 }
 
 // ── Doing things ────────────────────────────────────────────────
+const clearList = () => { S.typed = ''; document.querySelectorAll('[data-keep^="cy-list"], [data-keep=cy-a], [data-keep=cy-b]').forEach((i) => { i.value = ''; }); };
 const setFlow = (d, f) => put('flow', d, f ? { f } : {});
 // Still going, or over since today: either way the days since the last one logged were period days too.
 const fill = () => { const c = my().cur; if (c && gap(c.last, today()) <= 11) for (let d = add(c.last, 1); d < today(); d = add(d, 1)) if (!get('flow', d).f) setFlow(d, 'on'); };
@@ -208,6 +253,19 @@ const ACT = {
   over: () => { fill(); if (get('flow', today()).f) put('about', SET, { ...get('about'), end: today() }); else setFlow(today(), 'no'); party('¡Libre!', ['good', 'no', 'light']); },
   flow: (d) => { const day = S.day || today(); const off = get('flow', day).f === d.k; setFlow(day, off ? '' : d.k); if (!off) S.pop = d.k; },
   feel: (d) => { const day = S.day || today(), x = get('feel', day), l = x.l?.includes(d.k) ? x.l.filter((k) => k !== d.k) : [...(x.l || []), d.k]; put('feel', day, { ...(l.length ? { l } : {}), ...(x.t ? { t: x.t } : {}) }); if (l.includes(d.k)) S.pop = d.k; },
+  past: () => { S.past = !S.past; S.list = null; if (!S.past) clearList(); }, unlist: () => { S.list = null; },
+  list: () => {
+    const v = (k) => document.querySelector(`[data-keep="${k}"]`)?.value || '', a = v('cy-a'), b = v('cy-b'); S.typed = v('cy-list');
+    if (!a && !S.typed.trim()) return C.flash('Pick a first day or paste some dates 📅');
+    if (a && b && (b < a || gap(a, b) > 14)) return C.flash('Check the first and last day 🙃');
+    S.list = [...(a ? [{ from: a, to: b || a, n: b ? gap(a, b) + 1 : 1 }] : []), ...readList(S.typed)];
+  },
+  addall: () => {
+    const l = S.list.filter((x) => !x.bad), fresh = !has(my());
+    for (const x of l) for (let d = x.from; d <= x.to; d = add(d, 1)) if (['', 'no', 'spot'].includes(get('flow', d).f || '')) setFlow(d, 'on');
+    if (fresh) put('share', SET, { s: 'all' });
+    S.past = false; S.list = null; clearList(); C.flash(`${many(l.length, 'period')} added 🧡`); if (fresh) scrollTo(0, 0);
+  },
   step: (d) => { const [lo, hi] = d.k === 'days' ? [1, 10] : [18, 50]; S.set[d.k] = Math.max(lo, Math.min(hi, S.set[d.k] + +d.n)); },
   gift: (d) => { if (sentToday(C.me()).includes(d.k) || S.sending === d.k) return; S.sending = S.pop = d.k; C.tell(GIFTS[d.k].says).then(() => C.flash(`On its way to ${C.name(C.her())} 💌`), () => C.flash('That didn’t send. Try again? 😕')).finally(() => { S.sending = ''; C.render(); }); },
   wipe: () => {
@@ -242,5 +300,5 @@ const mount = () => {
   S.pop = '';
   // On iPhone the day you tapped opens above the calendar, so go to it.
   const l = S.show && document.querySelector('.cy-log'); S.show = false; if (l) { const b = l.getBoundingClientRect(); if (b.top < 0 || b.top > innerHeight - 160) scrollTo(0, scrollY + b.top - 70); }
-  if (C.tab() !== 'ciclo') Object.assign(S, { who: 'me', day: null, month: 0 }); };
+  if (C.tab() !== 'ciclo') Object.assign(S, { who: 'me', day: null, month: 0, past: false, list: null, typed: '' }); };
 export const cy = { setup, load, mount, page, tile, gift: giftOf };
