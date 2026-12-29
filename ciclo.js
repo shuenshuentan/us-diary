@@ -151,7 +151,7 @@ const sentToday = (from) => [...new Set(C.nudges().filter((n) => n.author === fr
 function hero(r, id, name) {
   const [a, b] = words(r, name), s = season(r), got = name ? [] : sentToday(C.her());
   return `<section class="cy-box cy-hero s-${s}"><button type="button" class="cy-ring ${Date.now() - S.hop < 500 ? 'hop' : ''}" data-cy="talk" aria-label="${C.esc(saying(s))}. Tap for another">${r.stale ? '' : ring(r)}${scenery(s, C.kind(id), C.char(id, r.on ? 'cuddly' : undefined))}<span class="cy-bubble">${saying(s)}</span></button>
-    <div class="cy-say"><p class="cy-season"><b>${SEASONS[s].name}</b> ${SEASONS[s].mode}</p><h2>${a}</h2><p>${b}</p>${headsUp(r, name)}
+    <div class="cy-say"><h2>${a}</h2><p>${b}</p>${headsUp(r, name)}
     ${name ? '' : r.on ? `<div class="cy-two">${r.flow.has(r.now) ? '' : btn('still', 'Still going', 'dark')}${btn('over', 'It’s over', r.flow.has(r.now) ? 'dark' : 'white')}</div>` : gap(r.cur.last, r.now) <= 4 ? btn('still', 'Actually, still going', 'white') : btn('began', 'It started today', 'dark')}
     ${got.length ? `<div class="cy-got">${got.map(giftArt).join('')}<span>From ${her()}, today</span></div>` : ''}</div></section>`;
 }
@@ -185,7 +185,7 @@ function numbers(r, name) {
   return `<section class="cy-box cy-nums"><h2>${name ? 'Her' : 'Your'} usual</h2><div class="cy-facts"><div><b>${r.len}</b><small>day cycle${r.give ? `, give or take ${r.give}` : ''}</small></div><div><b>${r.days}</b><small>days long</small></div></div>
     ${past.length ? `<div class="cy-bars">${past.map((g) => `<div><small>${short(g.start)}</small><span style="width:${(g.cycle / max * 100).toFixed(0)}%"><i style="width:${(g.days / g.cycle * 100).toFixed(0)}%"></i></span><b>${g.cycle}</b></div>`).join('')}</div>` : ''}
     ${[['The week before', pre], ['During', top]].map(([w, l]) => (l.length ? `<div class="cy-often"><b>${w}</b>${l.map((k) => `<span>${gotita(k)}${FEELS[k]}</span>`).join('')}</div>` : '')).join('')}
-    <p class="cy-hint">${r.sure < 2 ? 'A first guess. It gets better with every period logged.' : `Worked out from the last ${r.sure} cycles.`} Dates and seasons are estimates, so don’t rely on them as birth control.</p>${name ? '' : pastBox()}</section>`;
+    <p class="cy-hint">${r.sure < 2 ? 'A first guess. It gets better with every period logged.' : `Worked out from the last ${r.sure} cycles.`} Dates are estimates, so don’t rely on them as birth control.</p>${name ? '' : pastBox()}</section>`;
 }
 // Past periods, several at once: pick a first and last day, or paste a list (one period on each line).
 const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
@@ -232,12 +232,12 @@ function page() {
   return `${top}${unasked() ? nowBoth() : ''}<div class="cy-cols"><div>${hero(r, C.me(), '')}</div><div>${calendar(r, '')}${numbers(r, '')}</div><div>${log()}</div></div>
     <p class="cy-links"><button type="button" class="link" data-cy="wipe">Delete everything I’ve logged</button></p>`;
 }
-// On Home: a line for each of you, and Gotita in the mood of your season.
+// On Home: a line for each of you, and Gotita.
 function tile() {
   known();
   const r = my(), t = theirs.length ? read(theirs) : null, line = (x) => (x.stale ? 'It’s been a while' : x.on ? `Day ${x.n}` : x.give && Math.abs(x.left) <= x.give ? 'Any day now' : x.left > 1 ? `${x.give ? 'About ' : ''}${x.left} days to go` : x.left >= 0 ? (x.left ? 'Maybe tomorrow' : 'Maybe today') : `${many(-x.left - x.give, 'day')} late`);
   const note = has(r) ? line(r) : 'Track your period', hers = t && has(t) ? `${her()}: ${line(t).toLowerCase()}` : '';
-  return `<button class="go cy-tile" data-action="go" data-go="ciclo"><span class="cy-drop" aria-hidden="true">${gotita(has(r) ? { winter: 'tired', spring: 'light', summer: 'good', autumn: 'cravings' }[season(r)] : 'spot')}</span><span class="cy-tt"><span class="go-t">Mi ciclo</span><span class="go-n">${note}</span>${hers ? `<span class="go-n">${hers}</span>` : ''}</span></button>`;
+  return `<button class="go cy-tile" data-action="go" data-go="ciclo"><span class="cy-drop" aria-hidden="true">${gotita('medium')}</span><span class="cy-tt"><span class="go-t">Mi ciclo</span><span class="go-n">${note}</span>${hers ? `<span class="go-n">${hers}</span>` : ''}</span></button>`;
 }
 
 // ── Doing things ────────────────────────────────────────────────
@@ -248,9 +248,9 @@ const fill = () => { const c = my().cur; if (c && gap(c.last, today()) <= 11) fo
 const ACT = {
   who: (d) => { S.who = d.k; S.month = 0; S.line = 0; }, talk: () => { S.line++; S.hop = Date.now(); navigator.vibrate?.(10); }, ok: () => { put('share', SET, { s: 'all' }); C.flash('You both see it now 🧡'); }, month: (d) => { S.month = Math.max(-36, Math.min(12, S.month + +d.n)); },
   day: (d) => { S.day = d.d === today() ? null : d.d; if (!S.day) S.month = 0; S.show = true; },
-  began: () => { setFlow(today(), 'on'); S.day = null; S.month = 0; S.who = 'me'; party('¡Llegó!', ['medium', 'heavy', 'light', 'cravings']); }, still: () => { const { end, ...a } = get('about'); if (end) put('about', SET, a); fill(); if (['', 'no', 'spot'].includes(get('flow', today()).f || '')) setFlow(today(), 'on'); },
+  began: () => { setFlow(today(), 'on'); S.day = null; S.month = 0; S.who = 'me'; party('¡Llegó!', ['medium', 'heavy', 'light']); }, still: () => { const { end, ...a } = get('about'); if (end) put('about', SET, a); fill(); if (['', 'no', 'spot'].includes(get('flow', today()).f || '')) setFlow(today(), 'on'); },
   // Over: today has no bleeding. If today was already marked, it's kept and was simply the last day.
-  over: () => { fill(); if (get('flow', today()).f) put('about', SET, { ...get('about'), end: today() }); else setFlow(today(), 'no'); party('¡Libre!', ['good', 'no', 'light']); },
+  over: () => { fill(); if (get('flow', today()).f) put('about', SET, { ...get('about'), end: today() }); else setFlow(today(), 'no'); party('¡Libre!', ['good', 'love', 'good']); },
   flow: (d) => { const day = S.day || today(); const off = get('flow', day).f === d.k; setFlow(day, off ? '' : d.k); if (!off) S.pop = d.k; },
   feel: (d) => { const day = S.day || today(), x = get('feel', day), l = x.l?.includes(d.k) ? x.l.filter((k) => k !== d.k) : [...(x.l || []), d.k]; put('feel', day, { ...(l.length ? { l } : {}), ...(x.t ? { t: x.t } : {}) }); if (l.includes(d.k)) S.pop = d.k; },
   past: () => { S.past = !S.past; S.list = null; if (!S.past) clearList(); }, unlist: () => { S.list = null; },

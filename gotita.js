@@ -1,41 +1,41 @@
-// The drawings for Mi ciclo: the four seasons of a cycle with your character living in them, a little drop (Gotita) that acts out
-// how you feel, and what's in a care package. All flat shapes in the app's own colours.
+// The drawings for Mi ciclo: the four seasons of a cycle with your character living in them, a little drop (Gotita) and pictures
+// for how you feel, and what's in a care package. All flat shapes in the app's own colours.
 
 // ── Gotita ──────────────────────────────────────────────────────
+// A plain drop, no face (Shuen's choice), as big as the bleeding is heavy. How you feel gets a little picture of its own, never a drop.
 const K = '#1E1E1E', L = `stroke="${K}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"`;
-const two = (f) => f(23) + f(37);
-const EYE = {
-  dot: two((x) => `<circle cx="${x}" cy="38" r="2.7" fill="${K}"/>`), shut: two((x) => `<path d="M${x - 4} 37q4 4 8 0" ${L}/>`), happy: two((x) => `<path d="M${x - 4} 39q4-6 8 0" ${L}/>`),
-  squint: `<path d="M19 34l6 4-6 4M41 34l-6 4 6 4" ${L}/>`, flat: two((x) => `<path d="M${x - 4} 36h8" ${L}/><path d="M${x - 2.500} 37.500a2.500 2.500 0 0 0 5 0z" fill="${K}"/>`), cross: `<path d="M18 32l8 4M42 32l-8 4" ${L}/>${two((x) => `<circle cx="${x}" cy="39" r="2.500" fill="${K}"/>`)}`,
-  big: two((x) => `<circle cx="${x}" cy="38" r="5.500" fill="#fff"/><circle cx="${x}" cy="38.500" r="3.600" fill="${K}"/><circle cx="${x + 1.300}" cy="37" r="1.200" fill="#fff"/>`), dizzy: two((x) => `<path d="M${x} 38a1.500 1.500 0 1 1 1.500 1.700a3.300 3.300 0 1 1 1.800-4.700" ${L}/>`),
-  cool: `<path d="M15 34h30M17 34h11v4a5 5 0 0 1-11 0zM32 34h11v4a5 5 0 0 1-11 0z" fill="${K}" stroke="${K}" stroke-width="2" stroke-linejoin="round"/>`,
+const SIZE = { no: .88, spot: .5, light: .7, medium: .88, heavy: 1.08 };
+const star = (x, y, r, c) => `<path d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z" fill="${c}"/>`;
+const tear = (x, y, k) => `<path d="M0-16C0-16-11-3-11 5A11 11 0 0 0 11 5C11-3 0-16 0-16Z" fill="#6FB3E0" transform="translate(${x} ${y}) scale(${k})"/>`;
+const SIGN = {
+  moody: '<circle cx="39" cy="22" r="13" fill="#F2B84B"/><path d="M17 49a11 11 0 0 1-1-22 15 15 0 0 1 28-1 11.500 11.500 0 0 1 0 23z" fill="#8E99A8"/>',
+  irritable: '<path d="M31 5c3 10 17 15 17 31a18 18 0 0 1-36 0c0-8 5-12 7-18 3 2 5 5 5 8 5-5 8-12 7-21z" fill="#E8743B"/><path d="M31 29c1 6 8 8 8 16a9 9 0 0 1-18 0c0-6 7-9 10-16z" fill="#F7C948"/>',
+  weepy: tear(22, 25, 1.1) + tear(42, 42, .8),
+  anxious: '<path d="M7 34c5-24 36-28 40-9 3 16-25 23-29 9-3-12 19-17 22-5 2 9-13 11-13 3 0-9 19-4 26 13" stroke="#9B86C9" stroke-width="4.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  cramps: '<path d="M35 4L13 34h14l-5 22 25-32H32z" fill="#F2B84B" stroke="#F2B84B" stroke-width="3" stroke-linejoin="round"/>',
+  tired: '<rect x="5" y="17" width="45" height="27" rx="8" fill="none" stroke="#8E99A8" stroke-width="4.500"/><path d="M55 26v9" stroke="#8E99A8" stroke-width="5" stroke-linecap="round"/><rect x="12" y="24" width="8" height="13" rx="2.500" fill="#E8743B"/>',
+  headache: star(23, 35, 19, '#F2B84B') + star(45, 17, 12, '#E8743B') + star(48, 45, 8, '#F2B84B'),
+  back: '<g transform="rotate(-35 30 30)"><rect x="3" y="19" width="54" height="22" rx="11" fill="#E2B27C"/><rect x="20" y="19" width="20" height="22" fill="#F3DDBB"/><g fill="#C08A50"><circle cx="26" cy="26" r="1.700"/><circle cx="34" cy="26" r="1.700"/><circle cx="26" cy="34" r="1.700"/><circle cx="34" cy="34" r="1.700"/></g></g>',
+  bloated: '<path d="M30 47q-6 5 0 11" stroke="#8E99A8" stroke-width="2.600" fill="none" stroke-linecap="round"/><path d="M30 42l-5 7h10z" fill="#3FA7B5"/><ellipse cx="30" cy="24" rx="19" ry="21" fill="#5DBFC9"/><path d="M19 21q1-8 8-10" stroke="#fff" stroke-width="3.500" fill="none" stroke-linecap="round" opacity=".7"/>',
+  tender: '<path d="M13 8v16M47 8v16" stroke="#D9609F" stroke-width="3.500" stroke-linecap="round"/><path d="M6 31q0-6 7-9 10 2 17 11 7-9 17-11 7 3 7 9a12.500 12.500 0 0 1-24 5 12.500 12.500 0 0 1-24-5z" fill="#F98DCB"/>',
+  skin: '<rect x="7" y="7" width="46" height="46" rx="16" fill="#F0C3A0"/><g fill="#E0705F"><circle cx="21" cy="23" r="5"/><circle cx="39" cy="31" r="6"/><circle cx="23" cy="41" r="3.500"/></g><g fill="#fff"><circle cx="21" cy="22" r="1.700"/><circle cx="39" cy="30" r="2"/></g>',
+  nausea: '<path d="M31 31c-3-4 5-7 7-1 3 9-12 13-16 4-5-13 12-22 22-13 13 12 1 32-16 30C13 49 5 37 8 23" stroke="#8FB04E" stroke-width="5" fill="none" stroke-linecap="round"/>',
+  cravings: '<circle cx="30" cy="30" r="23" fill="#C98B4E"/><g fill="#5C3222"><circle cx="21" cy="21" r="4"/><circle cx="37" cy="19" r="3"/><circle cx="41" cy="33" r="4"/><circle cx="27" cy="35" r="3.500"/><circle cx="18" cy="38" r="2.500"/><circle cx="33" cy="45" r="3"/></g>',
+  sleep: '<path d="M33 7a24 24 0 1 0 21 32A20 20 0 0 1 33 7z" fill="#E9C65A"/>' + star(46, 17, 8, '#E9C65A'),
+  love: '<path d="M30 52C6 36 5 23 9 16c5-9 17-8 21 2 4-10 16-11 21-2 4 7 3 20-21 36z" fill="#F060A8"/>',
+  good: `<g stroke="#F2B84B" stroke-width="5" stroke-linecap="round">${[...Array(8)].map((_, i) => `<path d="M30 9V4" transform="rotate(${i * 45} 30 30)"/>`).join('')}</g><circle cx="30" cy="30" r="14" fill="#F2B84B"/>`,
 };
-const MOUTH = {
-  smile: `<path d="M26 45q4 4 8 0" ${L}/>`, grin: `<path d="M24 44h12a6 6 0 0 1-12 0z" fill="${K}"/>`, flat: `<path d="M27 47h6" ${L}/>`, sad: `<path d="M26 48q4-4 8 0" ${L}/>`, wavy: `<path d="M23 47l3.500-3 3.500 3 3.500-3 3.500 3" ${L}/>`,
-  oh: `<ellipse cx="30" cy="47" rx="3" ry="3.600" fill="${K}"/>`, wail: `<path d="M23 51a7 7 0 0 1 14 0z" fill="${K}"/>`, yum: `<path d="M24 44q6 5 12 0" ${L}/><path d="M31 46h5v3a2.500 2.500 0 0 1-5 0z" fill="#F98DCB"/>`,
-};
-const tears = '<path d="M20 43q-4 6-1 8t4-1zM40 43q4 6 1 8t-4-1z" fill="#8CC4E8"/>', bolt = '<path d="M50 4l-7 9h5l-4 8 10-11h-5l4-6z" fill="#F2B84B"/>';
-const zed = '<path d="M43 9h7l-7 8h7M52 2h5l-5 6h5" stroke="#7D8FA3" stroke-width="2.600" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-const FACE = {
-  no: ['shut', 'smile', zed], spot: ['dot', 'smile'], light: ['happy', 'smile'], medium: ['dot', 'flat'], heavy: ['squint', 'wail', tears],
-  cramps: ['squint', 'wavy', bolt], tired: ['shut', 'oh', zed], headache: ['dizzy', 'wavy', '<path d="M46 6v8M42 10h8M10 10v6M7 13h6" stroke="#F2B84B" stroke-width="3" stroke-linecap="round"/>'], back: ['flat', 'sad', '<rect x="39" y="45" width="19" height="9" rx="4.500" fill="#F3DDBB" stroke="#C9A878" stroke-width="1.500" transform="rotate(-24 48 49)"/><path d="M46 51l5-3" stroke="#C9A878" stroke-width="2.500"/>'],
-  bloated: ['dot', 'oh', '', 1.24], tender: ['big', 'sad', '<path d="M10 12l3 3 3-3M44 12l3 3 3-3" stroke="#F98DCB" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'], skin: ['flat', 'flat', '<g fill="#FFE3DA" stroke="#A92C22" stroke-width="1.500"><circle cx="17" cy="46" r="2.400"/><circle cx="42" cy="47" r="2.400"/><circle cx="31" cy="25" r="2.400"/></g>'],
-  cravings: ['big', 'yum', '<g transform="translate(47 47)"><circle r="8.500" fill="#C98B4E"/><circle cx="-3" cy="-2" r="1.700" fill="#5C3222"/><circle cx="3" cy="1" r="1.700" fill="#5C3222"/><circle cx="-1.500" cy="4" r="1.500" fill="#5C3222"/></g>'],
-  moody: ['cross', 'sad', '<path d="M38 13a5 5 0 0 1 2-9 7 7 0 0 1 13 1 4.500 4.500 0 0 1 0 8z" fill="#7D8794"/>'], weepy: ['big', 'sad', tears], irritable: ['cross', 'wavy', '<g class="gota-fume" fill="#B9C1CB"><circle cx="7" cy="22" r="4"/><circle cx="3" cy="14" r="2.500"/><circle cx="53" cy="22" r="4"/><circle cx="57" cy="14" r="2.500"/></g>'], anxious: ['big', 'wavy', '<path d="M46 14q-5 7 0 9t2-9z" fill="#8CC4E8"/>'],
-  nausea: ['dizzy', 'oh', '<path d="M14 42a16 16 0 0 0 6 11M46 42a16 16 0 0 1-6 11" stroke="#9DB95A" stroke-width="5" stroke-linecap="round" fill="none"/>'], love: ['happy', 'grin', '<path d="M48 8c-3-5-10-1-5 5l5 5 5-5c5-6-2-10-5-5z" fill="#F060A8"/>'], sleep: ['flat', 'wavy', '<path d="M50 3a8 8 0 1 0 6 12 7 7 0 0 1-6-12z" fill="#E9C65A"/>'], good: ['cool', 'grin', '<path d="M49 5l1.700 4.300L55 11l-4.300 1.700L49 17l-1.700-4.300L43 11l4.300-1.700z" fill="#F2B84B"/>'],
-};
-const SIZE = { spot: .56, light: .74, medium: .88, heavy: 1.05 };
-export function gotita(key, cls = '') {
-  const [e, m, more = '', wide = 1] = FACE[key] || FACE.light, k = SIZE[key] || 1;
-  return `<svg class="gota ${key === 'no' ? 'dry' : ''} ${cls}" viewBox="0 0 60 60" aria-hidden="true"><g transform="translate(30 58) scale(${k}) translate(-30 -58)"><path class="gota-b" d="M30 6C30 6 11 26 11 39A19 19 0 0 0 49 39C49 26 30 6 30 6Z" transform="translate(30 0) scale(${wide} 1) translate(-30 0)"/>${EYE[e]}${MOUTH[m]}${more}</g></svg>`;
+export function gotita(key) {
+  const k = SIZE[key];
+  return `<svg class="gota ${key === 'no' ? 'dry' : ''}" viewBox="0 0 60 60" aria-hidden="true">${SIGN[key] || `<path class="gota-b" d="M30 6C30 6 11 26 11 39A19 19 0 0 0 49 39C49 26 30 6 30 6Z" transform="translate(30 58) scale(${k || 1}) translate(-30 -58)"/>`}</svg>`;
 }
 
 // ── The seasons ─────────────────────────────────────────────────
 export const SEASONS = {
-  winter: { name: 'Invierno', mode: 'Blanket season', says: ['Hoy no existo', 'Soy un burrito', 'Manta. Ya.', 'Cinco minutos más', '¿Quién pidió esto?', 'De aquí no me muevo'] },
-  spring: { name: 'Primavera', mode: 'Everything’s waking up', says: ['¡He vuelto!', '¿Salimos?', 'Hoy sí que sí', 'Huele a flores', 'Me apetece todo'] },
-  summer: { name: 'Verano', mode: 'Main character energy', says: ['Estoy guapísima', '¿Playa?', 'Mírame', 'Qué calor… ¿o soy yo?', 'Hoy ligo contigo'] },
-  autumn: { name: 'Otoño', mode: 'Chocolate season', says: ['Chocolate. Ahora.', 'No estoy llorando', 'Todo me molesta menos tú', 'Abrázame, pero sin tocar', '¿Eso es una croqueta?'] },
+  winter: { says: ['Hoy no existo', 'Soy un burrito', 'Manta. Ya.', 'Cinco minutos más', '¿Quién pidió esto?', 'De aquí no me muevo'] },
+  spring: { says: ['¡He vuelto!', '¿Salimos?', 'Hoy sí que sí', 'Huele a flores', 'Me apetece todo'] },
+  summer: { says: ['Estoy guapísima', '¿Playa?', 'Mírame', 'Qué calor… ¿o soy yo?', 'Hoy ligo contigo'] },
+  autumn: { says: ['Chocolate. Ahora.', 'No estoy llorando', 'Todo me molesta menos tú', 'Abrázame, pero sin tocar', '¿Eso es una croqueta?'] },
 };
 const flower = (x, y, k, c, stem = 0) => `${stem ? `<path d="M${x} ${y}v${stem}" stroke="#5F8F55" stroke-width="4" stroke-linecap="round"/>` : ''}<g transform="translate(${x} ${y}) scale(${k})">${[0, 72, 144, 216, 288].map((a) => `<circle cy="-7" r="5.500" fill="${c}" transform="rotate(${a})"/>`).join('')}<circle r="4.500" fill="#F7C948"/></g>`;
 const leaf = (x, y, r, c, i) => `<g class="cy-fall" style="animation-delay:${-i * 1.300}s"><path d="M${x} ${y}q9-9 18 0q-9 9-18 0z" fill="${c}" transform="rotate(${r} ${x + 9} ${y})"/></g>`;
