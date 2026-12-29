@@ -229,7 +229,34 @@ function tripBits() {
 tripWire?.addEventListener('message', ({ data: ev }) => { const id = ev.new?.id || ev.old?.id; db.trip_bits = db.trip_bits.filter((r) => r.id !== id); if (ev.new?.id) db.trip_bits.push(ev.new); ON.filter(([t]) => t === 'trip_bits').forEach(([, cb]) => cb(ev)); });
 window.__trips = () => db.trip_bits;
 
+// Mi ciclo: cycle_bits keeps what you send, and answers like the real rules would (yours, and theirs only as far as they share).
+// ?cycle=mid|on|late: your own last periods; ?theirs=days|all|none: hers, on day 2. ?nociclo: the table isn't there yet.
+{ const u = new URLSearchParams(location.search), rows = []; db.cycle_bits = rows;
+  const put = (author, kind, ago, data) => rows.push({ author, kind, day: ago === null ? '2000-01-01' : key(now - ago * d), data });
+  const past = (who, first) => { for (const s of [first, first + 28, first + 57, first + 84]) for (let i = 0; i < 5; i++) if (s - i >= 0) { put(who, 'flow', s - i, { f: ['medium', 'heavy', 'medium', 'light', 'light'][i] }); if (i < 2) put(who, 'feel', s - i, { l: i ? ['cramps', 'tired'] : ['cramps', 'cravings'], ...(i ? {} : { t: 'Chocolate & <b>blanket</b>' }) }); } };
+  if (u.get('cycle')) past(ME, { mid: 12, on: 1, late: 31 }[u.get('cycle')]);
+  if (u.get('theirs')) { past(YOU, 1); put(YOU, 'share', null, { s: u.get('theirs') }); } }
+const cycleWire = TRIPS.has('live') ? new BroadcastChannel('cycle_bits') : null;
+cycleWire?.addEventListener('message', ({ data }) => { db.cycle_bits = data; ON.filter(([t]) => t === 'cycle_bits').forEach(([, cb]) => cb({})); });
+window.__cycle = () => db.cycle_bits;
+function cycleBits() {
+  let op = 'select', row; const tests = [], as = TRIPS.get('as') === 'her' ? YOU : ME;
+  const shown = (r) => { const s = db.cycle_bits.find((x) => x.author === r.author && x.kind === 'share')?.data.s; return r.author === as || (s === 'days' && ['flow', 'about'].includes(r.kind)) || (s === 'all' && r.kind !== 'share'); };
+  const run = () => {
+    if (TRIPS.has('nociclo') && !window.__ciclo) return { data: null, error: { code: 'PGRST205' } };
+    if (window.__offline) return { data: null, error: { message: 'Failed to fetch' } };
+    const hit = (r) => tests.every((t) => t(r));
+    if (op === 'upsert') { db.cycle_bits = db.cycle_bits.filter((r) => !(r.author === as && r.kind === row.kind && r.day === row.day)); db.cycle_bits.push(JSON.parse(JSON.stringify({ ...row, author: as }))); }
+    if (op === 'delete') db.cycle_bits = db.cycle_bits.filter((r) => !(r.author === as && hit(r)));
+    if (op !== 'select') cycleWire?.postMessage(db.cycle_bits);
+    return { data: op === 'select' ? JSON.parse(JSON.stringify(db.cycle_bits.filter((r) => hit(r) && shown(r)))) : null, error: null };
+  };
+  const b = { select: () => b, order: () => b, limit: () => b, eq: (k, v) => (tests.push((r) => r[k] === v), b), upsert: (r) => (op = 'upsert', row = r, b), delete: () => (op = 'delete', b), then: (ok, bad) => new Promise((f) => setTimeout(() => f(run()), 20)).then(ok, bad) };
+  return b;
+}
+
 function q(table) {
+  if (table === 'cycle_bits') return cycleBits();
   if (table === 'trip_bits') return tripBits();
   const res = { data: db[table] ?? [], error: null };
   let added = null;   // an insert hands back the new row, like the real thing

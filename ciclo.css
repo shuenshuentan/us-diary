@@ -1,0 +1,55 @@
+/* Mi ciclo: the period tracker. Red is only ever a period day; everything else is the app's own boxes. */
+:root { --cyc: #CF3F33; --cyc-soft: #F6CDC4; } :root[data-theme="dark"] { --cyc: #E8665A; --cyc-soft: #4A2E2C; }
+.cy-box { display: grid; gap: 10px; align-content: start; padding: 18px; border-radius: var(--r); background: var(--box); }
+.cy-box h2 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; } .cy-box h3 { margin-top: 6px; font-size: 16px; font-weight: 800; }
+.cy-hint { font-size: 14px; font-weight: 600; color: var(--mid); line-height: 1.4; text-wrap: pretty; } :root[data-theme="dark"] .cy-box :is(.cy-hint, small) { color: #B9B9BE; }
+.cy-cols, .cy-cols > div { display: grid; gap: 12px; align-content: start; }
+.cy-seg { margin: 0; } .cy-seg button { flex: 1; min-height: 44px; padding: 0 8px; font-size: 14px; } .cy-box .cy-seg { background: var(--box2); } .cy-seg + .cy-cols { margin-top: 12px; }
+.cy-box .btn.white { background: var(--card); color: var(--ink); }
+.cy-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
+
+/* where you are today */
+.cy-hero { justify-items: center; text-align: center; padding: 22px 18px; } .cy-hero.on { background: var(--cyc-soft); }
+.cy-ring { position: relative; width: min(240px, 100%); aspect-ratio: 1; } .cy-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; } .cy-ring > svg circle { fill: color-mix(in srgb, var(--ink) 34%, var(--box)); }
+.cy-ring > svg .cy-later { fill: color-mix(in srgb, var(--ink) 13%, var(--box)); } .cy-ring > svg .cy-b { fill: var(--cyc); } .cy-ring > svg .cy-b.cy-later { fill: color-mix(in srgb, var(--cyc) 45%, var(--box)); } .cy-hero.on .cy-later:not(.cy-b) { fill: color-mix(in srgb, var(--ink) 14%, var(--cyc-soft)); }
+.cy-ring > svg .cy-here { stroke: var(--card); stroke-width: 3; } .cy-ring > svg .cy-here:not(.cy-b) { fill: var(--ink); }
+.cy-ring > span { position: absolute; inset: 21%; } .cy-ring .ch { width: 100%; height: 100%; } .cy-ring.small { width: 120px; } .cy-ring.small > span { inset: 0; }
+.cy-say { display: grid; gap: 8px; justify-items: center; width: 100%; } .cy-say h2 { font-size: 27px; letter-spacing: -.03em; text-wrap: balance; } .cy-say p { font-weight: 600; color: color-mix(in srgb, var(--ink) 72%, transparent); text-wrap: balance; } .cy-say .btn { margin-top: 6px; } .cy-two { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+
+/* logging a day */
+.cy-chips { display: flex; flex-wrap: wrap; gap: 6px; } .cy-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; background: var(--card); font-size: 15px; font-weight: 700; } .cy-chip.on { background: var(--ink); color: var(--on-ink); } button.cy-chip:active { transform: scale(.96); }
+.cy-note { display: grid; align-content: start; gap: 6px; margin-top: 6px; } .cy-note textarea { align-self: start; width: 100%; min-height: 48px; padding: 12px 16px; border: 0; border-radius: 18px; background: var(--card); font-size: 16px; line-height: 1.45; resize: none; overflow: hidden; } .cy-note textarea:focus { outline: none; box-shadow: 0 0 0 2px var(--blue); }
+.cy-said { font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* the month */
+.cy-arr { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--box2); }
+.cy-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; justify-items: center; } .cy-grid small { font-size: 13px; font-weight: 700; color: var(--mid); }
+.cy-d { position: relative; display: grid; place-items: center; width: 100%; max-width: 46px; aspect-ratio: 1; min-height: 0; border-radius: 50%; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.cy-d:disabled { cursor: default; color: var(--mid); } .cy-d.b { background: var(--cyc); color: #fff; } :root[data-theme="dark"] .cy-d.b { color: #1E1E1E; } .cy-d.f-light { background: color-mix(in srgb, var(--cyc) 48%, var(--box)); color: var(--ink) !important; }
+.cy-d.s { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--cyc) 60%, var(--box)); } .cy-d.e { color: var(--ink); outline: 2px dashed color-mix(in srgb, var(--cyc) 75%, var(--box)); outline-offset: -2px; } .cy-d.now { text-decoration: underline 2.5px; text-underline-offset: 4px; } .cy-d.on { box-shadow: 0 0 0 2px var(--box), 0 0 0 4.5px var(--ink); }
+.cy-d i { position: absolute; bottom: 12%; width: 5px; height: 5px; border-radius: 50%; background: currentColor; } .cy-d.now i { bottom: 4%; }
+.cy-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; font-weight: 600; } .cy-key span { display: inline-flex; align-items: center; gap: 6px; } .cy-key i { width: 14px; height: 14px; border-radius: 50%; } .cy-key .b { background: var(--cyc); } .cy-key .e { border: 2px dashed var(--cyc); } .cy-key .n { width: 6px; height: 6px; background: var(--ink); }
+
+/* the numbers */
+.cy-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; border-radius: 16px; overflow: hidden; } .cy-facts div { display: grid; gap: 2px; padding: 12px 14px; background: var(--box2); } .cy-facts b { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1; } .cy-facts small { font-size: 14px; font-weight: 600; color: var(--mid); }
+.cy-bars { display: grid; gap: 6px; } .cy-bars > div { display: grid; grid-template-columns: 58px 1fr 26px; align-items: center; gap: 8px; } .cy-bars small { font-size: 14px; font-weight: 600; color: var(--mid); } .cy-bars span { display: block; height: 16px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 13%, var(--box)); overflow: hidden; } .cy-bars i { display: block; height: 100%; border-radius: 8px; background: var(--cyc); } .cy-bars b { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cy-links { display: flex; justify-content: center; margin-top: 14px; } .cy-links .link { min-height: 44px; }
+
+/* starting */
+.cy-start { justify-items: center; text-align: center; gap: 12px; max-width: 520px; margin: 0 auto; } .cy-start .date-chip, .cy-start .cy-seg, .cy-start > .btn { width: 100%; justify-content: center; }
+.cy-step { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; width: 100%; padding: 8px 8px 8px 16px; border-radius: 18px; background: var(--box2); text-align: left; font-weight: 700; } .cy-step small { display: none; } .cy-step div { display: flex; align-items: center; gap: 4px; } .cy-step b { width: 32px; text-align: center; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; } .cy-step button { width: 44px; height: 44px; border-radius: 50%; background: var(--card); font-size: 22px; font-weight: 700; line-height: 1; }
+
+/* the tile on Home */
+.cy-tile { width: 100%; min-height: 96px; margin-top: 10px; align-content: center; padding-right: 92px; background: var(--cyc-soft); } .cy-tt { display: grid; gap: 3px; } .cy-tile .go-t { font-size: 20px; } .cy-drop { position: absolute; right: 22px; top: 50%; width: 50px; height: 50px; translate: 0 -50%; rotate: 8deg; } .cy-drop svg { width: 100%; height: 100%; fill: var(--cyc); }
+.pw-col .cy-tile { margin: 0 0 12px; }
+.tile-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .tile-pair > .go.go { margin: 0; min-height: 104px; }
+.pad-wide .tile-pair > .go.go { min-height: 72px; } .pad-wide .tile-pair .go-t { font-size: 18px; } .pad-wide .tile-pair .cy-tile { padding-right: 62px; } .pad-wide .tile-pair .cy-drop { right: 14px; width: 36px; height: 36px; } .pad-wide .tile-pair .vj-mini { right: 10px; width: 70px; padding: 3px; } .pad-wide .tile-pair .vj-tt { padding-right: 72px; }
+
+/* iPhone: today first, then the month, then the rest */
+html:not(.pad) body:not(.pad) .cy-cols > div { display: contents; } .cy-hero { order: 1; } .cy-hero ~ .cy-box:not(.cy-nums) { order: 2; } .cy-log { order: 2; } .cy-cal { order: 3; } .cy-nums { order: 4; } .cy-share { order: 5; }
+
+/* iPad */
+.pad .cy-seg:not(.cy-box *) { max-width: 420px; } .pad:not(.pad-wide) .cy-cols { grid-template-columns: 1fr 1fr; align-items: start; } .pad:not(.pad-wide) .cy-cols > div:last-child { grid-column: 1 / -1; grid-template-columns: 1fr; }
+.pad-wide .cy-cols { grid-template-columns: 1fr 1.1fr 1.1fr; align-items: start; }
+@media (min-width: 700px) and (max-height: 599px) { .cy-cols { grid-template-columns: 1fr 1fr; align-items: start; } }
+@media (prefers-reduced-motion: reduce) { button.cy-chip:active { transform: none; } }

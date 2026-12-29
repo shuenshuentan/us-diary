@@ -7,11 +7,12 @@ import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, pa
 import { mountRecap, recapTile } from './recap.js';
 import { setupSnow } from './snow.js';
 import { vj } from './viajes.js';
+import { cy } from './ciclo.js';
 import { setupGlass, showGlass, dropGlass, readyGlass, glassHint, unhint, glassBusy } from './glass.js';
 import { cu, isNight, NIGHT } from './cucharita.js';
 import { openHands, handsMsg, handsLost, handsOpen, handWaiting, setupHands } from './hands.js';
 
-const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta', 'viajes'];
+const TABS = ['diary', 'loved', 'jar', 'question', 'plans', 'me', 'pages', 'games', 'draw', 'moods', 'ruleta', 'viajes', 'ciclo'];
 
 const ICON = {
   receipt: '<path d="M6 3v18l2.5-1.7L11 21l2-1.7 2 1.7 3-1.7V3l-3 1.5L13 3l-2 1.5L8.500 3z"/><path d="M9.500 9.500h5M9.500 13.500h5"/>',
@@ -212,6 +213,7 @@ async function loadAll() {
   state.loveItems = li.data;
   syncSecrets();
   vj.load().catch(console.error);   // trips come in on their own, so they never hold the page up
+  cy.load().catch(console.error);
 }
 
 let reloadTimer;
@@ -399,6 +401,12 @@ vj.setup({
     if (error) { flash('That bill didn’t print. Try again? 😕'); return false; }
     state.bills.unshift(row); state.billOpen = row.id; billPrinted = { id: row.id, at: Date.now() }; notify('bill', row.id); return true;
   },
+});
+// ── Mi ciclo: a period tracker each, shared only if you choose to (all in ciclo.js) ──
+cy.setup({
+  sb: () => sb, me: () => (state.user && state.profiles[state.user.id] ? state.user.id : null), her: partnerId, name: (id) => nameOf(id), tab: () => state.tab,
+  esc: (t) => esc(t), icon: (n) => icon(n), topbar: (close) => topbar(close), headline: (t) => headline(t), dateChip, char: (id, mood) => charFor(id, mood),
+  render: () => render(), flash: (msg) => flash(msg), tell: (msg, failed) => sendNudge(msg).catch(failed),
 });
 // She pulled you in: said once on each device, the moment it happens or next time you're on Home.
 const pulledSeen = () => { try { return Number(localStorage.getItem('us-pulled') || 0); } catch { return 0; } };
@@ -1020,7 +1028,7 @@ function render() {
   const boxTops = [...app.querySelectorAll('.plans-cols > section')].map((l) => l.scrollTop);   // so does each box of Our dates on iPad on its side
   const scrollY = window.scrollY;
   const dtPrev = { row: app.querySelector('.plans-cols')?.scrollLeft ?? null, strip: app.querySelector('.dtabs')?.scrollLeft ?? null, seg: lastDateSeg };
-  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView, ruleta: ruletaView, viajes: vj.page };
+  const views = { diary: diaryView, loved: lovedView, jar: jarView, question: questionView, plans: plansView, me: meView, pages: pagesView, games: gamesView, draw: drawView, moods: moodsView, ruleta: ruletaView, viajes: vj.page, ciclo: cy.page };
   if (state.message && state.message !== lastToast && !(toastStays && lastToast)) toastAt = Date.now();
   app.innerHTML = `
     <main class="view view-${state.tab} ${state.tab === 'plans' && state.seg === 'watch' && !isWide() ? 'view-pop' : ''} ${state.tab !== lastTab && lastTab ? 'enter' : ''} ${calm ? 'calm' : ''}">
@@ -1055,7 +1063,7 @@ function render() {
   feedMason(); feedBars(); alignTop(); layoutLove(); noBounce();
   // Page changed: first work out whether she's on this page too (and send her off if not), and only then
   // move her to this page's spot, so she never pops in on a page she isn't on.
-  hereMoved(); placeHere(); vj.mount();
+  hereMoved(); placeHere(); vj.mount(); cy.mount();
   cu.mount(); setupFog(app); keepFace(app); placeAsk(app); depFit(); depFlap();
   if (app.querySelector('.panel-top.mz-pair')) findSecret('matching');
   // A redraw can remove the box you were typing in without a focusout, so check again.
@@ -1321,7 +1329,7 @@ const syncDateChip = (el) => {
   chip.querySelector('span').textContent = chipText(el.value);
 };
 // These boxes grow to fit everything you type. In an idea or a reply, Enter saves or sends instead of adding a new line.
-const GROWS = '.idea-edit textarea, .entry-edit textarea, .line-form textarea, .answer textarea';
+const GROWS = '.idea-edit textarea, .entry-edit textarea, .line-form textarea, .answer textarea, .cy-note textarea';
 function fitText(ta) {
   if (!ta.offsetWidth) return;
   const row = ta.parentElement;
@@ -1799,7 +1807,7 @@ function nav() {
   const b = (id, ic, lbl, also = false) => `<button class="nav-b ${state.tab === id || also ? 'on' : ''}" data-action="tab" data-tab="${id}">${icon(ic)}<span>${lbl}</span></button>`;
   return `
     <nav class="nav">
-      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages' || state.tab === 'games' || state.tab === 'moods' || state.tab === 'ruleta' || state.tab === 'viajes')}${b('jar', 'jar', 'Date jar')}
+      ${b('diary', 'home', 'Home', state.tab === 'loved' || state.tab === 'pages' || state.tab === 'games' || state.tab === 'moods' || state.tab === 'ruleta' || state.tab === 'viajes' || state.tab === 'ciclo')}${b('jar', 'jar', 'Date jar')}
       <button class="nav-b nav-plus" data-action="compose">${icon('pen')}<span>Write</span></button>
       ${b('question', 'question', 'Question')}${b('plans', 'cheers', 'Dates')}
     </nav>`;
@@ -2013,7 +2021,7 @@ function coverParts() {
 }
 function cover() {
   const c = coverParts();
-  return `${topbar()}${vj.peekBar()}${c.hl}${recapCard('rcard-phone')}${piropo()}${c.panel}${lovedTile()}${c.nums}${places()}${sec('Pages')}`;
+  return `${topbar()}${vj.peekBar()}${c.hl}${recapCard('rcard-phone')}${piropo()}${c.panel}${lovedTile()}${c.nums}${places()}${cy.tile()}${sec('Pages')}`;
 }
 
 // Links to every part of the app, so nothing is hidden behind a tab.
@@ -2276,14 +2284,14 @@ function diaryView() {
       <div class="home-grid">
         ${recapCard()}<div class="hcol hcol-a">${piropo()}${c.panel}${c.nums}</div>
         <div class="hcol hcol-b">${lovedTile()}${suggestionBox()}</div>
-        <div class="hcol hcol-d">${vj.peekBar()}${places()}${vj.tile()}</div>
+        <div class="hcol hcol-d">${vj.peekBar()}${places()}<div class="tile-pair">${vj.tile()}${cy.tile()}</div></div>
         <div class="hcol hcol-c"><div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
     }
     return `${topbar()}${c.hl}
       <div class="home-grid">
         <div class="hcol hcol-a">${piropo()}${c.panel}${lovedTile()}</div>
-        <div class="hcol hcol-b">${vj.peekBar()}${places()}${vj.tile()}${suggestionBox()}</div>
+        <div class="hcol hcol-b">${vj.peekBar()}${places()}<div class="tile-pair">${vj.tile()}${cy.tile()}</div>${suggestionBox()}</div>
         <div class="hcol hcol-c">${recapCard()}${c.nums ? `${c.nums}<div class="hcol-feed"><div class="feed feed-box">${feed || empty}</div></div>` : `<div class="feed feed-box">${feed || empty}</div>`}</div>
       </div>`;
   }
@@ -2296,7 +2304,7 @@ function diaryView() {
         <div class="pw-head">${c.hl}</div>
         <div class="pw-top">${piropo()}${c.panel}</div>
         <div class="pw-jump">${places()}</div>
-        <div class="pw-col pw-a">${lovedTile()}${c.nums}${vj.tile()}${suggestionBox()}</div>
+        <div class="pw-col pw-a">${lovedTile()}${c.nums}${cy.tile()}${vj.tile()}${suggestionBox()}</div>
         <div class="pw-col pw-b">${sec('Pages')}<div class="feed feed-box">${feed || empty}</div></div>
       </div>`;
   }
