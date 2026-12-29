@@ -18,7 +18,8 @@ async def pages(b,dn,th):
     p=await page_(c,u); check(who,n+' fits',not (await p.evaluate(OVER)),await p.evaluate(OVER)); await p.screenshot(path=str(OUT/f'{dn}-{th}-{n}.png'),full_page=True); check(who,n+' no errors',not p.errs,p.errs)
     if n=='turn': check(who,'her answers aren’t given away','Snooze' not in await p.evaluate(TXT) and 'Your turn' in await p.evaluate(TXT))
     if n=='past':
-      x=await p.evaluate(TXT); check(who,'total from turned rounds only','From 2 rounds' in x and '90%' in x and '50%' in x,x); await p.locator('.qz-hero .btn').click(); await p.wait_for_timeout(200)
+      x=await p.evaluate(TXT); check(who,'total from turned rounds only','From 2 rounds' in x and '90%' in x and '50%' in x,x); n0=await p.locator('.qz-row').count(); check(who,'finished rounds are folded away','You 4, Claudia 3' not in x); await p.locator('.qz-past').click(); await p.wait_for_timeout(100); check(who,'and open',await p.locator('.qz-row').count()==n0+2 and 'You 4, Claudia 3' in await p.evaluate(TXT)); await p.screenshot(path=str(OUT/f'{dn}-{th}-folded.png'),full_page=True)
+      await p.locator('.qz-hero .btn').click(); await p.wait_for_timeout(200)
       await p.locator('.qz-card').nth(1).click(); await p.wait_for_timeout(900); check(who,'cards fit',not (await p.evaluate(OVER)),await p.evaluate(OVER)); await p.screenshot(path=str(OUT/f'{dn}-{th}-cards.png'),full_page=True)
       await p.locator('[data-qz=all]').click(); await p.wait_for_timeout(1300); await p.screenshot(path=str(OUT/f'{dn}-{th}-party.png')); await p.wait_for_timeout(2700); await p.screenshot(path=str(OUT/f'{dn}-{th}-done.png'),full_page=True); check(who,'party clears up',await p.locator('.qz-party').count()==0); check(who,'done fits',not (await p.evaluate(OVER)),await p.evaluate(OVER))
     await p.close()

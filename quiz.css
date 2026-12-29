@@ -17,6 +17,8 @@
 .qz-row { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 8px 14px; border-radius: 16px; background: var(--card); text-align: left; } .qz-row b { font-weight: 700; } .qz-row small { font-size: 14px; font-weight: 600; color: color-mix(in srgb, var(--ink) 70%, transparent); text-align: right; } .qz-row > span { font-size: 19px; }
 .qz-row:disabled { cursor: default; background: var(--box2); } .qz-row.hot { box-shadow: inset 0 0 0 2.5px var(--ink); } .qz-row:not(:disabled):active { transform: scale(.98); }
 
+.qz-past { justify-self: start; min-height: 44px; }
+
 /* playing */
 .qz-play { display: grid; gap: 14px; margin-top: 14px; } .qz-bar { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; } .qz-bar i { height: 8px; border-radius: 4px; background: var(--box2); } .qz-bar i:nth-child(odd).on { background: #8E9C4C; } .qz-bar .on { background: #F98DCB; } .qz-bar .now { background: var(--ink); }
 .qz-stage { display: grid; gap: 14px; padding: 18px; border-radius: 28px; background: var(--qz-arch); } .qz-play.k-cloud .qz-stage { background: var(--qz-cloud); }

@@ -86,17 +86,20 @@ function hub() {
     : !mine.size ? ['Who knows who better?', `Five questions. Answer for you, then guess what ${her()} says. You see how you both did once you’ve both played.`, btn('play', 'Play the first round', 'dark', `data-r="${n}"`)]
     : [`Next up: ${ROUNDS[n].name}`, wait ? `Waiting for ${her()} to play too. You can go on meanwhile.` : 'Five more questions.', btn('play', 'Play', 'dark', `data-r="${n}"`)];
   const meter = (id, pc, words) => `<div class="qz-meter k-${C.kind(id)}"><span>${words}</span><b>${pc}%</b><i><u style="width:${pc}%"></u></i></div>`;
-  const rows = ROUNDS.map((x, r) => {
+  const row = (x, r) => {
     const done = both(r) && isOpen(r) && result(r), st = done ? `You ${count(done.me)}, ${her()} ${count(done.her)}` : both(r) ? 'Ready to turn over' : mine.has(r) ? `Waiting for ${her()}` : draft?.r === r ? 'Halfway' : theirs.has(r) ? 'Your turn' : r === n ? 'Next' : '';
     const can = both(r) ? 'see' : r === go && !mine.has(r) && (draft || wait < AHEAD) ? 'play' : '';
     return `<li><button type="button" class="qz-row ${st && !done && can ? 'hot' : ''}" ${can ? `data-qz="${can}" data-r="${r}"` : 'disabled'}><span aria-hidden="true">${x.emo}</span><b>${x.name}</b><small>${st}</small></button></li>`;
-  }).join('');
+  };
+  // Finished rounds fold away, so what's left to play comes first.
+  const all = ROUNDS.map((x, r) => [x, r]), past = all.filter(([, r]) => both(r) && isOpen(r)), rest = all.filter(([, r]) => !(both(r) && isOpen(r))), list = (l) => `<ul class="qz-rows">${l.map(([x, r]) => row(x, r)).join('')}</ul>`;
+  const rounds = `${rest.length ? list(rest) : ''}${past.length ? `<button type="button" class="btn small white qz-past" data-qz="past" aria-expanded="${!!S.past}">${S.past ? 'Hide' : 'Show'} the ${past.length} you’ve finished</button>${S.past ? list(past) : ''}` : ''}`;
   return `${C.topbar()}${C.headline('¿Me conoces?')}
     <div class="qz-cols"><section class="qz-box qz-hero"><div class="qz-pair" aria-hidden="true">${face(C.me(), 'happy')}${face(C.her(), 'happy')}</div>
       <h2>${says[0]}</h2><p>${says[1]}</p>${says[2]}
       ${missing && [...mine.values()].some((m) => m.p) ? '<p class="qz-hint">Your answers are saved on this phone and go out once the game is switched on.</p>' : [...mine.values()].some((m) => m.p) && !sending ? '<p class="qz-hint">Your answers go out as soon as there’s signal.</p>' : ''}</section>
     <div>${t ? `<section class="qz-box"><h2>${t.me === t.her ? 'You’re even' : t.me > t.her ? `You know ${her()} better` : `${her()} knows you better`}</h2>${meter(C.me(), t.me, `You know ${her()}`)}${meter(C.her(), t.her, `${her()} knows you`)}<p class="qz-hint">From ${t.n} round${t.n === 1 ? '' : 's'} so far.</p></section>` : ''}
-    <section class="qz-box"><h2>Rounds</h2><ul class="qz-rows">${rows}</ul></section></div></div>`;
+    <section class="qz-box"><h2>Rounds</h2>${rounds}</section></div></div>`;
 }
 // Two steps for each question: about you, then your guess. Whoever it's about is the one looking at you.
 function play() {
@@ -153,6 +156,7 @@ function commit(n) {
 }
 const ACT = {
   hub: () => { S.view = 'hub'; S.pick = null; top(); },
+  past: () => { S.past = !S.past; },
   see: (d) => { S.r = +d.r; S.view = 'cards'; S.turned = -1; top(); },
   play: (d) => { const r = +d.r; if (mine.has(r)) return; if (draft?.r !== r) draft = { r, a: [], g: [] }; keep(); S.view = 'play'; S.at = Date.now(); S.dir = 1; S.pick = null; top(); },
   // The answer lights up for a moment before the next question comes in, and a second tap meanwhile does nothing.
