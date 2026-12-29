@@ -20,7 +20,7 @@ const usual = (l) => { const s = [...l].sort((a, b) => a - b), m = s.length >> 1
 // How much cycles vary, in days either way. Under 2 isn't worth saying.
 const varies = (l) => { if (l.length < 3) return 0; const m = l.reduce((a, b) => a + b, 0) / l.length, v = Math.round(Math.sqrt(l.reduce((a, b) => a + (b - m) ** 2, 0) / l.length)); return v < 2 ? 0 : Math.min(v, 8); };
 const FLOWS = { no: 'None', spot: 'Spotting', light: 'Light', medium: 'Medium', heavy: 'Heavy' };
-const FEELS = { moody: 'Moody', irritable: 'Irritable', weepy: 'Emotional', anxious: 'Anxious', cramps: 'Cramps', tired: 'Tired', headache: 'Headache', back: 'Sore back', bloated: 'Bloated', tender: 'Tender chest', skin: 'Breakouts', nausea: 'Nausea', cravings: 'Cravings', sleep: 'Bad sleep', love: 'Loved up', good: 'Good' };
+const FEELS = { moody: 'Moody', irritable: 'Irritable', weepy: 'Emotional', anxious: 'Anxious', cramps: 'Cramps', tired: 'Tired', headache: 'Headache', back: 'Sore back', bloated: 'Bloated', tender: 'Tender chest', skin: 'Breakouts', nausea: 'Nausea', cravings: 'Cravings', sleep: 'Bad sleep', love: 'Cuddly', good: 'Good' };
 let C = null;
 
 // ── Saving ──────────────────────────────────────────────────────
