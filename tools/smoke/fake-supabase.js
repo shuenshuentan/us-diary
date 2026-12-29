@@ -230,11 +230,11 @@ tripWire?.addEventListener('message', ({ data: ev }) => { const id = ev.new?.id 
 window.__trips = () => db.trip_bits;
 
 // Mi ciclo: cycle_bits keeps what you send, and answers like the real rules would (yours, and theirs only as far as they share).
-// ?cycle=mid|on|late: your own last periods; ?theirs=days|all|none: hers, on day 2. ?nociclo: the table isn't there yet.
+// ?cycle=mid|on|late|spring|autumn (&private): your own last periods; ?theirs=days|all|none: hers, on day 2. ?nociclo: the table isn't there yet.
 { const u = new URLSearchParams(location.search), rows = []; db.cycle_bits = rows;
   const put = (author, kind, ago, data) => rows.push({ author, kind, day: ago === null ? '2000-01-01' : key(now - ago * d), data });
-  const past = (who, first) => { for (const s of [first, first + 28, first + 57, first + 84]) for (let i = 0; i < 5; i++) if (s - i >= 0) { put(who, 'flow', s - i, { f: ['medium', 'heavy', 'medium', 'light', 'light'][i] }); if (i < 2) put(who, 'feel', s - i, { l: i ? ['cramps', 'tired'] : ['cramps', 'cravings'], ...(i ? {} : { t: 'Chocolate & <b>blanket</b>' }) }); } };
-  if (u.get('cycle')) past(ME, { mid: 12, on: 1, late: 31 }[u.get('cycle')]);
+  const past = (who, first) => { for (const s of [first, first + 28, first + 57]) for (const i of [2, 4]) put(who, 'feel', s + i, { l: ['irritable', 'weepy'] }); for (const s of [first, first + 28, first + 57, first + 84]) for (let i = 0; i < 5; i++) if (s - i >= 0) { put(who, 'flow', s - i, { f: ['medium', 'heavy', 'medium', 'light', 'light'][i] }); if (i < 2) put(who, 'feel', s - i, { l: i ? ['cramps', 'tired'] : ['cramps', 'cravings'], ...(i ? {} : { t: 'Chocolate & <b>blanket</b>' }) }); } };
+  if (u.get('cycle')) { past(ME, { mid: 12, on: 1, late: 31, spring: 8, autumn: 22 }[u.get('cycle')]); put(ME, 'share', null, { s: u.has('private') ? 'none' : 'all' }); }
   if (u.get('theirs')) { past(YOU, 1); put(YOU, 'share', null, { s: u.get('theirs') }); } }
 const cycleWire = TRIPS.has('live') ? new BroadcastChannel('cycle_bits') : null;
 cycleWire?.addEventListener('message', ({ data }) => { db.cycle_bits = data; ON.filter(([t]) => t === 'cycle_bits').forEach(([, cb]) => cb({})); });

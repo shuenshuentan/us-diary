@@ -296,6 +296,11 @@ function besitoIn(n) {
     return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line: n.message.replace(' 🥺', ''), art: 'besito', emo: '🥺', go: 'diary' });
   }
   if (n.message === PULLED) return void pulledIn(n);
+  if (cy.gift(n.message)) {   // something from a care package (Mi ciclo): the card opens it
+    navigator.vibrate?.(20);
+    const [, line, emo] = n.message.match(/^(.*) (\S+)$/);
+    return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line, emo, go: 'ciclo' });
+  }
   if (isNight(n.message)) {   // on Home you see it happen in the bed; anywhere else a card says so (getting up is never announced)
     if (state.tab === 'diary') return void render();
     if (n.message === NIGHT.UP) return;
@@ -402,11 +407,11 @@ vj.setup({
     state.bills.unshift(row); state.billOpen = row.id; billPrinted = { id: row.id, at: Date.now() }; notify('bill', row.id); return true;
   },
 });
-// ── Mi ciclo: a period tracker each, shared only if you choose to (all in ciclo.js) ──
+// ── Mi ciclo: a period tracker each, seen by both of you (all in ciclo.js, drawn in gotita.js) ──
 cy.setup({
   sb: () => sb, me: () => (state.user && state.profiles[state.user.id] ? state.user.id : null), her: partnerId, name: (id) => nameOf(id), tab: () => state.tab,
-  esc: (t) => esc(t), icon: (n) => icon(n), topbar: (close) => topbar(close), headline: (t) => headline(t), dateChip, char: (id, mood) => charFor(id, mood),
-  render: () => render(), flash: (msg) => flash(msg), tell: (msg, failed) => sendNudge(msg).catch(failed),
+  kind: (id) => kindOf(id), nudges: () => state.nudges, esc: (t) => esc(t), icon: (n) => icon(n), topbar: (close) => topbar(close), headline: (t) => headline(t), dateChip, char: (id, mood) => charFor(id, mood),
+  render: () => render(), flash: (msg) => flash(msg), tell: (msg) => sendNudge(msg),
 });
 // She pulled you in: said once on each device, the moment it happens or next time you're on Home.
 const pulledSeen = () => { try { return Number(localStorage.getItem('us-pulled') || 0); } catch { return 0; } };

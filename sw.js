@@ -1,8 +1,8 @@
 // Offline shell for the app. Bump VERSION when you change files to refresh caches.
-const VERSION = 'us-v507';
+const VERSION = 'us-v508';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'config.js', 'questions.js',
-  'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'fonts/figtree.woff2', 'fonts/permanent-marker.woff2', 'fonts/schoolbell.woff2', 'characters.js', 'webgame.js', 'doodle.js', 'moods.js', 'hands.js', 'recap.js', 'recap.css', 'snow.js', 'glass.js', 'glass.css', 'cucharita.js', 'cucharita.css', 'viajes.js', 'viajes.css', 'ciclo.js', 'ciclo.css', 'fonts/gloria-hallelujah.woff2',
+  'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'fonts/figtree.woff2', 'fonts/permanent-marker.woff2', 'fonts/schoolbell.woff2', 'characters.js', 'webgame.js', 'doodle.js', 'moods.js', 'hands.js', 'recap.js', 'recap.css', 'snow.js', 'glass.js', 'glass.css', 'cucharita.js', 'cucharita.css', 'viajes.js', 'viajes.css', 'ciclo.js', 'gotita.js', 'ciclo.css', 'fonts/gloria-hallelujah.woff2',
 ];
 
 // The Supabase library keeps its own cache, so a new version of the app doesn't have to download it again.
