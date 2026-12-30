@@ -2524,7 +2524,7 @@ function moodSheet() {
       <p class="ms-sub">How are you feeling?</p>
       <div class="chips">${MOODS.map((x) => `<button class="chip ${x.key === key ? 'on' : ''}" data-action="draft-mood" data-mood="${x.key}">${x.label}</button>`).join('')}</div>
       <button class="btn dark ms-save" data-action="save-mood">Save my mood</button>
-      <div class="ms-char" data-action="poke" role="button" aria-label="Poke your character">${charFor(state.user.id, Date.now() < (state.moodFaceUntil || 0) ? key : 'down')}
+      <div class="ms-char" data-action="poke" role="button" aria-label="Poke your character">${charFor(state.user.id, state.moodPicked ? key : 'down')}
         <button class="ms-stats" data-action="open-moods" style="top:${kindOf(state.user.id) === 'cloud' ? 87 : 75}%">See our moods 🥧</button></div>
     </div>`;
 }
@@ -5612,18 +5612,15 @@ app.addEventListener('click', async (ev) => {
       }
       case 'focus-reminder': window.scrollTo(0, 0); app.querySelector('#rem-title')?.focus(); break;
       case 'close-compose': state.composing = false; render(); break;
-      case 'open-mood': state.moodSheet = true; state.draftMoodKey = todayMood(state.user.id); render(); break;
+      case 'open-mood': state.moodSheet = true; state.moodPicked = false; state.draftMoodKey = todayMood(state.user.id); render(); break;
       case 'close-mood': state.moodSheet = false; render(); break;
       case 'open-moods': findSecret('moodpie'); state.moodSheet = false; state.tab = 'moods'; state.moodsWho = state.user.id; state.message = ''; history.replaceState(null, '', '#moods'); render(); window.scrollTo(0, 0); break;
       case 'moods-range': state.moodsRange = el.dataset.range; render(); break;
       case 'moods-more': state.moodsAll = true; render(); break;
       case 'moods-less': state.moodsAll = false; render(); app.querySelectorAll('.moods-list').forEach((l) => { l.scrollTop = 0; }); break;
       case 'moods-who': state.moodsWho = id; render(); break;
-      case 'draft-mood': {   // the character shows that mood's face for a moment, then looks back down at "See our moods"
-        state.draftMoodKey = el.dataset.mood; state.moodFaceUntil = Date.now() + 1800; render();
-        clearTimeout(window.__moodFaceT); window.__moodFaceT = setTimeout(() => { if (state.moodSheet) render(); }, 1850);
-        break;
-      }
+      // It looks down at "See our moods" when the page opens; once you pick a mood it keeps that mood's face.
+      case 'draft-mood': state.draftMoodKey = el.dataset.mood; state.moodPicked = true; render(); break;
       case 'save-mood': {
         const mood = state.draftMoodKey || 'happy';
         const row = { user_id: state.user.id, day: dateKey(), mood };
