@@ -276,7 +276,24 @@ function quizPlays() {
   return b;
 }
 
+// Time capsule: ?capsule=theirs | mine | both. ?nocapsule: the table isn't there yet. What's inside only comes out on the day.
+{ const st = TRIPS.get('capsule'), a = { finally: 'learn to surf', grumpy: 'cloud', kisses: '12000', letter: 'Hola from <b>last year</b>' }, b = { finally: 'get a dog', surprise: 'cooking', kisses: '900' };
+  db.capsules = [...(['mine', 'both'].includes(st) ? [{ author: ME, year: 2027, data: a }] : []), ...(['theirs', 'both'].includes(st) ? [{ author: YOU, year: 2027, data: b }] : [])]; }
+window.__capsules = () => db.capsules;
+function capsules() {
+  let row = null; const as = TRIPS.get('as') === 'her' ? YOU : ME;
+  const run = () => {
+    if (TRIPS.has('nocapsule') && !window.__capsuleOn) return { data: null, error: { code: 'PGRST205' } };
+    if (window.__offline) return { data: null, error: { message: 'Failed to fetch' } };
+    if (!row) return { data: db.capsules.map(({ author, year }) => ({ author, year })), error: null };
+    if (db.capsules.some((r) => r.author === as && r.year === row.year)) return { data: null, error: { code: '23505' } };
+    db.capsules.push({ ...row, author: as }); return { data: null, error: null };
+  };
+  const b = { select: () => b, insert: (r) => (row = r, b), then: (ok, bad) => new Promise((f) => setTimeout(() => f(run()), 20)).then(ok, bad) };
+  return b;
+}
 function q(table) {
+  if (table === 'capsules') return capsules();
   if (table === 'quiz_plays') return quizPlays();
   if (table === 'cycle_bits') return cycleBits();
   if (table === 'trip_bits') return tripBits();
@@ -298,7 +315,7 @@ export function createClient() {
   const user = as === 'her' ? { id: YOU, email: 'claudia@example.com' } : { id: ME, email: 'shuen@example.com' };
   return {
     from: q,
-    rpc: async () => ({ data: true, error: null }),
+    rpc: async (fn, x) => (fn === 'open_capsule' ? { data: Date.now() >= Date.UTC(x.y, 11, 30, 16) ? db.capsules.filter((r) => r.year === x.y) : [], error: null } : { data: true, error: null }),
     functions: { invoke: async () => ({}) },
     auth: {
       getSession: async () => ({ data: { session: signedIn ? { user } : null } }),

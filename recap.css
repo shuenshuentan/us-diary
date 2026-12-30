@@ -12,6 +12,7 @@
 .recap .rc-peach { --b: light-dark(#FACDB0, #6B3E2E); --f: light-dark(#F1AE86, #573023); }
 .recap .rc-pink { --b: light-dark(#FDDDEE, #653252); --f: light-dark(#F9BFDF, #522641); }
 .recap .rc-grey { --b: light-dark(#D3D8E2, #424A5B); --f: light-dark(#B5BDCC, #353C4B); }
+.recap .rc-mint, .recap.rc-mint { --b: light-dark(#CDE9DB, #24463F); --f: light-dark(#A5D3BE, #1B3731); }
 .recap .rc-lilac { --b: light-dark(#DED2F5, #463A64); --f: light-dark(#C6B4EA, #392E53); }
 .recap .rc-text { padding: calc(env(safe-area-inset-top, 0px) + clamp(24px, 5vh, 60px)) 24px 0; min-height: clamp(210px, 33vh, 330px); position: relative; z-index: 2; }
 .recap .rc-big { font-size: clamp(76px, 13vh, 132px); line-height: .95; letter-spacing: -.02em; rotate: -3deg; transform-origin: 0 100%; }

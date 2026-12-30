@@ -9,6 +9,7 @@ import { setupSnow } from './snow.js';
 import { vj } from './viajes.js';
 import { cy } from './ciclo.js';
 import { qz, quizSays } from './quiz.js';
+import { cp, capsuleSays } from './capsule.js';
 import { setupGlass, showGlass, dropGlass, readyGlass, glassHint, unhint, glassBusy } from './glass.js';
 import { cu, isNight, NIGHT } from './cucharita.js';
 import { openHands, handsMsg, handsLost, handsOpen, handWaiting, setupHands } from './hands.js';
@@ -216,6 +217,7 @@ async function loadAll() {
   vj.load().catch(console.error);   // trips come in on their own, so they never hold the page up
   cy.load().catch(console.error);
   qz.load().catch(console.error);
+  cp.load().catch(console.error);
 }
 
 let reloadTimer;
@@ -308,6 +310,11 @@ function besitoIn(n) {
     navigator.vibrate?.(20);
     const [, line, emo] = n.message.match(/^(.*) (\S+)$/);
     return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line, emo, go: 'conoces' });
+  }
+  if (capsuleSays(n.message)) {   // predictions sealed in the time capsule: the card opens its page
+    navigator.vibrate?.(20); cp.load().catch(console.error);
+    const [, line, emo] = n.message.match(/^(.*) (\S+)$/);
+    return void flash(`${nameOf(n.author)} ${n.message}`, false, { from: n.author, line, emo, go: 'capsula' });
   }
   if (isNight(n.message)) {   // on Home you see it happen in the bed; anywhere else a card says so (getting up is never announced)
     if (state.tab === 'diary') return void render();
@@ -425,6 +432,11 @@ cy.setup({
 qz.setup({
   sb: () => sb, me: () => (state.user && state.profiles[state.user.id] ? state.user.id : null), her: partnerId, name: (id) => nameOf(id), tab: () => state.tab, kind: (id) => kindOf(id),
   esc: (t) => esc(t), topbar: (close) => topbar(close), headline: (t) => headline(t), char: (id, mood) => charFor(id, mood), render: () => render(), flash: (msg) => flash(msg), tell: (msg) => sendNudge(msg),
+});
+// ── The time capsule on the recap's last page (all in capsule.js) ──
+cp.setup({
+  sb: () => sb, me: () => (state.user && state.profiles[state.user.id] ? state.user.id : null), her: partnerId, name: (id) => (id ? nameOf(id) : ''), kind: (id) => kindOf(id),
+  esc: (t) => esc(t), char: (id, mood) => charFor(id, mood), render: () => render(), flash: (msg) => flash(msg), tell: (msg) => sendNudge(msg),
 });
 // She pulled you in: said once on each device, the moment it happens or next time you're on Home.
 const pulledSeen = () => { try { return Number(localStorage.getItem('us-pulled') || 0); } catch { return 0; } };
@@ -2265,7 +2277,7 @@ function olderButton(n) {
 // Nuestro 2026: the year's recap. Its card sits on Home from New Year's Eve for a week (?recap shows it any time).
 const RECAP_YEAR = 2026, RECAP_SHOW = [new Date(2026, 11, 31), new Date(2027, 0, 8)];
 const recapOn = () => (Date.now() >= RECAP_SHOW[0] && Date.now() < RECAP_SHOW[1]) || new URLSearchParams(location.search).has('recap');
-const recapCard = (cls) => (recapOn() ? recapTile(cls) : '');
+const recapCard = (cls) => (recapOn() ? recapTile(cls, cp.turnNote()) : cp.tile(cls));   // and next New Year's Eve, the time capsule
 // Every row of a table from this year. Supabase hands back 1000 rows at most, so ask page by page.
 async function yearRows(table, cols, at) {
   const from = new Date(RECAP_YEAR, 0, 1), to = new Date(RECAP_YEAR + 1, 0, 1), rows = [];
@@ -2278,7 +2290,7 @@ async function yearRows(table, cols, at) {
   return rows.filter((r) => new Date(r[at]) >= from && new Date(r[at]) < to).sort((x, y) => new Date(x[at]) - new Date(y[at]));
 }
 async function recapData() {
-  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at,message', 'created_at').then((ns) => ns.filter((n) => realNote(n) && !MISS[n.message] && n.message !== PULLED && !isNight(n.message) && !quizSays(n.message))), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
+  const [kisses, moods] = await Promise.all([yearRows('nudges', 'author,created_at,message', 'created_at').then((ns) => ns.filter((n) => realNote(n) && !MISS[n.message] && n.message !== PULLED && !isNight(n.message) && !quizSays(n.message) && !capsuleSays(n.message))), yearRows('mood_log', 'user_id,mood,at', 'at').catch(() => null)]);
   const ids = Object.fromEntries(Object.keys(state.profiles).map((id) => [kindOf(id), id]));
   const each = (f) => ({ arch: f(ids.arch), cloud: f(ids.cloud) });
   // Counted like Our moods: a mood changed again within 10 minutes doesn't count.
@@ -2292,7 +2304,7 @@ async function recapData() {
   };
 }
 let recapBusy = false;
-async function openRecap(card) {
+async function openRecap(card, at = '') {
   if (recapBusy || document.querySelector('.recap')) return;
   recapBusy = true; card.classList.add('opening');
   try {
@@ -2300,7 +2312,8 @@ async function openRecap(card) {
     const el = document.body.appendChild(document.createElement('div'));
     // The app's own pull-to-refresh and swipes listen on the whole page, so touches stay in here.
     for (const t of ['touchstart', 'touchmove', 'touchend', 'pointerdown']) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
-    mountRecap(el, data, { close: () => el.remove(), turned: paintBar });
+    const recap = mountRecap(el, data, { close: () => el.remove(), turned: paintBar, last: partnerId() ? cp.recapPage() : null });
+    if (at) recap.jump(at);
   } catch { flash('Couldn’t open it. Check your signal and try again. 😕'); }
   finally { recapBusy = false; app.querySelector('.rcard.opening')?.classList.remove('opening'); }
 }
@@ -5552,7 +5565,8 @@ app.addEventListener('click', async (ev) => {
         render();
         break;
       }
-      case 'open-recap': openRecap(el); break;
+      case 'open-recap': openRecap(el, cp.turnNote() ? 'capsula' : ''); break;
+      case 'open-capsule': cp.open(el); break;
       case 'open-ruleta': state.tab = 'ruleta'; history.replaceState(null, '', '#ruleta'); render(); window.scrollTo(0, 0); break;
       case 'open-conoces': state.tab = 'conoces'; history.replaceState(null, '', '#conoces'); render(); window.scrollTo(0, 0); break;
       case 'ruleta-mode': if (!state.ruleta.spinning) { state.ruleta.mode = el.dataset.mode; render(); } break;
@@ -5595,6 +5609,7 @@ app.addEventListener('click', async (ev) => {
       case 'go': {
         const [t, seg] = el.dataset.go.split('/');
         if (t === 'page') { openPage(seg); break; }
+        if (t === 'capsula') { state.message = ''; render(); openRecap(el, 'capsula'); break; }
         if (t === 'draw' && seg) { state.message = ''; render(); location.hash = el.dataset.go; break; }   // opens that drawing, like its notification
         // A tab on Our dates glides across to its section, like a swipe.
         if (t === 'plans' && seg && state.tab === 'plans' && !isWide() && el.closest('.dtabs') && seg !== state.seg) { dtGo(PLAN_SEGS.indexOf(seg)); break; }

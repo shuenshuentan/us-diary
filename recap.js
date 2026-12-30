@@ -13,10 +13,10 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ── the two of you, inside a scene ──
 const inner = (kind, mood) => character(kind, mood).replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
-const who = (kind, mood, x, s, extra = '', lift = 0) =>
+export const who = (kind, mood, x, s, extra = '', lift = 0) =>
   `<g transform="translate(${x} ${440 - 200 * s - lift}) scale(${s})"><g class="who who-${kind}" data-who="${kind}"><g class="face">${inner(kind, mood)}</g>${extra}</g></g>`;
-const setMood = (root, kind, mood) => { const f = root.querySelector(`[data-who="${kind}"] .face`); if (f && f.dataset.m !== mood) { f.dataset.m = mood; f.innerHTML = inner(kind, mood); } };
-const nudge = (el, cls, ms) => { if (!el) return; el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); };
+export const setMood = (root, kind, mood) => { const f = root.querySelector(`[data-who="${kind}"] .face`); if (f && f.dataset.m !== mood) { f.dataset.m = mood; f.innerHTML = inner(kind, mood); } };
+export const nudge = (el, cls, ms) => { if (!el) return; el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); setTimeout(() => el.classList.remove(cls), ms); };
 
 const hat = (x, y, a, c, d) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-25 5C-15-19-8-39-1-61 9-41 19-18 26 4 10 11-10 12-25 5Z" fill="${c}"/>
   <path d="M-19-11C-7-5 9-6 20-13M-11-32C-4-28 6-29 11-34" stroke="${d}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-1-61l-9-11M-1-61l1-15M-1-61l11-9" stroke="#FFFBF5" stroke-width="5" stroke-linecap="round"/></g>`;
@@ -86,7 +86,7 @@ const storm = `<path d="M-74 26C-92 20-90-6-70-8-72-32-42-44-28-30-18-54 24-54 3
 const bolt = '<path class="bolt" d="M4 32-14 62 2 60-10 92 22 52 6 54 16 32Z" fill="#F2CF63"/>';
 
 // ── the pages ──
-function pagesOf(d) {
+function pagesOf(d, last) {
   const total = d.dates.length, byDay = {};
   d.dates.forEach((x) => { (byDay[x.on] ||= []).push(x); });
   const [topDay, topList] = Object.entries(byDay).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))[0] || [];
@@ -120,25 +120,26 @@ function pagesOf(d) {
       ${[10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<g transform="translate(${spots[i][0]} ${spots[i][1]})"><g class="grape" data-i="${i}"><path d="M0-27C16-28 27-14 26 2 25 18 14 28-1 27-17 27-27 15-26-1-26-16-16-27 0-27Z" fill="${['#A9C15A', '#B7CC6A', '#9DB44E'][i % 3]}"/><path d="M-13-8C-11-14-8-17-3-18" stroke="#E4EFB4" stroke-width="5" fill="none" stroke-linecap="round"/></g></g>`).join('')}</g>`;
   list.push({ id: 'uvas', c: 'lilac', big: 12, h: 'uvas each for good luck', p: `One for each month of 2027.${new Date().getFullYear() < 2027 ? ' No cheating before midnight.' : ''}`, tip: 'Eat them together, one by one', label: 'Eat a grape each',
     art: `${confetti(36)}${bunch('arch', 87)}${bunch('cloud', 304)}${who('arch', 'peekup', -14, 1)}${who('cloud', 'peekup', 203, 1)}<g class="burst"></g>` });
+  if (last) list.push(last);   // the time capsule (capsule.js), which draws and runs its own page
   return list;
 }
 
 // The card on Home that opens it: the two of you in party hats, peeking up from the bottom edge.
-export function recapTile(cls = '') {
+export function recapTile(cls = '', note = '') {
   return `<button class="rcard ${cls}" data-action="open-recap" aria-label="Open Nuestro 2026">
-    <span class="rcard-t">Nuestro<b>2026</b></span><span class="rcard-n">Our year, reviewed very seriously</span>
+    <span class="rcard-t">Nuestro<b>2026</b></span><span class="rcard-n">${esc(note || 'Our year, reviewed very seriously')}</span>
     <svg class="rcard-conf" viewBox="38 0 172 130" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">${confetti(26, 130)}</svg>
     <svg class="rcard-two" viewBox="0 60 430 380" aria-hidden="true">${who('arch', 'happy', -28, 1.5, hat(100, 45, -8, '#E0482F', '#F9A394'))}${who('cloud', 'excited', 118, 1.45, hat(78, 80, 7, '#8FA8BE', '#DCE6EE'))}</svg>
   </button>`;
 }
 
 // close: called by the X in the corner (leave it out and there is no X).
-export function mountRecap(root, data, { close, turned } = {}) {
-  const pages = pagesOf(data);
+export function mountRecap(root, data, { close, turned, last } = {}) {
+  const pages = pagesOf(data, last);
   root.className = 'recap';
   root.innerHTML = `<div class="rc-pages" tabindex="-1">${pages.map((p) => `
     <section class="rc-page rc-${p.c}" data-id="${p.id}" aria-label="${esc(p.kick || p.h)}">
-      <div class="rc-text">${p.kick ? `<p class="rc-kick">${esc(p.kick)}</p>` : ''}${p.big ? `<p class="rc-big mk">${p.big}</p>` : ''}<h2>${esc(p.h)}</h2><p class="rc-p">${esc(p.p)}</p>${p.sample ? '<p class="rc-sample">Made-up result for now</p>' : ''}</div>
+      <div class="rc-text">${p.kick ? `<p class="rc-kick">${esc(p.kick)}</p>` : ''}${p.big ? `<p class="rc-big mk">${p.big}</p>` : ''}<h2>${esc(p.h)}</h2><p class="rc-p">${esc(p.p)}</p>${p.sample ? '<p class="rc-sample">Made-up result for now</p>' : ''}${p.more || ''}</div>
       <div class="rc-art">${p.tip ? `<button class="rc-tap" aria-label="${esc(p.label)}">` : '<div class="rc-tap">'}<svg viewBox="0 0 400 440" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${p.art}</svg>${p.tip ? '</button>' : '</div>'}</div>
       <div class="rc-floor">${p.tip ? `<p class="rc-tip">${esc(p.tip)}</p>` : ''}</div>
     </section>`).join('')}</div>
@@ -222,7 +223,7 @@ export function mountRecap(root, data, { close, turned } = {}) {
   }
   {
     const s = sec('uvas'), both = ['arch', 'cloud'], ORDER = [9, 7, 8, 4, 6, 5, 10, 11, 0, 3, 1, 2], grapes = [...s.querySelectorAll('.grape')]; let i = 0;
-    const big = s.querySelector('.rc-big'), h = s.querySelector('h2'), sub = s.querySelector('.rc-p'), P = pages[pages.length - 1];
+    const big = s.querySelector('.rc-big'), h = s.querySelector('h2'), sub = s.querySelector('.rc-p'), P = pages.find((x) => x.id === 'uvas');
     reset.uvas = () => { i = 0; s.classList.remove('feliz'); grapes.forEach((x) => x.classList.remove('gone')); big.textContent = 12; h.textContent = P.h; sub.textContent = P.p; tip('uvas', P.tip); setMood(s, 'arch', 'peekup'); setMood(s, 'cloud', 'peekup'); };
     tapOn('uvas', () => { if (i >= 12) { burst(s, 196, 300, 9); return; }
       const n = ORDER[i++];
@@ -232,6 +233,9 @@ export function mountRecap(root, data, { close, turned } = {}) {
       if (i < 12) { big.textContent = 12 - i; h.textContent = i === 11 ? 'uva each to go. Big finish' : 'uvas each to go'; }
       else setTimeout(() => { if (i < 12) return; big.textContent = '2027'; h.textContent = '¡Feliz año, bebé!'; sub.textContent = 'Same two, one more year.'; tip('uvas', 'Besito de medianoche'); s.classList.add('feliz'); setMood(s, 'arch', 'loved'); setMood(s, 'cloud', 'loved'); nudge(s.querySelector('.rc-art'), 'rc-smooch', 900); burst(s, 196, 300, 9); }, 750); });
   }
+  if (last) last.start(sec(last.id), root);
   show(0);
-  return { go, show };
+  // straight to one page, for when a card points at it
+  const jump = (id) => { const i = pages.findIndex((x) => x.id === id); if (i > 0) { pager.scrollTo({ left: i * pager.clientWidth, behavior: 'instant' }); show(i); } };
+  return { go, show, jump };
 }
