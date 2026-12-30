@@ -1,6 +1,6 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/+esm';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY, APP_NAME, REACTIONS, TOGETHER_SINCE, PEOPLE } from './config.js';
-import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark, EYES } from './characters.js';
+import { character, eyesOnly, annoyFace, headPath, MOODS, moodOf, COLORS, BEING_VIEW, BEING_EYES_VIEW, mark } from './characters.js';
 import { dateKey, questionFor } from './questions.js';
 import { scene, pairScene, dressed, moodTap, bothCross, setupFog, playCare, careFrom, careHint, keepFace, placeAsk, HUG, SNACK, SCENE_MOODS } from './moods.js';
 import { doodleImg, cleanStrokes, openPad, openViewer, openLive, connectLive, partnerDrawing, randomPrompt } from './doodle.js';
@@ -2052,7 +2052,7 @@ function coverParts() {
         <button class="t-kiss ${Date.now() - kissSentAt < 1200 ? 'sent' : ''}" style="--sent-delay:${Math.min(0, kissSentAt - Date.now())}ms" data-action="nudge">${icon('heart')}<span>Mándale un besito</span></button>
         <button class="t-mood" data-action="open-mood" data-mood="${todayMood(me) || ''}">
           <small>My mood</small><b>${myMood ? myMood.label : 'Tap to set'}</b>
-          <span class="t-char">${tearful(charFor(me), todayMood(me), kindOf(me))}</span>${moodProp(todayMood(me))}
+          <span class="t-char">${charFor(me)}</span>${moodProp(todayMood(me))}
         </button>
       </div>
       ${p ? `<div class="note-strip"><form class="note-form" data-form="note">
@@ -2075,13 +2075,6 @@ const MOOD_TINT = {
   neutral: '#ECE5D9', happy: '#F6E3A0', excited: '#F4C9A6', horny: '#FBC6E0', tired: '#E2DCF2',
   stressed: '#F3D3C3', sad: '#D6E2EC', grumpy: '#D9D3C8', space: '#DDE3CC', disconnected: '#DCE2E8', hungry: '#F6DDBF',
 };
-// Sad in My mood: a tear rolls down from under each eye (in the character's own drawing, so it stays on the face).
-function tearful(svg, mood, kind) {
-  if (mood !== 'sad' || !EYES[kind]) return svg;
-  const below = kind === 'arch' ? 22 : 18;
-  const tears = EYES[kind].map(([x, y], i) => `<path class="t-tear" style="animation-delay:${-i * 1.1}s" d="M${x - 8} ${y + below} c8 10 8 18 0 18 c-8 0 -8 -8 0 -18z" fill="#7FB2E5"/>`).join('');
-  return svg.replace(/<\/svg>\s*$/, `${tears}</svg>`);
-}
 function moodProp(key) {
   const K = '#1E1E1E';
   const spark = (x, y, s, c) => `<path d="M${x} ${y - s}C${x} ${y - s * .3} ${x + s * .3} ${y} ${x + s} ${y}C${x + s * .3} ${y} ${x} ${y + s * .3} ${x} ${y + s}C${x} ${y + s * .3} ${x - s * .3} ${y} ${x - s} ${y}C${x - s * .3} ${y} ${x} ${y - s * .3} ${x} ${y - s}Z" fill="${c}"/>`;

@@ -160,7 +160,7 @@ export const MOOD_TAP = {
   horny: { move: 'mz-shimmy', fx: 'hearts', redraw: true },
   tired: { move: 'mz-yawn', face: 'space' },
   stressed: { move: 'mz-eep', fx: 'sweat' },
-  sad: { move: 'mz-sniffle', fx: 'tear' },
+  sad: { move: 'mz-sniffle' },
   grumpy: { move: 'mz-huff', fx: 'steam', face: 'cross' },
   disconnected: { move: 'mz-huh', face: 'peekup' },
   space: { move: 'mz-duck' },
@@ -175,7 +175,6 @@ function bits(box, x, y, kind) {
   if (kind === 'confetti') burst((i) => `<i style="display:block;width:8px;height:12px;border-radius:2px;background:${['#F98DCB', '#F2B84B', '#8FA8BE', '#8E9C4C', '#E0482F'][i % 5]}"></i>`, 14);
   if (kind === 'food') burst((i) => `<span style="display:block;width:${24 + (i % 2) * 6}px">${FOOD[['pizza', 'donut', 'onigiri', 'croissant'][i % 4]]}</span>`, 4);
   if (kind === 'sweat') add(drop('#7FB2E5', 16), 'mz-fall', { left: `${x + 30}px`, top: `${y - 10}px` });
-  if (kind === 'tear') add(drop('#7FB2E5', 14), 'mz-fall', { left: `${x - 20}px`, top: `${y + 20}px` });
   if (kind === 'steam') burst(() => `<i style="display:block;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.9)"></i>`, 4);
 }
 // Swap the eyes for a moment (only while they aren't busy getting annoyed).

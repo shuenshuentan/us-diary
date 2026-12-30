@@ -3804,10 +3804,6 @@ body:not(.pad) .view-plans .dt-page .bl-cols { width: calc(100% - 34px); }   /* 
 .panel-top .panel-char { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .panel-char.care-holding { scale: .96 .93; transform-origin: 50% 100%; transition: scale .5s ease-out; }
 
-/* Sad in My mood: tears roll from her eyes and fade, one after the other */
-.t-tear { animation: t-tear 2.6s ease-in infinite; }
-@keyframes t-tear { 0% { translate: 0 -4px; opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { translate: 0 22px; opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .t-tear { animation: none; } }
 .mz-ask { margin: 0; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }   /* her asking: a tap shows the hint, holding her (or the bubble on her) sends it */
 .mz-ask.mz-hinting { color: #E0488A; }
 :root[data-theme="dark"] .mz-ask.mz-hinting { color: #FF8FC0; }
