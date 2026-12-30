@@ -28,12 +28,20 @@ async def full(b,dn,theme):
   hit=await pg.evaluate("(()=>{const r=document.querySelector('.rcard').getBoundingClientRect();return [[.1,.5],[.5,.5],[.97,.5],[.9,.9]].every(([x,y])=>document.elementFromPoint(r.x+r.width*x,r.y+r.height*y)?.closest('.rcard'))})()")
   check(hit,n+' card covered'); check(await pg.evaluate('document.documentElement.scrollWidth<=innerWidth'),n+' home wide')
   await pg.locator('.rcard').click(); await pg.wait_for_selector('.recap .rc-page.on'); seen={}
+  # measured in the page once the animations have started, a few frames apart, so a busy computer can't fake or hide the movement
+  a,z=await pg.evaluate("""async()=>{const at=()=>[...document.querySelectorAll('.rc-page.on .drop')].map(e=>{const m=new DOMMatrix(getComputedStyle(e).transform);return [m.e,m.f]});await Promise.all([...document.querySelectorAll('.rc-page.on .drop')].flatMap(e=>e.getAnimations()).map(x=>x.ready));const a=at(),t0=document.timeline.currentTime;
+    while(document.timeline.currentTime-t0<200) await new Promise(requestAnimationFrame); return [a,at()]}""")
+  check(len(a)>9 and all(p[0]==q[0] for p,q in zip(a,z)) and sum(q[1]>p[1] for p,q in zip(a,z))>len(a)*.7,f'{n} confetti falls straight down {sum(q[1]>p[1] for p,q in zip(a,z))} of {len(a)}')
   for i in range(6):
     await pg.wait_for_timeout(1150); s=pg.locator('.rc-page.on'); id=await s.get_attribute('data-id'); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{id}.png'))
     fit=await s.evaluate("s=>{const t=s.querySelector('.rc-text'),l=t.lastElementChild.getBoundingClientRect(),a=s.querySelector('.rc-art').getBoundingClientRect();return innerWidth>=innerHeight?l.bottom<=innerHeight&&t.getBoundingClientRect().top>=0:l.bottom<=a.top+2}"); check(fit,f'{n} {id} words do not fit')
     seen[id]=await s.locator('.rc-text').inner_text()
     if await s.locator('button.rc-tap').count():
       for k in range({'uvas':12,'pizza':5,'dates':3}.get(id,2)): await s.locator('button.rc-tap').click(); await pg.wait_for_timeout(430 if id=='dates' else 130)
+      if id=='grumpy':
+        await pg.wait_for_timeout(1300)
+        clear=await s.evaluate("s=>{const m=s.querySelector('.medal .ros path:nth-of-type(2)').getBoundingClientRect(),w=s.querySelector('.medal').closest('.who').querySelectorAll('.ch-eyes circle, .ch-eyes path');return m.width<w[0].closest('.who').getBoundingClientRect().width*.25&&[...w].every(e=>{const r=e.getBoundingClientRect();return r.right<=m.left||r.left>=m.right||r.bottom<=m.top+1||r.top>=m.bottom})}"); check(clear,n+' medal clear of the face')
+      if id=='uvas': check(await s.locator('.bunch').count()==2 and await s.locator('.grape:not(.gone)').count()==0 and await s.locator('.grape').count()==24,n+' twelve each')
       await pg.wait_for_timeout(1100); seen[id]+='|'+await s.locator('.rc-text').inner_text()+'|'+await s.locator('.rc-tip').inner_text(); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{id}-tapped.png'))
     if i<5: await pg.locator('.rc-next').click()
   for id,want in dict(dates='8.*30 August.*21 September: 3 dates.*jail.*4 of 8',pizza="Forno Rosso.*4.5 out of 5.*Luigi’s came last with 2,.*All gone",besitos='2400.*18 December.*Shuen is ahead by 200',grumpy='Claudia, of course.*5 times.*Shuen managed only 2',uvas='2027.*Feliz').items():
@@ -50,7 +58,7 @@ def grump(want):
     await pg.locator('.rcard').click(); s=pg.locator('[data-id=grumpy]'); await s.wait_for()
     while await pg.locator('.rc-page.on').get_attribute('data-id')!='grumpy': await pg.locator('.rc-next').click(); await pg.wait_for_timeout(900)
     for _ in range(3): await s.locator('button.rc-tap').click(); await pg.wait_for_timeout(300)
-    await pg.wait_for_timeout(700); t=await s.inner_text(); check(want in t,f'{want}: {t!r}'); await pg.screenshot(path=str(OUT/f'grumpy-{want[:6].strip()}.png'))
+    await pg.wait_for_timeout(1300); t=await s.inner_text(); check(want in t,f'{want}: {t!r}'); await pg.screenshot(path=str(OUT/f'grumpy-{want[:6].strip()}.png'))
   return f
 async def empty(pg): await pg.locator('.rcard').click(); await pg.wait_for_selector('.recap'); ids=await pg.evaluate("[...document.querySelectorAll('.rc-page')].map(s=>s.dataset.id).join()"); check(ids=='cover,uvas',ids)
 async def offline(pg): await pg.evaluate('window.__cut=1'); await pg.locator('.rcard').click(); await pg.wait_for_timeout(400); check(await pg.locator('.recap').count()==0 and 'Check your signal' in await pg.locator('.toast').inner_text() and await pg.locator('.opening').count()==0,'offline')

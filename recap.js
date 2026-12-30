@@ -21,10 +21,18 @@ const nudge = (el, cls, ms) => { if (!el) return; el.classList.remove(cls); void
 const hat = (x, y, a, c, d) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M-25 5C-15-19-8-39-1-61 9-41 19-18 26 4 10 11-10 12-25 5Z" fill="${c}"/>
   <path d="M-19-11C-7-5 9-6 20-13M-11-32C-4-28 6-29 11-34" stroke="${d}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M-1-61l-9-11M-1-61l1-15M-1-61l11-9" stroke="#FFFBF5" stroke-width="5" stroke-linecap="round"/></g>`;
 const CONF = ['#F98DCB', '#8E9C4C', '#E0482F', '#8FA8BE', '#FFFBF5', '#C3A8EE'];
-const confetti = (n, h = 440) => `<g class="conf">${Array.from({ length: n }, (_, i) => {
-  const x = (i * 97 + 31) % 440 - 20, y = (i * 61) % h, c = CONF[i % CONF.length];
-  return `<g transform="translate(${x} ${y})"><path class="bit" style="animation-delay:${-(i * .47 % 5).toFixed(2)}s" d="${['M-5-3 5-5 6 3-4 5Z', 'M-4 0a4.5 4.5 0 1 0 9 .5 4.5 4.5 0 1 0-9-.5Z', 'M-7 2C-3-5 2 6 7-2L8 2C3 9-3-1-6 6Z'][i % 3]}" fill="${c}"/></g>`;
-}).join('')}</g>`;
+// Confetti falls straight down from the top of the picture to h. Each piece gets its own column in a shuffled order, and
+// its own height and speed, so no lines show up between them.
+const confetti = (n, h = 450) => {
+  let q = 7; const rnd = () => (q = q * 16807 % 2147483647) / 2147483647;
+  const mix = () => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  for (let i = 0; i < 9; i++) rnd();
+  const cols = mix(), rows = mix();
+  return `<g class="conf">${Array.from({ length: n }, (_, i) => {
+    const x = (cols[i] + rnd()) / n * 440 - 20, at = (rows[i] + rnd()) / n, t = (h / 440 + .35) * (5 + 2.5 * rnd());
+    return `<g transform="translate(${x.toFixed(1)} 0)"><g class="drop" style="--h:${h}px;transform:translateY(${(at * h).toFixed(1)}px);animation-duration:${t.toFixed(2)}s;animation-delay:${(-at * t).toFixed(2)}s"><path class="bit" style="animation-delay:${(-3 * rnd()).toFixed(2)}s" d="${['M-5-3 5-5 6 3-4 5Z', 'M-4 0a4.5 4.5 0 1 0 9 .5 4.5 4.5 0 1 0-9-.5Z', 'M-7 2C-3-5 2 6 7-2L8 2C3 9-3-1-6 6Z'][i % 3]}" fill="${CONF[i % CONF.length]}"/></g></g>`;
+  }).join('')}</g>`;
+};
 
 // ── little drawings for the photos: the first word that fits the date's title wins ──
 const moonHill = (sky, orb, hill, hill2) => `<rect width="170" height="150" fill="${sky}"/><path d="M118 20c12-2 21 6 20 18-1 11-10 18-20 17-11-1-18-9-17-19 1-9 8-15 17-16Z" fill="${orb}"/><path d="M0 104C22 92 38 58 62 50 82 46 98 92 126 98 146 88 158 86 170 90V150H0Z" fill="${hill}"/><path d="M0 128C40 110 96 128 170 116V150H0Z" fill="${hill2}"/>`;
@@ -71,7 +79,8 @@ const pieArt = `<path d="M2-103C36-106 74-80 92-46 108-10 102 34 78 66 52 98 10 
   <path d="M0-80C44-80 78-46 79-2 80 42 46 78 2 79-44 80-79 45-80 1-80-44-45-80 0-80Z" fill="#E0663F"/><path d="M1-75C42-75 73-42 74-2 74 40 42 73 2 74-42 74-74 42-75 1-74-42-42-75 1-75Z" fill="#F6CF6B"/>
   ${[[28, -42], [55, 14], [16, 50], [-34, 44], [-54, -12], [-20, -46], [24, 6], [-14, 10]].map(([x, y]) => `<circle cx="${x + 1.5}" cy="${y + 2}" r="13" fill="#B53A31"/><circle cx="${x}" cy="${y}" r="12" fill="#E05A47"/><circle cx="${x - 4}" cy="${y - 3}" r="2" fill="#F59A86"/>`).join('')}
   ${[[4, -22, 20], [46, -18, 70], [38, 40, -30], [-10, 34, 10], [-44, 18, 60], [-34, -32, -40]].map(([x, y, a]) => `<path d="M-9 0Q0-10 9 0 0 9-9 0Z" fill="#6F8436" transform="translate(${x} ${y}) rotate(${a})"/>`).join('')}`;
-const rosette = (s, c = '#F2B84B', d = '#E0482F') => `<g transform="scale(${s})"><path d="M-10 12-20 48-7 40 0 50 4 14ZM10 12 22 46 9 40 2 50-3 14Z" fill="${d}"/><path d="${Array.from({ length: 48 }, (_, i) => { const t = i / 48 * 2 * Math.PI, r = 25 + 3.4 * Math.cos(t * 12); return `${i ? 'L' : 'M'}${(r * Math.cos(t)).toFixed(1)} ${(r * Math.sin(t)).toFixed(1)}`; }).join('')}Z" fill="${c}"/><circle r="17" fill="#FFFBF5"/><text class="mk" text-anchor="middle" y="9" font-size="25" fill="${d}">1</text></g>`;
+// The scale sits on its own group: iPhone drops it while the group inside is popping in.
+const rosette = (s, c = '#F2B84B', d = '#E0482F') => `<g transform="scale(${s})"><g class="ros"><path d="M-10 12-20 48-7 40 0 50 4 14ZM10 12 22 46 9 40 2 50-3 14Z" fill="${d}"/><path d="${Array.from({ length: 48 }, (_, i) => { const t = i / 48 * 2 * Math.PI, r = 25 + 3.4 * Math.cos(t * 12); return `${i ? 'L' : 'M'}${(r * Math.cos(t)).toFixed(1)} ${(r * Math.sin(t)).toFixed(1)}`; }).join('')}Z" fill="${c}"/><circle r="17" fill="#FFFBF5"/><text class="mk" text-anchor="middle" y="9" font-size="25" fill="${d}">1</text></g></g>`;
 
 const storm = `<path d="M-74 26C-92 20-90-6-70-8-72-32-42-44-28-30-18-54 24-54 30-28 50-40 76-22 68-4 90-4 92 24 72 27 30 34-34 33-74 26Z" fill="#76849C"/><path d="M-34-8A13 13 0 0 0-8-6ZM10-6A13 13 0 0 0 36-8Z" fill="#fff"/><circle cx="-20" cy="-2" r="5" fill="${INK}"/><circle cx="22" cy="-2" r="5" fill="${INK}"/><path d="M-38-20-8-12M40-20 10-12" stroke="${INK}" stroke-width="5.5" stroke-linecap="round"/>`;
 const bolt = '<path class="bolt" d="M4 32-14 62 2 60-10 92 22 52 6 54 16 32Z" fill="#F2CF63"/>';
@@ -91,7 +100,7 @@ function pagesOf(d) {
       <text class="mk" text-anchor="middle" x="${x}" y="${base - 15 - n * 29}" font-size="42">${k[kind]}</text></g>`; };
   const list = [];
   list.push({ id: 'cover', c: 'butter', big: '2026', h: 'Our year, reviewed very seriously', p: 'By a committee of two.',
-    art: `${confetti(26, 210)}${who('arch', 'happy', -28, 1.5, hat(100, 45, -8, '#E0482F', '#F9A394'))}${who('cloud', 'excited', 118, 1.45, hat(78, 80, 7, '#8FA8BE', '#DCE6EE'))}` });
+    art: `${confetti(30)}${who('arch', 'happy', -28, 1.5, hat(100, 45, -8, '#E0482F', '#F9A394'))}${who('cloud', 'excited', 118, 1.45, hat(78, 80, 7, '#8FA8BE', '#DCE6EE'))}` });
   if (total) list.push({ id: 'dates', c: 'blue', big: total, count: total, h: `${total === 1 ? 'date' : 'dates'} since ${niceDay(first)}`,
     p: topList.length > 1 ? `Your busiest day was ${niceDay(topDay)}: ${topList.length} dates in one day.${jail ? ' One of them was jail.' : ''}` : 'Every one of them made the album.',
     tip: 'Tap the photos', label: 'Next photo',
@@ -104,11 +113,13 @@ function pagesOf(d) {
     p: `Since ${niceDay(d.since)}. ${kw ? `${NAMES[kw]} is ahead by ${Math.abs(k.arch - k.cloud)}. Rematch in 2027?` : 'A perfect tie. Suspicious.'}`, tip: 'Tap for one more', label: 'Give each other a besito',
     art: `${tower('arch', 86, 276)}${tower('cloud', 283, 304)}${who('arch', 'lookr', -14, 1)}${who('cloud', 'lookl', 203, 1)}<g class="burst"></g>` });
   if (g) list.push({ id: 'grumpy', c: 'grey', h: 'Who was the grumpiest?', p: 'The storm cloud knows.', sample: d.sample, tip: 'Tap the cloud', label: 'Reveal who was grumpiest', g, gw,
-    art: `${who('arch', 'neutral', -12, 1.08, gw === 'arch' ? `<g class="medal" transform="translate(100 172)">${rosette(.62)}</g>` : '')}${who('cloud', 'neutral', 194, 1.05, gw === 'cloud' ? `<g class="medal" transform="translate(102 178)">${rosette(.5)}</g>` : '')}<g class="storm"><g transform="scale(1.2)">${bolt}${storm}</g></g>` });
+    art: `${who('arch', 'neutral', -12, 1.08, gw === 'arch' ? `<g class="medal" transform="translate(136 168)">${rosette(.56)}</g>` : '')}${who('cloud', 'neutral', 194, 1.05, gw === 'cloud' ? `<g class="medal" transform="translate(163 169)">${rosette(.56)}</g>` : '')}<g class="storm"><g transform="scale(1.2)">${bolt}${storm}</g></g>` });
   const spots = [[-75, 0], [-25, 2], [25, -1], [75, 1], [-50, 44], [0, 46], [50, 43], [-26, 89], [25, 90], [-1, 133], [-74, 42], [74, 43]];
-  list.push({ id: 'uvas', c: 'lilac', big: 12, h: 'uvas for good luck', p: `One for each month of 2027.${new Date().getFullYear() < 2027 ? ' No cheating before midnight.' : ''}`, tip: 'Eat them one by one', label: 'Eat a grape',
-    art: `${confetti(34, 260)}<g transform="translate(200 74)"><g class="stem"><path d="M2-30C0-46 6-56 2-72" stroke="#7A5B34" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M4-42C22-72 58-70 74-52 58-28 28-22 4-42Z" fill="#6E8C3F"/><path d="M8-43C28-50 46-54 66-52" stroke="#93AE5C" stroke-width="4" fill="none" stroke-linecap="round"/></g>
-      ${[10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<g transform="translate(${spots[i][0]} ${spots[i][1]})"><g class="grape" data-i="${i}"><path d="M0-27C16-28 27-14 26 2 25 18 14 28-1 27-17 27-27 15-26-1-26-16-16-27 0-27Z" fill="${['#A9C15A', '#B7CC6A', '#9DB44E'][i % 3]}"/><path d="M-13-8C-11-14-8-17-3-18" stroke="#E4EFB4" stroke-width="5" fill="none" stroke-linecap="round"/></g></g>`).join('')}</g>${who('arch', 'peekup', -14, 1)}${who('cloud', 'peekup', 203, 1)}<g class="burst"></g>` });
+  // Twelve each, as it's done in Spain: a bunch for each of you, and a tap is one grape each.
+  const bunch = (kind, x) => `<g class="bunch" data-b="${kind}" transform="translate(${x} 74) scale(.76)"><g class="stem"><path d="M2-30C0-46 6-56 2-72" stroke="#7A5B34" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M4-42C22-72 58-70 74-52 58-28 28-22 4-42Z" fill="#6E8C3F"/><path d="M8-43C28-50 46-54 66-52" stroke="#93AE5C" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+      ${[10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<g transform="translate(${spots[i][0]} ${spots[i][1]})"><g class="grape" data-i="${i}"><path d="M0-27C16-28 27-14 26 2 25 18 14 28-1 27-17 27-27 15-26-1-26-16-16-27 0-27Z" fill="${['#A9C15A', '#B7CC6A', '#9DB44E'][i % 3]}"/><path d="M-13-8C-11-14-8-17-3-18" stroke="#E4EFB4" stroke-width="5" fill="none" stroke-linecap="round"/></g></g>`).join('')}</g>`;
+  list.push({ id: 'uvas', c: 'lilac', big: 12, h: 'uvas each for good luck', p: `One for each month of 2027.${new Date().getFullYear() < 2027 ? ' No cheating before midnight.' : ''}`, tip: 'Eat them together, one by one', label: 'Eat a grape each',
+    art: `${confetti(36)}${bunch('arch', 87)}${bunch('cloud', 304)}${who('arch', 'peekup', -14, 1)}${who('cloud', 'peekup', 203, 1)}<g class="burst"></g>` });
   return list;
 }
 
@@ -210,14 +221,15 @@ export function mountRecap(root, data, { close, turned } = {}) {
       setMood(s, p.gw, step === 1 ? 'grumpy' : 'cross'); nudge(s.querySelector(`[data-who="${p.gw}"]`), 'rc-shook', 500); nudge(s.querySelector('.storm'), 'zap', 500); tip('grumpy', words[Math.min(step - 1, 2)]); step++; });
   }
   {
-    const s = sec('uvas'), grapes = [...s.querySelectorAll('.grape')].sort((a, b) => [9, 7, 8, 4, 6, 5, 10, 11, 0, 3, 1, 2].indexOf(+a.dataset.i) - [9, 7, 8, 4, 6, 5, 10, 11, 0, 3, 1, 2].indexOf(+b.dataset.i)); let i = 0;
+    const s = sec('uvas'), both = ['arch', 'cloud'], ORDER = [9, 7, 8, 4, 6, 5, 10, 11, 0, 3, 1, 2], grapes = [...s.querySelectorAll('.grape')]; let i = 0;
     const big = s.querySelector('.rc-big'), h = s.querySelector('h2'), sub = s.querySelector('.rc-p'), P = pages[pages.length - 1];
     reset.uvas = () => { i = 0; s.classList.remove('feliz'); grapes.forEach((x) => x.classList.remove('gone')); big.textContent = 12; h.textContent = P.h; sub.textContent = P.p; tip('uvas', P.tip); setMood(s, 'arch', 'peekup'); setMood(s, 'cloud', 'peekup'); };
     tapOn('uvas', () => { if (i >= 12) { burst(s, 196, 300, 9); return; }
-      const kind = i % 2 ? 'cloud' : 'arch', el = grapes[i++], [gx, gy] = el.parentNode.getAttribute('transform').match(/-?\d+/g).map(Number);
-      el.style.setProperty('--tx', `${(kind === 'arch' ? -112 : 92) - gx}px`); el.style.setProperty('--ty', `${290 - gy}px`); el.classList.add('gone');
-      setTimeout(() => { if (i && i < 12) chomp(s, kind, 'peekup'); }, 300);
-      if (i < 12) { big.textContent = 12 - i; h.textContent = i === 11 ? 'uva left. Big finish' : 'uvas left'; }
+      const n = ORDER[i++];
+      grapes.filter((x) => +x.dataset.i === n).forEach((el) => { const [gx, gy] = el.parentNode.getAttribute('transform').match(/-?\d+/g).map(Number);
+        el.style.setProperty('--tx', `${-gx}px`); el.style.setProperty('--ty', `${380 - gy}px`); el.classList.add('gone'); });
+      setTimeout(() => { if (i && i < 12) both.forEach((k) => chomp(s, k, 'peekup')); }, 300);
+      if (i < 12) { big.textContent = 12 - i; h.textContent = i === 11 ? 'uva each to go. Big finish' : 'uvas each to go'; }
       else setTimeout(() => { if (i < 12) return; big.textContent = '2027'; h.textContent = '¡Feliz año, bebé!'; sub.textContent = 'Same two, one more year.'; tip('uvas', 'Besito de medianoche'); s.classList.add('feliz'); setMood(s, 'arch', 'loved'); setMood(s, 'cloud', 'loved'); nudge(s.querySelector('.rc-art'), 'rc-smooch', 900); burst(s, 196, 300, 9); }, 750); });
   }
   show(0);
