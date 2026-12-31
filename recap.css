@@ -4,9 +4,12 @@
 .recap p, .recap h2 { margin: 0; }
 .recap button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
 .recap .mk { font-family: "Permanent Marker", "Figtree", sans-serif; font-weight: 400; }
-.recap .rc-pages { display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: 0; }
+.recap .rc-pages { position: relative; display: flex; height: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; scrollbar-width: none; outline: 0; }
 .recap .rc-pages::-webkit-scrollbar { display: none; }
-.recap .rc-page { --floor-h: calc(116px + env(safe-area-inset-bottom, 0px)); flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; display: grid; grid-template: auto minmax(0, 1fr) var(--floor-h) / minmax(0, 1fr); background: var(--b); }
+.recap { --floor-h: calc(116px + env(safe-area-inset-bottom, 0px)); }
+.recap .rc-page { flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; display: grid; grid-template: auto minmax(0, 1fr) var(--floor-h) / minmax(0, 1fr); outline-color: var(--b); text-decoration-color: var(--f); }   /* the colours only wait there: recap.js puts them on the sheet behind (.recap itself and .rc-ground) */
+.recap .rc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: var(--floor-h); }
+@media (prefers-reduced-motion: no-preference) { .recap.live, .recap.live .rc-ground { transition: background-color .28s ease-in-out; } }
 .recap .rc-butter { --b: light-dark(#F9E3A0, #5B4A22); --f: light-dark(#F0CE6C, #483A19); }
 .recap .rc-blue { --b: light-dark(#CBDDEB, #30475A); --f: light-dark(#A9C4D8, #263A4B); }
 .recap .rc-peach { --b: light-dark(#FACDB0, #6B3E2E); --f: light-dark(#F1AE86, #573023); }
@@ -20,12 +23,12 @@
 .recap h2 { font-size: clamp(30px, 8.6vw, 44px); line-height: 1.03; font-weight: 800; letter-spacing: -.035em; text-wrap: balance; }
 .recap .rc-p { margin-top: 10px !important; max-width: 25em; text-wrap: pretty; }
 .recap .rc-sample { display: inline-block; margin-top: 10px !important; padding: 3px 12px; border-radius: 99px; background: var(--f); font-size: 13px; font-weight: 600; }
-.recap .rc-art { min-height: 0; display: grid; }
+.recap .rc-art { min-height: 0; display: grid; clip-path: inset(-999px -999px 0); }   /* nothing hangs down over the floor */
 .recap .rc-tap { display: block; width: 100%; height: 100%; min-height: 0; }
 .recap .rc-tap:focus-visible { outline: 3px solid var(--rc-ink); outline-offset: -8px; border-radius: 24px; }
 .recap .rc-tap svg { display: block; } .recap .rc-tap > svg { width: 100%; height: 100%; overflow: visible; }
 .recap .rc-tap .tower text { fill: var(--rc-ink); } .recap .rc-tap .cap { fill: #1E1E1E; font: 700 15.5px "Figtree", sans-serif; letter-spacing: -.02em; } .recap .rc-tap .cap-d { font: 600 12px "Figtree", sans-serif; fill: #8A8174; }
-.recap .rc-floor { background: var(--f); position: relative; z-index: 1; padding-top: 11px; text-align: center; }
+.recap .rc-floor { position: relative; z-index: 1; padding-top: 11px; text-align: center; }
 .recap .rc-tip { font-size: 14px; font-weight: 700; }
 .recap .rc-nav { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; pointer-events: none; }
 .recap .rc-nav button { pointer-events: auto; height: 52px; border-radius: 99px; background: light-dark(#FFFDF8, #F3EEE6); color: #1E1E1E; font-weight: 700; transition: transform .15s; }
@@ -45,9 +48,9 @@
   .recap .rc-art { padding-top: 24px; } .recap .rc-floor { grid-column: 1 / -1; }
   .recap .rc-tip { width: 58%; margin-left: 42% !important; }
 }
-@media (min-aspect-ratio: 1/1) and (max-height: 500px) { .recap .rc-page { --floor-h: 82px; } .recap .rc-floor { padding-top: 4px; } .recap .rc-nav { bottom: 6px; } .recap .rc-nav button { height: 44px; } .recap .rc-back { width: 44px; } .recap .rc-p { font-size: 15px; } .recap .rc-big { font-size: 76px; } }
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) { .recap { --floor-h: 82px; } .recap .rc-floor { padding-top: 4px; } .recap .rc-nav { bottom: 6px; } .recap .rc-nav button { height: 44px; } .recap .rc-back { width: 44px; } .recap .rc-p { font-size: 15px; } .recap .rc-big { font-size: 76px; } }
 @media (min-width: 700px) and (max-aspect-ratio: 1/1) { .recap .rc-text { padding-left: 56px; } .recap h2 { font-size: 56px; } .recap .rc-big { font-size: 168px; } .recap { font-size: 21px; } .recap .rc-kick { font-size: 23px; } .recap .rc-tip { font-size: 18px; } .recap .rc-sample { font-size: 15px; } .recap .rc-nav { padding: 0 40px; } }
-@media (max-height: 640px) and (max-aspect-ratio: 1/1) { .recap .rc-text { min-height: 188px; padding-top: 20px; } .recap .rc-page { --floor-h: 104px; } .recap { font-size: 15px; } }
+@media (max-height: 640px) and (max-aspect-ratio: 1/1) { .recap .rc-text { min-height: 188px; padding-top: 20px; } .recap { --floor-h: 104px; } .recap { font-size: 15px; } }
 
 /* motion: only the page you're on moves */
 .recap .who, .recap .who .ch-bob { transform-box: fill-box; transform-origin: 50% 100%; }

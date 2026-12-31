@@ -11,7 +11,9 @@ caps=lambda pg:pg.evaluate("window.__capsules()")
 inside="s=>{const w=innerWidth;return [...document.querySelectorAll(s)].every(e=>{const r=e.getBoundingClientRect();return !r.width||(r.left>=0&&r.right<=w+.5)})}"
 async def enter(pg,at='capsula'):
   await pg.locator('.rcard').click(); await pg.wait_for_selector('.recap .rc-page.on')
-  while await pg.locator('.rc-page.on').get_attribute('data-id')!=at: await pg.locator('.rc-next').click(); await pg.wait_for_timeout(700)
+  while await pg.locator('.rc-page.on').get_attribute('data-id')!=at:   # wait for each page to turn: on a busy machine a second tap could land on Again
+    was=await pg.locator('.rc-page.on').get_attribute('data-id'); await pg.locator('.rc-next').click()
+    await pg.wait_for_function("w=>document.querySelector('.rc-page.on').dataset.id!==w",arg=was); await pg.wait_for_timeout(700)
   await pg.wait_for_timeout(400)
 async def write(b,dn,theme,her):
   me,you=('Claudia','Shuen') if her else ('Shuen','Claudia'); n=f'{dn} {theme} {me}'; k=f'{dn}-{theme}-{me}'; errs=[]; ctx,pg=await page(b,dn,theme,NYE,errs,'as=her' if her else ''); shot=lambda x:pg.screenshot(path=str(OUT/f'{k}-{x}.png'))

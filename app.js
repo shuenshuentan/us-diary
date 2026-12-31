@@ -974,7 +974,7 @@ function paintBar(colour = '') {
 new MutationObserver((list) => list.forEach(({ addedNodes, removedNodes }) => {
   const full = (n) => n.nodeType === 1 && n.matches('.recap, .webgame, .hands');
   const inn = [...addedNodes].find(full);
-  if (inn) setTimeout(() => { if (inn.isConnected && !inn.matches('.out')) paintBar(getComputedStyle(inn).backgroundColor); }, 320);
+  if (inn) setTimeout(() => { if (inn.isConnected && !inn.matches('.out')) paintBar(getComputedStyle(inn).backgroundColor); }, inn.matches('.recap') ? 140 : 320);
   else if ([...removedNodes].some(full)) paintBar();
 })).observe(document.body, { childList: true });
 applyTheme();

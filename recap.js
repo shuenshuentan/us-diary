@@ -137,7 +137,7 @@ export function recapTile(cls = '', note = '') {
 export function mountRecap(root, data, { close, turned, last } = {}) {
   const pages = pagesOf(data, last);
   root.className = 'recap';
-  root.innerHTML = `<div class="rc-pages" tabindex="-1">${pages.map((p) => `
+  root.innerHTML = `<div class="rc-ground"></div><div class="rc-pages" tabindex="-1">${pages.map((p) => `
     <section class="rc-page rc-${p.c}" data-id="${p.id}" aria-label="${esc(p.kick || p.h)}">
       <div class="rc-text">${p.kick ? `<p class="rc-kick">${esc(p.kick)}</p>` : ''}${p.big ? `<p class="rc-big mk">${p.big}</p>` : ''}<h2>${esc(p.h)}</h2><p class="rc-p">${esc(p.p)}</p>${p.sample ? '<p class="rc-sample">Made-up result for now</p>' : ''}${p.more || ''}</div>
       <div class="rc-art">${p.tip ? `<button class="rc-tap" aria-label="${esc(p.label)}">` : '<div class="rc-tap">'}<svg viewBox="0 0 400 440" preserveAspectRatio="xMidYMax meet" aria-hidden="true">${p.art}</svg>${p.tip ? '</button>' : '</div>'}</div>
@@ -145,24 +145,33 @@ export function mountRecap(root, data, { close, turned, last } = {}) {
     </section>`).join('')}</div>
     <div class="rc-nav"><button class="rc-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5C12 8 10 10 8 12 10 14 12 16 15 19"/></svg></button><span class="rc-dots" aria-hidden="true">${pages.map(() => '<i></i>').join('')}</span><button class="rc-next">Next</button></div>
     ${close ? '<button class="rc-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></svg></button>' : ''}`;
-  const pager = root.querySelector('.rc-pages'), secs = [...root.querySelectorAll('.rc-page')], dots = [...root.querySelectorAll('.rc-dots i')];
+  const ground = root.querySelector('.rc-ground'), pager = root.querySelector('.rc-pages'), secs = [...root.querySelectorAll('.rc-page')], dots = [...root.querySelectorAll('.rc-dots i')];
   const back = root.querySelector('.rc-back'), next = root.querySelector('.rc-next');
   let at = -1, settle = 0;
-  const go = (i) => pager.scrollTo({ left: i * pager.clientWidth, behavior: calm() ? 'auto' : 'smooth' });
+  // Every page is see-through: the colour is one sheet behind them all, which fades to the next page's as you turn. The phone's
+  // status bar only follows after a moment, so it's told while that fade is running and both get there together.
+  let toned = -1, gliding = 0;
+  const tone = (i) => {
+    if (i === toned || !secs[i]) return;
+    toned = i; const c = getComputedStyle(secs[i]), colour = root.style.backgroundColor = c.outlineColor; ground.style.backgroundColor = c.textDecorationColor;
+    clearTimeout(settle); if (!turned || !root.classList.contains('live')) return;
+    const tell = () => { if (root.isConnected) turned(colour); };
+    settle = setTimeout(() => { tell(); settle = setTimeout(tell, 450); }, 110);   // and once more when it's all still, in case the phone wasn't looking
+  };
+  const go = (i) => { tone(i); clearTimeout(gliding); gliding = setTimeout(() => { gliding = 0; tone(at); }, 700); pager.scrollTo({ left: i * pager.clientWidth, behavior: calm() ? 'auto' : 'smooth' }); };
   const countUp = (el, to) => { if (calm()) return; const t0 = performance.now(); const tick = (t) => { const x = Math.min(1, (t - t0) / 900); el.textContent = Math.round(to * (1 - (1 - x) ** 3)); if (x < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); };
   function show(i) {
     if (i === at || !secs[i]) return;
     at = i;
     secs.forEach((s, j) => { s.classList.toggle('on', j === i); s.inert = j !== i; });
     dots.forEach((x, j) => x.classList.toggle('on', j === i));
-    // the phone's status bar takes this page's colour once the page has settled
-    const colour = root.style.backgroundColor = getComputedStyle(secs[i]).backgroundColor;
-    clearTimeout(settle); if (turned) settle = setTimeout(() => { if (root.isConnected) turned(colour); }, 320);
     back.style.visibility = i ? '' : 'hidden';
     next.textContent = i === secs.length - 1 ? 'Again' : i ? 'Next' : 'Open it';
     if (pages[i].count) countUp(secs[i].querySelector('.rc-big'), pages[i].count);
   }
-  pager.addEventListener('scroll', () => show(Math.round(pager.scrollLeft / pager.clientWidth)), { passive: true });
+  pager.addEventListener('scroll', () => { const i = Math.round(pager.scrollLeft / pager.clientWidth); if (i !== at) { show(i); if (!gliding) tone(i); } }, { passive: true });
+  // a finger taking over mid-turn decides from there
+  pager.addEventListener('touchstart', () => { clearTimeout(gliding); gliding = 0; }, { passive: true });
   const life = new AbortController(), { signal } = life;
   addEventListener('resize', () => { pager.scrollTo({ left: Math.max(0, at) * pager.clientWidth, behavior: 'auto' }); }, { signal });
   next.addEventListener('click', () => { if (at === secs.length - 1) { Object.values(reset).forEach((f) => f()); go(0); } else go(at + 1); });
@@ -234,8 +243,8 @@ export function mountRecap(root, data, { close, turned, last } = {}) {
       else setTimeout(() => { if (i < 12) return; big.textContent = '2027'; h.textContent = '¡Feliz año, bebé!'; sub.textContent = 'Same two, one more year.'; tip('uvas', 'Besito de medianoche'); s.classList.add('feliz'); setMood(s, 'arch', 'loved'); setMood(s, 'cloud', 'loved'); nudge(s.querySelector('.rc-art'), 'rc-smooch', 900); burst(s, 196, 300, 9); }, 750); });
   }
   if (last) last.start(sec(last.id), root);
-  show(0);
+  show(0); tone(0); requestAnimationFrame(() => root.classList.add('live'));   // only fades once it's open
   // straight to one page, for when a card points at it
-  const jump = (id) => { const i = pages.findIndex((x) => x.id === id); if (i > 0) { pager.scrollTo({ left: i * pager.clientWidth, behavior: 'instant' }); show(i); } };
+  const jump = (id) => { const i = pages.findIndex((x) => x.id === id); if (i > 0) { pager.scrollTo({ left: i * pager.clientWidth, behavior: 'instant' }); show(i); tone(i); } };
   return { go, show, jump };
 }

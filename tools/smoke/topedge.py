@@ -46,7 +46,11 @@ async def run(b,dn,theme):
     await edge(p,cls.split()[0],BG[theme]); await p.evaluate("document.querySelector('#probe').remove()")
   await p.evaluate("scrollTo(0,0)"); await p.locator('.rcard').click(); await p.wait_for_selector('.recap')
   for i in range(3):
-    await p.wait_for_timeout(1300); c=rgb(await p.evaluate("getComputedStyle(document.querySelector('.rc-page.on')).backgroundColor")); bar(await p.evaluate('__bar'),c,f'recap {i}'); await edge(p,f'recap{i}',c); await p.locator('.rc-next').click()
+    await p.wait_for_timeout(1300); c=rgb(await p.evaluate("getComputedStyle(document.querySelector('.rc-page.on')).outlineColor")); bar(await p.evaluate('__bar'),c,f'recap {i}'); await edge(p,f'recap{i}',c); await p.locator('.rc-next').click()
+  # turning a page: the bar is told the new colour while the page is still fading to it, not after (it used to lag a third of a second)
+  lag=await p.evaluate("""async()=>{const n=__bar.length,t=performance.now(),want=()=>getComputedStyle(document.querySelector('.rc-page.on')).outlineColor;document.querySelector('.rc-back').click();
+    while(__bar.length===n&&performance.now()-t<3000) await new Promise(r=>setTimeout(r,5)); const dt=performance.now()-t; await new Promise(r=>setTimeout(r,1300)); return [dt,__bar.slice(n).every(c=>c===want()),getComputedStyle(document.querySelector('.recap')).backgroundColor===want()]}""")
+  if lag[0]>260 or not lag[1] or not lag[2]: bad+=1; print('FAIL',tag,'bar and page turn together',lag)
   await p.locator('.rc-x').click(); await p.wait_for_timeout(700); bar(await p.evaluate('__bar'),BG[theme],'recap closed')
   if await p.locator('.bar-paint').count(): print('FAIL',tag,'strip left behind')
   await p.evaluate("import('./webgame.js').then(m=>m.startWebGame({kind:'arch'}))"); await p.wait_for_timeout(900); bar(await p.evaluate('__bar'),(169,221,251),'game'); await p.screenshot(path=str(OUT/f'{tag}-game.png'))
