@@ -11,7 +11,7 @@ def check(ok,msg):
 async def page(b,dn,theme,day,errs,query,broken=False):
   ctx=await b.new_context(**DEV[dn],service_workers='block',color_scheme=theme,timezone_id='Asia/Hong_Kong'); pg=await ctx.new_page()
   pg.on('pageerror',lambda e:errs.append(str(e)))
-  await pg.add_init_script("{const D=Date,o=new D('%s').getTime()-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+o)}static now(){return D.now()+o}}}"%day)
+  await pg.add_init_script("{const D=Date,o=new D('%s').getTime()-D.now();window.Date=class extends D{constructor(...a){a.length?super(...a):super(D.now()+o+(window.__skip||0))}static now(){return D.now()+o+(window.__skip||0)}}}"%day)
   async def h(route):
     u=route.request.url
     if 'cdn.jsdelivr.net' in u: return await route.fulfill(body=FAKE.replace("function q(table) {","function q(table) { if (table === 'nudges' && window.__cut) throw new Error('offline');") if broken else FAKE,content_type='text/javascript')
@@ -36,6 +36,18 @@ async def full(b,dn,theme):
     await pg.wait_for_timeout(1150); s=pg.locator('.rc-page.on'); id=await s.get_attribute('data-id'); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-{id}.png'))
     fit=await s.evaluate("s=>{const t=s.querySelector('.rc-text'),l=t.lastElementChild.getBoundingClientRect(),a=s.querySelector('.rc-art').getBoundingClientRect();return innerWidth>=innerHeight?l.bottom<=innerHeight&&t.getBoundingClientRect().top>=0:l.bottom<=a.top+2}"); check(fit,f'{n} {id} words do not fit')
     seen[id]=await s.locator('.rc-text').inner_text()
+    if id=='uvas':
+      # the countdown: fits at its widest, holds the grapes until midnight, then lets go by itself
+      big=s.locator('.rc-big'); clear="s=>{const r=[...s.querySelectorAll('.rc-big i')].map(e=>e.getBoundingClientRect()),x=document.querySelector('.rc-x').getBoundingClientRect(),a=s.querySelector('.rc-art').getBoundingClientRect(),t=s.querySelector('.rc-text').lastElementChild.getBoundingClientRect();return r.every(q=>q.left>=0&&q.top>=0&&(q.right<x.left||q.top>x.bottom))&&(innerWidth>=innerHeight?r.every(q=>q.right<=a.left)&&t.bottom<innerHeight:t.bottom<=a.top+2)}"
+      for name,at,want in (('long','T13:00:00',r'1[01]:\d\d:\d\d'),('hour','T23:20:00',r'(40|39):\d\d'),('ten','T23:59:52.500',r'\d')):
+        await pg.evaluate("t=>{window.__skip=(window.__skip||0)+ +new Date('2026-12-31'+t+'+08:00')-Date.now()}",at); await pg.wait_for_timeout(450); t=(await big.inner_text()).replace('\n',''); check(re.fullmatch(want,t),f'{n} countdown {name} {t!r}'); check(await s.evaluate(clear),f'{n} countdown {name} does not fit'); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-count-{name}.png'))
+        if name=='hour': await s.locator('button.rc-tap').click(); check(await s.locator('.gone').count()==0 and await s.locator('.rc-tip').inner_text()=='Not yet!',n+' grapes wait')
+      bells=await pg.evaluate("""async()=>{const mid=+new Date(2027,0,1),b=document.querySelector('.rc-page.on .rc-big'),o=[];let was='';const go=performance.now();while(performance.now()-go<16000){const t=b.textContent;if(t!==was&&t.includes('/')){o.push([t,Date.now()-mid,document.querySelectorAll('.rc-page.on .grape.gone').length])}was=t;if(o.length===3)break;await new Promise(r=>setTimeout(r,20))}return o}""")
+      check([x[0] for x in bells]==['1/12','2/12','3/12'] and all(0<=x[1]-3000*k<450 and x[2]==2*k+2 for k,x in enumerate(bells)),f'{n} bells {bells}'); await s.locator('button.rc-tap').click(); check(await s.locator('.gone').count()==6,n+' taps leave the bells alone'); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-count-bell.png'))
+      await pg.evaluate("window.__skip+=+new Date(2027,0,1)+33200-Date.now()"); await pg.wait_for_timeout(500); check((await big.inner_text()).replace('\n','')=='12/12' and await s.evaluate(clear),n+' last bell fits'); await pg.wait_for_timeout(2700); check('Feliz' in await s.inner_text(),n+' feliz after the bells'); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-count-end.png'))
+      await pg.evaluate("window.__skip+=60000"); [await pg.locator('.rc-next').click(), await pg.wait_for_timeout(900), await pg.locator('.rc-next').click(), await pg.wait_for_timeout(900)]   # Again: back to eating them by tapping
+      while await pg.locator('.rc-page.on').get_attribute('data-id')!='uvas': await pg.locator('.rc-next').click(); await pg.wait_for_timeout(1000)
+      check(await s.locator('.gone').count()==0 and (await big.inner_text())=='12',n+' again, by tapping')
     if id!='capsula' and await s.locator('button.rc-tap').count():
       for k in range({'uvas':12,'pizza':5,'dates':3}.get(id,2)): await s.locator('button.rc-tap').click(); await pg.wait_for_timeout(430 if id=='dates' else 130)
       if id=='grumpy':

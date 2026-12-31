@@ -118,7 +118,7 @@ function pagesOf(d, last) {
   // Twelve each, as it's done in Spain: a bunch for each of you, and a tap is one grape each.
   const bunch = (kind, x) => `<g class="bunch" data-b="${kind}" transform="translate(${x} 74) scale(.76)"><g class="stem"><path d="M2-30C0-46 6-56 2-72" stroke="#7A5B34" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M4-42C22-72 58-70 74-52 58-28 28-22 4-42Z" fill="#6E8C3F"/><path d="M8-43C28-50 46-54 66-52" stroke="#93AE5C" stroke-width="4" fill="none" stroke-linecap="round"/></g>
       ${[10, 11, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<g transform="translate(${spots[i][0]} ${spots[i][1]})"><g class="grape" data-i="${i}"><path d="M0-27C16-28 27-14 26 2 25 18 14 28-1 27-17 27-27 15-26-1-26-16-16-27 0-27Z" fill="${['#A9C15A', '#B7CC6A', '#9DB44E'][i % 3]}"/><path d="M-13-8C-11-14-8-17-3-18" stroke="#E4EFB4" stroke-width="5" fill="none" stroke-linecap="round"/></g></g>`).join('')}</g>`;
-  list.push({ id: 'uvas', c: 'lilac', big: 12, h: 'uvas each for good luck', p: `One for each month of 2027.${new Date().getFullYear() < 2027 ? ' No cheating before midnight.' : ''}`, tip: 'Eat them together, one by one', label: 'Eat a grape each',
+  list.push({ id: 'uvas', c: 'lilac', big: 12, h: 'uvas each for good luck', p: 'One for each month of 2027.', tip: 'Eat them together, one by one', label: 'Eat a grape each',
     art: `${confetti(36)}${bunch('arch', 87)}${bunch('cloud', 304)}${who('arch', 'peekup', -14, 1)}${who('cloud', 'peekup', 203, 1)}<g class="burst"></g>` });
   if (last) list.push(last);   // the time capsule (capsule.js), which draws and runs its own page
   return list;
@@ -233,14 +233,47 @@ export function mountRecap(root, data, { close, turned, last } = {}) {
   {
     const s = sec('uvas'), both = ['arch', 'cloud'], ORDER = [9, 7, 8, 4, 6, 5, 10, 11, 0, 3, 1, 2], grapes = [...s.querySelectorAll('.grape')]; let i = 0;
     const big = s.querySelector('.rc-big'), h = s.querySelector('h2'), sub = s.querySelector('.rc-p'), P = pages.find((x) => x.id === 'uvas');
-    reset.uvas = () => { i = 0; s.classList.remove('feliz'); grapes.forEach((x) => x.classList.remove('gone')); big.textContent = 12; h.textContent = P.h; sub.textContent = P.p; tip('uvas', P.tip); setMood(s, 'arch', 'peekup'); setMood(s, 'cloud', 'peekup'); };
-    tapOn('uvas', () => { if (i >= 12) { burst(s, 196, 300, 9); return; }
+    // On New Year's Eve it counts down to midnight, by the phone's own clock, and the grapes wait until then. From midnight it's
+    // the twelve bells, as in Spain: one every 3 seconds, a grape each per bell, on their own (your hands are full of grapes).
+    const mid = +new Date(2027, 0, 1), left = () => { const ms = mid - Date.now(); return ms > 0 && ms <= 864e5 ? Math.ceil(ms / 1000) : 0; };
+    const bell = () => { const ms = Date.now() - mid; return ms >= 0 && ms < 36000 ? Math.floor(ms / 3000) + 1 : 0; };
+    let was = 0, awake = null;
+    const clock = () => {
+      const n = left(), k = n ? 0 : bell();
+      stayOn(s.classList.contains('on') && ((n > 0 && n <= 900) || k > 0));
+      if (n) {
+        if (n === was) return;
+        was = n; s.classList.add('counting'); s.classList.toggle('ten', n <= 10);
+        const two = (x) => String(x).padStart(2, '0'), hr = Math.floor(n / 3600), m = Math.floor(n / 60) % 60; s.classList.toggle('hours', hr > 0);
+        digits(n <= 10 ? `${n}` : hr ? `${hr}:${two(m)}:${two(n % 60)}` : `${m}:${two(n % 60)}`);
+        h.textContent = n <= 10 ? '¡Uvas listas!' : 'until 2027'; sub.textContent = 'Then one uva each per bell, every 3 seconds.';
+        if (n <= 10) tip('uvas', 'Get ready'); else if (s.querySelector('.rc-tip').textContent === P.tip) tip('uvas', 'Saving them for midnight');
+        return;
+      }
+      if (was) { s.classList.remove('counting', 'ten', 'hours'); reset.uvas(); return; }
+      if (k <= i) return;
+      s.classList.add('struck'); while (i < k) eat();
+      digits(`${k}/12`); h.textContent = k === 12 ? '¡La última!' : '¡Uva!'; sub.textContent = 'One each, every time the number changes.'; tip('uvas', 'One uva every 3 seconds');
+      nudge(big, 'rc-ring', 500); navigator.vibrate?.(60);
+    };
+    const digits = (t) => { big.innerHTML = [...t].map((c) => `<i class="${/\d/.test(c) ? '' : 'c'}">${c}</i>`).join(''); };
+    // the phone mustn't go dark on you in the last minutes
+    const stayOn = (yes) => { if (yes === !!awake) return; if (!yes) { awake.then?.((l) => l?.release()).catch(() => {}); awake = null; return; }
+      if (document.visibilityState !== 'visible') return; const mine = awake = Promise.resolve(navigator.wakeLock?.request('screen')).catch(() => null); mine.then((l) => l?.addEventListener('release', () => { if (awake === mine) awake = null; })); };
+    reset.uvas = () => { i = 0; was = 0; s.classList.remove('feliz', 'struck'); grapes.forEach((x) => x.classList.remove('gone')); big.textContent = 12; h.textContent = P.h; sub.textContent = P.p; tip('uvas', P.tip); setMood(s, 'arch', 'peekup'); setMood(s, 'cloud', 'peekup'); clock(); };
+    clock(); const ticking = setInterval(() => { if (root.isConnected) return clock(); clearInterval(ticking); stayOn(false); }, 100);
+    let pokes = 0;
+    tapOn('uvas', () => { if (left()) { nudge(s.querySelector('.rc-art'), 'rc-early', 500); tip('uvas', ['Not yet!', 'No cheating before midnight', 'Patience, bebé', 'Hands off the uvas'][pokes++ % 4]); return; }
+      if (bell() || i >= 12) { burst(s, 196, 300, 9); return; }
+      eat(); });
+    function eat() {
       const n = ORDER[i++];
       grapes.filter((x) => +x.dataset.i === n).forEach((el) => { const [gx, gy] = el.parentNode.getAttribute('transform').match(/-?\d+/g).map(Number);
         el.style.setProperty('--tx', `${-gx}px`); el.style.setProperty('--ty', `${380 - gy}px`); el.classList.add('gone'); });
       setTimeout(() => { if (i && i < 12) both.forEach((k) => chomp(s, k, 'peekup')); }, 300);
       if (i < 12) { big.textContent = 12 - i; h.textContent = i === 11 ? 'uva each to go. Big finish' : 'uvas each to go'; }
-      else setTimeout(() => { if (i < 12) return; big.textContent = '2027'; h.textContent = '¡Feliz año, bebé!'; sub.textContent = 'Same two, one more year.'; tip('uvas', 'Besito de medianoche'); s.classList.add('feliz'); setMood(s, 'arch', 'loved'); setMood(s, 'cloud', 'loved'); nudge(s.querySelector('.rc-art'), 'rc-smooch', 900); burst(s, 196, 300, 9); }, 750); });
+      else setTimeout(() => { if (i < 12) return; s.classList.remove('struck'); big.textContent = '2027'; h.textContent = '¡Feliz año, bebé!'; sub.textContent = 'Same two, one more year.'; tip('uvas', 'Besito de medianoche'); s.classList.add('feliz'); setMood(s, 'arch', 'loved'); setMood(s, 'cloud', 'loved'); nudge(s.querySelector('.rc-art'), 'rc-smooch', 900); burst(s, 196, 300, 9); }, bell() ? 2400 : 750);
+    }
   }
   if (last) last.start(sec(last.id), root);
   show(0); tone(0); requestAnimationFrame(() => root.classList.add('live'));   // only fades once it's open
