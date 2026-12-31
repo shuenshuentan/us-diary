@@ -11,7 +11,7 @@ export const capsuleSays = (msg) => SAYS.includes(msg);
 // here in case someone sealed answers to them. Answers are kept by key, so never change what a key means.
 const PAGE = 'finally', MAX = 1000;
 const ASKS = [
-  { k: 'finally', q: `Predictions for ${YEAR}`, ph: `In ${YEAR} we’ll finally…` },
+  { k: 'finally', q: 'Predictions for us', ph: `In ${YEAR} we’ll finally…` },
   { k: 'place', q: 'The best place we’ll go together is…', ph: 'Anywhere counts' },
   { k: 'food', q: 'We’ll be completely obsessed with eating…', ph: 'One dish, one place, one snack' },
   { k: 'grumpy', q: `Grumpiest of ${YEAR} will be…`, pick: true },
@@ -66,7 +66,7 @@ const ART = `<g class="cap-all"><path d="M125 152H275V170H125Z" fill="#C9BCA6"/>
   <g transform="translate(200 154)"><g class="cap-lock"><path d="M-11-10V-20C-11-34 11-34 11-20V-10" fill="none" stroke="#1E1E1E" stroke-width="6"/><path d="M-20-12H20V18H-20Z" fill="#E0482F"/><circle r="5" cy="1" fill="#FFFBF5"/></g></g></g>`;
 function recapPage() {
   known();
-  return { id: 'capsula', c: 'mint', h: `Predictions for ${YEAR}`, p: 'x', more: '<button type="button" class="cap-go"></button>', tip: 'x', label: `Predictions for ${YEAR}`,
+  return { id: 'capsula', c: 'mint', h: 'Predictions for us', p: 'x', more: '<button type="button" class="cap-go"></button>', tip: 'x', label: 'Predictions for us',
     art: `${ART}${who('arch', 'peekup', -12, .98)}${who('cloud', 'peekup', 206, .98)}`, start };
 }
 function start(s, root) {
@@ -74,8 +74,8 @@ function start(s, root) {
   const kind = C.kind(C.me()), other = kind === 'arch' ? 'cloud' : 'arch';
   paint = () => {
     if (!s.isConnected) return void (paint = () => {});
-    h.textContent = !mine ? `Predictions for ${YEAR}` : theirs ? 'Sealed, both of them' : 'Yours is sealed';
-    p.textContent = !mine ? `${theirs ? `${her()} has sealed hers. Now you. ` : 'You each write yours and seal it. '}They stay shut until next New Year’s Eve, then you open them together.`
+    h.textContent = !mine ? 'Predictions for us' : theirs ? 'Sealed, both of them' : 'Yours is sealed';
+    p.textContent = !mine ? `${theirs ? `${her()} has sealed hers. Now you. ` : `You each write yours for ${YEAR} and seal it. `}They stay shut until next New Year’s Eve, then you open them together.`
       : `${theirs ? `You open them together on 31 December ${YEAR}.` : `Now ${her()} needs to add hers. They open on 31 December ${YEAR}.`}${mine.p && !sending ? (missing ? ' Yours is safe on this phone until the capsule is switched on.' : ' Yours is safe on this phone and goes in as soon as there’s signal.') : ''}`;
     go.textContent = told() ? 'Keep writing' : 'Write mine'; go.hidden = !!mine;
     tip.textContent = mine ? `${sleeps()} sleeps to go` : told() ? 'It’s right where you left it' : 'One page each';
@@ -122,7 +122,7 @@ function write(root, s, kind) {
 
 // ── A year later ────────────────────────────────────────────────
 const due = () => Date.now() >= OPENS && Date.now() < GONE && ready && (theirs || (mine && !mine.p));
-const tile = (cls = '') => { known(); return due() ? `<button class="rcard cap-card ${cls}" data-action="open-capsule" aria-label="Open your predictions for ${YEAR}"><span class="rcard-t">Predictions for<b>${YEAR}</b></span><span class="rcard-n">What you two wrote a year ago</span><svg class="cap-mini" viewBox="106 -10 188 270" aria-hidden="true">${ART}</svg></button>` : ''; };
+const tile = (cls = '') => { known(); return due() ? `<button class="rcard cap-card ${cls}" data-action="open-capsule" aria-label="Open your predictions for ${YEAR}"><span class="rcard-t">For us in<b>${YEAR}</b></span><span class="rcard-n">What you two wrote a year ago</span><svg class="cap-mini" viewBox="106 -10 188 270" aria-hidden="true">${ART}</svg></button>` : ''; };
 const turnNote = () => { known(); return theirs && !mine ? `${her()} sealed her predictions. Your turn` : ''; };
 let opening = false;
 async function open(el) {
