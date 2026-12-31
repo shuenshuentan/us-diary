@@ -17,6 +17,7 @@ async def write(b,dn,theme,her):
   me,you=('Claudia','Shuen') if her else ('Shuen','Claudia'); n=f'{dn} {theme} {me}'; k=f'{dn}-{theme}-{me}'; errs=[]; ctx,pg=await page(b,dn,theme,NYE,errs,'as=her' if her else ''); shot=lambda x:pg.screenshot(path=str(OUT/f'{k}-{x}.png'))
   await enter(pg); await shot('1-page'); s=pg.locator('[data-id=capsula]')
   fit=await s.evaluate("s=>{const l=s.querySelector('.cap-go').getBoundingClientRect(),a=s.querySelector('.rc-art').getBoundingClientRect();return innerWidth>=innerHeight?l.bottom<innerHeight:l.bottom<=a.top+2}"); check(fit,n+' page words fit')
+  check(await pg.evaluate("()=>{const r=document.createRange();r.selectNodeContents(document.querySelector('[data-id=capsula] h2'));const h=r.getBoundingClientRect(),x=document.querySelector('.rc-x').getBoundingClientRect();return h.right<x.left-12||h.top>x.bottom-6}"),n+' title clear of the X')
   await pg.locator('.cap-go').click(); await pg.wait_for_selector('.cap-write'); await pg.wait_for_timeout(400); f=pg.locator('.cap-field'); b2=pg.locator('.cap-seal')
   check(await b2.is_disabled(),n+' nothing to seal yet'); await f.fill('learn to <i>surf</i>'); await shot('2-write'); bottom=await b2.evaluate("e=>e.getBoundingClientRect().bottom"); check(bottom<(345 if dn=='iphone-small' else 412),f'{n} button clear of the keyboard {bottom}')   # the safe area on a real iPhone adds about 60
   await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(200); check(await pg.locator('.rc-page.on').get_attribute('data-id')=='capsula',n+' arrows stay in the text')

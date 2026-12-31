@@ -36,3 +36,5 @@
 .cap-line .cap-face { width: 48px; height: 48px; overflow: hidden; } .cap-line small { display: block; font-size: 14px; font-weight: 700; } .cap-line p > span { font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .rcard.cap-card { background: light-dark(#CDE9DB, #24463F); } .rcard.cap-card .rcard-t b { font: 800 52px/1 "Figtree", sans-serif; letter-spacing: -.05em; rotate: none; } .rcard .cap-mini { right: 34px; top: 8px; height: 118px; width: 90px; overflow: visible; } .cap-mini .cap-lid, .cap-mini .cap-lock { transform: none; } .cap-mini .cap-note { opacity: 0; }
 @media (max-height: 600px) { .recap .cap-top .cap-face { width: 44px; height: 44px; } .recap .cap-field { height: 106px; } }
+@media (max-width: 699px) and (max-aspect-ratio: 1/1) { .recap [data-id="capsula"] h2 { margin-top: 30px; padding-right: 0; } }   /* below the X */
+@media (max-height: 640px) and (max-aspect-ratio: 1/1) { .recap [data-id="capsula"] h2 { margin-top: 38px; font-size: 27px; } .recap .cap-go { margin-top: 8px; min-height: 44px; } }
