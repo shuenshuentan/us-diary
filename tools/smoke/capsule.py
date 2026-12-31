@@ -1,4 +1,5 @@
 # The time capsule: writes predictions on the recap's last page, seals them, checks both sides, no signal, no table, and opening it a year later.
+# (The opening is tested with answers from the first version too, which asked more.)
 # Usage: python3 capsule.py APP_DIR OUT_DIR [write|states|open]
 import sys, asyncio
 from pathlib import Path
@@ -16,18 +17,14 @@ async def write(b,dn,theme,her):
   me,you=('Claudia','Shuen') if her else ('Shuen','Claudia'); n=f'{dn} {theme} {me}'; k=f'{dn}-{theme}-{me}'; errs=[]; ctx,pg=await page(b,dn,theme,NYE,errs,'as=her' if her else ''); shot=lambda x:pg.screenshot(path=str(OUT/f'{k}-{x}.png'))
   await enter(pg); await shot('1-page'); s=pg.locator('[data-id=capsula]')
   fit=await s.evaluate("s=>{const l=s.querySelector('.cap-go').getBoundingClientRect(),a=s.querySelector('.rc-art').getBoundingClientRect();return innerWidth>=innerHeight?l.bottom<innerHeight:l.bottom<=a.top+2}"); check(fit,n+' page words fit')
-  await pg.locator('.cap-go').click(); await pg.wait_for_selector('.cap-write'); await pg.wait_for_timeout(400); f=pg.locator('.cap-field'); nx=pg.locator('.cap-next')
-  check(await nx.inner_text()=='Skip',n+' empty says Skip'); await f.fill('learn to <i>surf</i>'); check(await nx.inner_text()=='Next',n+' then Next'); await shot('2-write')
-  bottom=await nx.evaluate("e=>e.getBoundingClientRect().bottom"); check(bottom<(330 if dn=='iphone-small' else 470),f'{n} buttons clear of the keyboard {bottom}')
+  await pg.locator('.cap-go').click(); await pg.wait_for_selector('.cap-write'); await pg.wait_for_timeout(400); f=pg.locator('.cap-field'); b2=pg.locator('.cap-seal')
+  check(await b2.is_disabled(),n+' nothing to seal yet'); await f.fill('learn to <i>surf</i>'); await shot('2-write'); bottom=await b2.evaluate("e=>e.getBoundingClientRect().bottom"); check(bottom<(345 if dn=='iphone-small' else 412),f'{n} button clear of the keyboard {bottom}')   # the safe area on a real iPhone adds about 60
   await pg.keyboard.press('ArrowRight'); await pg.wait_for_timeout(200); check(await pg.locator('.rc-page.on').get_attribute('data-id')=='capsula',n+' arrows stay in the text')
-  await pg.keyboard.press('Enter'); check('best place' in await pg.locator('.cap-write h2').inner_text() and await pg.evaluate("document.activeElement.matches('.cap-field')"),n+' Enter goes on, still typing')
-  await nx.click(); await nx.click(); await pg.locator('[data-pick=cloud]').click(); await shot('3-pick'); check(await pg.locator('[data-pick=cloud]').inner_text()==('Me' if her else 'Claudia'),n+' names'); await nx.click()
-  await f.press_sequentially('12a3'); check(await f.input_value()=='123',n+' numbers only'); await nx.click(); check(you in await pg.locator('.cap-write h2').inner_text(),n+' names them')
+  await b2.click(); check(await b2.inner_text()=='Sure? Tap to seal' and not await caps(pg),n+' asks once'); await f.press('End'); await pg.keyboard.press('Enter'); await pg.keyboard.type('bebé'); check(await b2.inner_text()=='Seal it',n+' typing starts over')
   await pg.locator('.cap-x').click(); check(await pg.locator('.cap-go').inner_text()=='Keep writing',n+' keeps the draft'); await pg.reload(); await pg.wait_for_timeout(1200); await enter(pg); await pg.locator('.cap-go').click()
-  check(you in await pg.locator('.cap-write h2').inner_text(),n+' back where you were'); await nx.click(); await nx.click(); await f.fill('Hola\nbebé'); await shot('4-letter'); await nx.click(); await pg.wait_for_timeout(200); await shot('5-ready')
-  t=await pg.locator('.cap-write').inner_text(); check('3 predictions and a letter' in t,f'{n} {t!r}'); check(await pg.evaluate(inside,'.cap-write *'),n+' nothing off the side')
-  await nx.click(); await pg.wait_for_timeout(450); await shot('6-flying'); await pg.wait_for_timeout(1700); await shot('7-sealed')
-  c=await caps(pg); check(len(c)==1 and c[0]['data']=={'finally':'learn to <i>surf</i>','grumpy':'cloud','kisses':'123','letter':'Hola\nbebé'},f'{n} saved {c}'); check(await sent(pg)==['sealed predictions for 2027. Your turn 💌'],f'{n} told {await sent(pg)}')
+  check(await f.input_value()=='learn to <i>surf</i>\nbebé' and await f.evaluate("e=>e.selectionStart===e.value.length"),n+' back where you were'); check(await pg.evaluate(inside,'.cap-write *'),n+' nothing off the side')
+  await b2.click(); await shot('3-sure'); await b2.click(); await pg.wait_for_timeout(450); await shot('6-flying'); await pg.wait_for_timeout(1700); await shot('7-sealed')
+  c=await caps(pg); check(len(c)==1 and c[0]['data']=={'finally':'learn to <i>surf</i>\nbebé'},f'{n} saved {c}'); check(await sent(pg)==['sealed predictions for 2027. Your turn 💌'],f'{n} told {await sent(pg)}')
   check('surf' not in str(await pg.evaluate("JSON.stringify(localStorage)")),n+' nothing left on the phone to read'); check(await s.locator('h2').inner_text()=='Yours is sealed' and not await pg.locator('.cap-go').is_visible(),n+' sealed')
   await s.locator('.rc-tap').click(); check(await s.locator('.rc-tip').inner_text()=='No peeking.' and not await pg.locator('.cap-write').count(),n+' no peeking')
   await pg.locator('.rc-next').click(); await pg.wait_for_timeout(1200); check(await pg.locator('.rc-page.on').get_attribute('data-id')=='cover',n+' again'); await pg.locator('.rc-x').click(); check(not errs,f'{n} {errs[:3]}'); await ctx.close()
@@ -37,10 +34,10 @@ async def states(b,dn,theme):
   check(await pg.locator('.rcard').evaluate("e=>[...e.querySelectorAll('span')].every(x=>x.getBoundingClientRect().bottom<=e.getBoundingClientRect().bottom)"),n+' card fits')
   await pg.locator('.rcard').click(); await pg.wait_for_selector('.recap'); await pg.wait_for_timeout(700); check(await pg.locator('.rc-page.on').get_attribute('data-id')=='capsula',n+' goes straight there'); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-turn.png'))
   await pg.evaluate('window.__offline=1'); await pg.locator('.cap-go').click()
-  await pg.locator('.cap-field').fill('x'); [await pg.locator('.cap-next').click() for _ in range(9)]; await pg.wait_for_timeout(1700)
+  await pg.locator('.cap-field').fill('x'); [await pg.locator('.cap-seal').click() for _ in range(2)]; await pg.wait_for_timeout(1700)
   t=await pg.locator('[data-id=capsula] .rc-p').inner_text(); check('as soon as there’s signal' in t,f'{n} no signal {t!r}'); check(not await sent(pg),n+' tells nobody yet'); await pg.reload(); await pg.wait_for_timeout(1500)
   check(len(await caps(pg))==2 and await sent(pg)==['sealed 2027 predictions too. No peeking 🤐'],f'{n} sent later {await sent(pg)}'); await enter(pg); check(await pg.locator('[data-id=capsula] h2').inner_text()=='Sealed, both of them',n+' both'); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-both.png')); await ctx.close()
-  ctx,pg=await page(b,dn,theme,NYE,errs,'nocapsule'); await enter(pg); await pg.locator('.cap-go').click(); await pg.locator('.cap-field').fill('x'); [await pg.locator('.cap-next').click() for _ in range(9)]; await pg.wait_for_timeout(1700)
+  ctx,pg=await page(b,dn,theme,NYE,errs,'nocapsule'); await enter(pg); await pg.locator('.cap-go').click(); await pg.locator('.cap-field').fill('x'); [await pg.locator('.cap-seal').click() for _ in range(2)]; await pg.wait_for_timeout(1700)
   check('until the capsule is switched on' in await pg.locator('[data-id=capsula] .rc-p').inner_text(),n+' no table yet'); await ctx.close()
   ctx,pg=await page(b,dn,theme,NYE,errs,''); await pg.evaluate("window.__capsules().push({author:'u-you',year:2027,data:{}});window.__fakeIn('nudges',{id:'z9',author:'u-you',message:'sealed predictions for 2027. Your turn 💌'})")
   await pg.wait_for_timeout(700); check('sealed predictions' in await pg.locator('.toast-card').inner_text(),n+' card arrives'); await pg.screenshot(path=str(OUT/f'{dn}-{theme}-told.png')); await pg.locator('.toast-card').click(); await pg.wait_for_timeout(900); check(await pg.locator('.rc-page.on').get_attribute('data-id')=='capsula',n+' card opens it'); await ctx.close()

@@ -7,9 +7,11 @@ import { who, setMood, nudge } from './recap.js';
 const YEAR = 2027, DAY = 864e5, OPENS = Date.UTC(YEAR, 11, 30, 16), GONE = Date.UTC(YEAR + 1, 0, 7, 16);   // Hong Kong midnight
 const SAYS = [`sealed predictions for ${YEAR}. Your turn 💌`, `sealed ${YEAR} predictions too. No peeking 🤐`];
 export const capsuleSays = (msg) => SAYS.includes(msg);
-// What you're asked. {n} is the other one's name. Answers are kept by key, so never change what a key means.
+// You write one page (the first of these; Shuen's choice). The rest were asked in the first version (v521), so they're still
+// here in case someone sealed answers to them. Answers are kept by key, so never change what a key means.
+const PAGE = 'finally', MAX = 1000;
 const ASKS = [
-  { k: 'finally', q: `In ${YEAR} we’ll finally…`, ph: 'Learn to…' },
+  { k: 'finally', q: `In ${YEAR} we’ll finally…`, ph: 'Everything you’re hoping for' },
   { k: 'place', q: 'The best place we’ll go together is…', ph: 'Anywhere counts' },
   { k: 'food', q: 'We’ll be completely obsessed with eating…', ph: 'One dish, one place, one snack' },
   { k: 'grumpy', q: `Grumpiest of ${YEAR} will be…`, pick: true },
@@ -18,17 +20,17 @@ const ASKS = [
   { k: 'nexteve', q: 'This time next year, we’ll be…', ph: 'Where, and doing what' },
   { k: 'letter', q: 'A little letter for us to open', ph: 'Only if you feel like it', long: true },
 ];
-let C = null, whose = null, mine = null, theirs = false, missing = false, ready = false, sending = null, draft = {}, step = 0, held = false, paint = () => {};
+let C = null, whose = null, mine = null, theirs = false, missing = false, ready = false, sending = null, draft = {}, held = false, paint = () => {};
 // mine: null, { p: 1, d } still waiting on this phone, or { } once it's in
 const key = () => `us-capsule-${YEAR}-${whose}`;
-const keep = () => { try { localStorage.setItem(key(), JSON.stringify({ mine, draft, step })); } catch {} };
+const keep = () => { try { localStorage.setItem(key(), JSON.stringify({ mine, draft })); } catch {} };
 function known() {
   const me = C.me(); if (!me || me === whose) return;
-  whose = me; mine = null; theirs = missing = ready = false; draft = {}; step = 0;
-  try { const k = JSON.parse(localStorage.getItem(key()) || '{}'); mine = k.mine || null; draft = k.draft || {}; step = k.step || 0; } catch {}
+  whose = me; mine = null; theirs = missing = ready = false; draft = {};
+  try { const k = JSON.parse(localStorage.getItem(key()) || '{}'); mine = k.mine || null; draft = k.draft || {}; } catch {}
 }
 const her = () => C.name(C.her()) || 'your person';
-const told = () => ASKS.filter((a) => draft[a.k]).length;
+const told = () => !!draft[PAGE];
 const sleeps = () => Math.max(0, Math.ceil((OPENS - Date.now()) / DAY));
 
 // ── Saving ──────────────────────────────────────────────────────
@@ -39,7 +41,7 @@ async function load() {
   if (error || !data) { missing = /PGRST205|42P01/.test(error?.code); return; }
   const was = JSON.stringify([!!mine, theirs]), rows = data.filter((r) => r.year === YEAR);
   ready = true; missing = false; theirs = rows.some((r) => r.author !== me);
-  if (rows.some((r) => r.author === me)) { if (!mine || mine.p) { mine = {}; draft = {}; step = 0; keep(); } }   // sealed already, maybe on another device
+  if (rows.some((r) => r.author === me)) { if (!mine || mine.p) { mine = {}; draft = {}; keep(); } }   // sealed already, maybe on another device
   deliver();
   if (JSON.stringify([!!mine, theirs]) !== was) { C.render(); paint(); }
 }
@@ -76,7 +78,7 @@ function start(s, root) {
     p.textContent = !mine ? `${theirs ? `${her()} has sealed hers. Now you. ` : 'You each write your predictions. '}They stay shut until next New Year’s Eve, then you open them together.`
       : `${theirs ? `You open them together on 31 December ${YEAR}.` : `Now ${her()} needs to add hers. They open on 31 December ${YEAR}.`}${mine.p && !sending ? (missing ? ' Yours is safe on this phone until the capsule is switched on.' : ' Yours is safe on this phone and goes in as soon as there’s signal.') : ''}`;
     go.textContent = told() ? 'Keep writing' : 'Write mine'; go.hidden = !!mine;
-    tip.textContent = mine ? `${sleeps()} sleeps to go` : told() ? 'It’s right where you left it' : 'Seven quick guesses';
+    tip.textContent = mine ? `${sleeps()} sleeps to go` : told() ? 'It’s right where you left it' : 'One page each';
     s.classList.toggle('shut', !!mine); s.classList.toggle(`in-${other}`, theirs); s.classList.toggle(`in-${kind}`, !!mine);
     for (const k of ['arch', 'cloud']) setMood(s, k, mine ? 'happy' : 'peekup');
   };
@@ -90,48 +92,32 @@ function start(s, root) {
   });
 }
 
-// ── Writing it: one question at a time ──────────────────────────
+// ── Writing it: one page, sealed with two taps ─────────────────
 function write(root, s, kind) {
   if (root.querySelector('.cap-write')) return;
   const el = document.createElement('div'); el.className = 'cap-write rc-mint'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Write your predictions');
-  const under = [...root.children]; under.forEach((x) => { x.inert = true; });
+  const under = [...root.children], a = ASKS.find((x) => x.k === PAGE); under.forEach((x) => { x.inert = true; });
   const close = () => { keep(); el.remove(); under.forEach((x) => { x.inert = false; }); paint(); };
-  const choices = [[kind, 'Me'], [kind === 'arch' ? 'cloud' : 'arch', her()], ['tie', 'A tie']];
-  const next = () => { const a = ASKS[step], i = el.querySelector('.cap-next'); if (a && i) i.textContent = draft[a.k] ? 'Next' : 'Skip'; };
-  const draw = (focus) => {
-    const a = ASKS[step], n = ASKS.filter((x) => draft[x.k] && !x.long).length, some = told();
-    el.innerHTML = `<div class="cap-in"><div class="cap-top"><span class="cap-bar" role="progressbar" aria-label="Question ${Math.min(step + 1, ASKS.length)} of ${ASKS.length}" aria-valuemin="0" aria-valuemax="${ASKS.length}" aria-valuenow="${step}">${ASKS.map((_, i) => `<i class="${i < step ? 'on' : i === step ? 'now' : ''}"></i>`).join('')}</span><button type="button" class="cap-x" data-do="later">Finish later</button></div>
-      <span class="cap-face">${character(kind, a ? 'peekup' : some ? 'excited' : 'neutral')}</span>
-      ${a ? `<h2 id="cap-q">${C.esc(a.q.replace('{n}', her()))}</h2>
-        ${a.pick ? `<div class="cap-picks">${choices.map(([v, l]) => `<button type="button" data-pick="${v}" aria-pressed="${draft[a.k] === v}">${C.esc(l)}</button>`).join('')}</div>`
-    : a.num ? `<input class="cap-field" aria-labelledby="cap-q" inputmode="numeric" pattern="[0-9]*" maxlength="7" autocomplete="off" placeholder="${a.ph}" value="${C.esc(draft[a.k] || '')}">`
-    : `<textarea class="cap-field ${a.long ? 'long' : ''}" aria-labelledby="cap-q" rows="${a.long ? 7 : 3}" maxlength="${a.long ? 1500 : 160}" placeholder="${a.ph}">${C.esc(draft[a.k] || '')}</textarea>`}`
-    : `<h2>${some ? 'Ready to seal it?' : 'It’s still empty'}</h2><p>${some ? `${[n && `${n} prediction${n > 1 ? 's' : ''}`, draft.letter && 'a letter'].filter(Boolean).join(' and ')} for ${YEAR}. Once it’s sealed you can’t read or change it until next New Year’s Eve.`.replace(/^a/, 'A') : 'Go back and write at least one thing.'}</p>`}
-      <div class="cap-btns">${step ? '<button type="button" class="cap-back" data-do="back">Back</button>' : '<span></span>'}${a ? '<button type="button" class="cap-next" data-do="next"></button>' : some ? '<button type="button" class="cap-next" data-do="seal">Seal it</button>' : ''}</div></div>`;
-    next(); el.scrollTop = 0; if (focus) el.querySelector('.cap-field')?.focus({ preventScroll: true });
-  };
-  el.addEventListener('input', (e) => { const f = e.target.closest('.cap-field'); if (!f) return; if (ASKS[step].num) f.value = f.value.replace(/\D/g, ''); const v = f.value.trim(); if (v) draft[ASKS[step].k] = v; else delete draft[ASKS[step].k]; keep(); next(); });
-  el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); if (e.key === 'Enter' && !e.isComposing && ASKS[step] && !ASKS[step].long && e.target.matches('.cap-field')) { e.preventDefault(); el.querySelector('.cap-next').click(); } });
-  el.addEventListener('click', (e) => {
-    const pick = e.target.closest('[data-pick]'), b = e.target.closest('[data-do]');
-    if (pick) { const k = ASKS[step].k, v = pick.dataset.pick; if (draft[k] === v) delete draft[k]; else draft[k] = v; keep(); el.querySelectorAll('[data-pick]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.pick === draft[k])); next(); return; }
-    if (!b) return;
-    if (b.dataset.do === 'later') return close();
-    if (b.dataset.do === 'seal') return seal();
-    step = Math.max(0, Math.min(ASKS.length, step + (b.dataset.do === 'back' ? -1 : 1))); keep(); draw(true);
-  });
+  el.innerHTML = `<div class="cap-in"><div class="cap-top"><span class="cap-face">${character(kind, 'peekup')}</span><button type="button" class="cap-x">Finish later</button></div>
+    <h2 id="cap-q">${a.q}</h2><textarea class="cap-field" aria-labelledby="cap-q" rows="4" maxlength="${MAX}" placeholder="${a.ph}">${C.esc(draft[PAGE] || '')}</textarea>
+    <p class="cap-hint">Once it’s sealed, you can’t read or change it until next New Year’s Eve.</p><div class="cap-btns"><button type="button" class="cap-seal"></button></div></div>`;
+  const f = el.querySelector('.cap-field'), b = el.querySelector('.cap-seal'); let sure = false;
+  const fresh = () => { sure = false; b.textContent = 'Seal it'; b.disabled = !told(); };
+  fresh();
+  f.addEventListener('input', () => { const v = f.value.trim(); if (v) draft[PAGE] = f.value; else delete draft[PAGE]; keep(); fresh(); });
+  el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') close(); });
+  el.querySelector('.cap-x').addEventListener('click', close);
+  b.addEventListener('click', () => { if (sure) return seal(); sure = true; b.textContent = 'Sure? Tap to seal'; });
   // Yours flies in from your character, then the lid comes down.
   function seal() {
     if (mine) return close();
     if (!told()) return;
-    const d = {}; for (const a of ASKS) if (draft[a.k]) d[a.k] = String(draft[a.k]).slice(0, a.long ? 1500 : 160);
-    mine = { p: 1, d }; draft = {}; step = 0; keep(); el.remove(); under.forEach((x) => { x.inert = false; });
+    mine = { p: 1, d: { [PAGE]: draft[PAGE].trim().slice(0, MAX) } }; draft = {}; keep(); el.remove(); under.forEach((x) => { x.inert = false; });
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, done = () => { navigator.vibrate?.(20); paint(); };
     s.classList.add(`fly-${kind}`, `in-${kind}`); s.querySelector('.cap-go').hidden = true; setMood(s, kind, 'excited');
     held = true; setTimeout(() => { s.classList.remove(`fly-${kind}`); done(); held = false; deliver(); }, calm ? 0 : 900);
   }
-  if (step > ASKS.length) step = ASKS.length;
-  draw(false); root.append(el); el.querySelector('.cap-field')?.focus({ preventScroll: true });
+  root.append(el); f.focus({ preventScroll: true }); f.setSelectionRange(f.value.length, f.value.length);   // carry on from the end
 }
 
 // ── A year later ────────────────────────────────────────────────
